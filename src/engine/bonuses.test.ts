@@ -45,3 +45,19 @@ describe('damage bonuses', () => {
     expect(fist.extras.map((x) => x.label)).toContain('Rage (fury instinct) +3');
   });
 });
+
+import { annotateUpgrades, SUBCLASSES } from '../rules/subclasses';
+describe('subclass upgrade levels', () => {
+  const opt = (cls: string, i = 0) => SUBCLASSES[cls][0].options[i].text;
+  it('marks the alchemist research field upgrades', () => {
+    const t = annotateUpgrades('alchemist', opt('alchemist'), 6);
+    expect(t).toContain('Field Discovery (level 5, unlocked)');
+    expect(t).toContain('Advanced Vials (level 11, not yet)');
+    expect(t).toContain('Greater Field Discovery (level 13, not yet)');
+  });
+  it('marks barbarian, champion and oracle upgrades', () => {
+    expect(annotateUpgrades('barbarian', opt('barbarian', 1))).toMatch(/Specialization Ability \(level 7\)[\s\S]*Raging Resistance \(level 9\)/);
+    expect(annotateUpgrades('champion', opt('champion', 1))).toContain('Exalted Reaction (level 11)');
+    expect(annotateUpgrades('oracle', opt('oracle', 1))).toContain('**2nd (level 3)**');
+  });
+});

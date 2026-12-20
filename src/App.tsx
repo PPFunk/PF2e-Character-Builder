@@ -16,7 +16,7 @@ import { spellRoll, casterOf, castingRanks, focusPool, fontPool, getSpell, grant
 import type { GrantedSpell, SpellSlot } from './engine/spells';
 import type { SpellDef } from './rules/types';
 import { BOOST_LEVELS, maxSkillRank, skillIncreaseLevels } from './rules/progression';
-import { subclassGroups } from './rules/subclasses';
+import { annotateUpgrades, subclassGroups } from './rules/subclasses';
 import type { FeatDef } from './rules/types';
 import type { Choices } from './engine/character';
 import type { Heritage } from './rules/types';
@@ -498,7 +498,7 @@ function SubclassStep({ c, set }: StepProps) {
         ...(detail.skills ? [{ icon: 'skill', label: 'Trained skills', value: [...detail.skills, ...(detail.skillChoice ? [detail.skillChoice.join(', ') + ' (pick one)'] : [])].join(', ') }] : []),
         ...(detail.feats ? [{ icon: 'feat', label: 'Free feat', value: detail.feats.join(', ') }] : []),
       ]}>
-        {detail && <RulesText text={detail.text} />}
+        {detail && <RulesText text={annotateUpgrades(c.classId, detail.text, c.level)} />}
         {detail?.feats?.map((name) => {
           const f = getFeatByName(name, cls.id);
           return f && (
@@ -1696,10 +1696,12 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
       <div className="feat-list flat">
         {subclassGroups(c.classId).map((g) => {
           const o = g.options.find((x) => x.id === c.subclass?.[g.id]);
+          const text = o && annotateUpgrades(c.classId, o.text, c.level);
+          const ups = text ? [...new Set([...text.matchAll(/\(level (\d+)/g)].map((m) => Number(m[1])))].sort((a, b) => a - b) : [];
           return o && (
-            <Item key={g.id} id={`sc-${g.id}`} name={`${g.label}: ${o.name}`} sub="Level 1">
+            <Item key={g.id} id={`sc-${g.id}`} name={`${g.label}: ${o.name}`} sub={`Level 1${ups.length ? ` · upgrades at ${ups.join(', ')}` : ''}`}>
               <p className="small">{o.summary}</p>
-              <RulesText text={o.text} />
+              <RulesText text={text!} />
               <p className="small"><a href={`https://2e.aonprd.com${o.url}`} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>
             </Item>
           );
@@ -1710,6 +1712,16 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
           </Item>
         ))}
       </div>
+      {s.upcomingFeatures.length > 0 && <>
+        <h3>Coming at higher levels</h3>
+        <div className="feat-list flat upcoming">
+          {s.upcomingFeatures.map((f) => (
+            <Item key={f.name} id={`up-${f.name}`} name={f.name} sub={`Level ${f.level} · not yet`}>
+              {f.text.split('\n').map((line, i) => <p key={i}>{line.replace(/\*\*/g, '')}</p>)}
+            </Item>
+          ))}
+        </div>
+      </>}
     </>
   );
 }
@@ -1926,6 +1938,8 @@ function AlchemyTab({ c, set, s }: StepProps & { s: SheetData }) {
     ['Quick Alchemy ◆', 'Spend a vial to make any consumable in your formula book of your level or lower. It lasts until the start of your next turn. Or make a quick vial that can only be thrown as a bomb this turn.'],
     ['Research field', s.subclasses[0] ? `${s.subclasses[0].name}. ${s.subclasses[0].summary}` : 'Not picked yet. Pick one on the Subclass step.'],
     ['Field benefit', fieldText(c, 'Field Benefit')], ['Field vials', fieldText(c, 'Field Vials')],
+    ...([['Field discovery', 5, 'Field Discovery'], ['Advanced vials', 11, 'Advanced Vials'], ['Greater field discovery', 13, 'Greater Field Discovery']] as const)
+      .map(([k, lv, key]) => [`${k} (level ${lv}${c.level >= lv ? '' : ', not yet'})`, fieldText(c, key)]),
   ].filter(([, v]) => v) as [string, string][];
   return (
     <>

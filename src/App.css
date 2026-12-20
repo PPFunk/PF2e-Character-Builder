@@ -766,3 +766,4 @@ select.text option { background: #15120e; color: var(--ink); }
 .roll-breakdown span { display: flex; justify-content: space-between; gap: 1rem; }
 .roll-breakdown em { font-style: normal; }
 .roll-breakdown b { color: var(--ink); font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.feat-list.upcoming .feat-name { color: var(--muted); }

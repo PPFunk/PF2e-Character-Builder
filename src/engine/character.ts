@@ -535,6 +535,8 @@ export interface Sheet {
   feats: string[];
   chosenFeats: { slot: FeatSlot; feat: FeatDef }[];
   classFeatures: { level: number; name: string; text: string }[];
+  /** Class features this character gets at higher levels. */
+  upcomingFeatures: { level: number; name: string; text: string }[];
   weapons: string; armor: string;
 }
 
@@ -627,6 +629,7 @@ export function buildSheet(c: Choices): Sheet | null {
   const specDmg = L >= spec && pr.weapons >= 2 ? (pr.weapons) * (greater && L >= greater ? 2 : 1) : 0;
   const intLang = a.int > 0 ? [`+${a.int} more (Intelligence)`] : [];
   const features = (classFeatures[cls.id] ?? []).filter((f) => f.level <= L && !HIDDEN_FEATURES.test(f.name));
+  const upcoming = (classFeatures[cls.id] ?? []).filter((f) => f.level > L && !HIDDEN_FEATURES.test(f.name));
   // Armor: the AC bonus always counts; proficiency only if trained in that category.
   const worn = c.armorWorn && c.inventory?.[c.armorWorn] ? getItem(c.armorWorn) : undefined;
   const shield = c.shieldId && c.inventory?.[c.shieldId] ? getItem(c.shieldId) : undefined;
@@ -728,7 +731,7 @@ export function buildSheet(c: Choices): Sheet | null {
     strikes: [strike({ name: 'Fist', damage: cls.id === 'monk' ? '1d6 B' : '1d4 B', traits: ['Agile', 'Finesse', 'Nonlethal', 'Unarmed'], category: 'Unarmed' }), ...held.map(({ item, hands }) => strike(item, hands))],
     feats: grantedFeatNames(c),
     chosenFeats: chosen,
-    classFeatures: features,
+    classFeatures: features, upcomingFeatures: upcoming,
     weapons: cls.weapons, armor: armorText(c, cls),
     subclasses: getSubclasses(c),
   };

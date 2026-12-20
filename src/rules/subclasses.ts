@@ -3,6 +3,7 @@
 import type { Attribute, Skill } from './types';
 import { subclasses as TEXT1 } from './pf2e-text';
 import { subclasses as TEXT2 } from './pf2e-pc2-text';
+import { classFeatures } from './all';
 
 const TEXT = { ...TEXT1, ...TEXT2 };
 
@@ -200,3 +201,33 @@ Object.assign(SUBCLASSES, {
 
 export const subclassGroups = (classId: string | null | undefined) => (classId ? SUBCLASSES[classId] ?? [] : []);
 export const allSubclassOptions = () => Object.values(SUBCLASSES).flat().flatMap((g) => g.options);
+
+// Later upgrades inside a subclass's rules text (an alchemist's Field Discovery at 5th level...).
+// Headings that match one of the class's own features take that feature's level; the rest are listed here.
+const EXTRA_UPGRADES: Record<string, Record<string, number>> = {
+  barbarian: { 'Specialization Ability': 7 },
+  oracle: { 'Advanced Revelation Spell': 6, 'Greater Revelation Spell': 10, 'Cursebound 3': 11, 'Cursebound 4': 17 },
+};
+const ORDINAL = /^(\d+)(?:st|nd|rd|th)$/;
+
+/** Adds "(level N)" to the headings of upgrades that come later, and whether this character has them yet. */
+export function annotateUpgrades(classId: string | null | undefined, text: string, level?: number): string {
+  if (!classId) return text;
+  const levels = new Map<string, number>(Object.entries(EXTRA_UPGRADES[classId] ?? {}));
+  for (const f of (classFeatures as Record<string, { name: string; level: number }[]>)[classId] ?? []) if (f.level > 1) levels.set(f.name, f.level);
+  const tag = (lv: number) => (level === undefined ? ` (level ${lv})` : level >= lv ? ` (level ${lv}, unlocked)` : ` (level ${lv}, not yet)`);
+  return text.split('\n').map((line) => {
+    // Spell lists by rank ("- **2nd** Telekinetic Maneuver"): a rank opens at level 2 × rank − 1.
+    const rank = line.match(/^(\s*-\s*\*\*)(\d+(?:st|nd|rd|th))(\*\*)/);
+    if (rank && (classId === 'oracle' || classId === 'sorcerer')) {
+      const lv = 2 * Number(rank[2].match(ORDINAL)![1]) - 1;
+      return lv > 1 ? line.replace(rank[0], `${rank[1]}${rank[2]}${tag(lv)}${rank[3]}`) : line;
+    }
+    // A heading line, bold or plain ("Field Discovery", "**Cursebound 3** ...").
+    const bold = line.match(/^\*\*([^*]+)\*\*/);
+    const name = bold ? bold[1].trim() : line.trim();
+    const lv = levels.get(name);
+    if (!lv) return line;
+    return bold ? line.replace(bold[0], `**${name}${tag(lv)}**`) : line.replace(name, `${name}${tag(lv)}`);
+  }).join('\n');
+}

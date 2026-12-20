@@ -1,4 +1,5 @@
 import { LicensesLink } from './Licenses';
+import { VersionLine } from './Desktop';
 import { useEffect, useState } from 'react';
 import { CharacterEditor } from './App';
 import { getAncestry, getClass, getHeritage } from './engine/character';
@@ -98,6 +99,7 @@ function Hub({ onHome, open }: { onHome: () => void; open: (id: string, sheet: b
           Delete <b>{deleting.choices.name || 'this character'}</b>? This can't be undone.
         </ConfirmDialog>
       )}
+      <VersionLine />
       <p className="legal-line"><LicensesLink /></p>
       {picking && <SourcePicker confirmLabel="Create character" onClose={() => setPicking(false)} onConfirm={(sources) => open(createCharacter({ sources }), false)} />}
     </div>

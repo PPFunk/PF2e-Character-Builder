@@ -75,5 +75,10 @@ ipcMain.handle('install-update', async () => {
 });
 
 Menu.setApplicationMenu(null);
-app.whenReady().then(() => { createWindow(); checkForUpdate(); });
+app.whenReady().then(() => {
+  createWindow();
+  checkForUpdate();
+  // Keep looking while the app stays open, so the Update button shows up without a restart.
+  setInterval(checkForUpdate, 20 * 60 * 1000);
+});
 app.on('window-all-closed', () => app.quit());
