@@ -25,6 +25,8 @@ export interface EffectDef {
 export interface EffectInfo {
   level: number; classId: string | null; subclassIds: string[];
   con: number; shieldAc?: number; shieldName?: string;
+  /** Starfinder character: ally help comes from Starfinder options (Get 'Em instead of Courageous Anthem). */
+  sf?: boolean;
 }
 
 export const GROUP_NAMES: Record<EffectGroup, string> = {
@@ -75,8 +77,11 @@ export function availableEffects(info: EffectInfo): EffectDef[] {
   if (info.classId === 'operative') out.push({ id: 'aim', name: 'Aim', group: 'class', text: 'You Aimed at this target: your ranged Strikes add precision damage.', mods: () => [] });
   if (info.classId === 'solarian') out.push({ id: 'photon', name: 'Photon attuned', group: 'class', text: 'Your solar weapon deals extra fire damage equal to half your level.', mods: () => [] });
 
-  // Help from allies.
-  out.push({ id: 'courageous-anthem', name: 'Courageous Anthem', group: 'help', text: '+1 status bonus to attack rolls, damage rolls, and saves against fear.',
+  // Help from allies. An envoy's Get 'Em is their own ability; anyone else in Starfinder gets it from an envoy ally.
+  if (info.sf) out.push({ id: 'get-em', name: "Get 'Em", group: info.classId === 'envoy' ? 'class' : 'help',
+    text: "+1 status bonus to attack rolls against the enemy an envoy singled out (Lead by Example also adds +1 status to later Strike damage against it).",
+    mods: () => [{ label: "Get 'Em", type: 'status', value: 1, when: has('attack') }] });
+  if (!info.sf) out.push({ id: 'courageous-anthem', name: 'Courageous Anthem', group: 'help', text: '+1 status bonus to attack rolls, damage rolls, and saves against fear.',
     mods: () => [{ label: 'Courageous Anthem', type: 'status', value: 1, when: has('attack', 'damage') }] });
   out.push({ id: 'bless', name: 'Bless', group: 'help', text: '+1 status bonus to attack rolls while you are inside the aura.',
     mods: () => [{ label: 'Bless', type: 'status', value: 1, when: has('attack') }] });

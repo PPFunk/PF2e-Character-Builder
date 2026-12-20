@@ -406,7 +406,7 @@ export function grantedFeatNames(c: Choices): string[] {
 export function effectInfo(c: Choices): EffectInfo {
   const shield = c.shieldId && c.inventory?.[c.shieldId] ? getItem(c.shieldId) : undefined;
   return { level: c.level, classId: c.classId ?? null, subclassIds: getSubclasses(c).map((o) => o.id),
-    con: attributesAt(c, c.level).con, shieldAc: shield?.ac, shieldName: shield?.name };
+    con: attributesAt(c, c.level).con, shieldAc: shield?.ac, shieldName: shield?.name, sf: isSf(c.sources) };
 }
 
 /** What the damage bonus rules need to know about a character. */
