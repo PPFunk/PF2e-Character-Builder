@@ -36,11 +36,36 @@ export default function Root() {
         ))}
       </div>
       <p className="home-note">More game systems will appear here as they are added.</p>
+      <VersionLine />
     </div>
   );
 }
 
-interface DesktopBridge { version: () => Promise<string>; pending: () => Promise<string | null>; onUpdate: (cb: (v: string) => void) => void; installUpdate: () => Promise<boolean> }
+type CheckResult = { status: 'off' | 'unreachable' | 'none' | 'available'; version?: string };
+interface DesktopBridge { version: () => Promise<string>; pending: () => Promise<string | null>; onUpdate: (cb: (v: string) => void) => void; installUpdate: () => Promise<boolean>; checkUpdate?: () => Promise<CheckResult> }
+
+const CHECK_TEXT: Record<CheckResult['status'], string> = {
+  off: 'Updates are not set up in this copy of the app.',
+  unreachable: "Couldn't reach the update page. You may be offline, or the GitHub repository is still private.",
+  none: 'You have the newest version.',
+  available: 'A new version is ready. Use the Update button at the top.',
+};
+
+/** In the Windows app: the version number and a button to look for updates. */
+function VersionLine() {
+  const desktop = (window as unknown as { desktop?: DesktopBridge }).desktop;
+  const [version, setVersion] = useState('');
+  const [result, setResult] = useState<CheckResult | 'busy' | null>(null);
+  useEffect(() => { desktop?.version().then(setVersion); }, [desktop]);
+  if (!desktop?.checkUpdate) return null;
+  const check = async () => { setResult('busy'); setResult(await desktop.checkUpdate!()); };
+  return (
+    <p className="version-line">
+      Version {version || '…'} · <button className="link" disabled={result === 'busy'} onClick={check}>{result === 'busy' ? 'Checking…' : 'Check for updates'}</button>
+      {result && result !== 'busy' && <span className="version-result" role="status">{CHECK_TEXT[result.status]}</span>}
+    </p>
+  );
+}
 
 /** In the Windows app: an Update button appears when a newer version has been published. */
 function UpdateNotice() {

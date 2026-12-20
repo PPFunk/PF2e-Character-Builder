@@ -741,3 +741,9 @@ select.text option { background: #15120e; color: var(--ink); }
 .dmg-chip small { color: var(--muted); font-size: .7rem; margin-left: .2rem; }
 .dmg-chip:hover { background: rgba(201, 162, 90, .18); }
 .cast-notes { padding: 0 .3rem .4rem; }
+
+/* Windows app: version and update check on the start screen */
+.version-line { margin-top: 2rem; text-align: center; color: var(--muted); font-size: .8rem; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: .3rem; }
+.version-line .link { color: var(--gold); text-decoration: underline; font-size: .8rem; }
+.version-line .link:disabled { opacity: .6; }
+.version-result { flex-basis: 100%; margin-top: .3rem; color: var(--ink); }

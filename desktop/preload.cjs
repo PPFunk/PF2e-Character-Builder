@@ -5,4 +5,5 @@ contextBridge.exposeInMainWorld('desktop', {
   onUpdate: (cb) => ipcRenderer.on('update-available', (_e, v) => cb(v)),
   pending: () => ipcRenderer.invoke('pending-update'),
   installUpdate: () => ipcRenderer.invoke('install-update'),
+  checkUpdate: () => ipcRenderer.invoke('check-update'),
 });

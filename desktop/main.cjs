@@ -43,18 +43,22 @@ async function fetchText(url) {
   return res.text();
 }
 
+/** Looks for a newer version. Returns 'off' (no update address), 'unreachable' (offline, or the repository is private), 'none' or 'available'. */
 async function checkForUpdate() {
-  if (!UPDATE_URL) return;
+  if (!UPDATE_URL) return { status: 'off' };
   try {
     const m = JSON.parse(await fetchText(UPDATE_URL));
     if (m.version && m.url && newer(m.version, readVersion(currentDir()))) {
       pending = m;
       win?.webContents.send('update-available', m.version);
+      return { status: 'available', version: m.version };
     }
-  } catch { /* offline or not published yet: try again next start */ }
+    return { status: 'none', version: m.version };
+  } catch { return { status: 'unreachable' }; }
 }
 
 ipcMain.handle('app-version', () => readVersion(currentDir()));
+ipcMain.handle('check-update', () => checkForUpdate());
 // The page asks once it has loaded, in case the check finished before it was listening.
 ipcMain.handle('pending-update', () => pending?.version ?? null);
 ipcMain.handle('install-update', async () => {
