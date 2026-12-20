@@ -8,17 +8,23 @@ import { createCharacter, deleteCharacter, getCharacter, listCharacters } from '
 import type { SavedCharacter } from './roster';
 import { SourcePicker } from './Sources';
 import { BackButton, ConfirmDialog } from './Common';
+import { createCampaign, getCampaign, listCampaigns } from './campaigns';
+import type { Campaign } from './campaigns';
+import { CampaignForm, CampaignPage } from './Campaigns';
 import { DEFAULT_SOURCES_BY_SYSTEM, setActiveSystem, type SystemId } from './rules/sources';
 
-type Route = { page: 'hub' } | { page: 'character'; id: string; sheet: boolean };
+type Route = { page: 'hub' } | { page: 'character'; id: string; sheet: boolean } | { page: 'campaign'; id: string };
 
 /** What differs between the games on the hub page. */
 export interface HubInfo { system: SystemId; title: string; subtitle: string }
 
-/** Reads the address: #pf2e is this page, #pf2e/c/<id> a character's builder, #pf2e/c/<id>/sheet its sheet (#sf2e... for Starfinder). */
+/** Reads the address: #pf2e is this page, #pf2e/c/<id> a character's builder, #pf2e/c/<id>/sheet its sheet,
+ *  #pf2e/campaign/<id> a campaign (#sf2e... for Starfinder). */
 function routeFromHash(system: SystemId): Route {
   const m = location.hash.match(new RegExp(`^#${system}/c/([^/]+)(/sheet)?$`));
   if (m && getCharacter(m[1])) return { page: 'character', id: m[1], sheet: Boolean(m[2]) };
+  const k = location.hash.match(new RegExp(`^#${system}/campaign/([^/]+)$`));
+  if (k && getCampaign(k[1])) return { page: 'campaign', id: k[1] };
   return { page: 'hub' };
 }
 
@@ -36,22 +42,25 @@ export function SystemApp({ onHome, info }: { onHome: () => void; info: HubInfo 
   // Switch first, then try to change the address (a preview window or sandboxed frame may not allow it).
   const go = (r: Route) => {
     setRoute(r);
-    const hash = r.page === 'hub' ? `#${system}` : `#${system}/c/${r.id}${r.sheet ? '/sheet' : ''}`;
+    const hash = r.page === 'hub' ? `#${system}` : r.page === 'campaign' ? `#${system}/campaign/${r.id}` : `#${system}/c/${r.id}${r.sheet ? '/sheet' : ''}`;
     try { if (location.hash !== hash) location.hash = hash; } catch { /* address can't change here */ }
     window.scrollTo(0, 0);
   };
 
   if (route.page === 'character') return <CharacterEditor key={route.id} id={route.id} startOnSheet={route.sheet} onBack={() => go({ page: 'hub' })} />;
-  return <Hub info={info} onHome={onHome} open={(id, sheet) => go({ page: 'character', id, sheet })} />;
+  if (route.page === 'campaign') return <CampaignPage key={route.id} id={route.id} info={info} onBack={() => go({ page: 'hub' })} />;
+  return <Hub info={info} onHome={onHome} open={(id, sheet) => go({ page: 'character', id, sheet })} openCampaign={(id) => go({ page: 'campaign', id })} />;
 }
 
 export const Pf2eApp = ({ onHome }: { onHome: () => void }) => <SystemApp onHome={onHome} info={{ system: 'pf2e', title: 'Pathfinder', subtitle: 'Second Edition' }} />;
 export const Sf2eApp = ({ onHome }: { onHome: () => void }) => <SystemApp onHome={onHome} info={{ system: 'sf2e', title: 'Starfinder', subtitle: 'Second Edition' }} />;
 
-function Hub({ info, onHome, open }: { info: HubInfo; onHome: () => void; open: (id: string, sheet: boolean) => void }) {
+function Hub({ info, onHome, open, openCampaign }: { info: HubInfo; onHome: () => void; open: (id: string, sheet: boolean) => void; openCampaign: (id: string) => void }) {
   const [list, setList] = useState<SavedCharacter[]>(listCharacters);
   const [picking, setPicking] = useState(false);
   const [deleting, setDeleting] = useState<SavedCharacter | null>(null);
+  const [campaigns] = useState<Campaign[]>(listCampaigns);
+  const [makingCampaign, setMakingCampaign] = useState(false);
   const refresh = () => setList(listCharacters());
   return (
     <div className={`hub sys-${info.system}`}>
@@ -62,17 +71,35 @@ function Hub({ info, onHome, open }: { info: HubInfo; onHome: () => void; open: 
 
       <section className="hub-section">
         <h2 className="hub-title"><span>Campaigns</span></h2>
-        <div className="campaign-empty">
-          <span className="campaign-icon"><Icon name="compass" size={48} /></span>
-          <div>
-            <b>Campaigns are coming soon</b>
-            <p>Create a campaign for your group, invite your players, and see each other's characters and notes in one place.</p>
-            <div className="campaign-actions">
-              <button disabled title="Coming soon">Create a campaign</button>
-              <button disabled title="Coming soon">Join with an invite</button>
+        {campaigns.length === 0 ? (
+          <div className="campaign-empty">
+            <span className="campaign-icon"><Icon name="compass" size={48} /></span>
+            <div>
+              <b>Start a campaign</b>
+              <p>Create a campaign for your group. Inviting players and seeing each other's characters and notes is coming later.</p>
+              <div className="campaign-actions">
+                <button className="primary" onClick={() => setMakingCampaign(true)}>Create a campaign</button>
+                <button disabled title="Coming soon">Join with an invite</button>
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="campaign-grid">
+            {campaigns.map((k) => (
+              <button key={k.id} className="campaign-card" onClick={() => openCampaign(k.id)}>
+                <span className="campaign-card-icon"><Icon name="compass" size={30} /></span>
+                <span className="campaign-card-text">
+                  <span className="campaign-card-name">{k.name}</span>
+                  <span className="campaign-card-desc">{k.description || 'No description yet.'}</span>
+                </span>
+              </button>
+            ))}
+            <button className="campaign-card new" onClick={() => setMakingCampaign(true)}>
+              <span className="campaign-card-icon">+</span>
+              <span className="campaign-card-text"><span className="campaign-card-name">New campaign</span></span>
+            </button>
+          </div>
+        )}
       </section>
 
       <section className="hub-section">
@@ -112,6 +139,7 @@ function Hub({ info, onHome, open }: { info: HubInfo; onHome: () => void; open: 
       <p className="screen-options"><FullscreenButton /></p>
       <VersionLine />
       <p className="legal-line"><LicensesLink /></p>
+      {makingCampaign && <CampaignForm onClose={() => setMakingCampaign(false)} onSave={(name, description) => openCampaign(createCampaign(name, description))} />}
       {picking && <SourcePicker system={info.system} initial={DEFAULT_SOURCES_BY_SYSTEM[info.system]} confirmLabel="Create character" onClose={() => setPicking(false)} onConfirm={(sources) => open(createCharacter({ sources }), false)} />}
     </div>
   );
