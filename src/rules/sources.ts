@@ -8,11 +8,15 @@ export interface SourceBook {
   /** What the book adds for players, in a few words. */
   blurb: string;
   loaded: boolean;
+  /** Copyright and credit line for the Licenses page (ORC attribution). Needed once a book is loaded. */
+  credit?: string;
 }
 
 export const SOURCE_BOOKS: SourceBook[] = [
-  { id: 'player-core', name: 'Player Core', blurb: 'The core rules: ancestries, classes, feats, spells and gear.', loaded: true },
-  { id: 'player-core-2', name: 'Player Core 2', blurb: '8 ancestries and 8 classes (alchemist, barbarian, champion, investigator, monk, oracle, sorcerer, swashbuckler), plus feats, spells and alchemical items.', loaded: true },
+  { id: 'player-core', name: 'Player Core', blurb: 'The core rules: ancestries, classes, feats, spells and gear.', loaded: true,
+    credit: 'Pathfinder Player Core © 2023, Paizo Inc. Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter.' },
+  { id: 'player-core-2', name: 'Player Core 2', blurb: '8 ancestries and 8 classes (alchemist, barbarian, champion, investigator, monk, oracle, sorcerer, swashbuckler), plus feats, spells and alchemical items.', loaded: true,
+    credit: 'Pathfinder Player Core 2 © 2024, Paizo Inc.' },
   { id: 'howl-of-the-wild', name: 'Howl of the Wild', blurb: 'Animal and wilderness ancestries, plus new archetypes.', loaded: false },
   { id: 'rage-of-elements', name: 'Rage of Elements', blurb: 'The kineticist class and elemental ancestries.', loaded: false },
   { id: 'treasure-vault', name: 'Treasure Vault', blurb: 'Hundreds of extra weapons, armor and items.', loaded: false },

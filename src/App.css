@@ -747,3 +747,16 @@ select.text option { background: #15120e; color: var(--ink); }
 .version-line .link { color: var(--gold); text-decoration: underline; font-size: .8rem; }
 .version-line .link:disabled { opacity: .6; }
 .version-result { flex-basis: 100%; margin-top: .3rem; color: var(--ink); }
+
+/* Licenses and credits */
+.legal-line { text-align: center; color: var(--muted); font-size: .78rem; margin: .5rem 0 0; }
+.legal-line .link { font-size: .78rem; color: var(--gold); margin-left: .3rem; }
+.licenses { text-align: left; position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: #0b0a09; padding: 1.2rem max(1.2rem, calc(50vw - 420px)) 3rem; color: var(--ink); line-height: 1.55; }
+.licenses .hub-bar { margin-bottom: 1rem; }
+.licenses .hub-bar .hub-title { margin: 0; flex: 1; }
+.licenses section { border-top: 1px solid var(--line); padding: 1rem 0; }
+.licenses h2 { font-weight: 400; font-size: 1rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-bright); margin: 0 0 .6rem; }
+.licenses h3 { font-weight: 400; font-size: .95rem; color: var(--gold); margin: .6rem 0 .3rem; }
+.licenses p { margin: 0 0 .7rem; font-size: .92rem; }
+.licenses a { color: var(--gold-bright); }
+.credit-list { margin: 0 0 .8rem; padding-left: 1.2rem; font-size: .9rem; }

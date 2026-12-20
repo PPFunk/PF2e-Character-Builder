@@ -6,6 +6,7 @@
 // never mix.
 import type { ComponentType } from 'react';
 import { Pf2eApp } from '../Hub';
+import { SOURCE_BOOKS } from '../rules/sources';
 
 export interface GameSystem {
   id: string;
@@ -16,6 +17,14 @@ export interface GameSystem {
   /** Name of a drawing in icons.tsx. */
   icon: string;
   App: ComponentType<{ onHome: () => void }>;
+  /**
+   * Licenses page entries. Every book whose rules text is in the app needs an ORC attribution line here
+   * (title, © year, Paizo Inc., designers). When Starfinder 2e is added, list its books (Starfinder Player Core...)
+   * the same way; the Paizo Community Use notice already covers the Starfinder name and setting.
+   */
+  credits: () => string[];
+  /** Where the rules text comes from, for the thanks line. */
+  dataSource?: { name: string; url: string };
 }
 
 export const SYSTEMS: GameSystem[] = [
@@ -23,6 +32,9 @@ export const SYSTEMS: GameSystem[] = [
     id: 'pf2e', name: 'Pathfinder', edition: 'Second Edition', icon: 'emblemPf2e',
     blurb: 'Fantasy adventure. Build a hero with Player Core ancestries, classes, feats, spells and gear.',
     App: Pf2eApp,
+    credits: () => [...SOURCE_BOOKS.filter((b) => b.loaded).map((b) => b.credit!),
+      'Pathfinder GM Core © 2023, Paizo Inc. (starting wealth for characters above 1st level).'],
+    dataSource: { name: 'Archives of Nethys', url: 'https://2e.aonprd.com' },
   },
 ];
 

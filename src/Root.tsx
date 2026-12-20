@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Icon } from './icons';
+import { LicensesLink } from './Licenses';
 import { SYSTEMS, systemFromHash, type GameSystem } from './systems';
 
 /** The start screen: pick a game system, then that system's builder takes over. */
@@ -37,6 +38,7 @@ export default function Root() {
       </div>
       <p className="home-note">More game systems will appear here as they are added.</p>
       <VersionLine />
+      <p className="legal-line">Unofficial fan app. Uses Paizo material under the Community Use Policy and the ORC License. <LicensesLink /></p>
     </div>
   );
 }

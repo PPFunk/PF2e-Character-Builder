@@ -1,0 +1,31 @@
+# Licenses and credits
+
+The app shows this same text on its "Licenses and credits" page (start screen and character list).
+
+## Paizo Community Use Policy
+
+PF2E Character Builder uses trademarks and/or copyrights owned by Paizo Inc., which are used under Paizo's Community Use Policy. We are expressly prohibited from charging you to use or access this content. PF2E Character Builder is not published, endorsed, or specifically approved by Paizo Inc. For more information about Paizo's Community Use Policy, please visit paizo.com/communityuse. For more information about Paizo Inc. and Paizo products, please visit paizo.com.
+
+Pathfinder and Starfinder are registered trademarks of Paizo Inc.
+
+## ORC License
+
+**ORC Notice.** This product is licensed under the ORC License held in the Library of Congress at TX 9-307-067 and available online at various locations including paizo.com/orclicense, azoralaw.com/orclicense, and others. All warranties are disclaimed as set forth therein.
+
+**Attribution.** This product is based on the following Licensed Material:
+
+- Pathfinder Player Core © 2023, Paizo Inc. Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter.
+- Pathfinder Player Core 2 © 2024, Paizo Inc.
+- Pathfinder GM Core © 2023, Paizo Inc. (starting wealth for characters above 1st level).
+
+If you use our Licensed Material in your own published works, please credit us as follows: PF2E Character Builder © 2026.
+
+**Reserved Material.** Reserved Material elements in this product include all elements designated as Reserved Material under the ORC License, including the app's own artwork and icons.
+
+**Expressly Designated Licensed Material.** This product contains no Expressly Designated Licensed Material.
+
+## Adding books or game systems
+
+Each loaded book needs a `credit` line in `src/rules/sources.ts`; each game system lists its credits in `src/systems/index.ts`. When Starfinder 2e is added, add its books (for example Starfinder Player Core) there and to this file. The app must stay free to keep using the Community Use Policy.
+
+Rules text comes from Archives of Nethys (2e.aonprd.com).
