@@ -1,6 +1,9 @@
-// Windows app only: the Update notice and the version line with a "Check for updates" button.
-// In a browser there is no window.desktop, so both render nothing.
+// The Update notice and the version line with a "Check for updates" button.
+// The Windows/Mac app provides window.desktop. The website (iPhone, iPad, Android, Mac home-screen app) uses webUpdates below,
+// which compares this build's version with the version.json published next to the page.
 import { useEffect, useState } from 'react';
+
+declare const __APP_VERSION__: string;
 
 type CheckResult = { status: 'off' | 'unreachable' | 'none' | 'available'; version?: string };
 interface DesktopBridge {
@@ -52,16 +55,68 @@ export function FullscreenButton() {
   );
 }
 
+/** Newer-than for versions like 2026.12.20.1754. */
+export function isNewer(a: string, b: string) {
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+  return false;
+}
+
+/** Update checks for the website version. Only on a real web address (not a downloaded file, not the dev server). */
+function makeWebUpdates(): DesktopBridge | undefined {
+  if (!import.meta.env.PROD || !/^https?:$/.test(location.protocol) || typeof fetch !== 'function') return undefined;
+  const mine = __APP_VERSION__;
+  let found: string | null = null;
+  const listeners: ((v: string) => void)[] = [];
+  const checkUpdate = async (): Promise<CheckResult> => {
+    try {
+      const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return { status: 'unreachable' };
+      const { version } = await res.json() as { version?: string };
+      if (version && isNewer(version, mine)) {
+        if (found !== version) { found = version; listeners.forEach((cb) => cb(version)); }
+        return { status: 'available', version };
+      }
+      return { status: 'none' };
+    } catch { return { status: 'unreachable' }; }
+  };
+  // Look when the app opens, whenever it comes back on screen (phones keep home-screen apps paused), and every half hour.
+  void checkUpdate();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void checkUpdate(); });
+  setInterval(() => void checkUpdate(), 30 * 60 * 1000);
+  return {
+    version: async () => mine,
+    pending: async () => found,
+    onUpdate: (cb) => { listeners.push(cb); },
+    checkUpdate,
+    installUpdate: async () => {
+      // Fetch the new page past every cache, refresh the offline helper, then reload into the new version.
+      await fetch('./', { cache: 'reload' }).catch(() => undefined);
+      try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch { /* no offline helper here */ }
+      location.reload();
+      return true;
+    },
+  };
+}
+let webUpdates: DesktopBridge | undefined | null = null;
+/** The Windows/Mac app's bridge, or the website's update checker, or nothing (downloaded file, dev server). */
+function updater(): DesktopBridge | undefined {
+  const desktop = (window as unknown as { desktop?: DesktopBridge }).desktop;
+  if (desktop) return desktop;
+  if (webUpdates === null) webUpdates = makeWebUpdates();
+  return webUpdates;
+}
+
 const CHECK_TEXT: Record<CheckResult['status'], string> = {
   off: 'Updates are not set up in this copy of the app.',
-  unreachable: "Couldn't reach the update page. You may be offline, or the GitHub repository is still private.",
+  unreachable: "Couldn't reach the update page. You may be offline.",
   none: 'You have the newest version.',
   available: 'A new version is ready. Use the Update button at the top.',
 };
 
-/** In the Windows app: the version number and a button to look for updates. */
+/** The version number and a button to look for updates (Windows/Mac app and website). */
 export function VersionLine() {
-  const desktop = (window as unknown as { desktop?: DesktopBridge }).desktop;
+  const desktop = updater();
   const [version, setVersion] = useState('');
   const [result, setResult] = useState<CheckResult | 'busy' | null>(null);
   useEffect(() => { desktop?.version().then(setVersion); }, [desktop]);
@@ -75,9 +130,9 @@ export function VersionLine() {
   );
 }
 
-/** In the Windows app: an Update button appears when a newer version has been published. */
+/** An Update button appears when a newer version has been published (Windows/Mac app and website). */
 export function UpdateNotice() {
-  const desktop = (window as unknown as { desktop?: DesktopBridge }).desktop;
+  const desktop = updater();
   const [version, setVersion] = useState<string | null>(null);
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
   useEffect(() => { desktop?.onUpdate(setVersion); desktop?.pending().then((v) => v && setVersion(v)); }, [desktop]);
@@ -88,7 +143,7 @@ export function UpdateNotice() {
   };
   return (
     <div className="update-notice" role="status">
-      <span>{state === 'failed' ? "The update didn't download. Check your internet and try again." : 'A new version of the app is ready.'}</span>
+      <span>{state === 'failed' ? "The update didn't download. Check your internet and try again." : 'A new version is ready.'}</span>
       <button className="tray-go" disabled={state === 'busy'} onClick={install}>{state === 'busy' ? 'Updating…' : 'Update'}</button>
       <button className="x" aria-label="Later" title="Later" onClick={() => setVersion(null)}>×</button>
     </div>
