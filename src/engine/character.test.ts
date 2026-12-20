@@ -156,7 +156,7 @@ describe('leveling up', () => {
     expect(ranks.filter((s) => ['Society', 'Occultism'].includes(s.name)).map((s) => s.rank)).toEqual([1, 1]);
     // Cleric: doctrine changes saves; picking nothing is flagged.
     const cleric: Choices = { ...base, classId: 'cleric', keyAttribute: 'wis' };
-    expect(subclassProblems(cleric)).toEqual(['Pick your doctrine.']);
+    expect(subclassProblems(cleric)).toEqual(['Pick your doctrine.', 'Pick your deity (Cleric needs one).']);
     const warpriest = buildSheet({ ...cleric, subclass: { doctrine: 'doctrine-warpriest' } })!;
     expect(warpriest.saves[0].rank).toBe(2);
     expect(warpriest.feats).toContain('Shield Block');

@@ -3,7 +3,9 @@
 import { spells as ALL_SPELLS } from '../rules/all';
 import type { SpellDef } from '../rules/types';
 import { activeSystem, bookOn } from '../rules/sources';
-import { getClass, getSubclasses } from './character';
+import { featsAt, getClass, getSubclasses } from './character';
+import { pickRepertoireSpells } from './picks';
+import { deityClericSpells, deityFocusSpells, fontOptions, getDeity } from './deity';
 import type { Choices } from './character';
 
 const BY_ID = new Map(ALL_SPELLS.map((s) => [s.id, s]));
@@ -99,7 +101,7 @@ export function spellSlots(c: Choices, level = c.level): SpellSlot[] {
     for (let i = 0; i < picks; i++) out.push({ key: `${r}-${i}`, rank: r, kind: 'slot', label: word });
     if (cur && r <= 9) out.push({ key: `${r}-cur`, rank: r, kind: 'curriculum', label: 'Curriculum spell', only: Object.entries(cur).filter(([k]) => Number(k) >= 1 && Number(k) <= r).flatMap(([, v]) => v) });
   }
-  if (cls.id === 'cleric') out.push({ key: 'font', rank: 0, kind: 'choice', label: 'Divine font', only: ['Heal', 'Harm'] });
+  if (cls.id === 'cleric') out.push({ key: 'font', rank: 0, kind: 'choice', label: 'Divine font', only: fontOptions(c) });
   if (cls.id === 'witch') out.push({ key: 'hex', rank: 0, kind: 'choice', label: 'Starting hex', only: ["Patron's Puppet", 'Phase Familiar'] });
   return out;
 }
@@ -113,7 +115,9 @@ export function spellsForSlot(c: Choices, slot: SpellSlot): SpellDef[] {
   const takenSameRank = caster.spontaneous
     ? new Set(spellSlots(c).filter((x) => x.rank === slot.rank && x.key !== slot.key).map((x) => c.spells[x.key]).filter(Boolean))
     : new Set<string>();
-  return ALL_SPELLS.filter((s) => bookOn(c.sources, s.source) && s.type === type && caster.tradition && s.traditions.includes(caster.tradition)
+  // Clerics add their deity's cleric spells to their spell list.
+  const deity = getClass(c)?.id === 'cleric' ? new Set(deityClericSpells(c).map((s) => s.id)) : new Set<string>();
+  return ALL_SPELLS.filter((s) => bookOn(c.sources, s.source) && s.type === type && caster.tradition && (s.traditions.includes(caster.tradition) || deity.has(s.id))
     && s.rank <= Math.max(1, slot.rank) && !takenSameRank.has(s.id))
     .sort((a, b) => b.rank - a.rank || (a.rarity === 'common' ? 0 : 1) - (b.rarity === 'common' ? 0 : 1) || a.name.localeCompare(b.name));
 }
@@ -172,7 +176,15 @@ export function grantedSpells(c: Choices): GrantedSpell[] {
       if (o.focusSpell) add(o.focusSpell, `${o.name} ${words[1]}`);
     }
   }
-  if (cls.id === 'champion') add('Lay on Hands', 'Devotion spell');
+  // Domain spells, advanced domain spells, the champion's devotion spell.
+  for (const f of deityFocusSpells(c)) add(f.name, f.why);
+  // Xenodruid Bond and similar: spells a pick adds to the repertoire.
+  for (const x of pickRepertoireSpells(c, highestRank(c.level))) add(x.name, x.why, 'Signature spell in your repertoire');
+  // Starfinder Divine Bond: the deity's cleric spells are signature spells in the repertoire.
+  if (featsAt(c, c.level).some((f) => f.name === 'Divine Bond')) {
+    const top = highestRank(c.level);
+    for (const sp of deityClericSpells(c)) if (sp.rank <= top) add(sp.name, `Divine Bond (${getDeity(c)?.name})`, 'Signature spell in your repertoire');
+  }
   return out;
 }
 

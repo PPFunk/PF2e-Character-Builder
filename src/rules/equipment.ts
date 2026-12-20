@@ -50,7 +50,7 @@ const healer: KitOption = { label: "Healer's toolkit", lines: [L("Healer's Toolk
 export const CLASS_KITS: Record<string, ClassKit> = {
   bard: { url: '/ClassKits.aspx?ID=17', lines: [L('Studded Leather Armor'), L('Sling'), L('Sling Bullets', 2), L('Rapier'), L('Dagger'), L("Adventurer's Pack"), L('Musical Instrument (Handheld)')], options: [] },
   cleric: { url: '/ClassKits.aspx?ID=18', lines: [L("Explorer's Clothing"), L("Adventurer's Pack"), L('Religious Symbol (Wooden)')],
-    options: [{ label: 'Chain mail', lines: [L('Chain Mail')] }, healer], note: "The kit also suggests your deity's favored weapon. Deities aren't in the app yet, so buy it from the shop." },
+    options: [{ label: 'Chain mail', lines: [L('Chain Mail')] }, healer], note: "The kit also suggests your deity's favored weapon: you'll find it in the shop below." },
   druid: { url: '/ClassKits.aspx?ID=19', lines: [L('Hide Armor'), L('Javelin', 4), L('Spear'), L("Adventurer's Pack"), L('Primal Symbol')], options: [healer] },
   fighter: { url: '/ClassKits.aspx?ID=20', lines: [L('Scale Mail'), L('Dagger'), L('Grappling Hook'), L("Adventurer's Pack")],
     options: [{ label: 'Greatsword', lines: [L('Greatsword')] }, longbow, longswordShield], note: 'The kit says to pick one of the options.' },
@@ -68,7 +68,7 @@ export const CLASS_KITS: Record<string, ClassKit> = {
     options: [{ label: 'Greataxe', lines: [L('Greataxe')] }, { label: 'Greatclub', lines: [L('Greatclub')] }, { label: 'Greatsword', lines: [L('Greatsword')] },
       { label: 'Battle axe and steel shield', lines: [L('Battle Axe'), L('Steel Shield')] }], note: 'The kit says to pick one of the options.' },
   champion: { url: '/ClassKits.aspx?ID=27', lines: [L('Chain Mail'), L('Javelin', 4), L('Dagger'), L('Grappling Hook'), L('Crowbar'), L("Adventurer's Pack")],
-    options: [{ label: 'Steel shield', lines: [L('Steel Shield')] }], note: "The kit also suggests your deity's favored weapon. Deities aren't in the app yet, so buy it from the shop." },
+    options: [{ label: 'Steel shield', lines: [L('Steel Shield')] }], note: "The kit also suggests your deity's favored weapon: you'll find it in the shop below." },
   investigator: { url: '/ClassKits.aspx?ID=28', lines: [L('Studded Leather Armor'), L('Shortsword'), L('Sap'), L('Crossbow'), L('Bolts', 2), L('Crowbar'), L("Adventurer's Pack")],
     options: [{ label: "Alchemist's toolkit", lines: [L("Alchemist's Toolkit")] }, { label: 'Simple manacles', lines: [L('Manacles (Simple)')] }, { label: 'Writing set', lines: [L('Writing Set')] }] },
   monk: { url: '/ClassKits.aspx?ID=29', lines: [L("Explorer's Clothing"), L('Dart', 10), L('Grappling Hook'), L('Climbing Kit'), L("Adventurer's Pack"), L('Smoke Ball (Lesser)')],

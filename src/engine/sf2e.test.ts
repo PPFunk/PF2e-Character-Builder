@@ -19,7 +19,7 @@ describe('Starfinder Player Core', () => {
   it('has every ancestry, class and most backgrounds', () => {
     expect(sfAncestries.map((a) => a.name)).toEqual(['Android', 'Barathu', 'Human', 'Kasatha', 'Lashunta', 'Pahtra', 'Shirren', 'Skittermander', 'Vesk', 'Ysoki']);
     expect(sfClasses.map((k) => k.name)).toEqual(['Envoy', 'Mystic', 'Operative', 'Solarian', 'Soldier', 'Witchwarper']);
-    expect(sfBackgrounds.length).toBe(36);
+    expect(sfBackgrounds.length).toBe(39);
     expect(sfHeritages.filter((h) => h.ancestryId === 'versatile').map((h) => h.name)).toEqual(['Borai', 'Prismeni']);
   });
   it('builds a sheet for every class, with Computers and Piloting, and class feats to pick', () => {

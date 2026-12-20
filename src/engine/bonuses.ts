@@ -20,6 +20,8 @@ export interface BonusContext {
   weaponRank: number;
   /** Effect toggles that are on (by id), and the modifiers they give. */
   active?: Set<string>; mods?: Mod[];
+  /** Dragon instinct: the picked dragon's breath damage type. */
+  rageType?: string;
 }
 
 const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
@@ -55,7 +57,7 @@ function rageDamage(ctx: BonusContext): { value: number; label: string; also?: {
   switch (inst) {
     case 'fury': return { value: greater ? 13 : spec ? 7 : 3, label: 'Rage (fury instinct)' };
     case 'spirit': return { value: greater ? 13 : spec ? 7 : 3, label: 'Rage (spirit damage)' };
-    case 'dragon': return { value: greater ? 16 : spec ? 8 : 4, label: 'Draconic rage (breath damage type)' };
+    case 'dragon': return { value: greater ? 16 : spec ? 8 : 4, label: ctx.rageType ? `Draconic rage (${ctx.rageType})` : 'Draconic rage (breath damage type)' };
     case 'superstition': return { value: greater ? 13 : spec ? 7 : 3, label: 'Rage (superstition)', also: { value: greater ? 16 : spec ? 8 : 4, label: 'Rage vs spellcasters' } };
     case 'animal': return !spec ? { value: 2, label: 'Rage' } : { value: 2, label: 'Rage', also: { value: greater ? 12 : spec ? 5 : 2, label: 'Rage with animal attacks' } };
     case 'giant': return { value: 2, label: 'Rage', also: { value: greater ? 18 : spec ? 10 : 6, label: 'Rage with a larger weapon' } };
@@ -64,7 +66,7 @@ function rageDamage(ctx: BonusContext): { value: number; label: string; also?: {
 }
 
 /** Bonuses for a weapon or unarmed Strike. `damage` already holds the attribute and weapon specialization. */
-export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?: boolean }, damage: string): Bonused {
+export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?: boolean; /** Animal instinct attack, only while raging. */ rage?: boolean }, damage: string): Bonused {
   const L = ctx.level;
   const base = w.traits.map((t) => t.split(' ')[0]);
   const agileOrFinesse = base.includes('Agile') || base.includes('Finesse');
@@ -87,11 +89,16 @@ export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?:
     extras.push({ label: 'Finisher', when: 'when the Strike is a finisher (replaces the +' + (2 + steps) + ')', damage: addDice(damage, `${2 + steps}d6 precision`) });
   }
   if (ctx.classId === 'barbarian' && (melee || (thrown && ctx.feats.has('Raging Thrower')))) {
-    const r = rageDamage(ctx);
+    let r = rageDamage(ctx);
+    // Animal instinct attacks use the bigger "with animal attacks" rage damage, and need no separate chip.
+    if (w.rage && r.also) r = { value: r.also.value, label: 'Rage' };
+    else if (w.rage) r = { value: r.value, label: r.label };
+    else if (!w.rage && r.also?.label.includes('animal')) r = { value: r.value, label: r.label };
     // Rage damage is halved with agile weapons and unarmed attacks (Player Core 2).
     const half = (n: number) => (agile ? Math.floor(n / 2) : n);
     const before = out;
-    situational('rage', r.label, 'while you are raging', (d) => addFlat(d, half(r.value)), fmt(half(r.value)));
+    const typed = ctx.rageType && r.label.startsWith('Draconic');
+    situational('rage', r.label, 'while you are raging', (d) => (typed ? `${d} + ${half(r.value)} ${ctx.rageType}` : addFlat(d, half(r.value))), fmt(half(r.value)));
     if (r.also) extras.push({ label: `${r.also.label} ${fmt(half(r.also.value))}`, when: r.also.label.includes('larger') ? 'while raging with an oversized weapon (clumsy 1)' : r.also.label.includes('spellcasters') ? 'while raging, against creatures you saw Cast a Spell in the last hour' : 'while raging, with your animal unarmed attacks', damage: addFlat(before, half(r.also.value)) });
   }
   if (ctx.classId === 'rogue' && (agileOrFinesse || w.ranged)) {

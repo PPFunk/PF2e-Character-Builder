@@ -881,3 +881,38 @@ button.note:hover { border-color: var(--gold-dim); }
   .fx-group-name { display: block; margin-bottom: .25rem; }
 }
 .pill.fx-up { border-color: rgba(120, 220, 110, .6); } .pill.fx-down { border-color: rgba(240, 110, 90, .6); }
+
+/* Choices inside abilities and feats (dragon type, Assurance's skill...). */
+.picks { display: flex; flex-direction: column; gap: .4rem; margin: .4rem 0 .6rem 2.6rem; padding: .5rem .7rem; border-left: 2px solid var(--gold-dim); background: rgba(0, 0, 0, .2); border-radius: 0 8px 8px 0; }
+.picks-title { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pick-row { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; font-size: .88rem; }
+.pick-row > span { min-width: 11rem; color: var(--ink); }
+.pick-row select, .pick-row input { flex: 1; min-width: 12rem; max-width: 26rem; }
+.pick-row.missing > span::after { content: ' •'; color: #f0a58c; }
+.pick-row.missing select, .pick-row.missing input { border-color: rgba(220, 120, 90, .6); }
+.slot-nested { margin-left: 1.6rem; }
+.class-pick .picks { margin-left: 0; }
+.skill-name .assurance { margin-left: .5rem; font-size: .6rem; }
+.choices + .picks, .detail .picks { margin-left: 0; }
+@media (max-width: 700px) {
+  .picks { margin-left: .6rem; }
+  .pick-row > span { min-width: 0; width: 100%; }
+  .pick-row select, .pick-row input { max-width: none; width: 100%; }
+  .slot-nested { margin-left: .8rem; }
+}
+
+/* Deity picker and card */
+.deity-picker { margin-top: 1rem; }
+.deity-picker > h3 { margin-bottom: .2rem; }
+.deity-names { flex-wrap: wrap; }
+.deity-card { margin-top: .8rem; padding: .8rem 1rem; border: 1px solid var(--line, rgba(201, 162, 39, .3)); border-radius: 8px; background: rgba(0, 0, 0, .18); }
+.deity-card h3 { margin: 0 0 .3rem; }
+.deity-card p { margin: .35rem 0; line-height: 1.45; }
+.deity-card .features { margin: .6rem 0; }
+.deity-fold { margin-top: 1rem; }
+.deity-fold > summary { cursor: pointer; list-style: none; }
+.deity-fold > summary::-webkit-details-marker { display: none; }
+.deity-fold > summary h3 { display: inline; }
+.deity-fold > summary::before { content: '▸ '; color: var(--gold); }
+.deity-fold[open] > summary::before { content: '▾ '; }
+.deity-card a { color: var(--gold-bright, #e8c766); }
