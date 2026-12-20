@@ -867,9 +867,11 @@ button.note:hover { border-color: var(--gold-dim); }
 .fx-step button { padding: 0 .6rem; font-size: 1rem; color: var(--gold-bright); min-width: 2rem; }
 .fx-step button:disabled { opacity: .35; cursor: default; }
 .fx-step button + button { border-left: 1px solid var(--gold-dim); }
-.fx-more { font-size: .8rem; margin-top: .2rem; }
-.fx-active { margin: .5rem 0 0; padding-left: 1.1rem; font-size: .82rem; color: var(--muted); }
-.fx-active b { color: var(--ink); font-weight: 400; }
+.fx-active-chips { margin: .3rem 0 .6rem; min-height: 2rem; align-items: center; }
+button.fx-chip { padding: 0; font: inherit; color: var(--ink); cursor: pointer; }
+.fx-none { font-size: .84rem; color: var(--muted); }
+.fx-adds { display: flex; flex-wrap: wrap; gap: .5rem; }
+.fx-tag-name { padding: 0 !important; font-size: inherit !important; }
 .fx-head { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: center; margin: .5rem 0 0; }
 .fx-tag { display: inline-flex; align-items: center; gap: .2rem; font-size: .75rem; padding: .1rem .2rem .1rem .6rem; border-radius: 99px; border: 1px solid var(--gold); color: var(--gold-bright); background: rgba(var(--gold-rgb), .14); }
 .fx-tag.fx-condition { border-color: rgba(220, 120, 90, .7); color: #f3b8a4; background: rgba(200, 80, 60, .14); }
@@ -1206,4 +1208,28 @@ button.run-name { text-decoration: underline dotted rgba(var(--gold-rgb), .5); t
   .cond-row { flex-direction: column; align-items: stretch; gap: .5rem; }
   .cond-row-tools { justify-content: flex-end; }
 }
-.modal-back:has(.cond-list-modal) { z-index: 90; }
+
+/* Effect pop-up and the Add effect / Add condition lists. They can be pulled down (or scrolled away) to close. */
+.fx-pop-modal { width: min(460px, 100%); }
+.fx-pop-modal .modal-head h2 small { display: block; margin: .15rem 0 0; }
+.fx-pop-body { padding: .2rem 1.1rem .9rem; line-height: 1.5; }
+.fx-pop-body p { margin: .3rem 0; }
+.fx-pop-value { display: flex; align-items: center; gap: .8rem; margin-top: .7rem; color: var(--muted); font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; }
+.fx-pop-value .stepper button { width: 2rem; height: 2rem; }
+.fx-pop-value .stepper button:disabled { opacity: .3; }
+.fx-pop-value .stepper b { min-width: 1.5rem; color: var(--gold-bright); font-size: 1rem; }
+.fx-pop-modal .confirm-foot .cond-remove { margin-right: auto; padding: .55rem 1rem; }
+.cond-group { display: flex; flex-direction: column; gap: .45rem; }
+.cond-group + .cond-group { margin-top: .5rem; }
+.cond-group .fx-group-name { margin: .2rem 0 0; }
+.cond-row.on.fx-class, .cond-row.on.fx-help, .cond-row.on.fx-position { border-color: var(--gold); background: rgba(var(--gold-rgb), .14); }
+.cond-row.on.fx-class .cond-row-text b, .cond-row.on.fx-help .cond-row-text b, .cond-row.on.fx-position .cond-row-text b { color: var(--gold-bright); }
+.swipe-back { z-index: 90; }
+.sheet-grip { display: none; }
+@media (max-width: 760px) {
+  .modal-back.swipe-back { align-items: end; padding: 0; }
+  .modal.swipe-sheet { height: auto; max-height: 92vh; border-radius: 14px 14px 0 0; width: 100%; }
+  .sheet-grip { display: block; flex: none; width: 2.6rem; height: .3rem; margin: .55rem auto 0; border-radius: 99px; background: var(--gold-dim); }
+  .swipe-sheet .modal-head { padding-top: .4rem; }
+  .modal.swipe-sheet.cond-list-modal { height: 92vh; }
+}
