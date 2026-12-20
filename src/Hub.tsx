@@ -52,12 +52,10 @@ export function SystemApp({ onHome, info }: { onHome: () => void; info: HubInfo 
     return () => removeEventListener('hashchange', sync);
   }, [system]);
   // Changes from another device (signed in to the same account): redraw the list, and the open page if it changed.
-  const [fresh, setFresh] = useState(0);
   const [openFresh, setOpenFresh] = useState(0);
   useEffect(() => {
     const arrived = (e: Event) => {
       const items = (e as CustomEvent<CloudDataDetail>).detail;
-      setFresh((n) => n + 1);
       const cur = routeFromHash(system);
       const open = cur.page === 'character' ? `${system}-characters~${cur.id}` : cur.page === 'hub' ? '' : `${system}-campaigns~${cur.id}`;
       if (!items.length || items.some((i) => `${i.store}~${i.id}` === open)) setOpenFresh((n) => n + 1);
@@ -83,7 +81,7 @@ export function SystemApp({ onHome, info }: { onHome: () => void; info: HubInfo 
   if (route.page === 'npcs') return <NpcList key={`${route.id}:${openFresh}`} campaignId={route.id} info={info} onBack={() => go({ page: 'campaign', id: route.id })} open={(npc) => go({ page: 'npc', id: route.id, npc })} />;
   if (route.page === 'npc') return <NpcPage key={`${route.npc}:${openFresh}`} campaignId={route.id} id={route.npc} info={info} onBack={() => go({ page: 'npcs', id: route.id })} />;
   if (route.page === 'encounter') return <EncounterPage key={`${route.encounter}:${openFresh}`} campaignId={route.id} id={route.encounter} info={info} onBack={() => go({ page: 'encounters', id: route.id })} />;
-  return <Hub key={fresh} info={info} onHome={onHome} open={(id, sheet) => go({ page: 'character', id, sheet })} openCampaign={(id) => go({ page: 'campaign', id })} />;
+  return <Hub info={info} onHome={onHome} open={(id, sheet) => go({ page: 'character', id, sheet })} openCampaign={(id) => go({ page: 'campaign', id })} />;
 }
 
 export const Pf2eApp = ({ onHome }: { onHome: () => void }) => <SystemApp onHome={onHome} info={{ system: 'pf2e', title: 'Pathfinder', subtitle: 'Second Edition' }} />;
@@ -93,9 +91,15 @@ function Hub({ info, onHome, open, openCampaign }: { info: HubInfo; onHome: () =
   const [list, setList] = useState<SavedCharacter[]>(listCharacters);
   const [picking, setPicking] = useState(false);
   const [deleting, setDeleting] = useState<SavedCharacter | null>(null);
-  const [campaigns] = useState<Campaign[]>(listCampaigns);
+  const [campaigns, setCampaigns] = useState<Campaign[]>(listCampaigns);
   const [makingCampaign, setMakingCampaign] = useState(false);
   const refresh = () => setList(listCharacters());
+  // Characters or campaigns arrived from another device signed in to the same account.
+  useEffect(() => {
+    const arrived = () => { setList(listCharacters()); setCampaigns(listCampaigns()); };
+    addEventListener(CLOUD_DATA_EVENT, arrived);
+    return () => removeEventListener(CLOUD_DATA_EVENT, arrived);
+  }, []);
   return (
     <div className={`hub sys-${info.system}`}>
       <header className="hub-bar">
