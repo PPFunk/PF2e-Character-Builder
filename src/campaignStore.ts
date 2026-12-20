@@ -1,6 +1,7 @@
 // Campaigns for one game system, kept in the browser's storage (like saved characters).
 // Storage can be blocked (a preview window, private mode); then everything still works but nothing is kept.
 import { activeSystem } from './rules/sources';
+import type { EncounterCreature, Threat } from './engine/encounters';
 
 export interface Campaign { id: string; name: string; description: string; created: number; updated: number; encounters?: Record<string, Encounter> }
 
@@ -49,7 +50,12 @@ export function deleteCampaign(id: string) {
 }
 
 /** A planned fight inside a campaign. */
-export interface Encounter { id: string; name: string; partySize: number; partyLevel: number; notes: string; updated: number }
+export interface Encounter {
+  id: string; name: string; partySize: number; partyLevel: number; notes: string; updated: number;
+  /** Difficulty the GM is aiming for (older saves: moderate). */
+  threat?: Threat;
+  creatures?: EncounterCreature[];
+}
 
 /** Newest first. */
 export const listEncounters = (campaignId: string): Encounter[] =>
@@ -63,7 +69,7 @@ export function createEncounter(campaignId: string): string {
   const last = listEncounters(campaignId)[0];
   const id = newId();
   const n = Object.keys(c.encounters ?? {}).length + 1;
-  c.encounters = { ...c.encounters, [id]: { id, name: `Encounter ${n}`, partySize: last?.partySize ?? 4, partyLevel: last?.partyLevel ?? 1, notes: '', updated: Date.now() } };
+  c.encounters = { ...c.encounters, [id]: { id, name: `Encounter ${n}`, partySize: last?.partySize ?? 4, partyLevel: last?.partyLevel ?? 1, notes: '', threat: last?.threat ?? 'moderate', creatures: [], updated: Date.now() } };
   write(all());
   return id;
 }

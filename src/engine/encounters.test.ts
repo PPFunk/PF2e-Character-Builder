@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { budgetFor, creatureXpFor } from './encounters';
+import { budgetFor, creatureXp, creatureXpFor, encounterXp, threatReached } from './encounters';
 
 describe('encounter budgets', () => {
   it('uses the GM Core table for a party of 4', () => {
@@ -16,5 +16,23 @@ describe('encounter budgets', () => {
     expect(lvl5[0]).toMatchObject({ level: 1, xp: 10 });
     expect(lvl5.find((x) => x.level === 8)?.xp).toBe(120);
     expect(creatureXpFor(1)[0]).toMatchObject({ level: -1, xp: 20 });
+  });
+});
+
+describe('encounter totals', () => {
+  it('adds up creatures and finds the threat reached', () => {
+    const creatures = [
+      { id: 'a', name: 'Goblin warrior', level: 1, count: 3 }, // party level 2: -1 → 30 each
+      { id: 'b', name: 'Goblin boss', level: 3, count: 1 }, // +1 → 60
+    ];
+    const xp = encounterXp(creatures, 2);
+    expect(xp).toBe(150);
+    expect(threatReached(xp, 4)).toBe('severe');
+    expect(threatReached(50, 4)).toBe('trivial');
+    expect(threatReached(80, 5)).toBe('low');
+  });
+  it('gives no XP outside the table', () => {
+    expect(creatureXp(10, 5)).toBeUndefined();
+    expect(creatureXp(9, 5)).toBe(160);
   });
 });

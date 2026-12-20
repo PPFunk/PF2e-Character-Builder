@@ -38,3 +38,23 @@ function roleFor(diff: number): string {
 }
 
 export const MIN_PARTY = 1, MAX_PARTY = 10, MIN_LEVEL = 1, MAX_LEVEL = 20;
+
+/** XP for one creature of this level against this party, or undefined when it is outside the table (more than 4 levels away). */
+export function creatureXp(level: number, partyLevel: number): number | undefined {
+  return CREATURE_XP.find((x) => x.diff === level - partyLevel)?.xp;
+}
+
+/** A creature in an encounter. `ref` is the Archives of Nethys address of a book creature; custom creatures have none. */
+export interface EncounterCreature { id: string; name: string; level: number; count: number; ref?: string }
+
+/** Total XP of everything in the encounter (creatures outside the table count 0). */
+export function encounterXp(creatures: EncounterCreature[], partyLevel: number): number {
+  return creatures.reduce((sum, c) => sum + (creatureXp(c.level, partyLevel) ?? 0) * c.count, 0);
+}
+
+/** The hardest threat level this much XP reaches; below the Low budget it is Trivial. */
+export function threatReached(xp: number, partySize: number): Threat {
+  let reached: Threat = 'trivial';
+  for (const t of THREATS) if (t.id !== 'trivial' && xp >= budgetFor(t.id, partySize)) reached = t.id;
+  return reached;
+}
