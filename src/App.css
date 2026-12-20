@@ -792,3 +792,8 @@ select.text option { background: #15120e; color: var(--ink); }
 .screen-options { display: flex; justify-content: center; margin: 1.2rem 0 0; }
 .fullscreen-btn { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .9rem; border: 1px solid var(--gold-dim); border-radius: 999px; color: var(--gold); font-size: .8rem; letter-spacing: .06em; }
 .fullscreen-btn:hover { color: var(--gold-bright); border-color: var(--gold); }
+
+/* Website: how to add the app to a phone or computer */
+.install-hint { margin-top: 1.4rem; text-align: center; color: var(--muted); font-size: .85rem; }
+.install-hint b { color: var(--ink); font-weight: 600; }
+.install-hint .link { color: var(--gold); text-decoration: underline; font-size: .85rem; }

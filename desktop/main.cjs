@@ -1,4 +1,4 @@
-// Windows desktop app: opens the character builder (the same page as the web version) in its own window.
+// Windows and Mac desktop app: opens the character builder (the same page as the web version) in its own window.
 // Updates: the app checks UPDATE_URL for a small manifest ({ "version": "...", "url": "...index.html" }).
 // When a newer version exists, the page shows an Update button; tapping it downloads the new page,
 // keeps it in the app's data folder and reloads. Characters are untouched (they live in the app's storage).
@@ -89,7 +89,12 @@ ipcMain.handle('install-update', async () => {
   return true;
 });
 
-Menu.setApplicationMenu(null);
+// Windows: no menu bar. Mac: the usual app menu, so Cmd+Q, Cmd+C / Cmd+V and Cmd+W work.
+if (process.platform === 'darwin') {
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'viewMenu' }, { role: 'windowMenu' }]));
+} else {
+  Menu.setApplicationMenu(null);
+}
 app.whenReady().then(() => {
   createWindow();
   checkForUpdate();
@@ -97,3 +102,5 @@ app.whenReady().then(() => {
   setInterval(checkForUpdate, 20 * 60 * 1000);
 });
 app.on('window-all-closed', () => app.quit());
+// Mac: clicking the Dock icon with no window open brings one back.
+app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
