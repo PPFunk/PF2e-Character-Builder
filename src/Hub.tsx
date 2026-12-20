@@ -8,8 +8,8 @@ import { createCharacter, deleteCharacter, getCharacter, listCharacters } from '
 import type { SavedCharacter } from './roster';
 import { SourcePicker } from './Sources';
 import { BackButton, ConfirmDialog } from './Common';
-import { createCampaign, getCampaign, listCampaigns } from './campaigns';
-import type { Campaign } from './campaigns';
+import { createCampaign, getCampaign, listCampaigns } from './campaignStore';
+import type { Campaign } from './campaignStore';
 import { CampaignForm, CampaignPage } from './Campaigns';
 import { DEFAULT_SOURCES_BY_SYSTEM, setActiveSystem, type SystemId } from './rules/sources';
 

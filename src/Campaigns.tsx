@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { BackButton, ConfirmDialog } from './Common';
 import { Icon } from './icons';
-import { deleteCampaign, getCampaign, updateCampaign } from './campaigns';
+import { deleteCampaign, getCampaign, updateCampaign } from './campaignStore';
 import type { HubInfo } from './Hub';
 
 /** Window to name a new campaign (or change an existing one's name and description). */

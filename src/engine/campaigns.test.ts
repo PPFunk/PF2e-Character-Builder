@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createCampaign, deleteCampaign, getCampaign, listCampaigns, updateCampaign } from '../campaigns';
+import { createCampaign, deleteCampaign, getCampaign, listCampaigns, updateCampaign } from '../campaignStore';
 
 describe('campaigns', () => {
   it('creates, edits and deletes a campaign with a name and description', () => {
