@@ -92,7 +92,7 @@ const BG: BgRow[] = [
   ['nomad', ['con', 'wis'], 'Survival', terrain('Desert Lore'), 'Assurance (Survival)'],
   ['prisoner', ['str', 'con'], 'Stealth', 'Underworld Lore', 'Experienced Smuggler'],
   ['raised-by-belief', ['str', 'dex', 'con', 'int', 'wis', 'cha'], 'any', { prompt: 'Name your deity', example: 'Abadar Lore' }, 'Assurance (your deity\'s skill)',
-    'Deities are not in the app yet, so pick the boost and skill your deity would give.'],
+    'Pick your deity below: it sets the boost, skill and Lore.'],
   ['sailor', ['str', 'dex'], 'Athletics', 'Sailing Lore', 'Underwater Marauder'],
   ['scholar', ['int', 'wis'], ['Arcana', 'Nature', 'Occultism', 'Religion'], 'Academia Lore', { Arcana: 'Assurance (Arcana)', Nature: 'Assurance (Nature)', Occultism: 'Assurance (Occultism)', Religion: 'Assurance (Religion)' }],
   ['scout', ['dex', 'wis'], 'Survival', terrain('Forest Lore'), 'Forager'],

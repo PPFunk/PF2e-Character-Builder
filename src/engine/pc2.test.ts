@@ -27,7 +27,7 @@ describe('Player Core 2', () => {
     expect(grantedSpells(c).map((g) => g.name)).toEqual(expect.arrayContaining(['Ignition', 'Breathe Fire', 'Incendiary Aura']));
   });
   it('champions have lay on hands, Shield Block and Charisma spell DC', () => {
-    const c = pc2({ classId: 'champion', keyAttribute: 'str', subclass: { cause: 'cause-justice' } });
+    const c = pc2({ classId: 'champion', keyAttribute: 'str', subclass: { cause: 'cause-justice' }, deityId: 'iomedae', picks: { 'class/devotion': 'Lay on Hands' } });
     expect(spellSlots(c)).toEqual([]);
     expect(focusPool(c)).toBe(1);
     const s = buildSheet(c)!;

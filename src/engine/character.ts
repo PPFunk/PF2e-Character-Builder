@@ -4,7 +4,7 @@ import { ATTRIBUTES, SKILLS, SKILL_ATTRIBUTE, skillsFor } from '../rules/types';
 import type { Ancestry, Attribute, Background, ClassDef, Heritage, Rank, Skill } from '../rules/types';
 import type { FeatDef } from '../rules/types';
 import { ancestries, backgroundFeat, backgrounds, classes, heritages } from '../rules/pf2e';
-import { feats as ALL_FEATS, classFeatures } from '../rules/all';
+import { feats as ALL_FEATS, classFeatures, items as ALL_ITEMS } from '../rules/all';
 import {
   ANCESTRY_FEAT_LEVELS, BOOST_LEVELS, DOCTRINES, GENERAL_FEAT_LEVELS, PROGRESSION, WEAPON_SPEC,
   classFeatLevels, maxSkillRank, skillFeatLevels, skillIncreaseLevels,
@@ -17,7 +17,10 @@ import type { ItemDef } from '../rules/types';
 import type { SubclassOption } from '../rules/subclasses';
 import { addFlat, strikeBonuses, type Applied, type BonusContext, type Extra } from './bonuses';
 import { activeEffects, activeMods, modsFor, type EffectDef, type EffectInfo, type Mod } from './effects';
-import { FEAT_PICKS } from '../rules/picks';
+import { picksForFeat } from '../rules/picks';
+import { deityBackground, deityFeatProblems, deityProblems, deitySkillGrants, getDeity, isFavoredWeapon, needsDeity } from './deity';
+import { deityAttributes } from '../rules/deities';
+import { solarWeapon } from './picks';
 import { adoptedAncestries, assuranceSkills, pickProblems, dragonDamageType, pickedGroups, pickLores, pickMovement, pickSaveRanks, pickSpeed, pickStrikes, pickTrainedSkills } from './picks';
 
 export interface SpellUse { slots: Record<string, boolean>; ranks: Record<string, number>; focus: number; font: number; /** Alchemist: versatile vials used, and infused items used by item id. */ vials?: number; items?: Record<string, number> }
@@ -84,6 +87,10 @@ export interface Choices {
   notes?: NoteFolder[];
   /** Extra skill some subclasses let you choose (Mastermind racket). */
   subclassSkill: Skill | null;
+  /** Deity the character worships (rules/deities.ts id). Clerics and champions need one; anyone can have one. */
+  deityId?: string | null;
+  /** Holy or unholy, when the deity lets the follower choose. */
+  sanctification?: 'holy' | 'unholy' | null;
   /** Feat picked for each feat slot, by slot key such as "3-general". */
   feats: Record<string, string>;
   /** Four boosts at levels 5, 10, 15 and 20, by level. */
@@ -175,6 +182,9 @@ export const prof = (rank: Rank, level: number = LEVEL) => (rank === 0 ? 0 : ran
 export function backgroundSkill(c: Choices): Skill | null {
   const bg = getBackground(c);
   if (!bg) return null;
+  // Raised by Belief / Disciple: the deity's skill.
+  const d = getDeity(c);
+  if (deityBackground(c) && d?.skill) return d.skill as Skill;
   return typeof bg.skill === 'string' && bg.skill !== 'any' ? bg.skill : c.backgroundSkill;
 }
 
@@ -183,6 +193,8 @@ export function backgroundLore(c: Choices): string | null {
   const bg = getBackground(c);
   if (!bg) return null;
   if (typeof bg.lore === 'string') return bg.lore;
+  const d = getDeity(c);
+  if (deityBackground(c) && d) return `${d.name.replace(/^The /, '')} Lore`;
   const v = (c.backgroundLore ?? '').trim();
   if (!v) return null;
   return Array.isArray(bg.lore) || /lore$/i.test(v) ? v : `${v} Lore`;
@@ -202,6 +214,7 @@ function skillGrants(c: Choices): Skill[] {
     out.push(...(o.skills ?? []));
     if (o.skillChoice && c.subclassSkill && o.skillChoice.includes(c.subclassSkill)) out.push(c.subclassSkill);
   }
+  out.push(...deitySkillGrants(c));
   return out;
 }
 
@@ -216,7 +229,8 @@ export function extraSkillCount(c: Choices): number {
   if (!cls) return 0;
   const int = attributes(c).int.mod;
   const heritageBonus = getHeritage(c)?.grantsSkillChoice ? 1 : 0;
-  const subclass = cls.subclassSkill ? 1 : 0;
+  // Cleric and champion: the deity's skill. Until a deity is picked, it stands in as one extra pick.
+  const subclass = cls.subclassSkill && !getDeity(c) ? 1 : 0;
   // Rule: if two things would train the same skill, you train another skill of your choice instead.
   const overlaps = skillGrants(c).length - grantedSkills(c).length;
   return Math.max(0, cls.extraSkills + int) + heritageBonus + subclass + overlaps;
@@ -229,7 +243,7 @@ export function extraSkillReasons(c: Choices): string[] {
   const int = attributes(c).int.mod;
   const r = [`${cls.extraSkills} from ${cls.name}${int ? ` ${int > 0 ? '+' : '-'} ${Math.abs(int)} from Intelligence` : ''}`];
   if (getHeritage(c)?.grantsSkillChoice) r.push('1 from Skilled Human');
-  if (cls.subclassSkill) r.push(`1 standing in for the skill ${cls.subclassSkill} gives`);
+  if (cls.subclassSkill && !getDeity(c)) r.push(`1 standing in for the skill ${cls.subclassSkill} gives (pick a deity to set it)`);
   const overlaps = skillGrants(c).length - grantedSkills(c).length;
   if (overlaps) r.push(`${overlaps} because a skill was trained twice`);
   return r;
@@ -253,6 +267,15 @@ export function ancestryProblems(c: Choices): string[] {
   return p;
 }
 
+/** Attributes the background's first boost can go to. Deity backgrounds use the deity's attributes. */
+export function backgroundBoostOptions(c: Choices): Attribute[] {
+  const bg = getBackground(c);
+  if (!bg) return [];
+  const d = getDeity(c);
+  if (deityBackground(c) && d && deityAttributes(d).length) return deityAttributes(d);
+  return bg.boostChoices;
+}
+
 export function backgroundProblems(c: Choices): string[] {
   const bg = getBackground(c);
   if (!bg) return ['Pick a background.'];
@@ -260,7 +283,11 @@ export function backgroundProblems(c: Choices): string[] {
   if (!bookOn(c.sources, bg.source)) p.push(`${bg.name} is from a book this character doesn't use.`);
   if (!backgroundSkill(c)) p.push('Pick the skill your background trains.');
   if (!backgroundLore(c)) p.push(Array.isArray(bg.lore) ? 'Pick your Lore skill.' : 'Name your Lore skill.');
-  if (!c.backgroundBoost) p.push(`Pick a boost: ${bg.boostChoices.length > 2 ? 'any attribute' : bg.boostChoices.join(' or ').toUpperCase()}.`);
+  const opts = backgroundBoostOptions(c);
+  const names = opts.map((a) => a.toUpperCase()).join(' or ');
+  if (!c.backgroundBoost) p.push(`Pick a boost: ${opts.length > 2 ? 'any attribute' : names}.`);
+  else if (!opts.includes(c.backgroundBoost)) p.push(`Your boost must be ${names}${deityBackground(c) ? " (your deity's attributes)" : ''}.`);
+  if (deityBackground(c)) p.push(...deityProblems(c).filter((x) => !x.includes('needs one')));
   if (!c.backgroundFree) p.push('Pick the free background boost.');
   if (c.backgroundBoost && c.backgroundBoost === c.backgroundFree) p.push('The two background boosts must be different.');
   return p;
@@ -283,6 +310,7 @@ export function subclassProblems(c: Choices): string[] {
   const picked = getSubclasses(c);
   for (const g of subclassGroups(cls.id)) if (!picked.some((o) => o.id.startsWith(`${g.id}-`))) p.push(`Pick your ${g.label.toLowerCase()}.`);
   for (const o of picked) if (o.skillChoice && !(c.subclassSkill && o.skillChoice.includes(c.subclassSkill))) p.push(`Pick the extra skill ${o.name} trains.`);
+  if (needsDeity(c)) p.push(...deityProblems(c).filter((x) => !x.includes('background')));
   p.push(...pickProblems(c, 'subclass'));
   if (cls.id === 'rogue') {
     if (!c.keyAttribute) p.push('Pick a key attribute.');
@@ -380,7 +408,7 @@ export function featSlots(c: Choices, upTo = c.level): FeatSlot[] {
   // Feats that give another feat (Natural Ambition, General Training, Ancestral Paragon) add a slot right after their own.
   for (let i = 0; i < out.length; i++) {
     const f = getFeat(c.feats[out[i].key]);
-    for (const d of (f && FEAT_PICKS[f.name]) || []) {
+    for (const d of picksForFeat(f)) {
       if (d.pick.kind !== 'feat') continue;
       out.splice(i + 1, 0, { key: `${out[i].key}>${d.key}`, level: out[i].level, type: d.pick.type, maxLevel: d.pick.level, trait: d.pick.trait, parent: out[i].key, label: `${SLOT_NAMES[d.pick.type]} (${f!.name})` });
     }
@@ -411,13 +439,22 @@ export function featsAt(c: Choices, level: number): FeatDef[] {
 export function grantedFeatNames(c: Choices): string[] {
   const out: string[] = [];
   const bg = getBackground(c);
-  if (bg) out.push(backgroundFeat(bg, backgroundSkill(c)));
+  if (bg) out.push(backgroundFeat(bg, backgroundSkill(c)).replace("your deity's skill", getDeity(c)?.skill ?? "your deity's skill"));
   out.push(...(getHeritage(c)?.feats ?? []));
   const cls = getClass(c);
   if (cls?.id === 'fighter' || cls?.id === 'druid' || cls?.id === 'champion') out.push('Shield Block');
   if (cls?.id === 'fighter') out.push('Reactive Strike');
   for (const o of getSubclasses(c)) out.push(...(o.feats ?? []));
+  // Warpriest: Deadly Simplicity when the deity's favored weapon is simple or an unarmed attack.
+  if (doctrineOf(c) === 'warpriest' && favoredWeaponItems(c).some((w) => w.category === 'Simple' || w.category === 'Unarmed')) out.push('Deadly Simplicity');
   return [...new Set(out)];
+}
+
+/** The deity's favored weapons as shop items (Fist counts as an unarmed attack). */
+export function favoredWeaponItems(c: Choices): { name: string; category?: string }[] {
+  const d = getDeity(c);
+  if (!d) return [];
+  return d.weapons.map((n) => n === 'Fist' ? { name: 'Fist', category: 'Unarmed' } : ALL_ITEMS.find((i) => i.kind === 'weapon' && i.name.toLowerCase() === n.toLowerCase() && bookOn(c.sources, i.source)) ?? { name: n });
 }
 
 /** What the effect toggles need to know about a character. */
@@ -548,6 +585,7 @@ export function levelProblems(c: Choices): string[] {
   const empty = featSlots(c).filter((s) => !getFeat(c.feats[s.key]));
   if (empty.length) p.push(`${empty.length} feat${empty.length > 1 ? 's' : ''} still to pick.`);
   p.push(...pickProblems(c, 'other'));
+  p.push(...deityFeatProblems(c));
   for (const L of BOOST_LEVELS) {
     if (L > c.level) break;
     const picks = (c.levelBoosts[L] ?? []).filter(Boolean);
@@ -625,10 +663,10 @@ export function handOptions(w: ItemDef): (1 | 2)[] {
 const stepDie = (d: string) => d.replace(/d(\d+)/, (_, n) => `d${({ 4: 6, 6: 8, 8: 10, 10: 12 } as Record<string, number>)[n] ?? n}`);
 
 /** A solarian's solar weapon and solar flare (Solar Manifestations). The flare's damage depends on attunement. */
-const SOLAR_STRIKES = [
-  { name: 'Solar weapon', damage: '1d8 Modular', traits: ['Attuned', 'Solarian'], category: 'Martial' },
-  { name: 'Solar flare (graviton)', damage: '1d8 B', traits: ['Attuned', 'Solarian'], category: 'Martial', ranged: true, range: 15 },
-  { name: 'Solar flare (photon)', damage: '1d6 F', traits: ['Attuned', 'Solarian'], category: 'Martial', ranged: true, range: 30 },
+const solarStrikes = (c: Choices) => [
+  solarWeapon(c),
+  { name: 'Solar flare (graviton)', damage: '1d8 B', traits: ['Attuned', 'Solarian'], category: 'Martial', ranged: true, range: 15, group: 'Brawling' },
+  { name: 'Solar flare (photon)', damage: '1d6 F', traits: ['Attuned', 'Solarian'], category: 'Martial', ranged: true, range: 30, group: 'Brawling' },
 ];
 
 /** Weapons in hand. Older saves without this list wield weapons in order until both hands are full. */
@@ -693,12 +731,13 @@ export function buildSheet(c: Choices): Sheet | null {
   skills.push({ name: backgroundLore(c) ?? 'Lore (not named yet)', rank: 1, total: a.int + P(1), parts: skillParts('int', 1) });
   for (const lore of pickLores(c, L)) if (!skills.some((x) => x.name.toLowerCase() === lore.name.toLowerCase()))
     skills.push({ name: lore.name, rank: lore.rank, total: a.int + P(lore.rank), parts: [...skillParts('int', lore.rank).slice(0, 1), { ...profPart(lore.rank, L), note: `from ${lore.why}` }] });
-  const assured = new Set(assuranceSkills(c));
+  const assured = new Set([...assuranceSkills(c), ...grantedFeatNames(c).map((f) => f.match(/^Assurance \((.+)\)$/)?.[1]).filter((x): x is string => Boolean(x))]);
   for (const sk of skills) if (assured.has(sk.name)) sk.assurance = 10 + P(sk.rank);
   const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
   const heritage = getHeritage(c);
   const chosen = featSlots(c).map((slot) => ({ slot, feat: getFeat(c.feats[slot.key])! })).filter((x) => x.feat);
   const has = (name: string) => chosen.some((x) => x.feat.name === name);
+  const deadlySimplicity = has('Deadly Simplicity') || grantedFeatNames(c).includes('Deadly Simplicity');
   // Weapon specialization: +2 expert, +3 master, +4 legendary; doubled by greater weapon specialization.
   const [spec, greater] = WEAPON_SPEC[cls.id];
   const specFor = (rank: Rank) => (L >= spec && rank >= 2 ? rank * (greater && L >= greater ? 2 : 1) : 0);
@@ -727,7 +766,7 @@ export function buildSheet(c: Choices): Sheet | null {
   // Strikes: fist plus every weapon bought.
   const weaponCats = WEAPON_TRAINING[cls.id] ?? ['Simple'];
   const groups = pickedGroups(c);
-  const weaponRank = (w: { category?: string; ranged?: boolean; group?: string }): Rank => {
+  const weaponRank = (w: { name?: string; category?: string; ranged?: boolean; group?: string }): Rank => {
     // Fighter weapon mastery and weapon legend: better ranks in the picked weapon groups.
     if (cls.id === 'fighter' && L >= 5 && groups.mastery) {
       const adv = w.category === 'Advanced';
@@ -744,6 +783,8 @@ export function buildSheet(c: Choices): Sheet | null {
       return w.category === 'Advanced' ? 0 : L >= 13 ? 2 : 1;
     }
     if (w.category === 'Unarmed') return pr.weapons;
+    // Clerics: trained in their deity's favored weapon; warpriests go up with it (expert at 7th, master at 19th).
+    if (cls.id === 'cleric' && w.name && isFavoredWeapon(c, w.name)) return Math.max(pr.weapons, doctrineOf(c) === 'warpriest' && L >= 19 ? 3 : 0, 1) as Rank;
     if (!weaponCats.includes(w.category ?? '')) return 0;
     return cls.id === 'fighter' && w.category === 'Advanced' ? (Math.max(1, pr.weapons - 1) as Rank) : pr.weapons;
   };
@@ -762,6 +803,10 @@ export function buildSheet(c: Choices): Sheet | null {
     const specDmg = specFor(rank);
     const bonus = strDmg + specDmg;
     let [die, type] = (w.damage ?? '1d4 B').split(' ');
+    // Deadly Simplicity: the deity's simple (or unarmed) favored weapon gets a bigger die.
+    const simplicity = deadlySimplicity && isFavoredWeapon(c, w.name) && (w.category === 'Simple' || w.category === 'Unarmed');
+    const baseDie = die;
+    if (simplicity) die = w.category === 'Unarmed' && /d4$/.test(die) ? die.replace(/d4$/, 'd6') : stepDie(die);
     // Two-Hand dX: the damage die grows when you hold the weapon in two hands.
     const twoHand = w.traits.find((x) => /^Two-Hand /i.test(x));
     if (twoHand && hands === 2) die = die.replace(/d\d+/, twoHand.split(' ')[1].replace(/^\d*/, ''));
@@ -782,6 +827,7 @@ export function buildSheet(c: Choices): Sheet | null {
     const attrName = w.ranged ? 'Dexterity' : base.includes('Finesse') && a.dex > a.str ? 'Dexterity (finesse)' : 'Strength';
     const attackParts: Part[] = [{ label: attrName, value: attr }, profPart(rank, L), ...(tracking ? [{ label: 'Item bonus (tracking)', value: tracking }] : []), ...hitFx.parts];
     const damageParts = [{ label: `${w.name} damage die`, value: `${die} ${DMG[type] ?? type}` },
+      ...(simplicity ? [{ label: "Deadly Simplicity (deity's favored weapon)", value: `${baseDie} → ${die}` }] : []),
       ...(strDmg ? [{ label: w.ranged ? (base.includes('Propulsive') ? 'Strength (half, propulsive)' : flare ? 'Strength (solar flare)' : 'Strength (thrown)') : 'Strength', value: fmt(strDmg) }] : []),
       ...dmgFx.parts.map((p) => ({ label: p.label, value: fmt(p.value) })), ...applied];
     const effectDmg = dmgFx.total || (extra.applied.some((x) => x.toggle) ? 1 : 0);
@@ -839,7 +885,7 @@ export function buildSheet(c: Choices): Sheet | null {
       .filter((i): i is ItemDef => i?.kind === 'weapon').map((i) => [i.id, strike(i, handOptions(i)[0])])),
     strikes: [strike({ name: 'Fist', damage: cls.id === 'monk' ? '1d6 B' : '1d4 B', traits: ['Agile', 'Finesse', 'Nonlethal', 'Unarmed'], category: 'Unarmed', group: 'Brawling' }),
       ...pickStrikes(c).map((x) => strike({ name: x.rage ? `${x.name} (while raging)` : x.name, damage: x.rage && L >= 7 ? stepDie(x.damage) : x.damage, traits: x.traits, category: 'Unarmed', group: 'Brawling', rage: x.rage })),
-      ...(cls.id === 'solarian' ? SOLAR_STRIKES.map((w) => strike(w)) : []),
+      ...(cls.id === 'solarian' ? solarStrikes(c).flatMap((w) => w.traits.includes('Two-Hand d10') ? [strike(w, 1), strike(w, 2)] : [strike(w)]) : []),
       ...held.map(({ item, hands }) => strike(item, hands))],
     feats: grantedFeatNames(c),
     chosenFeats: chosen,

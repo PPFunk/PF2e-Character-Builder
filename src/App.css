@@ -900,3 +900,19 @@ button.note:hover { border-color: var(--gold-dim); }
   .pick-row select, .pick-row input { max-width: none; width: 100%; }
   .slot-nested { margin-left: .8rem; }
 }
+
+/* Deity picker and card */
+.deity-picker { margin-top: 1rem; }
+.deity-picker > h3 { margin-bottom: .2rem; }
+.deity-names { flex-wrap: wrap; }
+.deity-card { margin-top: .8rem; padding: .8rem 1rem; border: 1px solid var(--line, rgba(201, 162, 39, .3)); border-radius: 8px; background: rgba(0, 0, 0, .18); }
+.deity-card h3 { margin: 0 0 .3rem; }
+.deity-card p { margin: .35rem 0; line-height: 1.45; }
+.deity-card .features { margin: .6rem 0; }
+.deity-fold { margin-top: 1rem; }
+.deity-fold > summary { cursor: pointer; list-style: none; }
+.deity-fold > summary::-webkit-details-marker { display: none; }
+.deity-fold > summary h3 { display: inline; }
+.deity-fold > summary::before { content: '▸ '; color: var(--gold); }
+.deity-fold[open] > summary::before { content: '▾ '; }
+.deity-card a { color: var(--gold-bright, #e8c766); }

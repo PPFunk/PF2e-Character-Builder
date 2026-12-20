@@ -214,6 +214,7 @@ const ICON_FOR: Record<string, string> = {
   'sf-doctor': 'medic', 'sf-dream-prophet': 'crystalBall', 'sf-electrician': 'lightning', 'sf-emissary': 'planet', 'sf-gambler': 'dice', 'sf-gene-splicer': 'drop',
   'sf-grifter': 'mask', 'sf-hacker': 'chip', 'sf-icon': 'star', 'sf-laborer': 'crate', 'sf-miner': 'pick', 'sf-outlaw': 'bandana', 'sf-prisoner': 'chain',
   'sf-recluse': 'lantern', 'sf-scientist': 'flask', 'sf-smuggler': 'pouch', 'sf-socialite': 'crown', 'sf-space-pirate': 'anchor', 'sf-spacefarer': 'rocket',
+  'sf-disciple': 'halo', 'sf-raised-by-belief': 'prayer', 'sf-timelost': 'hourglass',
   'sf-street-rat': 'pouch', 'sf-teacher': 'apple', 'sf-tech-support': 'gear', 'sf-trooper': 'helmet', 'sf-vidgamer': 'dice',
   // interface
   senses: 'eye', 'shield-ac': 'shieldAc', feat: 'star', combat: 'crossedSwords', exploring: 'campfire', social: 'speech',

@@ -5,7 +5,7 @@ import { ATTRIBUTES, ATTRIBUTE_NAMES, RANK_NAMES, SKILL_ATTRIBUTE, skillsFor } f
 import type { Attribute, Rank, Skill } from './rules/types';
 import {
   ancestryFixed, ancestryFreeCount, ancestryProblems, attributes, backgroundProblems, buildSheet,
-  backgroundSkill, classProblems, emptyChoices, extraSkillCount, extraSkillReasons, freeBoostProblems, getAncestry,
+  backgroundBoostOptions, backgroundLore, backgroundSkill, classProblems, emptyChoices, extraSkillCount, extraSkillReasons, freeBoostProblems, getAncestry,
   getBackground, getClass, getHeritage, grantedSkills, skillProblems,
   allowedKeyAttributes, getFeatByName, getSubclasses, subclassProblems,
   attributesAt, featSlots, featsForSlot, getFeat, levelProblems, prereqStatus, skillRanksAt, SLOT_NAMES,
@@ -46,6 +46,8 @@ import { bestVariant, bombAttack, bombAttackParts, itemDamageParts, itemDamageFo
 import type { Formula, FormulaSlot } from './engine/alchemy';
 import { DiceProvider, RollCheck, RollDamage } from './Dice';
 import { SourcePicker, sourceNames } from './Sources';
+import { DeityCard, DeityPicker } from './Deity';
+import { deityBackground, getDeity, needsDeity, sanctificationOf } from './engine/deity';
 import './App.css';
 
 const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
@@ -65,9 +67,9 @@ function resetPatch(step: number, c: Choices): Partial<Choices> | null {
   switch (STEPS[step]) {
     case 'Ancestry': return { ancestryId: null, heritageId: null, altAncestryBoosts: false, ancestryFree: [] };
     case 'Heritage': return { heritageId: null };
-    case 'Background': return { backgroundId: null, backgroundSkill: null, backgroundLore: null, backgroundBoost: null, backgroundFree: null };
+    case 'Background': return { backgroundId: null, backgroundSkill: null, backgroundLore: null, backgroundBoost: null, backgroundFree: null, ...(c.deityId && !needsDeity(c) ? { deityId: null, sanctification: null } : {}) };
     case 'Class': return { classId: null, keyAttribute: null, classSkillChoice: null, subclass: {}, subclassSkill: null, feats: {}, skillIncreases: {}, spells: {} };
-    case 'Subclass': return { subclass: {}, subclassSkill: null, spells: {}, ...(c.classId === 'rogue' ? { keyAttribute: null } : {}) };
+    case 'Subclass': return { subclass: {}, subclassSkill: null, spells: {}, ...(c.classId === 'rogue' ? { keyAttribute: null } : {}), ...(c.deityId && needsDeity(c) ? { deityId: null, sanctification: null } : {}) };
     case 'Boosts': return { freeBoosts: [null, null, null, null] };
     case 'Skills': return { extraSkills: [] };
     case 'Feats': return { feats: {}, levelBoosts: {}, skillIncreases: {} };
@@ -130,7 +132,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
   const skillPicks = c.extraSkills.filter((s) => !grantedSkills(c).includes(s)).length;
   const values = [
     getAncestry(c)?.name, getHeritage(c)?.name, getBackground(c)?.name, getClass(c)?.name,
-    getClass(c) ? (subclassGroups(c.classId).length ? getSubclasses(c).map((o) => o.name).join(' · ') || undefined : 'None') : undefined,
+    getClass(c) ? (subclassGroups(c.classId).length ? [...(needsDeity(c) && getDeity(c) ? [getDeity(c)!.name] : []), ...getSubclasses(c).map((o) => o.name)].join(' · ') || undefined : 'None') : undefined,
     `${c.freeBoosts.filter(Boolean).length}/4`, getClass(c) ? `${skillPicks}/${extraSkillCount(c)}` : undefined,
     getClass(c) ? `Level ${c.level} · ${featSlots(c).filter((x) => getFeat(c.feats[x.key])).length}/${featSlots(c).length}` : undefined,
     getClass(c) ? (isAlchemist(c) ? `${formulaBook(c).length}/${formulaSlots(c).length} formulas` : casterOf(c) ? `${spellSlots(c).filter((x) => c.spells[x.key]).length}/${spellSlots(c).length}` : 'None') : undefined,
@@ -347,16 +349,20 @@ function HeritageStep({ c, set }: StepProps) {
 
 function BackgroundStep({ c, set }: StepProps) {
   const bg = getBackground(c);
-  const skillOptions: Skill[] = !bg ? [] : bg.skill === 'any' ? skillsFor(isSf(c.sources)) : Array.isArray(bg.skill) ? bg.skill : [];
-  const skillLabel = !bg ? '' : bg.skill === 'any' ? 'Any one skill' : Array.isArray(bg.skill) ? `One of ${bg.skill.join(', ')}` : bg.skill;
-  const loreLabel = !bg ? '' : typeof bg.lore === 'string' ? bg.lore : Array.isArray(bg.lore) ? bg.lore.join(' or ') : `A Lore you name (like ${bg.lore.example})`;
+  // Raised by Belief / Disciple: the deity fills in skill, Lore and boost options.
+  const byDeity = deityBackground(c);
+  const deity = getDeity(c);
+  const boostOpts = backgroundBoostOptions(c);
+  const skillOptions: Skill[] = !bg || (byDeity && deity) ? [] : bg.skill === 'any' ? skillsFor(isSf(c.sources)) : Array.isArray(bg.skill) ? bg.skill : [];
+  const skillLabel = !bg ? '' : byDeity ? (deity?.skill ?? "Your deity's skill") : bg.skill === 'any' ? 'Any one skill' : Array.isArray(bg.skill) ? `One of ${bg.skill.join(', ')}` : bg.skill;
+  const loreLabel = !bg ? '' : byDeity && deity ? backgroundLore(c) ?? '' : typeof bg.lore === 'string' ? bg.lore : Array.isArray(bg.lore) ? bg.lore.join(' or ') : `A Lore you name (like ${bg.lore.example})`;
   return (
     <section>
       <TileGrid small items={backgrounds.filter((x) => bookOn(c.sources, x.source))} selected={c.backgroundId} onPick={(id) => id !== c.backgroundId && set({ backgroundId: id, backgroundBoost: null, backgroundFree: null, backgroundSkill: null, backgroundLore: null })} />
       <Detail title={bg?.name} text={bg?.summary} features={bg && [
         { icon: 'skill', label: 'Trained skills', value: `${skillLabel}, ${loreLabel}` },
-        { icon: 'feat', label: 'Skill feat', value: backgroundFeat(bg, backgroundSkill(c)) },
-        { icon: 'boosts', label: 'Boosts', value: `${bg.boostChoices.length > 2 ? 'Any' : bg.boostChoices.map(short).join(' or ')}, plus one free` },
+        { icon: 'feat', label: 'Skill feat', value: backgroundFeat(bg, backgroundSkill(c)).replace("your deity's skill", deity?.skill ?? "your deity's skill") },
+        { icon: 'boosts', label: 'Boosts', value: `${boostOpts.length > 2 ? (byDeity ? "Deity's attribute" : 'Any') : boostOpts.map(short).join(' or ')}, plus one free` },
       ]}>
         {bg && (
           <div className="choices">
@@ -377,7 +383,7 @@ function BackgroundStep({ c, set }: StepProps) {
                 </div>
               </div>
             )}
-            {typeof bg.lore === 'object' && !Array.isArray(bg.lore) && (
+            {typeof bg.lore === 'object' && !Array.isArray(bg.lore) && !(byDeity && deity) && (
               <div className="boost-row">
                 <span>Lore skill</span>
                 <input className="text" placeholder={`${bg.lore.prompt}, e.g. ${bg.lore.example}`} value={c.backgroundLore ?? ''} onChange={(e) => set({ backgroundLore: e.target.value })} />
@@ -385,8 +391,8 @@ function BackgroundStep({ c, set }: StepProps) {
             )}
             <h3>Background boosts</h3>
             <div className="boost-row">
-              <span>{bg.boostChoices.length > 2 ? 'Deity\'s attribute' : `${short(bg.boostChoices[0])} or ${short(bg.boostChoices[1])}`}</span>
-              <AttributePicker value={c.backgroundBoost} allowed={bg.boostChoices} taken={[c.backgroundFree]} onChange={(a) => set({ backgroundBoost: a })} />
+              <span>{byDeity ? 'Deity\'s attribute' : boostOpts.length > 2 ? 'Free boost' : `${short(boostOpts[0])} or ${short(boostOpts[1])}`}</span>
+              <AttributePicker value={c.backgroundBoost} allowed={boostOpts} taken={[c.backgroundFree]} onChange={(a) => set({ backgroundBoost: a })} />
             </div>
             <div className="boost-row">
               <span>Free boost</span>
@@ -394,6 +400,8 @@ function BackgroundStep({ c, set }: StepProps) {
             </div>
           </div>
         )}
+        {bg && (byDeity || !needsDeity(c)) && <DeityPicker c={c} set={set} />}
+        {bg && !byDeity && needsDeity(c) && deity && <p className="small">Deity: {deity.name} (change it on the Subclass step).</p>}
       </Detail>
     </section>
   );
@@ -474,10 +482,20 @@ function SubclassStep({ c, set }: StepProps) {
   const groups = subclassGroups(cls?.id);
   const [focus, setFocus] = useState<string | null>(null);
   if (!cls) return <p className="empty">Pick a class first.</p>;
+  // Class choices made at 1st level (solar weapon, champion devotion spell).
+  const firstPicks = (CLASS_PICKS[cls.id] ?? []).filter((d) => (d.level ?? 1) === 1);
+  const classPicks = firstPicks.length > 0 && (
+    <div className="subclass-group"><PickControls c={c} set={set} owner="class" defs={firstPicks} title={cls.id === 'solarian' ? 'Your solar weapon' : `${cls.name} choices`} />
+      {cls.id === 'solarian' && <p className="small">Pick its damage type, up to two traits (Reach or Two-Hand 1d10 count as both) and a weapon group. You can change these later with Re-Forge Solar Weapon.</p>}
+    </div>
+  );
   if (!groups.length) return (
-    <p className="empty">{cls.id === 'solarian'
-      ? 'Solarians have no subclass to pick: every solarian gets all three solar manifestations (solar flare, solar nimbus and solar weapon). They show on your character sheet. Go on to the next step.'
-      : `The ${cls.name} has no subclass to pick in the Player Core. Fighters choose their fighting style through their feats instead. Go on to the next step.`}</p>
+    <section>
+      <p className="empty">{cls.id === 'solarian'
+        ? 'Solarians have no subclass to pick: every solarian gets all three solar manifestations (solar flare, solar nimbus and solar weapon). They show on your character sheet.'
+        : `The ${cls.name} has no subclass to pick in the Player Core. Fighters choose their fighting style through their feats instead. Go on to the next step.`}</p>
+      {classPicks}
+    </section>
   );
   const picked = getSubclasses(c);
   const shown = picked.find((o) => o.id === focus) ?? (focus ? undefined : picked[picked.length - 1]);
@@ -486,6 +504,8 @@ function SubclassStep({ c, set }: StepProps) {
   const keys = allowedKeyAttributes(c);
   return (
     <section>
+      {needsDeity(c) && <div className="subclass-group"><DeityPicker c={c} set={set} /></div>}
+      {classPicks}
       {groups.map((g) => (
         <div key={g.id} className="subclass-group">
           {groups.length > 1 && <h3 className="group-title">{g.label}</h3>}
@@ -650,7 +670,7 @@ function FeatsStep({ c, set }: StepProps) {
                   {pre?.status === 'unmet' && <span className="flag bad" title={pre.unmet.join('; ')}>Requirement not met</span>}
                   <span className="chev">›</span>
                 </button>
-                {f && <PickControls c={c} set={set} owner={slot.key} defs={featPicks(f.name)} />}
+                {f && <PickControls c={c} set={set} owner={slot.key} defs={featPicks(f)} />}
                 </div>
               );
             })}
@@ -1658,7 +1678,7 @@ function InnateSpells({ c, s }: { c: Choices; s: SheetData }) {
       <ColHead first="Spell" last />
       {list.map((x) => (
         <CastRow key={x.spell.id + x.why} c={c} open={open} onToggle={setOpen} id={`i-${x.spell.id}`} spell={x.spell} sub={`${x.tradition}, from ${x.why}`}
-          dc={10 + attack} attack={attack} attackParts={parts} rank={x.spell.type === 'Cantrip' ? Math.max(1, Math.ceil(s.level / 2)) : x.spell.rank}
+          dc={10 + attack} attack={attack} attackParts={parts} rank={x.spell.type === 'Cantrip' ? Math.max(1, Math.ceil(s.level / 2)) : x.castRank ?? x.spell.rank}
           action={<span className="flag warn-flag">{x.perDay ? `${x.perDay}/day` : 'At will'}</span>} />
       ))}
     </div>
@@ -1938,6 +1958,8 @@ function InventoryTab({ c, set, s }: StepProps & { s: SheetData }) {
 
 function CharacterTab({ c, s }: { c: Choices; s: SheetData }) {
   const picked = subclassGroups(c.classId).map((g) => [g.label, g.options.find((x) => x.id === c.subclass?.[g.id])?.name ?? 'Not picked yet'] as [string, string]);
+  const deity = getDeity(c);
+  const sanct = sanctificationOf(c);
   return (
     <>
       <h3>Attributes</h3>
@@ -1946,9 +1968,16 @@ function CharacterTab({ c, s }: { c: Choices; s: SheetData }) {
       <div className="rows">
         {[
           ['Ancestry', s.ancestry.name], ['Heritage', s.heritage || '—'], ['Background', s.background.name], ['Class', s.cls.name], ...picked,
+          ...(deity ? [['Deity', `${deity.name}${sanct ? ` (${sanct})` : ''}`] as [string, string]] : []),
           ['Size', s.size], ['Senses', <span className="traits">{[...s.senseList, ...s.movement].map((m) => <SenseTag key={m} name={m} />)}</span>], ['Languages', s.languages.join(', ')],
         ].map(([k, v]) => <div key={k as string} className="row"><span className="row-name">{k}</span><span className="row-text">{v}</span></div>)}
       </div>
+      {deity && (
+        <details className="fold deity-fold">
+          <summary><h3>{deity.name}: edicts, anathema and gifts</h3></summary>
+          <DeityCard c={c} d={deity} />
+        </details>
+      )}
     </>
   );
 }

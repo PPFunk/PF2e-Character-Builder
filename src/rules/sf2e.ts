@@ -72,8 +72,8 @@ export const sfHeritages: Heritage[] = Object.entries(T.heritages).map(([id, h])
   ...HERITAGE_EFFECTS[id],
 }));
 
-// Backgrounds: boosts, skill, Lore and feat come straight from Archives of Nethys. Disciple, Raised by Belief
-// and Timelost have special rules (they depend on a deity or let you pick anything), so they are left out for now.
+// Backgrounds: boosts, skill, Lore and feat come straight from Archives of Nethys. Disciple and Raised by Belief
+// depend on the deity (engine/deity.ts fills in the skill, Lore and boost); Timelost has two free boosts.
 const isSkill = (s: string): s is Skill => (SKILLS as readonly string[]).includes(s);
 function loreOf(text: string): Background['lore'] {
   const t = text.replace(/ Lore Lore$/, ' Lore').trim();
@@ -86,9 +86,17 @@ function loreOf(text: string): Background['lore'] {
   return t;
 }
 
+const ANY_ATTR = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as Attribute[];
+const DEITY_LORE = { prompt: 'Name your deity', example: 'Abadar Lore' };
+const SPECIAL_BG: Record<string, Partial<Background>> = {
+  'sf-disciple': { boostChoices: ANY_ATTR, skill: 'any', lore: DEITY_LORE, skillFeat: 'Religious Talisman', note: 'Pick your deity below: it sets the boost, skill and Lore.' },
+  'sf-raised-by-belief': { boostChoices: ANY_ATTR, skill: 'any', lore: DEITY_LORE, skillFeat: "Assurance (your deity's skill)", note: 'Pick your deity below: it sets the boost, skill and Lore.' },
+  'sf-timelost': { boostChoices: ANY_ATTR, skill: 'Society', lore: 'History Lore', skillFeat: 'Dubious Knowledge', note: 'Two free boosts.' },
+};
+
 export const sfBackgrounds: Background[] = Object.entries(T.backgrounds)
-  .filter(([, b]) => (b.attributes as readonly string[]).length > 0)
   .map(([id, b]) => {
+    if (SPECIAL_BG[id]) return { id, name: b.name, source: SF, summary: b.summary, rules: b.rules, ...SPECIAL_BG[id] } as Background;
     const skills = b.skills as readonly string[];
     const trained = skills.filter(isSkill);
     const loreText = skills.find((s) => !isSkill(s)) ?? '';

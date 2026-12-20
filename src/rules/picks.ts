@@ -18,6 +18,10 @@ export interface PickOption {
   damageType?: string;
   /** Status bonus to Speed (champion's blessed swiftness). */
   speed?: number;
+  /** Become trained in this Lore (Xenodruid Bond). */
+  lore?: string;
+  /** Spells added to your repertoire as signature spells, by rank (Xenodruid Bond). */
+  spells?: Record<number, string>;
 }
 
 export type PickKind =
@@ -33,13 +37,16 @@ export type PickKind =
   /** An ancestry (Adopted Ancestry): its ancestry feats open up. */
   | { kind: 'ancestry' }
   /** A spell you can cast as an innate spell. `traditions`: lists to pick from; 'other' = not your class's own. */
-  | { kind: 'spell'; traditions: string[] | 'other'; ranks: number[]; perDay?: number; innate?: boolean; /** Take the tradition from another pick of this feat. */ traditionFrom?: string }
+  | { kind: 'spell'; traditions: string[] | 'other'; ranks: number[]; perDay?: number; innate?: boolean; /** Take the tradition from another pick of this feat. */ traditionFrom?: string; /** Only these spells (by name). */ only?: string[] }
   /** A feat of a type and level (Natural Ambition, General Training, Ancestral Paragon). */
   | { kind: 'feat'; type: SlotType; level: number; trait?: string }
+  /** Something from the character's deity: a domain (initial domain spell), an advanced domain spell from a
+   *  domain already picked, or a champion's devotion spell. */
+  | { kind: 'deity'; what: 'domain' | 'advanced' | 'devotion' }
   /** Anything else: the player writes it down. */
   | { kind: 'text'; placeholder: string };
 
-export interface PickDef { key: string; label: string; pick: PickKind; /** Unlocks at this level (class features). */ level?: number }
+export interface PickDef { key: string; label: string; pick: PickKind; /** Unlocks at this level (class features). */ level?: number; /** May be left empty. */ optional?: boolean }
 
 const skillTraining = (label = 'Skill'): PickDef => ({ key: 'skill', label, pick: { kind: 'skill', trains: true } });
 const cantrip = (traditions: string[] | 'other', label = 'Cantrip'): PickDef[] => [{ key: 'spell', label, pick: { kind: 'spell', traditions, ranks: [0], innate: true } }];
@@ -54,7 +61,18 @@ const dragon = (id: string, name: string, tradition: string, type: string): Pick
   ({ id, name, note: `${tradition}, ${type} breath`, damageType: type.toLowerCase() });
 
 /** Choices inside subclass options, by option id. */
+/** Traits a solarian can give their solar weapon. Reach and Two-Hand take both trait choices. */
+export const SOLAR_TRAITS: PickOption[] = [
+  ...['Disarm', 'Free-Hand', 'Grapple', 'Nonlethal', 'Parry', 'Shove', 'Sweep', 'Trip'].map((t) => ({ id: t, name: t })),
+  { id: 'Versatile B', name: 'Versatile B' }, { id: 'Versatile P', name: 'Versatile P' }, { id: 'Versatile S', name: 'Versatile S' },
+  { id: 'Reach', name: 'Reach', note: 'counts as both traits' }, { id: 'Two-Hand d10', name: 'Two-Hand 1d10', note: 'counts as both traits' },
+];
+
+const domainPick = (label = 'Domain'): PickDef => ({ key: 'domain', label, pick: { kind: 'deity', what: 'domain' } });
+
 export const SUBCLASS_PICKS: Record<string, PickDef[]> = {
+  // Cloistered clerics get Domain Initiate as part of the doctrine.
+  'doctrine-cloistered-cleric': [domainPick('Domain Initiate: domain')],
   'instinct-animal': [{ key: 'animal', label: 'Animal', pick: { kind: 'list', options: [
     animal('ape', 'Ape', [['Fist', '1d10 B', ['Grapple']]]),
     animal('bear', 'Bear', [['Jaws', '1d10 P', []], ['Claw', '1d6 S', ['Agile']]]),
@@ -93,7 +111,17 @@ export const CLASS_PICKS: Record<string, PickDef[]> = {
     { key: 'path2', label: 'Second Path to Perfection: another save (master)', level: 11, pick: { kind: 'save', rank: 3, notFrom: ['path1'] } },
     { key: 'path3', label: 'Third Path to Perfection: one of those saves (legendary)', level: 15, pick: { kind: 'save', rank: 4, from: ['path1', 'path2'] } },
   ],
-  champion: [{ key: 'blessing', label: 'Blessing of the Devoted', level: 3, pick: { kind: 'list', options: [
+  // Starfinder solarian: the solar weapon's damage type, up to two traits (reach or two-hand count as both) and group.
+  solarian: [
+    { key: 'solar-damage', label: 'Solar weapon damage', pick: { kind: 'list', options: [
+      { id: 'B', name: 'Bludgeoning' }, { id: 'P', name: 'Piercing' }, { id: 'S', name: 'Slashing' }] } },
+    { key: 'solar-trait-1', label: 'Solar weapon trait', optional: true, pick: { kind: 'list', options: SOLAR_TRAITS } },
+    { key: 'solar-trait-2', label: 'Second trait', optional: true, pick: { kind: 'list', options: SOLAR_TRAITS } },
+    { key: 'solar-group', label: 'Solar weapon group', optional: true, pick: { kind: 'list', options:
+      ['Axe', 'Brawling', 'Club', 'Flail', 'Hammer', 'Knife', 'Pick', 'Polearm', 'Spear', 'Sword'].map((g) => ({ id: g, name: g })) } },
+  ],
+  champion: [{ key: 'devotion', label: 'Devotion spell', pick: { kind: 'deity', what: 'devotion' } },
+    { key: 'blessing', label: 'Blessing of the Devoted', level: 3, pick: { kind: 'list', options: [
     { id: 'armament', name: 'Blessed Armament', note: 'a weapon gets a property rune and its critical specialization' },
     { id: 'shield', name: 'Blessed Shield', note: 'your shield gets reinforcing runes as you level' },
     { id: 'swiftness', name: 'Blessed Swiftness', note: '+5 ft. status bonus to Speed', speed: 5 }] } }],
@@ -106,6 +134,10 @@ export const FEAT_PICKS: Record<string, PickDef[]> = {
   'Arcane Evolution': [skillTraining()],
   'Occult Evolution': [skillTraining()],
   Assurance: [{ key: 'skill', label: 'Skill', pick: { kind: 'skill', need: 'trained' } }],
+  'Domain Initiate': [domainPick()],
+  "Deity's Domain": [domainPick()],
+  'Advanced Domain': [{ key: 'domain', label: 'Domain', pick: { kind: 'deity', what: 'advanced' } }],
+  "Advanced Deity's Domain": [{ key: 'domain', label: 'Domain', pick: { kind: 'deity', what: 'advanced' } }],
   'Additional Lore': [{ key: 'lore', label: 'Lore skill', pick: { kind: 'lore', increases: [3, 7, 15] } }],
   Historian: [{ key: 'lore', label: 'Lore skill', pick: { kind: 'lore' } }],
   'Canny Acumen': [{ key: 'save', label: 'Save or Perception', pick: { kind: 'save', perception: true, rank: 2, at: [{ level: 17, rank: 3 }] } }],
@@ -155,3 +187,45 @@ export const FEAT_PICKS: Record<string, PickDef[]> = {
 
 /** Attribute each save uses, for the save picker. */
 export const SAVE_ATTRIBUTE: Record<string, Attribute> = { fortitude: 'con', reflex: 'dex', will: 'wis', perception: 'wis' };
+
+const specialty = (names: string[], what: string): PickDef[] =>
+  [{ key: 'specialty', label: 'Specialty', pick: { kind: 'list', options: names.map((n) => ({ id: n.toLowerCase(), name: n, note: what })) } }];
+const terrainStalker: PickDef[] = [{ key: 'terrain', label: 'Terrain', pick: { kind: 'list', options: ['Rubble', 'Snow', 'Underbrush'].map((t) => ({ id: t.toLowerCase(), name: t })) } }];
+
+// Feats in both games whose choice is only a note on the sheet.
+Object.assign(FEAT_PICKS, {
+  'Specialty Crafting': specialty(['Alchemy', 'Artistry', 'Blacksmithing', 'Bookmaking', 'Glassmaking', 'Leatherworking', 'Pottery', 'Shipbuilding', 'Stonemasonry', 'Tailoring', 'Weaving', 'Woodworking'], '+1 to Craft these'),
+  'Virtuosic Performer': specialty(['Acting', 'Comedy', 'Dance', 'Keyboards', 'Oratory', 'Percussion', 'Singing', 'Strings', 'Winds'], '+1 to Perform'),
+  'Terrain Stalker': terrainStalker,
+  'Unconventional Weaponry': [{ key: 'weapon', label: 'Weapon', pick: { kind: 'text', placeholder: 'e.g. a weapon from another ancestry' } }],
+} satisfies Record<string, PickDef[]>);
+
+/** Starfinder feats whose choices differ from a Pathfinder feat of the same name, or that only Starfinder has. */
+export const SF_FEAT_PICKS: Record<string, PickDef[]> = {
+  'Specialty Crafting': specialty(['Armorsmithing', 'Artistry', 'Automotives', 'Chemicals', 'Computer', 'Engineering', 'Gunsmithing', 'Life Science', 'Robotics', 'Textiles'], '+1 to Craft these'),
+  'Virtuosic Performer': specialty(['Acting', 'Comedy', 'Dance', 'Keyboards', 'Oratory', 'Percussion', 'Singing', 'Strings', 'Synths', 'Winds'], '+1 to Perform'),
+  'Advanced General Training': [{ key: 'feat', label: 'General feat (7th level or lower)', pick: { kind: 'feat', type: 'general', level: 7 } }],
+  'Automatic Knowledge': [{ key: 'skill', label: 'Skill (expert, with Assurance)', pick: { kind: 'skill', need: 'trained' } }],
+  'Convergent Evolution': [
+    { key: 'ancestry-1', label: 'Ancestry', pick: { kind: 'ancestry' } },
+    { key: 'ancestry-2', label: 'Second ancestry', optional: true, pick: { kind: 'ancestry' } },
+    { key: 'ancestry-3', label: 'Third ancestry', optional: true, pick: { kind: 'ancestry' } },
+    { key: 'feat', label: 'Ancestry feat (5th level or lower)', pick: { kind: 'feat', type: 'ancestry', level: 5 } },
+  ],
+  'Death-Touched Caster': [{ key: 'spell', label: 'Cantrip', pick: { kind: 'spell', traditions: ['Divine'], ranks: [0], innate: true, only: ['Vitality Lash', 'Void Warp'] } }],
+  'Overwhelming Shot': [{ key: 'type', label: 'Damage type', pick: { kind: 'list', options:
+    ['Acid', 'Bludgeoning', 'Cold', 'Electricity', 'Fire', 'Mental', 'Piercing', 'Poison', 'Slashing', 'Sonic'].map((t) => ({ id: t.toLowerCase(), name: t })) } }],
+  'Unleash Pneuma': [{ key: 'type', label: 'Damage type', pick: { kind: 'list', options: [{ id: 'vitality', name: 'Vitality' }, { id: 'void', name: 'Void' }] } }],
+  'Xenodruid Bond': [{ key: 'order', label: 'Xenodruid order', pick: { kind: 'list', options: [
+    { id: 'animal', name: 'Animal', note: 'Animal Lore; pest form, animal form, carcinization', lore: 'Animal Lore', spells: { 1: 'Pest Form', 2: 'Animal Form', 5: 'Carcinization' } },
+    { id: 'plant', name: 'Plant', note: 'Plant Lore; summon plant or fungus, verdant code, plant form', lore: 'Plant Lore', spells: { 1: 'Summon Plant or Fungus', 2: 'Verdant Code', 5: 'Plant Form' } },
+    { id: 'viral', name: 'Viral', note: 'Genealogy Lore; detect poison, instant virus, toxic cloud', lore: 'Genealogy Lore', spells: { 1: 'Detect Poison', 2: 'Instant Virus', 5: 'Toxic Cloud' } },
+  ] } }],
+  'Adapted Augmentations': [{ key: 'item', label: 'Augmentation', pick: { kind: 'text', placeholder: 'a common augmentation, item level 1 or less' } }],
+  'Augmented Body': [{ key: 'item', label: 'Augmentation', pick: { kind: 'text', placeholder: 'an augmentation up to your level' } }],
+  'Multiverse Magic': [{ key: 'spell', label: 'Spell from another tradition', pick: { kind: 'text', placeholder: 'spell name' } }],
+};
+
+/** The picks for a feat: the Starfinder version when it is a Starfinder feat. */
+export const picksForFeat = (f: { name: string; source?: string } | undefined): PickDef[] =>
+  !f ? [] : (f.source?.startsWith('sf-') ? SF_FEAT_PICKS[f.name] : undefined) ?? FEAT_PICKS[f.name] ?? [];
