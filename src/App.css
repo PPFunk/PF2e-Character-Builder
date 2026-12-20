@@ -770,3 +770,5 @@ select.text option { background: #15120e; color: var(--ink); }
 .section-toggle { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; display: inline-flex; align-items: baseline; gap: .4rem; padding: 0; }
 .section-toggle:hover { color: var(--gold-bright); }
 .section-toggle small { letter-spacing: 0; }
+.action-row.dim .feat-name { color: var(--muted); }
+.action-row .feat-name .row-sub { display: block; font-size: .78rem; margin-top: .1rem; }

@@ -17,6 +17,8 @@ import type { GrantedSpell, SpellSlot } from './engine/spells';
 import type { SpellDef } from './rules/types';
 import { BOOST_LEVELS, maxSkillRank, skillIncreaseLevels } from './rules/progression';
 import { annotateUpgrades, subclassGroups } from './rules/subclasses';
+import { actions as ALL_ACTIONS, type ActionDef } from './rules/pf2e-actions';
+import { BASIC, CHAMPION_REACTIONS, CLASS_ACTIONS, DOWNTIME, EXPLORATION, SKILL_ACTIONS, SPECIALTY } from './rules/actions';
 import type { FeatDef } from './rules/types';
 import type { Choices } from './engine/character';
 import type { Heritage } from './rules/types';
@@ -1228,7 +1230,7 @@ function EquipmentStep({ c, set }: StepProps) {
   );
 }
 
-const SHEET_TABS = ['Combat', 'Skills', 'Spells', 'Alchemy', 'Feats', 'Inventory', 'Character'] as const;
+const SHEET_TABS = ['Combat', 'Actions', 'Skills', 'Spells', 'Alchemy', 'Feats', 'Inventory', 'Character'] as const;
 type SheetTab = (typeof SHEET_TABS)[number];
 const RANK_LETTER = ['U', 'T', 'E', 'M', 'L'];
 
@@ -1417,6 +1419,7 @@ function SheetStep({ c, set, problems, goTo }: StepProps & { problems: string[][
             {current === 'Spells' && s.spell && <SpellsTab c={c} set={set} s={s} />}
             {current === 'Alchemy' && isAlchemist(c) && <AlchemyTab c={c} set={set} s={s} />}
             {current === 'Feats' && <FeatsTab c={c} s={s} />}
+            {current === 'Actions' && <ActionsTab c={c} s={s} />}
             {current === 'Inventory' && <InventoryTab c={c} set={set} s={s} />}
             {current === 'Character' && <CharacterTab c={c} s={s} />}
           </div>
@@ -1724,6 +1727,82 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
           ))}
         </div>}
       </>}
+    </>
+  );
+}
+
+const ACTION_BY_NAME = new Map(ALL_ACTIONS.map((a) => [a.name, a]));
+
+/** Basic, specialty, class, skill, exploration and downtime actions, each with its rules text. */
+function ActionsTab({ c, s }: { c: Choices; s: SheetData }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [shut, setShut] = useState<Record<string, boolean>>({});
+  const skill = (name: string) => s.skills.find((x) => x.name === name);
+  const lore = s.skills.find((x) => x.name.includes('Lore'));
+  const best = (names: string[]) => names.map((n) => (n === 'Lore' ? lore : skill(n))).filter(Boolean)
+    .sort((a, b) => b!.total - a!.total)[0];
+  const caster = Boolean(s.spell);
+  const focus = focusPool(c) > 0;
+  const subIds = s.subclasses.map((o) => o.id);
+  const classActs = [
+    ...(CLASS_ACTIONS[c.classId ?? ''] ?? []).filter((x) => !x.subclass || subIds.includes(x.subclass)).map((x) => ({ name: x.name, level: x.level })),
+    ...(c.classId === 'champion' ? subIds.map((id) => CHAMPION_REACTIONS[id]).filter(Boolean).map((name) => ({ name, level: 1 })) : []),
+  ];
+  const Row = ({ a, sub, right, dim }: { a: ActionDef; sub?: ReactNode; right?: ReactNode; dim?: boolean }) => {
+    const id = a.name;
+    return (
+      <div className={`feat action-row ${open === id ? 'open' : ''} ${dim ? 'dim' : ''}`}>
+        <div className="cast-line">
+          <button className="feat-row" onClick={() => setOpen(open === id ? null : id)}>
+            <span className="feat-name">{a.name} {a.actions && <span className="act" title={a.actions}>{ACTION_GLYPH[a.actions] ?? a.actions}</span>}
+              {sub && <small className="row-sub">{sub}</small>}</span>
+          </button>
+          {right && <span className="c-hit">{right}</span>}
+        </div>
+        {open === id && <div className="feat-detail">
+          {a.traits.length > 0 && <p className="traits">{a.traits.map((t) => <TraitTag key={t} name={t} />)}</p>}
+          <RulesText text={a.text} />
+          <p className="small"><a href={`https://2e.aonprd.com${a.url}`} target="_blank" rel="noreferrer">More on Archives of Nethys</a></p>
+        </div>}
+      </div>
+    );
+  };
+  const Section = ({ id, title, note, children }: { id: string; title: string; note?: string; children: ReactNode }) => (
+    <>
+      <h3><button className={`section-toggle ${shut[id] ? '' : 'open'}`} aria-expanded={!shut[id]} onClick={() => setShut({ ...shut, [id]: !shut[id] })}>
+        {shut[id] ? '▸' : '▾'} {title}</button>{note && <small className="row-sub"> {note}</small>}</h3>
+      {!shut[id] && <div className="feat-list flat">{children}</div>}
+    </>
+  );
+  const list = (names: string[], filter: (n: string) => boolean = () => true) =>
+    names.filter(filter).map((n) => ACTION_BY_NAME.get(n)).filter((a): a is ActionDef => Boolean(a));
+  const skillRow = (x: (typeof SKILL_ACTIONS)[number]) => {
+    const a = ACTION_BY_NAME.get(x.name);
+    if (!a) return null;
+    const use = best(x.skills);
+    const ok = !x.trained || (use?.rank ?? 0) >= 1;
+    const skills = x.skills.length > 3 ? `${use?.name ?? x.skills[0]} or another listed skill` : x.skills.join(' or ');
+    return <Row key={x.name} a={a} dim={!ok} sub={`${skills}${x.trained ? ok ? ' · trained' : ' · needs trained' : ''}`}
+      right={use && ok ? <RollCheck className="pill" label={`${x.name} (${use.name})`} bonus={use.total} parts={toLines(use.parts)} /> : undefined} />;
+  };
+  return (
+    <>
+      <p className="small">Tap an action for its rules. Skill actions show your best modifier; tap it to roll.</p>
+      {classActs.length > 0 && <Section id="class" title={`${s.cls.name} actions`}>
+        {classActs.map((x) => { const a = ACTION_BY_NAME.get(x.name); return a && <Row key={x.name} a={a} dim={c.level < x.level} sub={c.level < x.level ? `Level ${x.level} · not yet` : undefined} />; })}
+      </Section>}
+      <Section id="basic" title="Basic actions" note="anyone can use these">{list(BASIC).map((a) => <Row key={a.name} a={a} />)}</Section>
+      <Section id="specialty" title="Specialty basic actions" note="for special situations">
+        {list(SPECIALTY, (n) => caster || !['Cast a Spell', 'Sustain', 'Dismiss'].includes(n)).map((a) => <Row key={a.name} a={a} />)}
+      </Section>
+      <Section id="skill-u" title="Skill actions: untrained" note="anyone can try these">{SKILL_ACTIONS.filter((x) => !x.trained).map(skillRow)}</Section>
+      <Section id="skill-t" title="Skill actions: trained only" note="you must be trained in the skill">{SKILL_ACTIONS.filter((x) => x.trained).map(skillRow)}</Section>
+      <Section id="explore" title="Exploration activities" note="while travelling and exploring">
+        {list(EXPLORATION, (n) => (n !== 'Refocus' || focus) && (caster || !['Detect Magic', 'Repeat a Spell'].includes(n))).map((a) => <Row key={a.name} a={a} />)}
+      </Section>
+      <Section id="downtime" title="Downtime activities" note="days of rest between adventures; Craft, Earn Income and more are under skill actions">
+        {list(DOWNTIME).map((a) => <Row key={a.name} a={a} />)}
+      </Section>
     </>
   );
 }
