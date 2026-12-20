@@ -1,0 +1,43 @@
+{
+  "name": "pf2e-character-builder",
+  "productName": "PF2E Character Builder",
+  "version": "0.1.0",
+  "description": "Pathfinder 2e character builder",
+  "author": "PF2E Character Builder",
+  "main": "main.cjs",
+  "private": true,
+  "scripts": {
+    "copy-web": "node scripts/copy-web.cjs",
+    "dist:win": "npm run copy-web && electron-builder --win zip --x64"
+  },
+  "build": {
+    "appId": "com.pf2e.characterbuilder",
+    "productName": "PF2E Character Builder",
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "update-config.json",
+      "app/**"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "icon": "icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "PF2E Character Builder"
+    },
+    "portable": {
+      "artifactName": "PF2E-Character-Builder-Portable.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^39.8.10",
+    "electron-builder": "^26.18.0"
+  }
+}

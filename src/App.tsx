@@ -1,0 +1,1942 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { ancestries, backgroundFeat, backgrounds, classes, heritagesFor, versatileHeritages } from './rules/pf2e';
+import { ATTRIBUTES, ATTRIBUTE_NAMES, RANK_NAMES, SKILLS, SKILL_ATTRIBUTE } from './rules/types';
+import type { Attribute, Skill } from './rules/types';
+import {
+  ancestryFixed, ancestryFreeCount, ancestryProblems, attributes, backgroundProblems, buildSheet,
+  backgroundSkill, classProblems, emptyChoices, extraSkillCount, extraSkillReasons, freeBoostProblems, getAncestry,
+  getBackground, getClass, getHeritage, grantedSkills, skillProblems,
+  allowedKeyAttributes, getFeatByName, getSubclasses, subclassProblems,
+  attributesAt, featSlots, featsForSlot, getFeat, levelProblems, prereqStatus, skillRanksAt, SLOT_NAMES,
+} from './engine/character';
+import type { FeatSlot, SpellUse } from './engine/character';
+import { armorCategories, heritageFeats, freshUse, handOptions, handsUsed, wieldedWeapons } from './engine/character';
+import { spellRoll, casterOf, castingRanks, focusPool, fontPool, getSpell, grantedSpells, RANK_LABEL, spellProblems, spellSlots, spellsForSlot } from './engine/spells';
+import type { GrantedSpell, SpellSlot } from './engine/spells';
+import type { SpellDef } from './rules/types';
+import { BOOST_LEVELS, maxSkillRank, skillIncreaseLevels } from './rules/progression';
+import { subclassGroups } from './rules/subclasses';
+import type { FeatDef } from './rules/types';
+import type { Choices } from './engine/character';
+import type { Heritage } from './rules/types';
+import { Icon } from './icons';
+import { traitText } from './rules/pf2e-traits';
+import { senseText } from './rules/pf2e-senses';
+import { items as ALL_ITEMS } from './rules/all';
+import { CLASS_KITS, findItem, PACK_CONTENTS, WEAPON_TRAINING, bulkText, coins, itemByName, linesPrice, startingWealth } from './rules/equipment';
+import type { KitLine } from './rules/equipment';
+import { addLines, carryShield, wield, bulkLimits, equipmentProblems, owned, purse, setQty, spent, totalBulk } from './engine/equipment';
+import type { ItemDef } from './rules/types';
+import { getCharacter, saveCharacter } from './roster';
+import { currentHp, gainTemp, heal, takeDamage } from './engine/hp';
+import { bookOn } from './rules/sources';
+import { BackButton, ConfirmDialog } from './Common';
+import { bestVariant, bombAttack, dailyItems, formulaBook, formulaProblems, formulaSlots, formulasForSlot, getFormula, isAlchemist, itemDamage, itemHealing, preparedCount, preparedItems, vialMax } from './engine/alchemy';
+import type { Formula, FormulaSlot } from './engine/alchemy';
+import { DiceProvider, RollCheck, RollDamage } from './Dice';
+import { SourcePicker, sourceNames } from './Sources';
+import './App.css';
+
+const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
+const short = (a: Attribute) => a.toUpperCase();
+
+const STEPS = ['Ancestry', 'Heritage', 'Background', 'Class', 'Subclass', 'Boosts', 'Skills', 'Feats', 'Spells', 'Equipment'] as const;
+const STEP_ICONS = ['human', 'ancient-elf', 'scholar', 'fighter', 'subclass', 'boosts', 'skill', 'feat', 'spells', 'pouch'];
+
+/** The reset button shows only when the step has something to clear. */
+function canReset(step: number, c: Choices): boolean {
+  const patch = resetPatch(step, c);
+  return Boolean(patch && Object.entries(patch).some(([k, v]) => JSON.stringify(c[k as keyof Choices]) !== JSON.stringify(v)));
+}
+
+/** What each step's "Reset choices" button clears. */
+function resetPatch(step: number, c: Choices): Partial<Choices> | null {
+  switch (STEPS[step]) {
+    case 'Ancestry': return { ancestryId: null, heritageId: null, altAncestryBoosts: false, ancestryFree: [] };
+    case 'Heritage': return { heritageId: null };
+    case 'Background': return { backgroundId: null, backgroundSkill: null, backgroundLore: null, backgroundBoost: null, backgroundFree: null };
+    case 'Class': return { classId: null, keyAttribute: null, classSkillChoice: null, subclass: {}, subclassSkill: null, feats: {}, skillIncreases: {}, spells: {} };
+    case 'Subclass': return { subclass: {}, subclassSkill: null, spells: {}, ...(c.classId === 'rogue' ? { keyAttribute: null } : {}) };
+    case 'Boosts': return { freeBoosts: [null, null, null, null] };
+    case 'Skills': return { extraSkills: [] };
+    case 'Feats': return { feats: {}, levelBoosts: {}, skillIncreases: {} };
+    case 'Spells': return { spells: {}, formulas: {} };
+    case 'Equipment': return { inventory: {}, armorWorn: null, shieldId: null };
+    default: return null;
+  }
+}
+const LAST = STEPS.length - 1;
+/** Alchemists fill a formula book instead of picking spells. */
+const stepLabel = (i: number, c: Choices) => (STEPS[i] === 'Spells' && isAlchemist(c) ? 'Formulas' : STEPS[i]);
+const ANCESTRY_SUFFIX = new RegExp(` (${ancestries.map((a) => a.name).join('|')})$`);
+
+/** The builder and character sheet for one saved character. onBack goes to the character list. */
+export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBack: () => void; startOnSheet?: boolean }) {
+  // Addresses: #pf2e/c/<id> is the builder, #pf2e/c/<id>/sheet the character sheet.
+  const BUILDER_HASH = `#pf2e/c/${id}`;
+  const SHEET_HASH = `${BUILDER_HASH}/sheet`;
+  const isSheetHash = () => location.hash === SHEET_HASH;
+  const [c, setC] = useState<Choices>(() => getCharacter(id)?.choices ?? emptyChoices());
+  const [step, setStep] = useState(0);
+  const [pickingSources, setPickingSources] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  // The character sheet is its own page (#sheet), so the browser's back button returns to the builder.
+  const [onSheet, setOnSheet] = useState(() => startOnSheet ?? isSheetHash());
+  useEffect(() => {
+    const sync = () => setOnSheet(isSheetHash());
+    addEventListener('hashchange', sync);
+    return () => removeEventListener('hashchange', sync);
+  }, []);
+  // Switch pages first, then try to update the address. Some ways of opening the file (a preview
+  // window, a sandboxed frame) don't allow changing the address, and that must not block the switch.
+  const openSheet = () => {
+    setOnSheet(true);
+    try { if (location.hash !== SHEET_HASH) location.hash = SHEET_HASH; } catch { /* address can't change here */ }
+    window.scrollTo(0, 0);
+  };
+  const openBuilder = (to?: number) => {
+    if (to !== undefined) setStep(to);
+    setOnSheet(false);
+    try { if (location.hash !== BUILDER_HASH) location.hash = BUILDER_HASH; } catch { /* address can't change here */ }
+    window.scrollTo(0, 0);
+  };
+  useEffect(() => { saveCharacter(id, c); }, [id, c]);
+  const set = (patch: Partial<Choices>) => setC((prev) => ({ ...prev, ...patch }));
+
+  const anc = ancestryProblems(c);
+  const heritageMsg = 'Pick a heritage.';
+  const problems = [
+    anc.filter((p) => p !== heritageMsg), getAncestry(c) && !c.heritageId ? [heritageMsg] : (getAncestry(c) ? [] : ['Pick an ancestry first.']),
+    backgroundProblems(c), classProblems(c), getClass(c) ? subclassProblems(c) : ['Pick a class first.'], freeBoostProblems(c), skillProblems(c), levelProblems(c), isAlchemist(c) ? formulaProblems(c) : spellProblems(c), equipmentProblems(c),
+  ];
+  const done = problems.map((p) => p.length === 0);
+  const skillPicks = c.extraSkills.filter((s) => !grantedSkills(c).includes(s)).length;
+  const values = [
+    getAncestry(c)?.name, getHeritage(c)?.name, getBackground(c)?.name, getClass(c)?.name,
+    getClass(c) ? (subclassGroups(c.classId).length ? getSubclasses(c).map((o) => o.name).join(' · ') || undefined : 'None') : undefined,
+    `${c.freeBoosts.filter(Boolean).length}/4`, getClass(c) ? `${skillPicks}/${extraSkillCount(c)}` : undefined,
+    getClass(c) ? `Level ${c.level} · ${featSlots(c).filter((x) => getFeat(c.feats[x.key])).length}/${featSlots(c).length}` : undefined,
+    getClass(c) ? (isAlchemist(c) ? `${formulaBook(c).length}/${formulaSlots(c).length} formulas` : casterOf(c) ? `${spellSlots(c).filter((x) => c.spells[x.key]).length}/${spellSlots(c).length}` : 'None') : undefined,
+    getClass(c) ? `${coins(purse(c))} left` : undefined,
+  ];
+
+  if (onSheet) return (
+    <DiceProvider>
+    <div className="sheet-page">
+      <SheetTop>
+        <header className="sheet-bar">
+          <BackButton label="Back to your characters" onClick={onBack} />
+          <div className="brand">PF2E<small>Character Sheet</small></div>
+          <HeroPoints c={c} set={set} />
+          <button className="cog" aria-label="Edit character" title="Edit character" onClick={() => openBuilder()}><Icon name="cog" size={26} /></button>
+        </header>
+        <SheetHead c={c} set={set} />
+      </SheetTop>
+      <main className="panel">
+        <div className="panel-inner">
+          <SheetStep c={c} set={set} problems={problems} goTo={openBuilder} />
+        </div>
+      </main>
+    </div>
+    </DiceProvider>
+  );
+
+  return (
+    <div className="app">
+      <aside className="sidebar">
+        <div className="side-head">
+          <BackButton label="Back to your characters" onClick={onBack} />
+          <div className="brand">PF2E<small>Character Builder · Prototype</small></div>
+          <button className="books-btn" onClick={() => setPickingSources(true)} title="Change source books">Books</button>
+        </div>
+        <nav className="steps">
+          {STEPS.map((s, i) => (
+            <button key={s} className={`${i === step ? 'active' : ''} ${done[i] ? 'done' : ''}`} onClick={() => setStep(i)}>
+              <span className="ring"><Icon name={STEP_ICONS[i]} size={18} /></span>
+              <span className="label">{stepLabel(i, c)}<em>{values[i] ?? '—'}</em></span>
+            </button>
+          ))}
+        </nav>
+        <AttributeBar c={c} />
+        <button className="open-sheet" onClick={openSheet}><Icon name="sheet" size={18} /> Character sheet</button>
+        <button className="link source-link" onClick={() => setPickingSources(true)} title="Change source books">Books: {sourceNames(c.sources)}</button>
+      </aside>
+      {confirmReset && (
+        <ConfirmDialog title="Reset choices?" confirmLabel="Reset" danger onClose={() => setConfirmReset(false)}
+          onConfirm={() => { set(resetPatch(step, c)!); setConfirmReset(false); }}>
+          Clear your {stepLabel(step, c).toLowerCase()} choices?
+        </ConfirmDialog>
+      )}
+      {pickingSources && <SourcePicker initial={c.sources} confirmLabel="Save" onClose={() => setPickingSources(false)} onConfirm={(sources) => { set({ sources }); setPickingSources(false); }} />}
+      <main className="panel">
+        <div className="panel-inner">
+          <h1 className="panel-title"><span>{stepLabel(step, c)}</span></h1>
+          {/* Always shown (greyed out until there's something to clear) so the page doesn't jump when you pick. */}
+          <div className="reset-row">
+            <button className="reset" disabled={!canReset(step, c)} title={canReset(step, c) ? undefined : 'Nothing to reset yet'} onClick={() => setConfirmReset(true)}>↺ Reset choices</button>
+          </div>
+          {step === 0 && <AncestryStep c={c} set={set} />}
+          {step === 1 && <HeritageStep c={c} set={set} />}
+          {step === 2 && <BackgroundStep c={c} set={set} />}
+          {step === 3 && <ClassStep c={c} set={set} />}
+          {step === 4 && <SubclassStep c={c} set={set} />}
+          {step === 5 && <FreeBoostStep c={c} set={set} />}
+          {step === 6 && <SkillStep c={c} set={set} />}
+          {step === 7 && <FeatsStep c={c} set={set} />}
+          {step === 8 && isAlchemist(c) && <FormulasStep c={c} set={set} />}
+          {step === 8 && !isAlchemist(c) && <SpellsStep c={c} set={set} />}
+          {step === 9 && <EquipmentStep c={c} set={set} />}
+          {problems[step].length > 0 && (
+            <ul className="todo">{problems[step].map((p) => <li key={p}>{p}</li>)}</ul>
+          )}
+        </div>
+        <footer>
+          <button disabled={step === 0} onClick={() => setStep(step - 1)}>Back</button>
+          {step < LAST
+            ? <button className="primary" onClick={() => setStep(step + 1)}>{stepLabel(step + 1, c)}</button>
+            : <button className="primary" onClick={openSheet}>Character sheet</button>}
+        </footer>
+      </main>
+    </div>
+  );
+}
+
+type StepProps = { c: Choices; set: (p: Partial<Choices>) => void };
+
+function AttributeBar({ c }: { c: Choices }) {
+  const lvl = attributesAt(c, c.level);
+  const a = Object.fromEntries(ATTRIBUTES.map((k) => [k, { mod: lvl[k] }])) as Record<Attribute, { mod: number }>;
+  return (
+    <div className="attrbar">
+      {ATTRIBUTES.map((k) => (
+        <div key={k} title={ATTRIBUTE_NAMES[k]}>
+          <small>{short(k)}</small>
+          <strong>{fmt(a[k].mod)}</strong>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TileGrid<T extends { id: string; name: string; rarity?: string }>({ items, selected, onPick, small }: { items: T[]; selected: string | null; onPick: (id: string) => void; small?: boolean }) {
+  return (
+    <div className={`tiles ${small ? 'compact' : ''}`}>
+      {items.map((it) => (
+        <button key={it.id} className={`tile ${selected === it.id ? 'selected' : ''}`} onClick={() => onPick(it.id)} title={it.name}>
+          <span className="tile-icon"><Icon name={it.id} size={small ? 42 : 52} />{it.rarity === 'uncommon' && <span className="rare" title="Uncommon">U</span>}</span>
+          <span className="tile-name">{it.name.replace(ANCESTRY_SUFFIX, '')}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Detail({ title, text, features, children, uncommon }: { title?: string; text?: string; features?: { icon: string; label: string; value: string }[]; children?: ReactNode; uncommon?: boolean }) {
+  if (!title) return <p className="empty">Choose one above to see what it gives you.</p>;
+  return (
+    <div className="detail">
+      <h2>{title}</h2>
+      {uncommon && <p className="uncommon">Uncommon: ask your Game Master before picking this.</p>}
+      {text && <p className="desc">{text}</p>}
+      {features && features.length > 0 && (
+        <div className="features">
+          {features.map((f) => (
+            <div key={f.label} className="feature" title={f.label}>
+              <span className="ring small"><Icon name={f.icon} size={20} /></span>
+              <span><small>{f.label}</small>{f.value}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
+/** A row of six attribute buttons. `taken` are disabled (already boosted by this source). */
+function AttributePicker({ value, onChange, allowed = [...ATTRIBUTES], taken = [] }: {
+  value: Attribute | null; onChange: (a: Attribute) => void; allowed?: Attribute[]; taken?: (Attribute | null)[];
+}) {
+  return (
+    <div className="picker">
+      {allowed.map((a) => (
+        <button key={a} className={value === a ? 'on' : ''} disabled={value !== a && taken.includes(a)} onClick={() => onChange(a)} title={ATTRIBUTE_NAMES[a]}>
+          {short(a)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function AncestryStep({ c, set }: StepProps) {
+  const anc = getAncestry(c);
+  const n = ancestryFreeCount(anc, c.altAncestryBoosts);
+  const fixed = ancestryFixed(anc, c.altAncestryBoosts);
+  return (
+    <section>
+      <TileGrid items={ancestries.filter((x) => bookOn(c.sources, x.source))} selected={c.ancestryId} onPick={(id) => id !== c.ancestryId && set({ ancestryId: id, heritageId: c.heritageId && versatileHeritages.some((h) => h.id === c.heritageId) ? c.heritageId : null, ancestryFree: [] })} />
+      <Detail title={anc?.name} text={anc?.summary} features={anc && [
+        { icon: 'hp', label: 'Hit Points', value: `${anc.hp}` },
+        { icon: 'speed', label: 'Speed', value: `${anc.speed} ft` },
+        { icon: 'size', label: 'Size', value: anc.size },
+        { icon: 'senses', label: 'Senses', value: anc.vision },
+        { icon: 'language', label: 'Languages', value: anc.languages.join(', ') },
+        { icon: 'boosts', label: 'Boosts', value: anc.boosts.map((b) => (b === 'free' ? 'Free' : short(b))).join(', ') + (anc.flaws.length ? ` · Flaw ${anc.flaws.map(short).join(', ')}` : '') },
+        ...(anc.special ? [{ icon: 'feat', label: 'Special', value: anc.special }] : []),
+      ]}>
+        {anc && (
+          <div className="choices">
+            <h3>Ancestry boosts</h3>
+            {anc.flaws.length > 0 && (
+              <label className="check">
+                <input type="checkbox" checked={c.altAncestryBoosts} onChange={(e) => set({ altAncestryBoosts: e.target.checked, ancestryFree: [] })} />
+                Take two free boosts and no flaw instead
+              </label>
+            )}
+            {fixed.boosts.length > 0 && <p className="small">Already given: {fixed.boosts.map(short).join(', ')}{fixed.flaws.length > 0 && ` · Flaw: ${fixed.flaws.map(short).join(', ')}`}</p>}
+            {Array.from({ length: n }, (_, i) => (
+              <div key={i} className="boost-row">
+                <span>Free boost {n > 1 ? i + 1 : ''}</span>
+                <AttributePicker value={c.ancestryFree[i] ?? null}
+                  taken={[...fixed.boosts, ...c.ancestryFree.filter((_, j) => j !== i)]}
+                  onChange={(a) => { const next = [...c.ancestryFree]; next[i] = a; set({ ancestryFree: next }); }} />
+              </div>
+            ))}
+          </div>
+        )}
+      </Detail>
+    </section>
+  );
+}
+
+function HeritageStep({ c, set }: StepProps) {
+  const anc = getAncestry(c);
+  const h = getHeritage(c);
+  if (!anc) return <p className="empty">Choose an ancestry first. Each ancestry has its own heritages.</p>;
+  const pick = (id: string) => set({ heritageId: id });
+  return (
+    <section>
+      <p className="hint">A heritage is a smaller group within your ancestry, with its own special ability. Pick one.</p>
+      <h3 className="group">{anc.name} heritages</h3>
+      <TileGrid items={heritagesFor(anc.id).filter((x) => bookOn(c.sources, x.source))} selected={c.heritageId} onPick={pick} />
+      <h3 className="group">Versatile heritages <small>(any ancestry, in place of the ones above)</small></h3>
+      <TileGrid items={versatileHeritages.filter((x) => bookOn(c.sources, x.source))} selected={c.heritageId} onPick={pick} />
+      <Detail title={h?.name} text={h?.summary.replace(/\s*Feats that require [^.]*\.\.\..*$/s, '')} uncommon={h?.rarity === 'uncommon'}>
+        {h && <HeritageFeats c={c} h={h} />}
+      </Detail>
+    </section>
+  );
+}
+
+function BackgroundStep({ c, set }: StepProps) {
+  const bg = getBackground(c);
+  const skillOptions: Skill[] = !bg ? [] : bg.skill === 'any' ? [...SKILLS] : Array.isArray(bg.skill) ? bg.skill : [];
+  const skillLabel = !bg ? '' : bg.skill === 'any' ? 'Any one skill' : Array.isArray(bg.skill) ? `One of ${bg.skill.join(', ')}` : bg.skill;
+  const loreLabel = !bg ? '' : typeof bg.lore === 'string' ? bg.lore : Array.isArray(bg.lore) ? bg.lore.join(' or ') : `A Lore you name (like ${bg.lore.example})`;
+  return (
+    <section>
+      <TileGrid small items={backgrounds.filter((x) => bookOn(c.sources, x.source))} selected={c.backgroundId} onPick={(id) => id !== c.backgroundId && set({ backgroundId: id, backgroundBoost: null, backgroundFree: null, backgroundSkill: null, backgroundLore: null })} />
+      <Detail title={bg?.name} text={bg?.summary} features={bg && [
+        { icon: 'skill', label: 'Trained skills', value: `${skillLabel}, ${loreLabel}` },
+        { icon: 'feat', label: 'Skill feat', value: backgroundFeat(bg, backgroundSkill(c)) },
+        { icon: 'boosts', label: 'Boosts', value: `${bg.boostChoices.length > 2 ? 'Any' : bg.boostChoices.map(short).join(' or ')}, plus one free` },
+      ]}>
+        {bg && (
+          <div className="choices">
+            {bg.note && <p className="small">{bg.note}</p>}
+            {skillOptions.length > 0 && (
+              <div className="boost-row">
+                <span>Trained skill</span>
+                <div className="picker">
+                  {skillOptions.map((s) => <button key={s} className={c.backgroundSkill === s ? 'on' : ''} onClick={() => set({ backgroundSkill: s })}>{s}</button>)}
+                </div>
+              </div>
+            )}
+            {Array.isArray(bg.lore) && (
+              <div className="boost-row">
+                <span>Lore skill</span>
+                <div className="picker">
+                  {bg.lore.map((l) => <button key={l} className={c.backgroundLore === l ? 'on' : ''} onClick={() => set({ backgroundLore: l })}>{l}</button>)}
+                </div>
+              </div>
+            )}
+            {typeof bg.lore === 'object' && !Array.isArray(bg.lore) && (
+              <div className="boost-row">
+                <span>Lore skill</span>
+                <input className="text" placeholder={`${bg.lore.prompt}, e.g. ${bg.lore.example}`} value={c.backgroundLore ?? ''} onChange={(e) => set({ backgroundLore: e.target.value })} />
+              </div>
+            )}
+            <h3>Background boosts</h3>
+            <div className="boost-row">
+              <span>{bg.boostChoices.length > 2 ? 'Deity\'s attribute' : `${short(bg.boostChoices[0])} or ${short(bg.boostChoices[1])}`}</span>
+              <AttributePicker value={c.backgroundBoost} allowed={bg.boostChoices} taken={[c.backgroundFree]} onChange={(a) => set({ backgroundBoost: a })} />
+            </div>
+            <div className="boost-row">
+              <span>Free boost</span>
+              <AttributePicker value={c.backgroundFree} taken={[c.backgroundBoost]} onChange={(a) => set({ backgroundFree: a })} />
+            </div>
+          </div>
+        )}
+      </Detail>
+    </section>
+  );
+}
+
+function ClassStep({ c, set }: StepProps) {
+  const cls = getClass(c);
+  const choice = cls?.trainedSkills.find(Array.isArray) as Skill[] | undefined;
+  const fixedSkills = cls?.trainedSkills.filter((s): s is Skill => !Array.isArray(s)) ?? [];
+  const groups = subclassGroups(cls?.id);
+  const fromSubclass = groups.length && groups[0].options.some((o) => o.skills) ? [`1 or more from your ${groups[0].label.toLowerCase()}`] : [];
+  const skillText = cls && [...fixedSkills, ...(choice ? [choice.join(' or ')] : []), ...fromSubclass, ...(cls.subclassSkill ? [`1 from ${cls.subclassSkill}`] : [])].join(', ');
+  return (
+    <section>
+      <TileGrid items={classes.filter((x) => bookOn(c.sources, x.source))} selected={c.classId} onPick={(id) => {
+        const k = classes.find((x) => x.id === id)!;
+        if (id !== c.classId) set({ classId: id, keyAttribute: k.keyAttribute.length === 1 ? k.keyAttribute[0] : null, classSkillChoice: null, subclass: {}, subclassSkill: null, feats: {}, skillIncreases: {}, spells: {} });
+      }} />
+      <Detail title={cls?.name} text={cls?.intro} features={cls && [
+        { icon: 'hp', label: 'Hit Points', value: `${cls.hp} + CON` },
+        { icon: 'boosts', label: 'Key attribute', value: cls.keyAttribute.length > 2 ? 'Dexterity (or set by racket)' : cls.keyAttribute.map((a) => ATTRIBUTE_NAMES[a]).join(' or ') },
+        ...(groups.length ? [{ icon: 'subclass', label: 'Subclass', value: `${groups.map((g) => g.label).join(' and ')} (next step)` }] : []),
+        { icon: 'skill', label: 'Skills', value: `${skillText ? skillText + ', plus ' : ''}${cls.extraSkills} + INT more` },
+        { icon: 'fighter', label: 'Weapons', value: cls.weapons },
+        { icon: 'warrior', label: 'Armor', value: cls.armor },
+        ...(cls.spellcasting ? [{ icon: 'wizard', label: 'Spells', value: cls.spellcasting.tradition }] : []),
+      ]}>
+        {cls && (
+          <div className="roleplay">
+            <div><span className="ring small"><Icon name="combat" size={20} /></span><h4>During combat encounters</h4><p>{cls.combat}</p></div>
+            <div><span className="ring small"><Icon name="exploring" size={20} /></span><h4>While exploring</h4><p>{cls.exploring}</p></div>
+            <div><span className="ring small"><Icon name="social" size={20} /></span><h4>During social encounters</h4><p>{cls.social}</p></div>
+          </div>
+        )}
+        {cls && ((cls.keyAttribute.length > 1 && cls.id !== 'rogue') || choice) && (
+          <div className="choices">
+            {cls.keyAttribute.length > 1 && cls.id !== 'rogue' && (
+              <div className="boost-row">
+                <span>Key attribute</span>
+                <AttributePicker value={c.keyAttribute} allowed={cls.keyAttribute} onChange={(a) => set({ keyAttribute: a })} />
+              </div>
+            )}
+            {choice && (
+              <div className="boost-row">
+                <span>Class skill</span>
+                <div className="picker">
+                  {choice.map((s) => <button key={s} className={c.classSkillChoice === s ? 'on' : ''} onClick={() => set({ classSkillChoice: s })}>{s}</button>)}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </Detail>
+    </section>
+  );
+}
+function RulesText({ text }: { text: string }) {
+  // "- **Cantrip** Shield" stays one bullet line; a label alone on a line ("**Tradition**") joins the value under it.
+  const lines = text.replace(/(^|\n)- /g, '$1• ').replace(/([^•\n]) (\*\*[^*]+\*\*)/g, '$1\n$2').split('\n')
+    .filter((l) => l.trim() && !l.startsWith('**PFS Note**'));
+  const joined: string[] = [];
+  for (const l of lines) {
+    const prev = joined[joined.length - 1];
+
+    if (prev && /^\*\*[^*]+\*\*$/.test(prev) && !/^(\*\*|• )/.test(l)) joined[joined.length - 1] = `${prev} ${l}`;
+    else joined.push(l);
+  }
+  return <div className="rules-text">{joined.map((line, i) => {
+    const bullet = line.startsWith('• ');
+    const body = bullet ? line.slice(2) : line;
+    const m = body.match(/^\*\*(.+?)\*\*\s*(.*)$/);
+    return <p key={i} className={bullet ? 'bullet' : undefined}>{bullet && '• '}{m ? <><b>{m[1]}</b> {m[2].replace(/\*\*/g, '')}</> : body.replace(/\*\*/g, '')}</p>;
+  })}</div>;
+}
+
+function SubclassStep({ c, set }: StepProps) {
+  const cls = getClass(c);
+  const groups = subclassGroups(cls?.id);
+  const [focus, setFocus] = useState<string | null>(null);
+  if (!cls) return <p className="empty">Pick a class first.</p>;
+  if (!groups.length) return (
+    <p className="empty">The {cls.name} has no subclass to pick in the Player Core. Fighters choose their fighting style through their feats instead. Go on to the next step.</p>
+  );
+  const picked = getSubclasses(c);
+  const shown = picked.find((o) => o.id === focus) ?? (focus ? undefined : picked[picked.length - 1]);
+  const all = groups.flatMap((g) => g.options);
+  const detail = all.find((o) => o.id === focus) ?? shown;
+  const keys = allowedKeyAttributes(c);
+  return (
+    <section>
+      {groups.map((g) => (
+        <div key={g.id} className="subclass-group">
+          {groups.length > 1 && <h3 className="group-title">{g.label}</h3>}
+          <p className="hint">{g.prompt}</p>
+          <TileGrid items={g.options} selected={c.subclass[g.id] ?? null} small={g.options.length > 5} onPick={(id) => {
+            setFocus(id);
+            const patch: Partial<Choices> = { subclass: { ...c.subclass, [g.id]: id } };
+            // Changing racket can make the old key attribute or extra skill invalid.
+            if (g.id === 'racket') {
+              const opt = g.options.find((o) => o.id === id)!;
+              patch.keyAttribute = opt.keyAttribute ?? 'dex';
+              patch.subclassSkill = null;
+            }
+            // Extra feat slots belong to one option; drop a pick made in another option's slot.
+            const feats = Object.fromEntries(Object.entries(c.feats).filter(([k]) => !k.startsWith(`1-class-${g.id}-`) || k === `1-class-${id}`));
+            // A new patron changes the spell list; a new school changes the curriculum.
+            if (g.id === 'patron') patch.spells = {};
+            if (g.id === 'arcane-school') patch.spells = Object.fromEntries(Object.entries(c.spells).filter(([k]) => !k.endsWith('cur')));
+            set({ ...patch, feats });
+          }} />
+        </div>
+      ))}
+      <Detail title={detail?.name} features={detail && [
+        { icon: 'subclass', label: 'What you get', value: detail.summary },
+        ...(detail.tradition ? [{ icon: 'wizard', label: 'Spell list', value: detail.tradition }] : []),
+        ...(detail.skills ? [{ icon: 'skill', label: 'Trained skills', value: [...detail.skills, ...(detail.skillChoice ? [detail.skillChoice.join(', ') + ' (pick one)'] : [])].join(', ') }] : []),
+        ...(detail.feats ? [{ icon: 'feat', label: 'Free feat', value: detail.feats.join(', ') }] : []),
+      ]}>
+        {detail && <RulesText text={detail.text} />}
+        {detail?.feats?.map((name) => {
+          const f = getFeatByName(name, cls.id);
+          return f && (
+            <div key={name} className="granted-feat">
+              <h3>Free feat: {f.name} <span className="row-sub">Level {f.level}{f.actions ? ` · ${f.actions}` : ''}</span></h3>
+              <FeatDetail f={f} pre={{ status: 'met', unmet: [], unknown: [] }} />
+            </div>
+          );
+        })}
+        {detail && <p className="small"><a href={`https://2e.aonprd.com${detail.url}`} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>}
+        {cls.id === 'rogue' && picked.length > 0 && (
+          <div className="choices">
+            <div className="boost-row">
+              <span>Key attribute</span>
+              <AttributePicker value={c.keyAttribute} allowed={keys} onChange={(a) => set({ keyAttribute: a })} />
+            </div>
+            {picked.map((o) => o.skillChoice && (
+              <div key={o.id} className="boost-row">
+                <span>Extra skill</span>
+                <div className="picker">
+                  {o.skillChoice.map((s) => <button key={s} className={c.subclassSkill === s ? 'on' : ''} onClick={() => set({ subclassSkill: s })}>{s}</button>)}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Detail>
+    </section>
+  );
+}
+
+function FreeBoostStep({ c, set }: StepProps) {
+  const a = attributes(c);
+  return (
+    <section>
+            <p className="hint">Every character gets four more boosts. Each must go to a different attribute. A boost adds +1.</p>
+      <table className="boosts">
+        <tbody>
+          {ATTRIBUTES.map((k) => {
+            const on = c.freeBoosts.includes(k);
+            const full = !on && c.freeBoosts.every(Boolean);
+            return (
+              <tr key={k}>
+                <td>{ATTRIBUTE_NAMES[k]}</td>
+                <td className="src">{a[k].sources.filter((s) => s.source !== 'Free').map((s) => `${s.source} ${fmt(s.delta)}`).join(', ') || '—'}</td>
+                <td>
+                  <button className={`toggle ${on ? 'on' : ''}`} disabled={full}
+                    onClick={() => {
+                      const next = [...c.freeBoosts];
+                      if (on) next[next.indexOf(k)] = null; else next[next.indexOf(null)] = k;
+                      set({ freeBoosts: next });
+                    }}>{on ? 'Boosted' : 'Boost'}</button>
+                </td>
+                <td className="total">{fmt(a[k].mod)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function SkillStep({ c, set }: StepProps) {
+  const granted = grantedSkills(c);
+  const n = extraSkillCount(c);
+  const picks = c.extraSkills.filter((s) => !granted.includes(s));
+  if (!getClass(c)) return <p className="empty">Choose a class first. It decides how many skills you get.</p>;
+  return (
+    <section>
+      <p className="hint">You can train {n} more skill{n === 1 ? '' : 's'}: {extraSkillReasons(c).join(', ')}. Picked {picks.length} of {n}.</p>
+      <div className="skills">
+        {SKILLS.map((s) => {
+          const isGranted = granted.includes(s);
+          const on = isGranted || picks.includes(s);
+          return (
+            <button key={s} className={`${on ? 'on' : ''}`} disabled={isGranted || (!on && picks.length >= n)}
+              onClick={() => set({ extraSkills: on ? picks.filter((x) => x !== s) : [...picks, s] })}>
+              {s}{isGranted && <small> (already trained)</small>}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function LevelControl({ c, set }: StepProps) {
+  return (
+    <div className="level-control">
+      <button aria-label="Lower level" disabled={c.level <= 1} onClick={() => set({ level: c.level - 1 })}>−</button>
+      <span><small>Level</small>{c.level}</span>
+      <button aria-label="Raise level" disabled={c.level >= 20} onClick={() => set({ level: c.level + 1 })}>+</button>
+    </div>
+  );
+}
+
+const ACTION_GLYPH: Record<string, string> = { 'Single Action': '◆', 'Two Actions': '◆◆', 'Three Actions': '◆◆◆', Reaction: '⟲', 'Free Action': '◇' };
+
+function FeatsStep({ c, set }: StepProps) {
+  const [picking, setPicking] = useState<FeatSlot | null>(null);
+  const cls = getClass(c);
+  if (!cls) return <p className="empty">Choose a class first. It decides which feats you get and when.</p>;
+  const slots = featSlots(c);
+  const levels = Array.from({ length: c.level }, (_, i) => i + 1);
+  const incLevels = skillIncreaseLevels(cls.id);
+  return (
+    <section>
+      <p className="hint">Raise your level to unlock more feats, attribute boosts and skill increases. Pick a feat for each slot.</p>
+      <LevelControl c={c} set={set} />
+      {levels.map((L) => {
+        const here = slots.filter((x) => x.level === L);
+        const boosts = BOOST_LEVELS.includes(L);
+        const inc = incLevels.includes(L);
+        if (!here.length && !boosts && !inc) return null;
+        return (
+          <div key={L} className="level-block">
+            <h3 className="level-title">Level {L}</h3>
+            {here.map((slot) => {
+              const f = getFeat(c.feats[slot.key]);
+              const pre = f ? prereqStatus(c, f, slot.level, slot.key) : null;
+              return (
+                <button key={slot.key} className={`slot ${f ? 'filled' : ''}`} onClick={() => setPicking(slot)}>
+                  <span className="ring small"><Icon name={slot.type === 'class' ? cls.id : slot.type === 'ancestry' ? (c.ancestryId ?? 'human') : slot.type === 'skill' ? 'skill' : 'feat'} size={18} /></span>
+                  <span className="slot-label"><small>{slot.label}</small>{f ? f.name : 'Choose a feat'}</span>
+                  {pre?.status === 'unmet' && <span className="flag bad" title={pre.unmet.join('; ')}>Requirement not met</span>}
+                  <span className="chev">›</span>
+                </button>
+              );
+            })}
+            {boosts && <LevelBoosts c={c} set={set} level={L} />}
+            {inc && <SkillIncrease c={c} set={set} level={L} />}
+          </div>
+        );
+      })}
+      {picking && <FeatPicker c={c} slot={picking} onClose={() => setPicking(null)}
+        onPick={(id) => { set({ feats: { ...c.feats, [picking.key]: id } }); setPicking(null); }}
+        onClear={() => { const next = { ...c.feats }; delete next[picking.key]; set({ feats: next }); setPicking(null); }} />}
+    </section>
+  );
+}
+
+function LevelBoosts({ c, set, level }: StepProps & { level: number }) {
+  const picks = c.levelBoosts[level] ?? [null, null, null, null];
+  const before = attributesAt(c, level - 1);
+  return (
+    <div className="boost-row level-boosts">
+      <span>4 attribute boosts</span>
+      <div className="picker">
+        {ATTRIBUTES.map((a) => {
+          const on = picks.includes(a);
+          return (
+            <button key={a} className={on ? 'on' : ''} disabled={!on && picks.filter(Boolean).length >= 4}
+              title={before[a] >= 4 ? 'Already +4 or more: this is a partial boost (two make +1)' : ATTRIBUTE_NAMES[a]}
+              onClick={() => {
+                const next = picks.filter(Boolean) as Attribute[];
+                set({ levelBoosts: { ...c.levelBoosts, [level]: on ? next.filter((x) => x !== a) : [...next, a] } });
+              }}>{short(a)}{before[a] >= 4 ? '½' : ''}</button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function SkillIncrease({ c, set, level }: StepProps & { level: number }) {
+  const ranks = skillRanksAt(c, level - 1);
+  const value = c.skillIncreases[level] ?? '';
+  return (
+    <div className="boost-row">
+      <span>Skill increase</span>
+      <select className="text" value={value} onChange={(e) => set({ skillIncreases: { ...c.skillIncreases, [level]: (e.target.value || null) as Skill | null } })}>
+        <option value="">Choose a skill to improve…</option>
+        {SKILLS.map((s) => {
+          const next = ranks[s] + 1;
+          const ok = next <= maxSkillRank(level);
+          return <option key={s} value={s} disabled={!ok}>{s}: {RANK_NAMES[ranks[s]]} → {ok ? RANK_NAMES[next] : `${RANK_NAMES[Math.min(next, 4)]} (needs level ${next === 3 ? 7 : 15})`}</option>;
+        })}
+      </select>
+    </div>
+  );
+}
+
+function FeatPicker({ c, slot, onPick, onClose, onClear }: { c: Choices; slot: FeatSlot; onPick: (id: string) => void; onClose: () => void; onClear: () => void }) {
+  const [q, setQ] = useState('');
+  const [showAll, setShowAll] = useState(false);
+  const [open, setOpen] = useState<string | null>(c.feats[slot.key] ?? null);
+  const list = featsForSlot(c, slot).map((f) => ({ f, pre: prereqStatus(c, f, slot.level, slot.key) }));
+  const shown = list.filter(({ f, pre }) => (showAll || pre.status !== 'unmet') && (!q || `${f.name} ${f.traits.join(' ')} ${f.text}`.toLowerCase().includes(q.toLowerCase())));
+  const hidden = list.filter(({ pre }) => pre.status === 'unmet').length;
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div className="modal" role="dialog" aria-label={`Choose a ${slot.label}`} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <h2>{SLOT_NAMES[slot.type]} <small>level {slot.level}</small></h2>
+          <button className="x" aria-label="Close" onClick={onClose}>×</button>
+        </div>
+        <div className="modal-tools">
+          <input className="text" placeholder="Search feats" value={q} onChange={(e) => setQ(e.target.value)} />
+          {hidden > 0 && <label className="check"><input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />Show {hidden} you can't take yet</label>}
+        </div>
+        <div className="feat-list">
+          {shown.length === 0 && <p className="empty">No feats match.</p>}
+          {shown.map(({ f, pre }) => (
+            <div key={f.id} className={`feat ${open === f.id ? 'open' : ''} ${pre.status === 'unmet' ? 'locked' : ''} ${c.feats[slot.key] === f.id ? 'current' : ''}`}>
+              <button className="feat-row" onClick={() => setOpen(open === f.id ? null : f.id)}>
+                <span className="feat-lvl">{f.level}</span>
+                <span className="feat-name">{f.name} {f.actions && <span className="act" title={f.actions}>{ACTION_GLYPH[f.actions] ?? ''}</span>}</span>
+                {f.rarity !== 'common' && <span className="flag rare-flag">{f.rarity}</span>}
+                {pre.status === 'unmet' && <span className="flag bad">Not yet</span>}
+                {pre.status === 'unknown' && <span className="flag warn-flag">Check</span>}
+              </button>
+              {open === f.id && <FeatDetail f={f} pre={pre} onPick={() => onPick(f.id)} current={c.feats[slot.key] === f.id} onClear={onClear} />}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A tappable label that opens a small pop-up card. Closes on outside tap, ×, or Esc. */
+function Popover({ label, buttonClass, title, children }: { label: ReactNode; buttonClass: string; title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => { if (!(e.target as Element).closest?.('.trait-wrap.open')) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <span className={`trait-wrap ${open ? 'open' : ''}`}>
+      <button type="button" className={buttonClass} aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>{label}</button>
+      {open && (
+        <span className="trait-pop" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+          <span className="trait-pop-head"><b>{title}</b><button type="button" className="x" aria-label="Close" onClick={() => setOpen(false)}>×</button></span>
+          {children}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** A trait tag. Tap it for a small pop-up with what the trait means. */
+function TraitTag({ name, rare }: { name: string; rare?: boolean }) {
+  const key = name.charAt(0).toUpperCase() + name.slice(1);
+  // Traits like "Deadly d10" or "Thrown 10 ft." are described under their base name.
+  const info = traitText[key] ?? traitText[key.replace(/ (d\d+|\d+.*|[A-Z]|[a-z]+)$/, '')] ?? traitText[key.split(' ')[0]];
+  return (
+    <Popover label={name} buttonClass={`trait ${rare ? 'rare-trait' : ''}`} title={key}>
+      {(info?.text ?? 'No description for this trait yet.').split('\n').map((line, i) => <span key={i} className="trait-pop-line">{line.replace(/\*\*/g, '')}</span>)}
+      {info && <a href={`https://2e.aonprd.com${info.url}`} target="_blank" rel="noreferrer">More on Archives of Nethys</a>}
+    </Popover>
+  );
+}
+
+/** A sense (darkvision, scent) or movement type (swim Speed). Tap it for the rules. */
+function SenseTag({ name }: { name: string }) {
+  const key = /darkvision/i.test(name) ? 'Darkvision' : /low-light/i.test(name) ? 'Low-Light Vision' : /scent/i.test(name) ? 'Scent'
+    : /normal vision/i.test(name) ? 'Precise Senses' : (['Swim', 'Climb', 'Fly', 'Burrow'].find((m) => new RegExp(`${m} speed`, 'i').test(name)) ?? '') + ' Speed';
+  const info = senseText[key];
+  const lines: string[] = [];
+  if (/normal vision/i.test(name)) lines.push('You see normally in bright light, but dim light makes things concealed to you and you can\'t see in darkness.');
+  if (/imprecise/i.test(name)) lines.push('Imprecise: you can tell roughly where something is, but it is hidden to you rather than seen.');
+  if (/breathe underwater/i.test(name)) lines.push('You can breathe in water as well as air, so you never have to hold your breath or risk drowning underwater.');
+  if (info) lines.push(...info.text.split('\n'));
+  return (
+    <Popover label={name.charAt(0).toUpperCase() + name.slice(1)} buttonClass="trait sense-tag" title={name.charAt(0).toUpperCase() + name.slice(1)}>
+      {lines.map((line, i) => <span key={i} className="trait-pop-line">{line.replace(/\*\*/g, '')}</span>)}
+      {info && <a href={`https://2e.aonprd.com${info.url}`} target="_blank" rel="noreferrer">More on Archives of Nethys</a>}
+    </Popover>
+  );
+}
+
+/** An item's name. Tap it for a pop-up with its price, stats and description. */
+function ItemName({ item, label }: { item: ItemDef | undefined; label?: ReactNode }) {
+  if (!item) return <>{label}</>;
+  const facts = [`${coins(item.price)}${item.kind === 'ammo' ? ' for 10' : ''}`, `${bulkText(item.bulk)} Bulk`, item.level ? `level ${item.level}` : ''].filter(Boolean).join(' · ');
+  return (
+    <Popover label={label ?? item.name} buttonClass="item-name" title={item.name}>
+      <span className="trait-pop-line pop-facts">{facts}</span>
+      {item.kind !== 'gear' && <span className="trait-pop-line pop-stats">{itemStats(item)}{item.group ? ` · ${item.group} group` : ''}</span>}
+      {item.traits.length > 0 && <span className="traits">{item.traits.map((t) => <TraitTag key={t} name={t} />)}</span>}
+      {(item.text || item.summary).split('\n').map((line, i) => <span key={i} className="trait-pop-line">{line.replace(/\*\*/g, '')}</span>)}
+      <a href={`https://2e.aonprd.com${item.url}`} target="_blank" rel="noreferrer">More on Archives of Nethys</a>
+    </Popover>
+  );
+}
+
+/** Feats that need the picked heritage. Tap one to read it. */
+function HeritageFeats({ c, h }: { c: Choices; h: Heritage }) {
+  const list = heritageFeats(c, h);
+  return (
+    <div className="heritage-feats">
+      <h3 className="group">Feats that need {h.name}</h3>
+      {list.length === 0 ? <p className="small">No feats in your books have this heritage as a prerequisite.</p> : (
+        <ul>
+          {list.map((f) => (
+            <li key={f.id}>
+              <Popover label={f.name} buttonClass="item-name" title={f.name}>
+                <FeatDetail f={f} pre={prereqStatus(c, f, Math.max(c.level, f.level))} />
+              </Popover>
+              <small>Level {f.level} · {f.traits.filter((t) => t !== 'Uncommon').join(', ')}</small>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** A pack or kit's contents, shown under its row when the ▸ next to its name is tapped. */
+function PackName({ item, qty }: { item: ItemDef; qty: number }) {
+  const [open, setOpen] = useState(false);
+  const parts = PACK_CONTENTS[item.name];
+  return (
+    <span className="row-name">
+      {qty > 1 ? `${qty} × ` : ''}<ItemName item={item} />{item.kind === 'ammo' ? ' (10 each)' : ''}
+      {parts && <button className={`pack-toggle ${open ? 'open' : ''}`} aria-expanded={open} title={open ? 'Hide contents' : 'Show contents'} onClick={() => setOpen(!open)}>{open ? "▾" : "▸"} Contents</button>}
+      {parts && open && (
+        <ul className="pack-contents">
+          {parts.map((p) => <li key={p.label}>{p.item && findItem(p.item) ? <ItemName item={findItem(p.item)} label={p.label} /> : p.label}</li>)}
+        </ul>
+      )}
+    </span>
+  );
+}
+
+function FeatDetail({ f, pre, onPick, current, onClear }: { f: FeatDef; pre: ReturnType<typeof prereqStatus>; onPick?: () => void; current?: boolean; onClear?: () => void }) {
+  return (
+    <div className="feat-detail">
+      <div className="traits">{f.rarity !== 'common' && <TraitTag name={f.rarity} rare />}{f.traits.map((t) => <TraitTag key={t} name={t} />)}</div>
+      {f.prerequisites && <p><b>Prerequisites</b> {f.prerequisites}
+        {pre.status === 'unmet' && <em className="bad"> You don't meet: {pre.unmet.join('; ')}.</em>}
+        {pre.status === 'unknown' && <em className="warn-text"> The app can't check: {pre.unknown.join('; ')}. Make sure you qualify.</em>}</p>}
+      {f.frequency && <p><b>Frequency</b> {f.frequency}</p>}
+      {f.trigger && <p><b>Trigger</b> {f.trigger}</p>}
+      {f.requirements && <p><b>Requirements</b> {f.requirements}</p>}
+      {f.text.split('\n').map((line, i) => <p key={i}>{line.replace(/\*\*/g, '')}</p>)}
+      {onPick && (
+        <div className="feat-actions">
+          {current ? <button onClick={onClear}>Remove this feat</button> : <button className="primary" onClick={onPick}>Take {f.name}</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SpellsStep({ c, set }: StepProps) {
+  const [picking, setPicking] = useState<SpellSlot | null>(null);
+  const cls = getClass(c);
+  const caster = casterOf(c);
+  if (!cls) return <p className="empty">Choose a class first. It decides whether you cast spells.</p>;
+  if (!caster) return <p className="empty">The {cls.name} doesn't cast spells. Go on to your character sheet.</p>;
+  if (!caster.tradition) return <p className="empty">Pick your {cls.id === 'sorcerer' ? 'bloodline' : 'patron'} on the Subclass step first. It decides which spell list you use.</p>;
+  const slots = spellSlots(c);
+  const ranks = [...new Set(slots.filter((s) => s.kind !== 'choice').map((s) => s.rank))];
+  const granted = grantedSpells(c);
+  return (
+    <section>
+      <p className="hint">
+        {caster.focusOnly
+          ? `${cls.name}s don't have spell slots. They cast focus spells, which use Focus Points instead.`
+          : caster.spontaneous
+          ? `${cls.name}s know a set list of spells, called a repertoire, and can cast any of them using a slot of the right rank.`
+          : `Each day you prepare one spell for each slot. A spell can go in a slot of its own rank or higher, which makes it stronger.`}
+        {!caster.focusOnly && <>{' '}You use the {caster.tradition.toLowerCase()} spell list. Raise your level to get more and stronger spells.</>}
+      </p>
+      <LevelControl c={c} set={set} />
+      {slots.filter((s) => s.kind === 'choice').map((s) => (
+        <div key={s.key} className="boost-row">
+          <span>{s.label}</span>
+          <div className="picker">
+            {spellsForSlot(c, s).map((sp) => <button key={sp.id} className={c.spells[s.key] === sp.name ? 'on' : ''} onClick={() => set({ spells: { ...c.spells, [s.key]: sp.name } })}>{sp.name}</button>)}
+          </div>
+        </div>
+      ))}
+      {granted.length > 0 && (
+        <div className="level-block">
+          <h3 className="level-title">Spells you get automatically</h3>
+          <GrantedSpells list={granted} />
+        </div>
+      )}
+      {ranks.map((r) => (
+        <div key={r} className="level-block">
+          <h3 className="level-title">{RANK_LABEL(r)}{r === 10 ? ' (level 19 class feature)' : ''}</h3>
+          {slots.filter((s) => s.rank === r && s.kind !== 'choice').map((slot) => {
+            const sp = getSpell(c.spells[slot.key]);
+            return (
+              <button key={slot.key} className={`slot ${sp ? 'filled' : ''}`} onClick={() => setPicking(slot)}>
+                <span className="ring small"><Icon name={slot.kind === 'curriculum' ? 'book' : r === 0 ? 'sparkle' : 'spells'} size={18} /></span>
+                <span className="slot-label"><small>{slot.label}</small>{sp ? `${sp.name}${sp.rank < r && r > 0 ? ` (heightened from ${RANK_LABEL(sp.rank).toLowerCase()})` : ''}` : 'Choose a spell'}</span>
+                {sp && sp.rarity !== 'common' && <span className="flag rare-flag">{sp.rarity}</span>}
+                <span className="chev">›</span>
+              </button>
+            );
+          })}
+        </div>
+      ))}
+      {picking && <SpellPicker c={c} slot={picking} onClose={() => setPicking(null)}
+        onPick={(id) => { set({ spells: { ...c.spells, [picking.key]: id } }); setPicking(null); }}
+        onClear={() => { const next = { ...c.spells }; delete next[picking.key]; set({ spells: next }); setPicking(null); }} />}
+    </section>
+  );
+}
+
+function GrantedSpells({ list }: { list: GrantedSpell[] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <div className="feat-list flat">
+      {list.map((g) => (
+        <div key={g.name + g.why} className={`feat ${open === g.name ? 'open' : ''}`}>
+          <button className="feat-row" onClick={() => setOpen(open === g.name ? null : g.name)}>
+            <span className="feat-name">{g.name} {g.spell?.actions && <span className="act" title={g.spell.actions}>{ACTION_GLYPH[g.spell.actions] ?? ''}</span>}</span>
+            <span className="row-sub">{g.why}</span>
+          </button>
+          {open === g.name && (
+            <div className="feat-detail">
+              {g.note && <p><em>{g.note}.</em></p>}
+              {g.spell ? <SpellDetail s={g.spell} /> : <p>See the rules for your subclass.</p>}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SpellPicker({ c, slot, onPick, onClose, onClear }: { c: Choices; slot: SpellSlot; onPick: (id: string) => void; onClose: () => void; onClear: () => void }) {
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState<string | null>(c.spells[slot.key] ?? null);
+  const list = spellsForSlot(c, slot);
+  const shown = list.filter((s) => !q || `${s.name} ${s.traits.join(' ')} ${s.summary}`.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div className="modal" role="dialog" aria-label={`Choose a ${slot.label}`} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <h2>{slot.label} <small>{RANK_LABEL(slot.rank).toLowerCase()}</small></h2>
+          <button className="x" aria-label="Close" onClick={onClose}>×</button>
+        </div>
+        <div className="modal-tools">
+          <input className="text" placeholder="Search spells" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <div className="feat-list">
+          {shown.length === 0 && <p className="empty">No spells match.</p>}
+          {shown.map((s) => (
+            <div key={s.id} className={`feat ${open === s.id ? 'open' : ''} ${c.spells[slot.key] === s.id ? 'current' : ''}`}>
+              <button className="feat-row" onClick={() => setOpen(open === s.id ? null : s.id)}>
+                <span className="feat-lvl" title={s.type === 'Cantrip' ? 'Cantrip' : RANK_LABEL(s.rank)}>{s.type === 'Cantrip' ? 'C' : s.rank}</span>
+                <span className="feat-name">{s.name} {s.actions && <span className="act" title={s.actions}>{ACTION_GLYPH[s.actions] ?? ''}</span>}<small className="row-sub"> {s.summary}</small></span>
+                {s.rarity !== 'common' && <span className="flag rare-flag">{s.rarity}</span>}
+              </button>
+              {open === s.id && (
+                <div className="feat-detail">
+                  <SpellDetail s={s} />
+                  <div className="feat-actions">
+                    {c.spells[slot.key] === s.id ? <button onClick={onClear}>Remove this spell</button> : <button className="primary" onClick={() => onPick(s.id)}>Take {s.name}</button>}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SpellDetail({ s }: { s: SpellDef }) {
+  const stats: [string, string | undefined][] = [['Cast', s.actions || s.cast], ['Range', s.range], ['Area', s.area], ['Targets', s.targets],
+    ['Defense', s.defense], ['Duration', s.duration], ['Trigger', s.trigger], ['Requirements', s.requirements]];
+  return (
+    <>
+      <div className="traits">{s.rarity !== 'common' && <TraitTag name={s.rarity} rare />}{s.traits.map((t) => <TraitTag key={t} name={t} />)}</div>
+      {s.rarity !== 'common' && <p className="uncommon">Uncommon: ask your Game Master before picking this.</p>}
+      {s.traditions.length > 0 && <p><b>Traditions</b> {s.traditions.join(', ')}</p>}
+      <p className="spell-stats">{stats.filter(([, v]) => v).map(([k, v]) => <span key={k}><b>{k}</b> {v}</span>)}</p>
+      {s.text.split('\n').map((line, i) => {
+        const m = line.match(/^\*\*(.+?)\*\*\s*(.*)$/);
+        return m ? <p key={i}><b>{m[1]}</b> {m[2].replace(/\*\*/g, '')}</p> : <p key={i}>{line.replace(/\*\*/g, '')}</p>;
+      })}
+    </>
+  );
+}
+
+const SHOP_TABS = [['weapon', 'Weapons'], ['ammo', 'Ammunition'], ['armor', 'Armor'], ['shield', 'Shields'], ['gear', 'Gear']] as const;
+
+function itemStats(i: ItemDef): string {
+  if (i.kind === 'weapon') return [i.damage, i.category, i.ranged ? `range ${i.range} ft.` : 'melee', i.hands && `${i.hands} hand${i.hands === '1' ? '' : 's'}`].filter(Boolean).join(' · ');
+  if (i.kind === 'armor') return [`${i.category}`, `AC +${i.ac}`, i.category !== 'Unarmored' && `Dex cap +${i.dexCap}`, i.strength ? `Str +${i.strength}` : '', i.speedPenalty ? `${i.speedPenalty} ft. speed` : ''].filter(Boolean).join(' · ');
+  if (i.kind === 'shield') return [`+${i.ac} AC when raised`, `Hardness ${i.hardness}`, `HP ${i.hp}`].join(' · ');
+  if (i.kind === 'ammo') return 'Bundle of 10';
+  return i.summary;
+}
+
+/** Wear or take off armor, carry or stow a shield, hold a weapon in 1 or 2 hands or stow it. */
+function GearControls({ c, set, item }: StepProps & { item: ItemDef }) {
+  if (item.kind === 'armor') {
+    const on = c.armorWorn === item.id;
+    return <div className="seg"><button className={on ? 'on' : ''} onClick={() => set({ armorWorn: on ? null : item.id })}>{on ? 'Worn' : 'Wear'}</button>
+      {on && <button onClick={() => set({ armorWorn: null })}>Take off</button>}</div>;
+  }
+  if (item.kind === 'shield') {
+    const on = c.shieldId === item.id;
+    const patch = carryShield(c, on ? null : item);
+    return <div className="seg"><button className={!on ? 'on' : ''} onClick={() => { const p = carryShield(c, null); if (p) set(p); }}>Stowed</button>
+      <button className={on ? 'on' : ''} disabled={!on && !patch} title={!on && !patch ? 'Both hands are full' : undefined} onClick={() => { if (!on && patch) set(patch); }}>In hand</button></div>;
+  }
+  if (item.kind === 'weapon') {
+    const current = wieldedWeapons(c).find((x) => x.item.id === item.id)?.hands ?? 0;
+    const opts = handOptions(item);
+    return (
+      <div className="seg">
+        <button className={current === 0 ? 'on' : ''} onClick={() => { const p = wield(c, item, 0); if (p) set(p); }}>Stowed</button>
+        {opts.map((h) => {
+          const p = wield(c, item, h);
+          return <button key={h} className={current === h ? 'on' : ''} disabled={!p && current !== h} title={!p && current !== h ? 'Not enough free hands' : undefined}
+            onClick={() => { if (p) set(p); }}>{h === 1 ? (item.hands === '1+' ? '1 hand (2 to shoot)' : '1 hand') : '2 hands'}</button>;
+        })}
+      </div>
+    );
+  }
+  return null;
+}
+
+type Part = SheetData['acParts'][number];
+
+/** A number with a pop-up that shows the parts it adds up to. */
+function Breakdown({ label, title, parts, total, totalLabel, plain, children, roll }: { label: ReactNode; title: string; parts: Part[]; total: number; totalLabel: string; plain?: boolean; children?: ReactNode; roll?: string }) {
+  return (
+    <Popover label={label} buttonClass="ac-btn" title={title}>
+      <span className="ac-parts">
+        {parts.map((p, i) => (
+          <span key={p.label + i} className="ac-part"><span>{p.label}{p.note && <small>{p.note}</small>}</span><b>{i === 0 && plain ? p.value : fmt(p.value)}</b></span>
+        ))}
+        <span className="ac-part total"><span>{totalLabel}</span><b>{plain ? total : fmt(total)}</b></span>
+      </span>
+      {children}
+      {roll && <RollCheck label={roll} bonus={total} className="pop-roll">Roll d20 {fmt(total)}</RollCheck>}
+    </Popover>
+  );
+}
+
+/** AC with a pop-up that shows how it adds up. */
+function ACBreakdown({ s, label }: { s: SheetData; label: ReactNode }) {
+  return (
+    <Breakdown label={label} title="How your AC adds up" parts={s.acParts} total={s.ac} totalLabel="Armor Class" plain>
+      {s.shield && <span className="trait-pop-line">Raise a Shield ({s.shield.name}): +{s.shield.ac} more until your next turn, for {s.ac + (s.shield.ac ?? 0)}.</span>}
+    </Breakdown>
+  );
+}
+
+/** Hit Points: tap to take damage, heal, or gain temporary Hit Points. */
+function HPTracker({ c, set, s }: StepProps & { s: SheetData }) {
+  const [amount, setAmount] = useState('');
+  const [showMath, setShowMath] = useState(false);
+  const cur = currentHp(c, s.hp);
+  const temp = c.tempHp ?? 0;
+  const n = Math.max(0, Math.floor(Number(amount) || 0));
+  const act = (patch: Partial<Choices>) => { set(patch); setAmount(''); };
+  const label = (
+    <span className={`hp-now ${cur === 0 ? 'down' : cur < s.hp / 2 ? 'low' : ''}`}>
+      {cur}{cur < s.hp && <small className="hp-max">/{s.hp}</small>}{temp > 0 && <small className="hp-temp">+{temp}</small>}
+    </span>
+  );
+  return (
+    <Popover label={label} buttonClass="ac-btn" title="Hit Points">
+      <span className="hp-panel">
+        <span className="hp-big"><b className={cur === 0 ? 'down' : ''}>{cur}</b> / {s.hp}{temp > 0 && <span className="hp-temp-chip">+{temp} temp</span>}</span>
+        {cur === 0 && <span className="trait-pop-line bad">You're at 0 Hit Points: you fall unconscious and are dying.</span>}
+        <span className="hp-bar"><span style={{ width: `${(cur / s.hp) * 100}%` }} />{temp > 0 && <span className="temp" style={{ width: `${Math.min(100, (temp / s.hp) * 100)}%` }} />}</span>
+        <input className="hp-input" type="number" inputMode="numeric" min={0} placeholder="Amount" value={amount}
+          onChange={(e) => setAmount(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && n) act(takeDamage(c, s.hp, n)); }} aria-label="Amount" />
+        <span className="hp-actions">
+          <button className="hp-dmg" disabled={!n} onClick={() => act(takeDamage(c, s.hp, n))}>− Damage</button>
+          <button className="hp-heal" disabled={!n || cur >= s.hp} onClick={() => act(heal(c, n))}>+ Heal</button>
+          <button className="hp-tmp" disabled={!n} onClick={() => act(gainTemp(c, n))}>+ Temp HP</button>
+        </span>
+        <span className="hp-links">
+          <button className="link" disabled={cur >= s.hp} onClick={() => act({ damage: 0 })}>Heal to full</button>
+          {temp > 0 && <button className="link" onClick={() => act({ tempHp: 0 })}>Clear temp HP</button>}
+          <button className="link" onClick={() => setShowMath((v) => !v)}>{showMath ? 'Hide' : 'How max HP adds up'}</button>
+        </span>
+        <small className="hp-hint">Damage comes off temporary HP first. Temporary HP don't stack: you keep the higher amount.</small>
+        {showMath && (
+          <span className="ac-parts">
+            {s.hpParts.map((p, i) => <span key={p.label + i} className="ac-part"><span>{p.label}{p.note && <small>{p.note}</small>}</span><b>{i === 0 ? p.value : fmt(p.value)}</b></span>)}
+            <span className="ac-part total"><span>Maximum Hit Points</span><b>{s.hp}</b></span>
+          </span>
+        )}
+      </span>
+    </Popover>
+  );
+}
+
+function SpeedBreakdown({ s }: { s: SheetData }) {
+  return (
+    <Breakdown label={s.speed} title="How your Speed adds up" parts={s.speedParts} total={s.speed} totalLabel="Land Speed (feet)" plain>
+      <span className="trait-pop-line"><b className="pop-sub">Other movement</b> {s.movement.length ? <span className="traits">{s.movement.map((m) => <SenseTag key={m} name={m} />)}</span> : 'None. You have no swim, climb, fly or burrow Speed from your choices so far.'}</span>
+    </Breakdown>
+  );
+}
+
+function PerceptionBreakdown({ s, label }: { s: SheetData; label?: ReactNode }) {
+  return (
+    <Breakdown label={label ?? fmt(s.perception)} title="How your Perception adds up" parts={s.perceptionParts} total={s.perception} totalLabel="Perception" roll="Perception check">
+      <span className="trait-pop-line"><b className="pop-sub">Senses</b> <span className="traits">{s.senseList.map((m) => <SenseTag key={m} name={m} />)}</span></span>
+    </Breakdown>
+  );
+}
+
+function EquipmentStep({ c, set }: StepProps) {
+  const cls = getClass(c);
+  const [tab, setTab] = useState<(typeof SHOP_TABS)[number][0]>('weapon');
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
+  const [opts, setOpts] = useState<number[]>([]);
+  if (!cls) return <p className="empty">Choose a class first. It decides what gear you can use well.</p>;
+  const kit = CLASS_KITS[cls.id];
+  const wealth = startingWealth(c.level);
+  const left = purse(c);
+  const kitLines: KitLine[] = [...kit.lines, ...opts.flatMap((i) => kit.options[i].lines)];
+  const kitPrice = linesPrice(kitLines);
+  const kitOwned = kitLines.every((l) => (c.inventory[itemByName(l.name).id] ?? 0) >= l.qty);
+  const trainedArmor = ['Unarmored', ...armorCategories(c)];
+  const trainedWeapons = WEAPON_TRAINING[cls.id] ?? [];
+  const maxLevel = c.level === 1 ? 0 : c.level - 1;
+  const list = ALL_ITEMS.filter((i) => i.kind === tab && bookOn(c.sources, i.source) && (!q || `${i.name} ${i.traits.join(' ')} ${i.summary}`.toLowerCase().includes(q.toLowerCase())))
+    .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+  const mine = owned(c);
+  const limits = bulkLimits(c);
+  const bulk = totalBulk(c);
+  const untrained = (i: ItemDef) => (i.kind === 'armor' && !trainedArmor.includes(i.category ?? '')) || (i.kind === 'weapon' && !trainedWeapons.includes(i.category ?? ''));
+  return (
+    <section className="shop">
+      <div className="purse">
+        <div><small>Starting money</small><b>{coins(wealth)}</b></div>
+        <div><small>Spent</small><b>{coins(spent(c))}</b></div>
+        <div className={left < 0 ? 'over' : ''}><small>Left</small><b>{coins(left)}</b></div>
+      </div>
+      <p className="hint">
+        {c.level === 1 ? 'Every new 1st-level character starts with 15 gold pieces.' : `A level ${c.level} character starts with ${coins(wealth)} to spend on items up to level ${maxLevel} (the "lump sum" option; check with your Game Master).`}
+        {' '}1 gold piece (gp) = 10 silver (sp) = 100 copper (cp).
+      </p>
+
+      <div className="kit">
+        <h3>Recommended: {cls.name} kit</h3>
+        <ul className="kit-lines">
+          {kit.lines.map((l) => <li key={l.name}><span>{l.qty > 1 ? `${l.qty} × ` : ''}<ItemName item={itemByName(l.name)} />{itemByName(l.name).kind === 'ammo' ? ` (${l.qty * 10})` : ''}</span><span>{coins(itemByName(l.name).price * l.qty)}</span></li>)}
+        </ul>
+        {kit.options.length > 0 && (
+          <div className="kit-options">
+            <small>Options{kit.note ? `. ${kit.note}` : ''}</small>
+            <div className="picker">
+              {kit.options.map((o, i) => (
+                <button key={o.label} className={opts.includes(i) ? 'on' : ''} onClick={() => setOpts(opts.includes(i) ? opts.filter((x) => x !== i) : [...opts, i])}>
+                  {o.label} ({coins(linesPrice(o.lines))})
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {kit.options.length === 0 && kit.note && <p className="small">{kit.note}</p>}
+        <div className="kit-buy">
+          <span>Total {coins(kitPrice)}</span>
+          {kitOwned
+            ? <span className="flag warn-flag">✓ In your gear</span>
+            : <button className="primary" disabled={kitPrice > left} title={kitPrice > left ? 'Not enough money left' : undefined} onClick={() => set(addLines(c, kitLines))}>Buy this kit</button>}
+        </div>
+      </div>
+
+      <h3>Shop</h3>
+      <div className="sheet-tabs shop-tabs" role="tablist">
+        {SHOP_TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}</button>)}
+      </div>
+      <input className="text shop-search" placeholder="Search items" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="feat-list flat shop-list">
+        {list.map((i) => {
+          const qty = c.inventory[i.id] ?? 0;
+          return (
+            <div key={i.id} className={`feat ${open === i.id ? 'open' : ''}`}>
+              <div className="cast-line">
+                <button className="feat-row" onClick={() => setOpen(open === i.id ? null : i.id)}>
+                  <span className="feat-name">{i.name}
+                    {i.level > 0 && <span className={`flag ${i.level > maxLevel ? 'bad' : 'warn-flag'}`}>level {i.level}</span>}
+                    {untrained(i) && <span className="flag bad">untrained</span>}
+                    {i.rarity !== 'common' && <span className="flag rare-flag">{i.rarity}</span>}
+                    <small className="row-sub">{itemStats(i)}</small></span>
+                  <span className="price">{coins(i.price)}<small>{bulkText(i.bulk)} Bulk</small></span>
+                </button>
+                <div className="qty">
+                  {qty > 0 && <button aria-label={`Remove one ${i.name}`} onClick={() => set(setQty(c, i, qty - 1))}>−</button>}
+                  {qty > 0 && <b>{qty}</b>}
+                  <button aria-label={`Buy ${i.name}`} disabled={i.price > left} onClick={() => set(setQty(c, i, qty + 1))}>+</button>
+                </div>
+              </div>
+              {open === i.id && (
+                <div className="feat-detail">
+                  <div className="traits">{i.traits.map((t) => <TraitTag key={t} name={t} />)}</div>
+                  <p>{i.summary}</p>
+                  {PACK_CONTENTS[i.name] && <><b>Contains</b><ul className="pack-contents">{PACK_CONTENTS[i.name].map((p) => <li key={p.label}>{p.item && findItem(p.item) ? <ItemName item={findItem(p.item)} label={p.label} /> : p.label}</li>)}</ul></>}
+                  {untrained(i) && <p className="warn-text">Your class isn't trained with this, so you won't add your proficiency bonus.</p>}
+                  <p className="small"><a href={`https://2e.aonprd.com${i.url}`} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <h3>Your gear <small className="row-sub">Bulk {bulkText(bulk)} · encumbered over {limits.encumbered}, max {limits.max} · hands in use {handsUsed(c)}/2</small></h3>
+      {mine.length === 0 && <p className="small">Nothing yet. Buy the kit or pick items from the shop.</p>}
+      <div className="rows">
+        {mine.map(({ item, qty }) => (
+          <div key={item.id} className="row gear-row">
+            <PackName item={item} qty={qty} />
+            <GearControls c={c} set={set} item={item} />
+            <span className="row-sub">{coins(item.price * qty)}</span>
+            <button className="x" aria-label={`Sell back ${item.name}`} title="Remove" onClick={() => set(setQty(c, item, 0))}>×</button>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const SHEET_TABS = ['Combat', 'Skills', 'Spells', 'Alchemy', 'Feats', 'Inventory', 'Character'] as const;
+type SheetTab = (typeof SHEET_TABS)[number];
+const RANK_LETTER = ['U', 'T', 'E', 'M', 'L'];
+
+/** Reads an image file and shrinks it to a 360×420 JPEG (cropped to the frame), small enough to save with the character. */
+function shrinkImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const W = 360, H = 420;
+      const scale = Math.max(W / img.width, H / img.height);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const g = cv.getContext('2d')!;
+      g.drawImage(img, (W - img.width * scale) / 2, (H - img.height * scale) / 2, img.width * scale, img.height * scale);
+      URL.revokeObjectURL(url);
+      resolve(cv.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('not an image')); };
+    img.src = url;
+  });
+}
+
+/** The portrait frame. Tap it to upload a picture; the small × removes it. */
+function Portrait({ c, set }: StepProps) {
+  const input = useRef<HTMLInputElement>(null);
+  const [removing, setRemoving] = useState(false);
+  const [bad, setBad] = useState(false);
+  const pick = async (f: File | undefined) => {
+    if (!f) return;
+    try { set({ portrait: await shrinkImage(f) }); setBad(false); } catch { setBad(true); }
+  };
+  return (
+    <div className="portrait-wrap">
+      <button className={`portrait ${c.portrait ? 'has-image' : ''}`} title={c.portrait ? 'Change portrait' : 'Upload a portrait'} onClick={() => input.current?.click()}>
+        {c.portrait ? <img src={c.portrait} alt={`${c.name || 'Character'} portrait`} /> : <><Icon name="portrait" size={72} /><small>{bad ? 'Not an image' : 'Add image'}</small></>}
+      </button>
+      {c.portrait && <button className="portrait-x" aria-label="Remove portrait" title="Remove portrait" onClick={() => setRemoving(true)}>×</button>}
+      <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
+      {removing && (
+        <ConfirmDialog title="Remove portrait?" confirmLabel="Remove" danger onClose={() => setRemoving(false)} onConfirm={() => { set({ portrait: undefined }); setRemoving(false); }}>
+          The picture will be taken off this character. You can upload another one any time.
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
+
+/** Portrait, name, level, class and the four big numbers at the top of the sheet. */
+function SheetHead({ c, set }: StepProps) {
+  const s = buildSheet(c);
+  if (!s) return null;
+  return (
+    <div className="sheet">
+    <div className="sheet-head">
+      <Portrait c={c} set={set} />
+      <div className="who">
+        <input className="name" placeholder="Character name" value={c.name} onChange={(e) => set({ name: e.target.value })} />
+        <div className="lvl"><span className="badge">Level {s.level}</span> {s.cls.name}{s.subclasses.length ? ` · ${s.subclasses.map((o) => o.name).join(' · ')}` : ''}<LevelControl c={c} set={set} /></div>
+        <div className="sub">{s.heritage || s.ancestry.name} · {s.background.name}</div>
+      </div>
+      <div className="vitals">
+        <Vital icon="shield-ac" label="AC" value={<ACBreakdown s={s} label={s.ac} />} />
+        <Vital icon="hp" label="Hit Points" value={<HPTracker c={c} set={set} s={s} />} />
+        <Vital icon="senses" label="Perception" value={<PerceptionBreakdown s={s} />} />
+        <Vital icon="speed" label="Speed" value={<SpeedBreakdown s={s} />} sub="feet" />
+      </div>
+    </div>
+    </div>
+  );
+}
+
+/**
+ * The top of the sheet (hero points, cogwheel and the character header). It scrolls away with the
+ * page; once it's gone a small tab stays at the top. Tap the tab, or drag it down, to slide the
+ * whole area back into view; tap or drag it up to put it away again.
+ */
+function SheetTop({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(0);
+  const [past, setPast] = useState(false);
+  const [open, setOpen] = useState(false);
+  // Dragging moves the panel directly (no re-render per mouse move), so it follows the finger smoothly.
+  const drag = useRef<{ y: number; from: number; moved: boolean; at: number } | null>(null);
+  const frame = useRef(0);
+
+  /** Slide the floating panel so `shown` pixels of it are on screen. Only taps and releases animate. */
+  const place = (shown: number, animate: boolean) => {
+    const el = box.current;
+    if (!el) return;
+    el.style.transition = animate ? 'transform .26s cubic-bezier(.2, .8, .2, 1)' : 'none';
+    el.style.transform = `translate3d(0, ${shown - el.offsetHeight}px, 0)`;
+  };
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => setHeight(el.offsetHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    let queued = 0;
+    const check = () => {
+      queued = 0;
+      const isPast = window.scrollY > height;
+      setPast(isPast);
+      if (!isPast) setOpen(false);
+    };
+    const onScroll = () => { if (!queued) queued = requestAnimationFrame(check); };
+    check();
+    addEventListener('scroll', onScroll, { passive: true });
+    return () => { removeEventListener('scroll', onScroll); cancelAnimationFrame(queued); };
+  }, [height]);
+  // Going into or out of floating mode happens off screen, so it never animates (no flash over the page).
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    if (past) place(open ? el.offsetHeight : 0, false);
+    else { el.style.transition = ''; el.style.transform = ''; }
+  }, [past]);
+
+  const toggle = (to: boolean) => { setOpen(to); place(to ? (box.current?.offsetHeight ?? 0) : 0, true); };
+  const onDown = (e: React.PointerEvent) => {
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    drag.current = { y: e.clientY, from: open ? height : 0, moved: false, at: open ? height : 0 };
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const dy = e.clientY - d.y;
+    if (Math.abs(dy) > 4) d.moved = true;
+    if (!d.moved) return;
+    d.at = Math.max(0, Math.min(height, d.from + dy));
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => place(d.at, false));
+  };
+  const onUp = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d) return;
+    cancelAnimationFrame(frame.current);
+    // A short pull is enough either way: about a third of the way opens it, or closes it.
+    toggle(d.moved ? d.at > height * (d.from === 0 ? 0.35 : 0.65) : !open);
+  };
+
+  return (
+    <div className="sheet-top-wrap" style={past ? { height } : undefined}>
+      <div ref={box} className={`sheet-top ${past ? 'floating' : ''}`}>
+        {children}
+        {past && (
+          <button className="pull-tab" aria-label={open ? 'Hide the top bar' : 'Show the top bar'} aria-expanded={open}
+            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(!open); } }}>
+            <span className="grip" /><span className="chev">{open ? '▲' : '▼'}</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SheetStep({ c, set, problems, goTo }: StepProps & { problems: string[][]; goTo: (n: number) => void }) {
+  const [tab, setTab] = useState<SheetTab>('Combat');
+  const s = buildSheet(c);
+  const open = problems.flatMap((p, i) => p.map((msg) => ({ msg, i })));
+  const tabs = SHEET_TABS.filter((t) => (t !== 'Spells' || s?.spell) && (t !== 'Alchemy' || isAlchemist(c)));
+  const current = tabs.includes(tab) ? tab : 'Combat';
+  return (
+    <section className="sheet">
+      {open.length > 0 && (
+        <div className="warn">
+          <b>Not finished yet:</b>
+          <ul>{open.map(({ msg, i }) => <li key={msg}><button className="link" onClick={() => goTo(i)}>{stepLabel(i, c)}</button>: {msg}</li>)}</ul>
+        </div>
+      )}
+      {!s ? <p className="empty">Pick an ancestry, background, and class to see your sheet.</p> : (
+        <>
+          <div className="sheet-tabs" role="tablist">
+            {tabs.map((t) => <button key={t} role="tab" aria-selected={t === current} className={t === current ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}
+          </div>
+          <div className="sheet-body">
+            {current === 'Combat' && <CombatTab c={c} set={set} s={s} />}
+            {current === 'Skills' && <SkillsTab s={s} />}
+            {current === 'Spells' && s.spell && <SpellsTab c={c} set={set} s={s} />}
+            {current === 'Alchemy' && isAlchemist(c) && <AlchemyTab c={c} set={set} s={s} />}
+            {current === 'Feats' && <FeatsTab c={c} s={s} />}
+            {current === 'Inventory' && <InventoryTab c={c} set={set} s={s} />}
+            {current === 'Character' && <CharacterTab s={s} />}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+type SheetData = NonNullable<ReturnType<typeof buildSheet>>;
+
+function Vital({ icon, label, value, sub }: { icon: string; label: string; value: ReactNode; sub?: string }) {
+  return (
+    <div className="vital">
+      <span className="vital-icon"><Icon name={icon} size={22} /></span>
+      <strong>{value}</strong>
+      <small>{label}{sub && <em> {sub}</em>}</small>
+    </div>
+  );
+}
+
+/** Column names above a list of weapons or spells. */
+function ColHead({ first, last }: { first: string; last?: boolean }) {
+  return (
+    <div className={`row col-head ${last ? 'cast-cols' : ''}`} aria-hidden="true">
+      <span className="row-name">{first}</span><span className="c-hit">To hit</span><span className="c-dmg">Damage</span>{last && <span className="c-act" />}
+    </div>
+  );
+}
+
+function CombatTab({ c, set, s }: StepProps & { s: SheetData }) {
+  return (
+    <>
+      <h3>Strikes</h3>
+      <div className="rows">
+        <ColHead first="Weapon" />
+        {s.strikes.map((x) => (
+          <div key={x.name} className="row strike">
+            <span className="row-name"><span><ItemName item={findItem(x.name)} label={x.name} /></span>{!x.trained && <span className="flag bad">untrained</span>}
+              <span className="traits">{x.traits.map((t) => <TraitTag key={t} name={t} />)}{x.range && <span className="row-sub"> range {x.range}</span>}</span></span>
+            <span className="c-hit"><RollCheck className="pill" label={`${x.name}: to hit`} bonus={x.attack} />
+              <span className="row-sub map" title="2nd and 3rd attack in a turn">{x.map.split(' / ').map((m, i) => (
+                <span key={i}>{i > 0 && ' / '}<RollCheck label={`${x.name}: ${i ? '3rd' : '2nd'} attack`} bonus={Number(m)} className="roll-small">{m}</RollCheck></span>))}</span></span>
+            <span className="c-dmg"><RollDamage label={`${x.name}: damage`} text={x.damage} /></span>
+          </div>
+        ))}
+      </div>
+      <h3>Saving throws</h3>
+      <div className="stats">{s.saves.map((x) => <Stat key={x.name} label={x.name} value={<RollCheck label={`${x.name} save`} bonus={x.total} className="roll-stat" />} note={RANK_NAMES[x.rank]} />)}</div>
+      <h3>Defenses and DCs</h3>
+      <div className="stats">
+        <Stat label="Armor Class" value={<ACBreakdown s={s} label={s.ac} />} note={s.armorNote} />
+        {s.shield && <Stat label="Raise shield" value={`+${s.shield.ac}`} note={`${s.shield.name} · Hardness ${s.shield.hardness}, HP ${s.shield.hp}`} />}
+        <Stat label="Class DC" value={s.classDC} note={RANK_NAMES[s.classDCRank]} />
+        {s.spell && <Stat label="Spell DC" value={s.spell.dc} note={`attack ${fmt(s.spell.attack)}`} />}
+      </div>
+      {s.spell && <CastingPanel c={c} set={set} s={s} />}
+      {isAlchemist(c) && <AlchemyCombat c={c} set={set} s={s} />}
+    </>
+  );
+}
+
+function SkillsTab({ s }: { s: SheetData }) {
+  return (
+    <div className="rows">
+      <div className="row trained"><span className="rank" title={RANK_NAMES[s.perceptionRank]}>{RANK_LETTER[s.perceptionRank]}</span><span className="row-name skill-name"><PerceptionBreakdown s={s} label="Perception" /></span><span className="row-sub">WIS</span><RollCheck className="pill" label="Perception check" bonus={s.perception} /></div>
+      {s.skills.map((x) => (
+        <div key={x.name} className={`row ${x.rank ? 'trained' : ''}`}>
+          <span className="rank" title={RANK_NAMES[x.rank]}>{RANK_LETTER[x.rank]}</span>
+          <span className="row-name skill-name"><Breakdown label={x.name} title={`How ${x.name} adds up`} parts={x.parts} total={x.total} totalLabel={x.name} roll={`${x.name} check`} /></span>
+          <span className="row-sub">{x.name in SKILL_ATTRIBUTE ? short(SKILL_ATTRIBUTE[x.name as Skill]) : 'INT'}</span>
+          <RollCheck className="pill" label={`${x.name} check`} bonus={x.total} />
+        </div>
+      ))}
+      <p className="small">Tap a skill's name to see how it's worked out, or its number to roll it. U untrained · T trained · E expert · M master · L legendary</p>
+    </div>
+  );
+}
+
+function SpellsTab({ c, set, s }: StepProps & { s: SheetData }) {
+  const sp = s.spell!;
+  return (
+    <>
+      <div className="stats">
+        <Stat label="Tradition" value={<span className="word">{sp.tradition}</span>} />
+        <Stat label="Spell attack" value={fmt(sp.attack)} note={RANK_NAMES[sp.rank]} />
+        <Stat label="Spell DC" value={sp.dc} note={RANK_NAMES[sp.rank]} />
+      </div>
+      <CastingPanel c={c} set={set} s={s} />
+    </>
+  );
+}
+
+/** Hero Points: up to 3. Tap a coin to set the count; tap the last full coin to spend it. */
+function HeroPoints({ c, set }: StepProps) {
+  const n = Math.max(0, Math.min(3, c.heroPoints ?? 1));
+  return (
+    <div className="hero-points" role="group" aria-label={`Hero Points: ${n} of 3`}>
+      <span className="hp-label">Hero Points</span>
+      <div className="hero-coins">
+        {[1, 2, 3].map((i) => (
+          <button key={i} type="button" className={`hero-coin ${i <= n ? 'full' : ''}`} aria-label={`Set Hero Points to ${i === n ? i - 1 : i}`}
+            title={i === n ? 'Spend this Hero Point' : `Set to ${i}`} onClick={() => set({ heroPoints: i === n ? i - 1 : i })}>
+            <Icon name="star" size={18} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Pips({ total, used, onTap }: { total: number; used: number; onTap?: (i: number) => void }) {
+  return (
+    <span className="pips" aria-label={`${total - used} of ${total} left`}>
+      {Array.from({ length: total }, (_, i) => (
+        <button key={i} className={`pip ${i < total - used ? 'full' : ''}`} disabled={!onTap}
+          title={i < total - used ? 'Available' : 'Used. Tap to get it back'} onClick={() => onTap?.(i)} />
+      ))}
+    </span>
+  );
+}
+
+function CastRow({ id, spell, sub, action, open, onToggle, dc, rank, attack }: { id: string; spell: SpellDef; sub?: string; action?: ReactNode; open: string | null; onToggle: (id: string | null) => void; dc: number; rank: number; attack: number }) {
+  const roll = spellRoll(spell, rank, attack, dc);
+  return (
+    <div className={`feat cast-row ${open === id ? 'open' : ''}`}>
+      <div className="cast-line">
+        <button className="feat-row" onClick={() => onToggle(open === id ? null : id)}>
+          <span className="feat-name">{spell.name} {spell.actions && <span className="act" title={spell.actions}>{ACTION_GLYPH[spell.actions] ?? ''}</span>}
+            <small className="row-sub">{[sub, spell.range].filter(Boolean).join(' · ')}</small></span>
+        </button>
+        <span className="c-hit">{/^[+-]\d+$/.test(roll.hit) ? <RollCheck label={`${spell.name}: spell attack`} bonus={Number(roll.hit)} /> : roll.hit}</span>
+        <span className="c-dmg"><RollDamage label={`${spell.name}: ${/healing/.test(roll.damage) ? 'healing' : 'damage'}`} text={roll.damage} /></span>
+        <span className="c-act">{action}</span>
+      </div>
+      {open === id && <div className="feat-detail"><SpellDetail s={spell} /></div>}
+    </div>
+  );
+}
+
+/** Spells ready to cast, with Use buttons that mark slots, Focus Points and font slots as spent. */
+function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const caster = casterOf(c)!;
+  const used: SpellUse = { ...freshUse(), ...c.used };
+  const setUsed = (patch: Partial<SpellUse>) => set({ used: { ...used, ...patch } });
+  const ranks = castingRanks(c);
+  const granted = grantedSpells(c);
+  const cantrips = [
+    ...spellSlots(c).filter((x) => x.rank === 0 && x.kind !== 'choice').map((x) => getSpell(c.spells[x.key])).filter((x): x is SpellDef => Boolean(x)).map((spell) => ({ spell, why: '' })),
+    ...granted.filter((g) => g.spell?.type === 'Cantrip').map((g) => ({ spell: g.spell!, why: g.why })),
+  ];
+  const focusSpells = granted.filter((g) => g.spell?.type === 'Focus');
+  const focusMax = focusPool(c);
+  const font = fontPool(c);
+  const fontSpell = font ? granted.find((g) => g.why === 'Divine font')?.spell : undefined;
+  const nothingPicked = ranks.every((r) => r.spells.every((x) => !x.spell)) && cantrips.length === 0 && !caster.focusOnly;
+  const anyUsed = Object.values(used.slots).some(Boolean) || Object.values(used.ranks).some((n) => n > 0) || used.focus > 0 || used.font > 0;
+
+  return (
+    <div className="casting">
+      <div className="casting-head">
+        <h3>Spells <small className="row-sub">{caster.focusOnly ? 'Focus spells only' : caster.spontaneous ? 'Spontaneous: any spell you know can use a slot of its rank' : 'Prepared: each slot holds the spell you prepared'}</small></h3>
+        <span className="rest-buttons">
+          {focusMax > 0 && (
+            <button className="reset" disabled={Math.min(used.focus, focusMax) === 0} onClick={() => setUsed({ focus: Math.min(used.focus, focusMax) - 1 })}
+              title="Refocus: spend 10 minutes to get back 1 Focus Point">⧗ 10-minute Refocus</button>
+          )}
+          <button className="reset" disabled={!anyUsed} onClick={() => set({ used: freshUse() })} title="Full rest and daily preparations: refill all spell slots and Focus Points">☾ Full rest</button>
+        </span>
+      </div>
+      {nothingPicked && !caster.focusOnly && <p className="small">No spells picked yet. Pick them on the Spells step.</p>}
+      {!nothingPicked && <ColHead first="Spell" last />}
+      {cantrips.length > 0 && (
+        <div className="cast-rank">
+          <h4>Cantrips <small className="row-sub">at will, no slot used</small></h4>
+          {cantrips.map(({ spell, why }) => <CastRow open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} rank={Math.max(1, Math.ceil(s.level / 2))} key={`c-${spell.id}`} id={`c-${spell.id}`} spell={spell} sub={why} action={<span className="flag warn-flag">At will</span>} />)}
+        </div>
+      )}
+      {focusMax > 0 && (
+        <div className="cast-rank">
+          <h4>Focus spells <Pips total={focusMax} used={Math.min(used.focus, focusMax)} onTap={(i) => setUsed({ focus: focusMax - i - 1 < 0 ? 0 : Math.max(0, focusMax - (i + 1)) })} /></h4>
+          {focusSpells.map((g) => <CastRow open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} rank={Math.max(1, Math.ceil(s.level / 2))} key={g.name} id={`f-${g.name}`} spell={g.spell!} sub={g.why}
+            action={<button className="use" disabled={used.focus >= focusMax} onClick={() => setUsed({ focus: used.focus + 1 })}>Use</button>} />)}
+        </div>
+      )}
+      {font && fontSpell && (
+        <div className="cast-rank">
+          <h4>Divine font: {fontSpell.name} at {RANK_LABEL(font.rank).toLowerCase()} <Pips total={font.total} used={Math.min(used.font, font.total)} onTap={(i) => setUsed({ font: Math.max(0, font.total - (i + 1)) })} /></h4>
+          <CastRow open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} rank={font.rank} id="font" spell={fontSpell} sub="Font slot" action={<button className="use" disabled={used.font >= font.total} onClick={() => setUsed({ font: used.font + 1 })}>Use</button>} />
+        </div>
+      )}
+      {ranks.map((r) => {
+        const left = r.total - r.used;
+        const known = caster.spontaneous ? r.spells.filter((x) => x.spell) : r.spells;
+        return (
+          <div key={r.rank} className="cast-rank">
+            <h4>{RANK_LABEL(r.rank)} <Pips total={r.total} used={r.used}
+              onTap={caster.spontaneous ? (i) => setUsed({ ranks: { ...used.ranks, [r.rank]: Math.max(0, r.total - (i + 1)) } }) : undefined} />
+              <small className="row-sub">{left} of {r.total} left</small></h4>
+            {known.map((x) => x.spell ? (
+              <CastRow open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} rank={r.rank} key={x.key} id={x.key} spell={x.spell} sub={x.curriculum ? 'Curriculum slot' : x.spell.rank < r.rank ? `heightened to ${RANK_LABEL(r.rank).toLowerCase()}` : undefined}
+                action={caster.spontaneous
+                  ? <button className="use" disabled={left <= 0} onClick={() => setUsed({ ranks: { ...used.ranks, [r.rank]: (used.ranks[r.rank] ?? 0) + 1 } })}>Use</button>
+                  : <button className={`use ${x.used ? 'spent' : ''}`} onClick={() => setUsed({ slots: { ...used.slots, [x.key]: !x.used } })} title={x.used ? 'Tap to undo' : 'Cast this spell'}>{x.used ? 'Used' : 'Use'}</button>} />
+            ) : <p key={x.key} className="small empty-slot">Empty slot. Pick a spell on the Spells step.</p>)}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const h = getHeritage(c);
+  const order: FeatSlot['type'][] = ['ancestry', 'class', 'skill', 'general'];
+  const Item = ({ id, name, sub, children }: { id: string; name: string; sub?: string; children: ReactNode }) => (
+    <div className={`feat ${open === id ? 'open' : ''}`}>
+      <button className="feat-row" onClick={() => setOpen(open === id ? null : id)}>
+        <span className="feat-name">{name}</span>{sub && <span className="row-sub">{sub}</span>}
+      </button>
+      {open === id && <div className="feat-detail">{children}</div>}
+    </div>
+  );
+  return (
+    <>
+      {order.map((type) => {
+        const list = s.chosenFeats.filter((x) => x.slot.type === type);
+        return (
+          <div key={type}>
+            <h3>{SLOT_NAMES[type]}s</h3>
+            {list.length === 0 && <p className="small">None picked yet. Pick them in the Feats step.</p>}
+            <div className="feat-list flat">
+              {list.map(({ slot, feat }) => (
+                <Item key={slot.key} id={slot.key} name={feat.name} sub={`Level ${slot.level}`}>
+                  <FeatDetail f={feat} pre={prereqStatus(c, feat, slot.level, slot.key)} />
+                </Item>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+      <h3>Granted by ancestry, background and class</h3>
+      <div className="feat-list flat">
+        {h && <Item id="heritage" name={h.name} sub="Heritage"><p>{h.summary}</p></Item>}
+        {s.feats.filter((f) => !s.classFeatures.some((cf) => cf.name === f)).map((name) => {
+          const f = getFeatByName(name, c.classId);
+          const from = s.subclasses.find((o) => o.feats?.includes(name));
+          return (
+            <Item key={name} id={`g-${name}`} name={name} sub={from ? `From ${from.name}` : 'Granted'}>
+              {f ? <FeatDetail f={f} pre={{ status: 'met', unmet: [], unknown: [] }} /> : <p>You gain this automatically.</p>}
+            </Item>
+          );
+        })}
+      </div>
+      <h3>{s.cls.name} class features</h3>
+      <div className="feat-list flat">
+        {s.classFeatures.map((f) => (
+          <Item key={f.name} id={`cf-${f.name}`} name={f.name} sub={`Level ${f.level}`}>
+            {f.text.split('\n').map((line, i) => <p key={i}>{line.replace(/\*\*/g, '')}</p>)}
+          </Item>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function InventoryTab({ c, set, s }: StepProps & { s: SheetData }) {
+  const list = owned(c);
+  const limits = bulkLimits(c);
+  const bulk = totalBulk(c);
+  return (
+    <>
+      <div className="stats">
+        <Stat label="Coins" value={<span className="word">{coins(purse(c))}</span>} />
+        <Stat label="Bulk" value={bulkText(bulk)} note={bulk > limits.max ? 'over your maximum' : bulk > limits.encumbered ? 'encumbered' : `encumbered over ${limits.encumbered}`} />
+        <Stat label="Armor" value={<span className="word">{s.armorWorn ? <ItemName item={s.armorWorn} /> : 'None'}</span>} />
+      </div>
+      <h3>Your gear <small className="row-sub">hands in use {handsUsed(c)}/2</small></h3>
+      {list.length === 0 && <p className="small">Nothing bought yet. Buy gear on the Equipment step.</p>}
+      <div className="rows">
+        {list.some(({ item }) => item.kind === 'weapon') && <div className="row col-head gear-head" aria-hidden="true"><span className="row-name">Item</span><span className="c-hit">To hit</span><span className="c-dmg">Damage</span></div>}
+        {list.map(({ item, qty }) => (
+          <div key={item.id} className="row gear-row">
+            <PackName item={item} qty={qty} />
+            <span className="c-hit">{s.gearStrikes[item.id] ? <RollCheck label={`${item.name}: to hit`} bonus={s.gearStrikes[item.id].attack} /> : ''}</span>
+            <span className="c-dmg">{s.gearStrikes[item.id] ? <RollDamage label={`${item.name}: damage`} text={s.gearStrikes[item.id].damage} /> : ''}</span>
+            <span className="g-ctrl"><GearControls c={c} set={set} item={item} /></span>
+            <span className="row-sub g-bulk">{bulkText(item.bulk * qty)} Bulk</span>
+          </div>
+        ))}
+      </div>
+      <h3>What you can use</h3>
+      <div className="rows">
+        <div className="row col"><span className="row-name">Weapons</span><span className="row-text">{s.weapons}</span></div>
+        <div className="row col"><span className="row-name">Armor</span><span className="row-text">{s.armor}</span></div>
+      </div>
+    </>
+  );
+}
+
+function CharacterTab({ s }: { s: SheetData }) {
+  return (
+    <>
+      <h3>Attributes</h3>
+      <div className="attrbar big">{ATTRIBUTES.map((k) => <div key={k}><small>{ATTRIBUTE_NAMES[k]}</small><strong>{fmt(s.attrs[k])}</strong></div>)}</div>
+      <h3>About</h3>
+      <div className="rows">
+        {[
+          ['Ancestry', s.ancestry.name], ['Heritage', s.heritage || '—'], ['Background', s.background.name], ['Class', s.cls.name],
+          ['Size', s.size], ['Senses', <span className="traits">{[...s.senseList, ...s.movement].map((m) => <SenseTag key={m} name={m} />)}</span>], ['Languages', s.languages.join(', ')],
+        ].map(([k, v]) => <div key={k as string} className="row"><span className="row-name">{k}</span><span className="row-text">{v}</span></div>)}
+      </div>
+    </>
+  );
+}
+
+function Stat({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
+  return <div className="stat"><small>{label}</small><strong>{value}</strong>{note && <em>{note}</em>}</div>;
+}
+
+// ---------- Alchemist ----------
+
+function FormulasStep({ c, set }: StepProps) {
+  const [picking, setPicking] = useState<FormulaSlot | null>(null);
+  const slots = formulaSlots(c);
+  const levels = [...new Set(slots.map((x) => x.level))];
+  return (
+    <section>
+      <p className="hint">Alchemists don't cast spells. They keep a formula book of alchemical items they know how to make. Each morning they make {dailyItems(c)} items for free (4 + Intelligence) and {vialMax(c)} versatile vials (2 + Intelligence). One formula covers every version of an item, so a lesser alchemist's fire formula also makes the moderate one once you're high enough level.</p>
+      <LevelControl c={c} set={set} />
+      {!getSubclasses(c).length && <p className="small warn-text">Pick your research field on the Subclass step to get its two extra formulas.</p>}
+      {levels.map((L) => (
+        <div key={L} className="level-block">
+          <h3 className="level-title">{L === 1 ? 'Starting formula book' : `Level ${L}`}</h3>
+          {slots.filter((x) => x.level === L).map((slot) => {
+            const f = getFormula(c.formulas?.[slot.key]);
+            return (
+              <button key={slot.key} className={`slot ${f ? 'filled' : ''}`} onClick={() => setPicking(slot)}>
+                <span className="ring small"><Icon name="flask" size={18} /></span>
+                <span className="slot-label"><small>{slot.label} · {slot.why}</small>{f ? f.base : 'Choose a formula'}</span>
+                <span className="chev">›</span>
+              </button>
+            );
+          })}
+        </div>
+      ))}
+      {picking && <FormulaPicker c={c} slot={picking} onClose={() => setPicking(null)}
+        onPick={(base) => { set({ formulas: { ...c.formulas, [picking.key]: base } }); setPicking(null); }}
+        onClear={() => { const next = { ...c.formulas }; delete next[picking.key]; set({ formulas: next }); setPicking(null); }} />}
+    </section>
+  );
+}
+
+function FormulaDetail({ f, c }: { f: Formula; c: Choices }) {
+  return (
+    <>
+      <div className="traits">{f.traits.map((t) => <TraitTag key={t} name={t} />)}</div>
+      <p>{f.variants[0].text.split('\n')[0]}</p>
+      <ul className="pack-contents one">
+        {f.variants.map((v) => <li key={v.id}><ItemName item={v} /> <small className="row-sub">level {v.level}{v.level > c.level ? ' (higher than you can make yet)' : ''}: {v.summary}</small></li>)}
+      </ul>
+    </>
+  );
+}
+
+function FormulaPicker({ c, slot, onPick, onClose, onClear }: { c: Choices; slot: FormulaSlot; onPick: (base: string) => void; onClose: () => void; onClear: () => void }) {
+  const [q, setQ] = useState('');
+  const cur = c.formulas?.[slot.key];
+  const [open, setOpen] = useState<string | null>(cur ?? null);
+  const shown = formulasForSlot(c, slot).filter((f) => !q || `${f.base} ${f.traits.join(' ')} ${f.summary}`.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div className="modal" role="dialog" aria-label={`Choose a ${slot.label}`} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <h2>{slot.label} <small>{slot.why}</small></h2>
+          <button className="x" aria-label="Close" onClick={onClose}>×</button>
+        </div>
+        <div className="modal-tools"><input className="text" placeholder="Search formulas" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div className="feat-list">
+          {shown.length === 0 && <p className="empty">No formulas match.</p>}
+          {shown.map((f) => (
+            <div key={f.base} className={`feat ${open === f.base ? 'open' : ''} ${cur === f.base ? 'current' : ''}`}>
+              <button className="feat-row" onClick={() => setOpen(open === f.base ? null : f.base)}>
+                <span className="feat-lvl" title={`Level ${f.level}`}>{f.level}</span>
+                <span className="feat-name">{f.base}<small className="row-sub"> {f.traits.filter((t) => !['Alchemical', 'Consumable'].includes(t)).join(', ')} · {f.summary}</small></span>
+              </button>
+              {open === f.base && (
+                <div className="feat-detail">
+                  <FormulaDetail f={f} c={c} />
+                  <div className="feat-actions">
+                    {cur === f.base ? <button onClick={onClear}>Remove this formula</button> : <button className="primary" onClick={() => onPick(f.base)}>Take {f.base}</button>}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const fieldText = (c: Choices, label: string) => getSubclasses(c).map((o) => o.text.split(label)[1]?.split('\n').map((x) => x.trim()).find(Boolean)).find(Boolean);
+
+/** Vials, today's infused items and bombs: used on the Combat page and the Alchemy tab. */
+function AlchemyCombat({ c, set, s }: StepProps & { s: SheetData }) {
+  const used: SpellUse = { ...freshUse(), ...c.used };
+  const setUsed = (patch: Partial<SpellUse>) => set({ used: { ...used, ...patch } });
+  const max = vialMax(c);
+  const vialsUsed = Math.min(used.vials ?? 0, max);
+  const items = preparedItems(c);
+  const itemUsed = (id: string) => used.items?.[id] ?? 0;
+  const anyUsed = vialsUsed > 0 || Object.values(used.items ?? {}).some((n) => n > 0);
+  return (
+    <div className="casting">
+      <div className="casting-head">
+        <h3>Alchemy <small className="row-sub">Infused items last until your next daily preparations</small></h3>
+        <span className="rest-buttons">
+          <button className="reset" disabled={vialsUsed === 0} onClick={() => setUsed({ vials: Math.max(0, vialsUsed - 2) })} title="10 minutes of exploration: get back 2 versatile vials">⧗ 10 minutes: +2 vials</button>
+          <button className="reset" disabled={!anyUsed} onClick={() => setUsed({ vials: 0, items: {} })} title="Daily preparations: make your vials and infused items again">☾ Daily preparations</button>
+        </span>
+      </div>
+      <ColHead first="Item" last />
+      <div className="cast-rank">
+        <h4>Versatile vials <Pips total={max} used={vialsUsed} onTap={(i) => setUsed({ vials: Math.max(0, max - (i + 1)) })} /></h4>
+        <div className="row gear-row">
+          <span className="row-name">Versatile vial ({VIAL_NAME[vialTier(c.level)].toLowerCase()} bomb)<small className="row-sub">Strike with a vial, or spend it on Quick Alchemy to make any item in your formula book until the start of your next turn.</small></span>
+          <span className="c-hit"><RollCheck label="Versatile vial: to hit" bonus={bombAttack(c, { name: `Vial (${VIAL_NAME[vialTier(c.level)]})` } as ItemDef)} /></span>
+          <span className="c-dmg"><RollDamage label="Versatile vial: damage" text={VIAL_DAMAGE(c.level)} /></span>
+          <span className="g-ctrl"><button className="use" disabled={vialsUsed >= max} onClick={() => setUsed({ vials: vialsUsed + 1 })}>Use</button></span>
+        </div>
+      </div>
+      <div className="cast-rank">
+        <h4>Made today <small className="row-sub">{preparedCount(c)}/{dailyItems(c)} from advanced alchemy</small></h4>
+        {items.length === 0 && <p className="small">Nothing made yet. Pick today's items on the Alchemy tab.</p>}
+        {items.map(({ item, qty }) => {
+          const left = qty - itemUsed(item.id);
+          const bomb = item.traits.includes('Bomb');
+          const heal = itemHealing(item);
+          return (
+            <div key={item.id} className="row gear-row">
+              <span className="row-name"><ItemName item={item} /> <small className="row-sub">{left} of {qty} left</small></span>
+              <span className="c-hit">{bomb ? <RollCheck label={`${item.name}: to hit`} bonus={bombAttack(c, item)} /> : ''}</span>
+              <span className="c-dmg">{bomb ? <RollDamage label={`${item.name}: damage`} text={itemDamage(item)} /> : heal ? <RollDamage label={`${item.name}: healing`} text={`${heal} healing`} /> : ''}</span>
+              <span className="g-ctrl"><button className="use" disabled={left <= 0} onClick={() => setUsed({ items: { ...used.items, [item.id]: itemUsed(item.id) + 1 } })}>Use</button></span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="small">Bombs use Dexterity and your alchemical bomb proficiency{s.classDC ? `. Class DC ${s.classDC}` : ''}.</p>
+    </div>
+  );
+}
+
+/** A vial is always the strongest type you can make (Player Core 2): lesser 1, moderate 4, greater 12, major 18. */
+const vialTier = (level: number) => (level >= 18 ? 4 : level >= 12 ? 3 : level >= 4 ? 2 : 1);
+const VIAL_DAMAGE = (level: number) => `${vialTier(level)}d6 acid + ${vialTier(level)} acid splash`;
+const VIAL_NAME = ['', 'Lesser', 'Moderate', 'Greater', 'Major'];
+
+function AlchemyTab({ c, set, s }: StepProps & { s: SheetData }) {
+  const book = formulaBook(c);
+  const left = dailyItems(c) - preparedCount(c);
+  const prep = (id: string, n: number) => {
+    const next = { ...c.prepared, [id]: Math.max(0, n) };
+    if (!next[id]) delete next[id];
+    set({ prepared: next });
+  };
+  const rules = [
+    ['Advanced alchemy', `During daily preparations you make ${dailyItems(c)} alchemical items (4 + Intelligence) from your formula book for free. They must be your level or lower and have the consumable trait.`],
+    ['Versatile vials', `You also make ${vialMax(c)} versatile vials (2 + Intelligence), which is also the most you can carry. Every 10 minutes of exploration gets you 2 back.`],
+    ['Quick Alchemy ◆', 'Spend a vial to make any consumable in your formula book of your level or lower. It lasts until the start of your next turn. Or make a quick vial that can only be thrown as a bomb this turn.'],
+    ['Field benefit', fieldText(c, 'Field Benefit')], ['Field vials', fieldText(c, 'Field Vials')],
+  ].filter(([, v]) => v) as [string, string][];
+  return (
+    <>
+      <div className="stats">
+        <Stat label="Daily items" value={`${preparedCount(c)}/${dailyItems(c)}`} note="advanced alchemy" />
+        <Stat label="Vials" value={vialMax(c)} note="per day" />
+        <Stat label="Class DC" value={s.classDC} note={RANK_NAMES[s.classDCRank]} />
+      </div>
+      <h3>How your alchemy works</h3>
+      <div className="rows">{rules.map(([k, v]) => <div key={k} className="row col"><span className="row-name">{k}</span><span className="row-text">{v}</span></div>)}</div>
+      <h3>Today's items <small className="row-sub">{left > 0 ? `${left} left to make` : 'all made'}</small></h3>
+      {book.length === 0 && <p className="small">Your formula book is empty. Pick formulas on the Formulas step.</p>}
+      <div className="rows">
+        {book.map((f) => {
+          const v = bestVariant(c, f);
+          if (!v) return null;
+          const n = c.prepared?.[v.id] ?? 0;
+          return (
+            <div key={f.base} className="row gear-row">
+              <span className="row-name"><ItemName item={v} /><small className="row-sub">{v.summary}</small></span>
+              <span className="g-ctrl qty">
+                {n > 0 && <button aria-label={`Make one fewer ${v.name}`} onClick={() => prep(v.id, n - 1)}>−</button>}
+                {n > 0 && <b>{n}</b>}
+                <button aria-label={`Make one more ${v.name}`} disabled={left <= 0} onClick={() => prep(v.id, n + 1)}>+</button>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <AlchemyCombat c={c} set={set} s={s} />
+      <h3>Formula book</h3>
+      <FormulaBookList c={c} book={book} />
+    </>
+  );
+}
+
+function FormulaBookList({ c, book }: { c: Choices; book: Formula[] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <div className="feat-list flat">
+      {book.map((f) => (
+        <div key={f.base} className={`feat ${open === f.base ? 'open' : ''}`}>
+          <button className="feat-row" onClick={() => setOpen(open === f.base ? null : f.base)}>
+            <span className="feat-name">{f.base}</span>
+            <span className="row-sub">{f.traits.filter((t) => !['Alchemical', 'Consumable'].includes(t)).join(', ')}</span>
+          </button>
+          {open === f.base && <div className="feat-detail"><FormulaDetail f={f} c={c} /></div>}
+        </div>
+      ))}
+    </div>
+  );
+}

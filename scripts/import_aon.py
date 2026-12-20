@@ -1,0 +1,359 @@
+"""Download Player Core (remaster) text from Archives of Nethys and write src/rules/pf2e-text.ts.
+
+Run from the project folder:  python3 scripts/import_aon.py
+Only descriptive text is generated here. The game numbers (boosts, skills, HP) live in
+src/rules/pf2e.ts, written by hand and checked against the same data.
+"""
+import json
+import re
+import sys
+import urllib.request
+
+URL = "https://elasticsearch.aonprd.com/aon/_search"
+OUT = "src/rules/pf2e-text.ts"
+FEATS_OUT = "src/rules/pf2e-feats.ts"
+SPELLS_OUT = "src/rules/pf2e-spells.ts"
+TRAITS_OUT = "src/rules/pf2e-traits.ts"
+SENSES_OUT = "src/rules/pf2e-senses.ts"
+ITEMS_OUT = "src/rules/pf2e-items.ts"
+SUBCLASS_CATEGORIES = ["muse", "doctrine", "druidic-order", "hunters-edge", "racket", "patron", "arcane-school", "arcane-thesis"]
+CLASSES = ["Bard", "Cleric", "Druid", "Fighter", "Ranger", "Rogue", "Witch", "Wizard"]
+
+
+# Which book to import. "--book pc2" imports Player Core 2, skipping anything Player Core already has.
+BOOK = "Player Core 2" if "--book" in sys.argv and "pc2" in sys.argv else "Player Core"
+SUFFIX = "-pc2" if BOOK == "Player Core 2" else ""
+if SUFFIX:
+    OUT, FEATS_OUT, SPELLS_OUT, ITEMS_OUT = (p.replace("pf2e-", "pf2e-pc2-") for p in (OUT, FEATS_OUT, SPELLS_OUT, ITEMS_OUT))
+    SUBCLASS_CATEGORIES = ["bloodline", "cause", "instinct", "methodology", "mystery", "research-field", "style"]
+    CLASSES = ["Alchemist", "Barbarian", "Champion", "Investigator", "Monk", "Oracle", "Sorcerer", "Swashbuckler"]
+
+
+def search(category):
+    must_not = [{"term": {"source.keyword": "Player Core"}}] if SUFFIX else []
+    body = {
+        "size": 2000,
+        "query": {"bool": {
+            # Exact match on any listed source: some Player Core entries list another book first.
+            "must": [{"term": {"category": category}}, {"term": {"source.keyword": BOOK}}],
+            "must_not": must_not,
+        }},
+    }
+    req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        hits = json.load(r)["hits"]["hits"]
+    return sorted((h["_source"] for h in hits), key=lambda s: s["name"])
+
+
+def clean(md):
+    md = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", md)  # links -> text
+    md = re.sub(r"<[^>]+>", " ", md)  # tags
+    md = md.replace("_", "")
+    md = md.replace("ne’erdo- well", "ne’er-do-well").replace(" .", ".")
+    return " ".join(md.split())
+
+
+def body(md):
+    """Text after the Source line."""
+    md = md.split("</column>", 1)[-1] if "</column>" in md else md.split("pg. ", 1)[1].split("\n", 1)[1]
+    return clean(md)
+
+
+def slug(name):
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def section(md, title):
+    m = re.search(re.escape(title) + r"</title>\s*(.+?)\s*<title", md, re.S)
+    return clean(m.group(1)) if m else ""
+
+
+def main():
+    out = {"ancestries": {}, "heritages": {}, "backgrounds": {}, "classes": {}}
+    for s in search("ancestry"):
+        out["ancestries"][slug(s["name"])] = {"summary": clean(s["summary"]), "url": s["url"],
+                                              **({"name": s["name"], "text": body(s["markdown"])[:1200]} if SUFFIX else {})}
+    for s in search("heritage"):
+        out["heritages"][slug(s["name"])] = {"name": s["name"], "text": body(s["markdown"]), "rarity": s["rarity"], "url": s["url"]}
+    for s in search("background"):
+        text = body(s["markdown"])
+        flavor = re.split(r"Choose two (?:attribute|ability) boosts", text)[0].strip()
+        out["backgrounds"][slug(s["name"])] = {"name": s["name"], "summary": flavor, "rules": text[len(flavor):].strip(), "url": s["url"],
+                                               **({"rarity": s["rarity"], "attributes": s.get("attribute") or [], "skills": s.get("skill") or [], "feats": s.get("feat") or []} if SUFFIX else {})}
+    for s in search("class"):
+        md = s["markdown"]
+        intro = re.search(r"pg\. \d+\s*\n\s*\n_(.+?)_\s*\n", md, re.S)
+        out["classes"][slug(s["name"])] = {
+            "intro": clean(intro.group(1)) if intro else "",
+            "combat": section(md, "During Combat Encounters..."),
+            "social": section(md, "During Social Encounters..."),
+            "exploring": section(md, "While Exploring..."),
+            "url": s["url"],
+        }
+    out["subclasses"] = {}
+    for cat in SUBCLASS_CATEGORIES:
+        out["subclasses"][cat] = {}
+        for s in search(cat):
+            name = re.sub(r"^School of (the )?", "", s["name"])
+            name = re.sub(r" (Instinct|Methodology|Research Field|Style)$", "", name) if SUFFIX else name
+            out["subclasses"][cat][slug(name)] = {"name": name, "text": feat_body_plain(s["markdown"]), "url": s["url"]}
+    counts = {k: len(v) for k, v in out.items()}
+    print("Fetched", counts, file=sys.stderr)
+    with open(OUT, "w", encoding="utf-8") as f:
+        f.write("// GENERATED by scripts/import_aon.py from Archives of Nethys (" + BOOK + (", remastered" if not SUFFIX else "") + ").\n")
+        f.write("// Pathfinder " + BOOK + " text is used under the ORC License. Do not edit by hand.\n\n")
+        for key, value in out.items():
+            f.write(f"export const {key} = {json.dumps(value, ensure_ascii=False, indent=1)} as const;\n\n")
+
+
+def feat_body(md):
+    """The rules text of a feat or class feature, without side boxes and 'leads to' lists."""
+    md = md.split("\n---\n", 1)[-1]
+    md = re.split(r'<title level="2"', md)[0]
+    md = re.sub(r"<details.*?</details>", "", md, flags=re.S)
+    md = re.sub(r"<aside.*?</aside>", "", md, flags=re.S)
+    md = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", md)
+    md = re.sub(r"<[^>]+>", " ", md)
+    md = md.replace("_", "")
+    lines = [" ".join(l.split()) for l in md.split("\n")]
+    text = "\n".join(l for l in lines if l)
+    return text.strip()
+
+
+def feat_body_plain(md):
+    """Text after the Source line, keeping line breaks."""
+    md = md.split("pg. ", 1)[1].split("\n", 1)[1]
+    md = re.sub(r"<details.*?</details>", "", md, flags=re.S)
+    md = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", md)
+    md = re.sub(r"<[^>]+>", " ", md).replace("_", "")
+    lines = [" ".join(l.split()) for l in md.split("\n")]
+    return "\n".join(l for l in lines if l).strip()
+
+
+def feats():
+    out = []
+    for s in search("feat"):
+        traits = [t for t in s.get("trait", []) if t not in ("Uncommon", "Rare")]
+        if "Archetype" in traits:
+            continue  # archetype and multiclass feats are not in the app yet
+        num = re.search(r"ID=(\d+)", s["url"]).group(1)
+        body = feat_body(s["markdown"])
+        out.append({
+            "id": f"{slug(s['name'])}-{num}",
+            "name": s["name"],
+            "level": s["level"],
+            "traits": traits,
+            "rarity": s["rarity"],
+            "actions": s.get("actions") or "",
+            "prerequisites": clean(s.get("prerequisite") or ""),
+            "trigger": clean(s.get("trigger") or ""),
+            "requirements": clean(s.get("requirement") or ""),
+            "frequency": clean(s.get("frequency") or ""),
+            "text": body,
+            "multiple": bool(re.search(r"select this feat (more than once|multiple times)", s["markdown"])),
+            "url": s["url"],
+        })
+    features = {}
+    for s in search("class-feature"):
+        c = s.get("class")
+        c = c[0] if isinstance(c, list) else c
+        if c not in CLASSES:
+            continue
+        features.setdefault(c.lower(), {})[s["name"]] = {"level": s.get("level") or 1, "name": s["name"], "text": feat_body(s["markdown"])}
+    for c in features:
+        features[c] = sorted(features[c].values(), key=lambda f: (f["level"], f["name"]))
+    print("Fetched", len(out), "feats and", sum(len(v) for v in features.values()), "class features", file=sys.stderr)
+    with open(FEATS_OUT, "w", encoding="utf-8") as f:
+        f.write("// GENERATED by scripts/import_aon.py from Archives of Nethys (" + BOOK + (", remastered" if not SUFFIX else "") + ").\n")
+        f.write("// Pathfinder " + BOOK + " text is used under the ORC License. Do not edit by hand.\n")
+        f.write("import type { FeatDef } from './types';\n\n")
+        f.write(f"export const feats: FeatDef[] = {json.dumps(out, ensure_ascii=False, indent=0)};\n\n")
+        f.write(f"export const classFeatures: Record<string, {{ level: number; name: string; text: string }}[]> = {json.dumps(features, ensure_ascii=False, indent=0)};\n")
+
+
+def spell_body(md):
+    """Rules text of a spell, including heightened entries, keeping line breaks."""
+    md = re.split(r'<title\s+level="2"', md)[0]
+    md = re.sub(r"<details.*?</details>", "", md, flags=re.S)
+    md = re.sub(r"<aside.*?</aside>", "", md, flags=re.S)
+    md = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", md)
+    md = re.sub(r"<[^>]+>", " ", md).replace("_", "")
+    lines = [" ".join(l.split()) for l in md.split("\n")]
+    return "\n".join(l for l in lines if l and l != "---").strip()
+
+
+def spells():
+    out = []
+    for s in search("spell"):
+        md = s["markdown"]
+        head, _, rest = md.partition("\n---\n")
+        stats = {}
+        for key in ("Range", "Area", "Targets", "Duration", "Defense", "Cast", "Trigger", "Requirements"):
+            m = re.search(r"\*\*" + key + r"\*\*\s*(.+?)(?=\n\n|\*\*|</row>|$)", head, re.S)
+            if m:
+                stats[key.lower()] = clean(m.group(1))
+        num = re.search(r"ID=(\d+)", s["url"]).group(1)
+        out.append({
+            "id": f"{slug(s['name'])}-{num}",
+            "name": s["name"],
+            "rank": s["level"],
+            "type": s.get("spell_type") or "Spell",
+            "traditions": s.get("tradition") or [],
+            "traits": [t for t in s.get("trait", []) if t not in ("Uncommon", "Rare", "Cantrip", "Focus")],
+            "rarity": s["rarity"],
+            "actions": s.get("actions") or "",
+            **stats,
+            "summary": clean(s.get("summary") or ""),
+            "text": spell_body(rest),
+            "url": s["url"],
+        })
+    print("Fetched", len(out), "spells", file=sys.stderr)
+    with open(SPELLS_OUT, "w", encoding="utf-8") as f:
+        f.write("// GENERATED by scripts/import_aon.py from Archives of Nethys (" + BOOK + (", remastered" if not SUFFIX else "") + ").\n")
+        f.write("// Pathfinder " + BOOK + " text is used under the ORC License. Do not edit by hand.\n")
+        f.write("import type { SpellDef } from './types';\n\n")
+        f.write(f"export const spells: SpellDef[] = {json.dumps(out, ensure_ascii=False, indent=0)};\n")
+
+
+def traits():
+    """Short rules text for every trait shown in the app, preferring the Player Core (remaster) wording."""
+    used = set()
+    for path in (FEATS_OUT, SPELLS_OUT, FEATS_OUT.replace("pf2e-", "pf2e-pc2-"), SPELLS_OUT.replace("pf2e-", "pf2e-pc2-")):
+        with open(path, encoding="utf-8") as f:
+            src = f.read()
+        for block in re.findall(r'"traits": \[(.*?)\]', src, re.S):
+            used.update(json.loads("[" + block + "]"))
+    used.update(["Uncommon", "Rare"])
+    # Item traits carry values ("Deadly d10", "Thrown 10 ft."); the description is under the base name.
+    for path in (ITEMS_OUT, ITEMS_OUT.replace("pf2e-", "pf2e-pc2-")):
+      with open(path, encoding="utf-8") as f:
+        for block in re.findall(r'"traits": \[(.*?)\]', f.read(), re.S):
+            for tr in json.loads("[" + block + "]"):
+                used.add(re.sub(r" (d\d+|\d+.*|[A-Z]|[a-z]+)$", "", tr))
+                used.add(tr.split(" ")[0])
+    body = {"size": 5000, "query": {"term": {"category": "trait"}}}
+    req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        hits = [h["_source"] for h in json.load(r)["hits"]["hits"]]
+    def score(s):
+        return (s.get("primary_source") == "Player Core", not s.get("remaster_id"), s.get("primary_source") == "Player Core 2")
+    best = {}
+    for s in hits:
+        n = s["name"]
+        if n in used and (n not in best or score(s) > score(best[n])):
+            best[n] = s
+    out = {}
+    for n, s in sorted(best.items()):
+        md = s["markdown"].split("\n", 1)[1]
+        md = re.sub(r"\*\*Source\*\*[^\n]*\n", "", md)
+        out[n] = {"text": feat_body_plain_noheader(md), "url": s["url"]}
+    missing = sorted(used - set(out))
+    print("Fetched", len(out), "traits; no text for", missing, file=sys.stderr)
+    with open(TRAITS_OUT, "w", encoding="utf-8") as f:
+        f.write("// GENERATED by scripts/import_aon.py from Archives of Nethys. Do not edit by hand.\n")
+        f.write(f"export const traitText: Record<string, {{ text: string; url: string }}> = {json.dumps(out, ensure_ascii=False, indent=0)};\n")
+
+
+# Player Core rules pages for senses and movement types shown on the character sheet.
+SENSE_RULES = {"Precise Senses": 2406, "Imprecise Senses": 2407, "Darkvision": 2410, "Low-Light Vision": 2411, "Scent": 2412,
+               "Burrow Speed": 2348, "Climb Speed": 2349, "Fly Speed": 2350, "Swim Speed": 2351}
+
+
+def senses():
+    """Rules text for senses (darkvision, scent...) and movement types (swim, fly...)."""
+    body = {"size": 20, "query": {"ids": {"values": [f"rules-{i}" for i in SENSE_RULES.values()]}}}
+    req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        hits = {h["_source"]["url"]: h["_source"] for h in json.load(r)["hits"]["hits"]}
+    out = {}
+    for name, i in SENSE_RULES.items():
+        s = hits[f"/Rules.aspx?ID={i}"]
+        md = s["markdown"].split("\n", 1)[1]
+        md = re.sub(r"\*\*Source\*\*[^\n]*\n", "", md)
+        out[name] = {"text": feat_body_plain_noheader(md), "url": s["url"]}
+    with open(SENSES_OUT, "w", encoding="utf-8") as f:
+        f.write("// GENERATED by scripts/import_aon.py from Archives of Nethys. Do not edit by hand.\n")
+        f.write(f"export const senseText: Record<string, {{ text: string; url: string }}> = {json.dumps(out, ensure_ascii=False, indent=0)};\n")
+
+
+def items():
+    """Weapons, armor, shields and adventuring gear from Player Core, with prices in copper pieces."""
+    out, seen = [], set()
+    def base(s, kind):
+        num = re.search(r"ID=(\d+)", s["url"]).group(1)
+        return {
+            "id": f"{kind}-{slug(s['name'])}-{num}", "name": s["name"], "kind": kind,
+            "price": s.get("price") or 0, "bulk": s.get("bulk") or 0, "level": s.get("level") or 0,
+            "rarity": s.get("rarity", "common"), "traits": s.get("trait_raw") or [],
+            "summary": clean(s.get("summary") or "").replace(" …", "…"), "url": s["url"],
+            "text": spell_body(s["markdown"].partition("\n---\n")[2]),
+        }
+    for s in search("weapon"):
+        if s["name"] == "Fist":
+            continue
+        d = base(s, "ammo" if s.get("weapon_category") == "Ammunition" else "weapon")
+        d.update({k: v for k, v in {
+            "damage": s.get("damage"), "hands": s.get("hands"), "category": s.get("weapon_category"),
+            "group": s.get("weapon_group"), "ranged": s.get("weapon_type") == "Ranged", "range": s.get("range"),
+            "reload": s.get("reload_raw"), "ammunition": s.get("ammunition"),
+        }.items() if v not in (None, "")})
+        out.append(d)
+    for s in search("armor"):
+        if s["name"] == "Unarmored":
+            continue
+        d = base(s, "armor")
+        sp = re.search(r"-?\d+", s.get("speed_penalty") or "")
+        d.update({"category": s.get("armor_category"), "group": s.get("armor_group"), "ac": s.get("ac") or 0,
+                  "dexCap": s.get("dex_cap") if s.get("dex_cap") is not None else 5, "checkPenalty": s.get("check_penalty") or 0,
+                  "speedPenalty": int(sp.group(0)) if sp else 0, "strength": s.get("strength") or 0})
+        out.append(d)
+    for s in search("shield"):
+        d = base(s, "shield")
+        sp = re.search(r"-?\d+", s.get("speed_penalty") or "")
+        d.update({"ac": s.get("ac") or 0, "hardness": s.get("hardness") or 0, "hp": s.get("hp") or 0, "speedPenalty": int(sp.group(0)) if sp else 0})
+        out.append(d)
+    for s in sorted(search("equipment"), key=lambda s: (s["name"], s.get("price") is None)):
+        if s.get("item_category") not in ("Adventuring Gear", "Assistive Items", "Alchemical Items") or s["name"] == "Clothing (Explorer's)":
+            continue
+        if s["name"] in seen:
+            continue
+        seen.add(s["name"])
+        out.append(base(s, "gear"))
+    names = {d["name"] for d in out}
+    # Drop group entries like "Lantern" that only list variants such as "Lantern (Hooded)".
+    out = [d for d in out if d["price"] or d["kind"] != "gear" or not any(n.startswith(d["name"] + " (") for n in names)]
+    print("Fetched", len(out), "items", file=sys.stderr)
+    with open(ITEMS_OUT, "w", encoding="utf-8") as f:
+        f.write("// GENERATED by scripts/import_aon.py from Archives of Nethys (" + BOOK + (", remastered" if not SUFFIX else "") + ").\n")
+        f.write("// Pathfinder " + BOOK + " text is used under the ORC License. Do not edit by hand.\n")
+        f.write("import type { ItemDef } from './types';\n\n")
+        f.write(f"export const items: ItemDef[] = {json.dumps(out, ensure_ascii=False, indent=0)};\n")
+
+
+def feat_body_plain_noheader(md):
+    md = re.split(r'<title level="2"', md)[0]
+    md = re.sub(r"<details.*?</details>", "", md, flags=re.S)
+    md = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", md)
+    md = re.sub(r"<[^>]+>", " ", md).replace("_", "")
+    lines = [" ".join(l.split()) for l in md.split("\n")]
+    return "\n".join(l for l in lines if l and l != "---").strip()
+
+
+if __name__ == "__main__":
+    if "--traits" in sys.argv:
+        traits()
+        sys.exit()
+    if "--senses" in sys.argv:
+        senses()
+        sys.exit()
+    if "--items" in sys.argv:
+        items()
+        sys.exit()
+    if "--spells" not in sys.argv:
+        main()
+        feats()
+    spells()
+    items()
+    if not SUFFIX:
+        traits()
+        senses()

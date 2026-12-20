@@ -1,0 +1,112 @@
+// Starting money, class kits and the armor and weapon training each class starts with.
+import { items } from './all';
+import type { ItemDef } from './types';
+
+const BY_NAME = new Map(items.map((i) => [i.name, i]));
+export const itemByName = (name: string): ItemDef => {
+  const i = BY_NAME.get(name);
+  if (!i) throw new Error(`No item called ${name}`);
+  return i;
+};
+export const findItem = (name: string) => BY_NAME.get(name);
+const BY_ID = new Map(items.map((i) => [i.id, i]));
+export const getItem = (id: string | null | undefined) => (id ? BY_ID.get(id) : undefined);
+
+/** Starting money. Level 1 is 15 gp (Player Core). Higher levels use the "lump sum" column of the GM Core Character Wealth table. */
+const LUMP_SUM_GP = [15, 30, 75, 140, 270, 450, 720, 1100, 1600, 2300, 3200, 4500, 6400, 9300, 13500, 20000, 30000, 45000, 69000, 112000];
+export const startingWealth = (level: number) => LUMP_SUM_GP[Math.min(20, Math.max(1, level)) - 1] * 100;
+
+export function coins(cp: number): string {
+  const neg = cp < 0;
+  let n = Math.abs(Math.round(cp));
+  const gp = Math.floor(n / 100); n -= gp * 100;
+  const sp = Math.floor(n / 10); const c = n - sp * 10;
+  const parts = [gp && `${gp.toLocaleString()} gp`, sp && `${sp} sp`, c && `${c} cp`].filter(Boolean);
+  return (neg ? '−' : '') + (parts.join(' ') || '0 gp');
+}
+
+export function bulkText(b: number): string {
+  if (b === 0) return '—';
+  if (b < 1) return Math.round(b * 10) === 1 ? 'L' : `${Math.round(b * 10)}L`;
+  const whole = Math.floor(b + 1e-9); const light = Math.round((b - whole) * 10);
+  return light ? `${whole}, ${light}L` : `${whole}`;
+}
+
+export interface KitLine { name: string; qty: number }
+export interface KitOption { label: string; lines: KitLine[] }
+export interface ClassKit { lines: KitLine[]; options: KitOption[]; note?: string; url: string }
+
+const L = (name: string, qty = 1): KitLine => ({ name, qty });
+const longbow: KitOption = { label: 'Longbow with 20 arrows', lines: [L('Longbow'), L('Arrows', 2)] };
+const longswordShield: KitOption = { label: 'Longsword and steel shield', lines: [L('Longsword'), L('Steel Shield')] };
+const healer: KitOption = { label: "Healer's toolkit", lines: [L("Healer's Toolkit")] };
+
+/** The class kits from Player Core. Ammunition comes in bundles of 10. */
+export const CLASS_KITS: Record<string, ClassKit> = {
+  bard: { url: '/ClassKits.aspx?ID=17', lines: [L('Studded Leather Armor'), L('Sling'), L('Sling Bullets', 2), L('Rapier'), L('Dagger'), L("Adventurer's Pack"), L('Musical Instrument (Handheld)')], options: [] },
+  cleric: { url: '/ClassKits.aspx?ID=18', lines: [L("Explorer's Clothing"), L("Adventurer's Pack"), L('Religious Symbol (Wooden)')],
+    options: [{ label: 'Chain mail', lines: [L('Chain Mail')] }, healer], note: "The kit also suggests your deity's favored weapon. Deities aren't in the app yet, so buy it from the shop." },
+  druid: { url: '/ClassKits.aspx?ID=19', lines: [L('Hide Armor'), L('Javelin', 4), L('Spear'), L("Adventurer's Pack"), L('Primal Symbol')], options: [healer] },
+  fighter: { url: '/ClassKits.aspx?ID=20', lines: [L('Scale Mail'), L('Dagger'), L('Grappling Hook'), L("Adventurer's Pack")],
+    options: [{ label: 'Greatsword', lines: [L('Greatsword')] }, longbow, longswordShield], note: 'The kit says to pick one of the options.' },
+  ranger: { url: '/ClassKits.aspx?ID=21', lines: [L('Leather Armor'), L('Dagger'), L("Adventurer's Pack")],
+    options: [longbow, longswordShield, { label: '2 shortswords', lines: [L('Shortsword', 2)] }] },
+  rogue: { url: '/ClassKits.aspx?ID=22', lines: [L('Leather Armor'), L('Rapier'), L('Dagger'), L("Adventurer's Pack")], options: [{ label: "Thieves' toolkit", lines: [L("Thieves' Toolkit")] }] },
+  witch: { url: '/ClassKits.aspx?ID=23', lines: [L("Explorer's Clothing"), L('Sickle'), L('Sling'), L('Sling Bullets', 2), L('Staff'), L("Adventurer's Pack")],
+    options: [{ label: 'Cookware', lines: [L('Cookware')] }, healer] },
+  wizard: { url: '/ClassKits.aspx?ID=24', lines: [L("Explorer's Clothing"), L('Staff'), L('Writing Set'), L("Adventurer's Pack")],
+    options: [{ label: 'Crossbow with 20 bolts', lines: [L('Crossbow'), L('Bolts', 2)] }] },
+  // Player Core 2
+  alchemist: { url: '/ClassKits.aspx?ID=25', lines: [L('Studded Leather Armor'), L('Sling'), L('Sling Bullets', 2), L('Dagger'), L('Caltrops', 2), L("Alchemist's Toolkit"), L("Adventurer's Pack")],
+    options: [{ label: 'Repair toolkit', lines: [L('Repair Toolkit')] }] },
+  barbarian: { url: '/ClassKits.aspx?ID=26', lines: [L('Hide Armor'), L('Javelin', 4), L('Grappling Hook'), L("Adventurer's Pack")],
+    options: [{ label: 'Greataxe', lines: [L('Greataxe')] }, { label: 'Greatclub', lines: [L('Greatclub')] }, { label: 'Greatsword', lines: [L('Greatsword')] },
+      { label: 'Battle axe and steel shield', lines: [L('Battle Axe'), L('Steel Shield')] }], note: 'The kit says to pick one of the options.' },
+  champion: { url: '/ClassKits.aspx?ID=27', lines: [L('Chain Mail'), L('Javelin', 4), L('Dagger'), L('Grappling Hook'), L('Crowbar'), L("Adventurer's Pack")],
+    options: [{ label: 'Steel shield', lines: [L('Steel Shield')] }], note: "The kit also suggests your deity's favored weapon. Deities aren't in the app yet, so buy it from the shop." },
+  investigator: { url: '/ClassKits.aspx?ID=28', lines: [L('Studded Leather Armor'), L('Shortsword'), L('Sap'), L('Crossbow'), L('Bolts', 2), L('Crowbar'), L("Adventurer's Pack")],
+    options: [{ label: "Alchemist's toolkit", lines: [L("Alchemist's Toolkit")] }, { label: 'Simple manacles', lines: [L('Manacles (Simple)')] }, { label: 'Writing set', lines: [L('Writing Set')] }] },
+  monk: { url: '/ClassKits.aspx?ID=29', lines: [L("Explorer's Clothing"), L('Dart', 10), L('Grappling Hook'), L('Climbing Kit'), L("Adventurer's Pack"), L('Smoke Ball (Lesser)')],
+    options: [{ label: 'Staff', lines: [L('Staff')] }, { label: 'Longspear', lines: [L('Longspear')] }] },
+  oracle: { url: '/ClassKits.aspx?ID=30', lines: [L('Studded Leather Armor'), L('Sling'), L('Sling Bullets', 2), L('Mace'), L("Adventurer's Pack")],
+    options: [{ label: 'Steel shield', lines: [L('Steel Shield')] }, healer] },
+  sorcerer: { url: '/ClassKits.aspx?ID=31', lines: [L("Explorer's Clothing"), L('Sling'), L('Sling Bullets', 2), L('Dagger'), L("Adventurer's Pack")],
+    options: [{ label: 'Caltrops (2 sets)', lines: [L('Caltrops', 2)] }] },
+  swashbuckler: { url: '/ClassKits.aspx?ID=32', lines: [L('Leather Armor'), L('Hand Crossbow'), L('Bolts', 2), L('Rapier'), L("Adventurer's Pack")],
+    options: [{ label: 'Buckler', lines: [L('Buckler')] }, { label: 'Dueling cape', lines: [L('Dueling Cape')] }, { label: 'Fine clothing', lines: [L('Clothing (Fine)')] },
+      { label: 'Grappling hook', lines: [L('Grappling Hook')] }, { label: 'Main-gauche', lines: [L('Main-gauche')] }] },
+};
+export const linesPrice = (lines: KitLine[]) => lines.reduce((t, l) => t + itemByName(l.name).price * l.qty, 0);
+
+/** Armor categories each class is trained in at level 1 (subclasses can add more). */
+export const ARMOR_TRAINING: Record<string, string[]> = {
+  bard: ['Light'], cleric: [], druid: ['Light', 'Medium'], fighter: ['Light', 'Medium', 'Heavy'],
+  ranger: ['Light', 'Medium'], rogue: ['Light'], witch: [], wizard: [],
+  alchemist: ['Light', 'Medium'], barbarian: ['Light', 'Medium'], champion: ['Light', 'Medium', 'Heavy'], investigator: ['Light'],
+  monk: [], oracle: ['Light'], sorcerer: [], swashbuckler: ['Light'],
+};
+/** Weapon categories each class is trained in. */
+export const WEAPON_TRAINING: Record<string, string[]> = {
+  bard: ['Simple', 'Martial'], cleric: ['Simple'], druid: ['Simple'], fighter: ['Simple', 'Martial', 'Advanced'],
+  ranger: ['Simple', 'Martial'], rogue: ['Simple', 'Martial'], witch: ['Simple'], wizard: ['Simple'],
+  alchemist: ['Simple'], barbarian: ['Simple', 'Martial'], champion: ['Simple', 'Martial'], investigator: ['Simple', 'Martial'],
+  monk: ['Simple'], oracle: ['Simple'], sorcerer: ['Simple'], swashbuckler: ['Simple', 'Martial'],
+};
+
+/** What's inside packs and kits, from their Player Core descriptions. `item` names a shop item to show its details. */
+export interface PackPart { label: string; item?: string }
+const part = (label: string, item?: string): PackPart => ({ label, item });
+const climbing = [part('50 feet of rope', 'Rope'), part('Pulleys'), part('12 pitons', 'Piton'), part('Hammer', 'Hammer'), part('Grappling hook', 'Grappling Hook'), part('Crampons')];
+const disguise = [part('Cosmetics'), part('False facial hair'), part('Spirit gum'), part('A few simple wigs')];
+const repair = [part('Portable anvil'), part('Tongs'), part('Woodworking tools'), part('Whetstone'), part('Oils for leather and wood')];
+const writing = [part('Paper and parchment'), part('Ink'), part('Quill or ink pen'), part('Sealing wax'), part('A simple seal')];
+export const PACK_CONTENTS: Record<string, PackPart[]> = {
+  "Adventurer's Pack": [part('Backpack', 'Backpack'), part('Bedroll', 'Bedroll'), part('10 pieces of chalk', 'Chalk'), part('Flint and steel', 'Flint and Steel'),
+    part('50 feet of rope', 'Rope'), part("2 weeks' rations", 'Rations'), part('Soap', 'Soap'), part('5 torches', 'Torch'), part('Waterskin', 'Waterskin')],
+  'Climbing Kit': climbing, 'Climbing Kit (Extreme)': climbing,
+  "Detective's Kit": [part('Empty vials'), part('Tweezers'), part('Small linen cloths'), part('Brass calipers'), part('Knotted measuring string'), part('Chalk', 'Chalk'), part('Pen'), part('Blank notebook')],
+  'Disguise Kit': disguise, 'Disguise Kit (Elite)': disguise,
+  'Repair Toolkit': repair, 'Repair Toolkit (Superb)': repair,
+  'Writing Set': writing,
+  Tack: [part('Saddle'), part('Bit and bridle'), part('Stirrups (if needed)')],
+};

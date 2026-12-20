@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { buildSheet, emptyChoices } from './character';
+import type { Choices } from './character';
+import { CLASS_KITS, linesPrice, itemByName } from '../rules/equipment';
+import { addLines, equipmentProblems, purse, totalBulk } from './equipment';
+
+const fighter = (): Choices => ({
+  ...emptyChoices(), ancestryId: 'dwarf', heritageId: 'rock-dwarf', ancestryFree: ['str'],
+  backgroundId: 'warrior', backgroundBoost: 'str', backgroundFree: 'con',
+  classId: 'fighter', keyAttribute: 'str', classSkillChoice: 'Athletics', freeBoosts: ['str', 'dex', 'con', 'wis'],
+});
+
+describe('equipment', () => {
+  // Kit totals match Player Core except the rogue kit, which Archives of Nethys lists at 6 gp 2 sp; its items add up to 5 gp 7 sp.
+  it('prices the class kits like Player Core', () => {
+    const want: Record<string, number> = { bard: 752, cleric: 170, druid: 400, fighter: 580, ranger: 370, rogue: 570, witch: 182, wizard: 260,
+      alchemist: 832, barbarian: 400, champion: 870, investigator: 920, monk: 530, oracle: 552, sorcerer: 182, swashbuckler: 870 };
+    // The sorcerer kit is listed at 2 gp 4 sp 2 cp; its items add up to 1 gp 8 sp 2 cp.
+    for (const [cls, kit] of Object.entries(CLASS_KITS)) expect([cls, linesPrice(kit.lines)]).toEqual([cls, want[cls]]);
+  });
+  it('spends starting gold and applies armor, shield and weapons', () => {
+    let c = fighter();
+    expect(purse(c)).toBe(1500);
+    expect(equipmentProblems(c)).toEqual(['Buy your equipment, or take your class kit.']);
+    c = { ...c, ...addLines(c, [...CLASS_KITS.fighter.lines, ...CLASS_KITS.fighter.options[2].lines]) };
+    expect(purse(c)).toBe(1500 - 580 - 300);
+    const s = buildSheet(c)!;
+    // Scale mail: +3 AC, Dex cap +2 (Dex is +1), trained; Str +4 meets its Strength 2, so speed only drops 0.
+    expect(s.ac).toBe(10 + 1 + 3 + 3);
+    expect(s.armorWorn?.name).toBe('Scale Mail');
+    expect(s.shield?.name).toBe('Steel Shield');
+    expect(s.speed).toBe(20); // dwarf 20, penalty -5 cancelled by Strength
+    expect(s.strikes.map((x) => x.name)).toEqual(['Fist', 'Longsword']); // dagger stowed: longsword and shield fill both hands
+    expect(s.acParts.reduce((t, x) => t + x.value, 0)).toBe(s.ac);
+    expect(s.strikes[1]).toMatchObject({ attack: 4 + 5, damage: '1d8+4 slashing', map: '+4 / -1' });
+    expect(totalBulk(c)).toBeCloseTo(2 + 1 + 1 + 1 + 0.2);
+  });
+  it('flags overspending', () => {
+    const c = fighter();
+    const plate = itemByName('Full Plate');
+    expect(equipmentProblems({ ...c, inventory: { [plate.id]: 1 } })).toEqual(['You spent more than you have. Remove something.']);
+  });
+  it('wields weapons in one or two hands', async () => {
+    const { wield, carryShield } = await import('./equipment');
+    let c = fighter();
+    const bastard = itemByName('Bastard Sword');
+    c = { ...c, ...addLines(c, [{ name: 'Bastard Sword', qty: 1 }, { name: 'Steel Shield', qty: 1 }]) };
+    expect(buildSheet(c)!.strikes[1]).toMatchObject({ name: 'Bastard Sword', damage: '1d8+4 slashing' });
+    expect(wield(c, bastard, 2)).toBeNull(); // shield is in the other hand
+    c = { ...c, ...carryShield(c, null)! };
+    c = { ...c, ...wield(c, bastard, 2)! };
+    expect(buildSheet(c)!.strikes[1]).toMatchObject({ name: 'Bastard Sword (2 hands)', damage: '1d12+4 slashing' });
+    c = { ...c, ...wield(c, bastard, 0)! };
+    expect(buildSheet(c)!.strikes.map((x) => x.name)).toEqual(['Fist']);
+  });
+});
