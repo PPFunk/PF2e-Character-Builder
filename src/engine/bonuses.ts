@@ -2,11 +2,14 @@
 // "Applied" bonuses always count and are already in the damage shown. "Extras" only count in some situations
 // (raging, target off-guard, against undead...), so the sheet shows them as tap-to-roll chips under the damage.
 import type { ItemDef, SpellDef } from '../rules/types';
+import type { Mod } from './effects';
 
 /** A bonus already counted in the damage, for the "includes" note. */
-export interface Applied { label: string; value: string }
+export interface Applied { label: string; value: string; /** Set when an effect toggle added it. */ toggle?: string }
 /** A situational bonus: `damage` is the whole damage with it added, ready to roll. */
-export interface Extra { label: string; when: string; damage: string }
+export interface Extra { label: string; when: string; damage: string;
+  /** The effect toggle that switches this on for good (Rage, Target off-guard...). */
+  toggle?: string }
 export interface Bonused { damage: string; applied: Applied[]; extras: Extra[] }
 
 export interface BonusContext {
@@ -15,6 +18,8 @@ export interface BonusContext {
   feats: Set<string>;
   /** Weapon proficiency rank, for barbarian specialization steps. */
   weaponRank: number;
+  /** Effect toggles that are on (by id), and the modifiers they give. */
+  active?: Set<string>; mods?: Mod[];
 }
 
 const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
@@ -68,6 +73,12 @@ export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?:
   const applied: Applied[] = [];
   const extras: Extra[] = [];
   let out = damage;
+  // A situational bonus with a toggle: when the toggle is on it is added to the damage, otherwise it's a chip.
+  const situational = (toggle: string, label: string, when: string, add: (d: string) => string, value: string) => {
+    if (ctx.active?.has(toggle)) { out = add(out); applied.push({ label, value, toggle }); }
+    else extras.push({ label: `${label} ${value}`, when, damage: add(out), toggle });
+  };
+  const agile = base.includes('Agile');
   // Swashbuckler: Precise Strike always adds precision damage with agile or finesse melee Strikes (Player Core 2).
   if (ctx.classId === 'swashbuckler' && melee && agileOrFinesse) {
     const steps = [5, 9, 13, 17].filter((n) => L >= n).length;
@@ -77,30 +88,33 @@ export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?:
   }
   if (ctx.classId === 'barbarian' && (melee || (thrown && ctx.feats.has('Raging Thrower')))) {
     const r = rageDamage(ctx);
-    extras.push({ label: `${r.label} ${fmt(r.value)}`, when: 'while you are raging', damage: addFlat(out, r.value) });
-    if (r.also) extras.push({ label: `${r.also.label} ${fmt(r.also.value)}`, when: r.also.label.includes('larger') ? 'while raging with an oversized weapon (clumsy 1)' : r.also.label.includes('spellcasters') ? 'against creatures you saw Cast a Spell in the last hour' : 'while raging, with your animal unarmed attacks', damage: addFlat(out, r.also.value) });
+    // Rage damage is halved with agile weapons and unarmed attacks (Player Core 2).
+    const half = (n: number) => (agile ? Math.floor(n / 2) : n);
+    const before = out;
+    situational('rage', r.label, 'while you are raging', (d) => addFlat(d, half(r.value)), fmt(half(r.value)));
+    if (r.also) extras.push({ label: `${r.also.label} ${fmt(half(r.also.value))}`, when: r.also.label.includes('larger') ? 'while raging with an oversized weapon (clumsy 1)' : r.also.label.includes('spellcasters') ? 'while raging, against creatures you saw Cast a Spell in the last hour' : 'while raging, with your animal unarmed attacks', damage: addFlat(before, half(r.also.value)) });
   }
   if (ctx.classId === 'rogue' && (agileOrFinesse || w.ranged)) {
     const n = 1 + [5, 11, 17].filter((x) => L >= x).length;
-    extras.push({ label: `Sneak Attack +${n}d6`, when: 'target is off-guard', damage: addDice(out, `${n}d6 precision`) });
+    situational('off-guard-target', 'Sneak Attack', 'target is off-guard', (d) => addDice(d, `${n}d6 precision`), `+${n}d6`);
   }
   if (ctx.classId === 'ranger' && ctx.subclassIds.includes('hunters-edge-precision')) {
     const n = L >= 19 ? 3 : L >= 11 ? 2 : 1;
-    extras.push({ label: `Precision edge +${n}d8`, when: 'first hit on your hunted prey each round', damage: addDice(out, `${n}d8 precision`) });
+    situational('hunt-prey', 'Precision edge', 'first hit on your hunted prey each round', (d) => addDice(d, `${n}d8 precision`), `+${n}d8`);
   }
   if (ctx.classId === 'investigator' && (agileOrFinesse || w.ranged)) {
     const n = 1 + [5, 9, 13, 17].filter((x) => L >= x).length;
-    extras.push({ label: `Strategic Strike +${n}d6`, when: 'using your Devise a Stratagem roll', damage: addDice(out, `${n}d6 precision`) });
+    situational('stratagem', 'Strategic Strike', 'using your Devise a Stratagem roll', (d) => addDice(d, `${n}d6 precision`), `+${n}d6`);
   }
   // Starfinder: an operative's Aim adds precision dice to ranged Strikes (1d4, 2d4 at 5th, 3d4 at 11th, 4d4 at 17th).
   if (ctx.classId === 'operative' && w.ranged) {
     const n = 1 + [5, 11, 17].filter((x) => L >= x).length;
-    extras.push({ label: `Aim +${n}d4`, when: 'after you Aim at this target', damage: addDice(out, `${n}d4 precision`) });
+    situational('aim', 'Aim', 'after you Aim at this target', (d) => addDice(d, `${n}d4 precision`), `+${n}d4`);
   }
   // Starfinder: a photon-attuned solarian's solar weapon deals extra fire equal to half their level.
   if (ctx.classId === 'solarian' && base.includes('Solarian') && melee) {
     const n = Math.ceil(L / 2);
-    extras.push({ label: `Photon +${n} fire`, when: 'while photon-attuned', damage: `${out} + ${n} fire` });
+    situational('photon', 'Photon', 'while photon-attuned', (d) => `${d} + ${n} fire`, `+${n} fire`);
   }
   const dice = diceCount(damage);
   if (ctx.feats.has('Mountain Strategy')) extras.push({ label: `Mountain Strategy +${dice}`, when: 'against giants, goblins, hryngars and orcs', damage: addFlat(out, dice) });
@@ -127,6 +141,7 @@ export function spellBonuses(ctx: BonusContext, spell: SpellDef, castRank: numbe
   const status: { label: string; value: number }[] = [];
   if (ctx.classId === 'sorcerer' && fromSlot && spell.rank > 0) status.push({ label: 'Sorcerous Potency', value: castRank });
   if (fire && ctx.feats.has('Burn It!')) status.push({ label: 'Burn It!', value: Math.max(1, Math.floor(castRank / 2)) });
+  if (!healing) status.push(...toggleStatus(ctx, ['damage', 'spell']));
   let out = damage;
   const best = bestStatus(status);
   if (best) { out = addFlat(out, best.value); applied.push({ label: `${best.label} (status bonus)`, value: fmt(best.value) }); }
@@ -137,14 +152,21 @@ export function spellBonuses(ctx: BonusContext, spell: SpellDef, castRank: numbe
   return { damage: out, applied, extras: [] };
 }
 
+/** Status bonuses to damage from turned-on effects (Courageous Anthem...). */
+function toggleStatus(ctx: BonusContext, tags: string[]) {
+  const t = new Set(tags);
+  return (ctx.mods ?? []).filter((m) => m.type === 'status' && m.value > 0 && m.when(t)).map((m) => ({ label: m.label, value: m.value }));
+}
+
 /** Bonuses for an alchemical item such as a bomb. */
 export function itemBonuses(ctx: BonusContext, item: Pick<ItemDef, 'level' | 'traits'>, damage: string): Bonused {
   const applied: Applied[] = [];
   let out = damage;
+  const status: { label: string; value: number }[] = [...toggleStatus(ctx, ['damage', 'strike', 'ranged'])];
+  if (ctx.feats.has('Burn It!') && /\bfire\b/.test(damage) && item.traits.includes('Alchemical')) status.push({ label: 'Burn It!', value: Math.max(1, Math.floor(item.level / 4)) });
+  const best = /\d+d\d+/.test(damage) ? bestStatus(status) : null;
+  if (best) { out = addFlat(out, best.value); applied.push({ label: `${best.label} (status bonus)`, value: fmt(best.value) }); }
   if (ctx.feats.has('Burn It!') && /\bfire\b/.test(damage) && item.traits.includes('Alchemical')) {
-    const v = Math.max(1, Math.floor(item.level / 4));
-    out = addFlat(out, v);
-    applied.push({ label: 'Burn It! (status bonus)', value: fmt(v) });
     const p = addPersistentFire(out, 1);
     if (p.hit) { out = p.text; applied.push({ label: 'Burn It! (status bonus to persistent fire)', value: '+1' }); }
   }

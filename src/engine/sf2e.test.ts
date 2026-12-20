@@ -1,3 +1,5 @@
+import { availableEffects } from './effects';
+import { effectInfo } from './character';
 import { describe, expect, it } from 'vitest';
 import { buildSheet, emptyChoices, featSlots, featsForSlot, getFeatByName, grantedFeatNames, type Choices } from './character';
 import { spellSlots, spellsForSlot, grantedSpells, casterOf } from './spells';
@@ -75,5 +77,17 @@ describe('Starfinder Player Core', () => {
     const s = buildSheet(c)!;
     expect(s.attrs.str).toBe(2); // korasha boost + free boost
     expect(s.hp).toBe(8 + 8 + s.attrs.con);
+  });
+  it('has effect toggles: Aim and Photon turn on, envoys get Get \'Em, no Courageous Anthem', () => {
+    setActiveSystem('sf2e');
+    const ids = (c: Choices) => availableEffects(effectInfo(c)).map((d) => d.id);
+    expect(ids(base('envoy'))).toContain('get-em');
+    expect(ids(base('soldier'))).not.toContain('courageous-anthem');
+    const op = base('operative', { inventory: { 'sf-weapon-tactical-laser-rifle-41': 1 }, wielded: { 'sf-weapon-tactical-laser-rifle-41': 2 } });
+    const off = buildSheet(op)!.strikes.at(-1)!;
+    const on = buildSheet({ ...op, effects: { aim: 1, 'get-em': 1 } })!.strikes.at(-1)!;
+    expect(on.damage).toBe(`${off.damage} + 1d4 precision`);
+    expect(on.attack).toBe(off.attack + 1);
+    setActiveSystem('pf2e');
   });
 });
