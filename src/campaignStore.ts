@@ -1,6 +1,7 @@
 // Campaigns for one game system, kept in the browser's storage (like saved characters).
 // Storage can be blocked (a preview window, private mode); then everything still works but nothing is kept.
 import { activeSystem } from './rules/sources';
+import { localSaved, registerCache } from './storeBus';
 import type { EncounterCreature, Threat } from './engine/encounters';
 import type { CreatureState } from './engine/conditions';
 
@@ -20,10 +21,12 @@ function read(): Record<string, Campaign> {
 
 function write(all: Record<string, Campaign>) {
   try { localStorage.setItem(key(), JSON.stringify(all)); } catch { /* storage blocked: keep working without saving */ }
+  localSaved();
 }
 
 // A copy in memory, so the app still works for this visit when storage is blocked.
 const memory: Record<string, Record<string, Campaign>> = {};
+registerCache(() => { for (const k of Object.keys(memory)) delete memory[k]; });
 const all = () => (memory[key()] ??= read());
 
 /** Newest first. */

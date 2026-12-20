@@ -6,6 +6,7 @@ import type { Choices } from './engine/character';
 export interface SavedCharacter { id: string; choices: Choices; updated: number }
 
 import { activeSystem } from './rules/sources';
+import { localSaved, registerCache } from './storeBus';
 
 /** Each game keeps its own list: pf2e-characters, sf2e-characters. The game on screen picks which. */
 const key = () => `${activeSystem()}-characters`;
@@ -41,10 +42,12 @@ function read(): Record<string, SavedCharacter> {
 
 function write(all: Record<string, SavedCharacter>) {
   try { localStorage.setItem(key(), JSON.stringify(all)); } catch { /* storage blocked: keep working without saving */ }
+  localSaved();
 }
 
 // A copy in memory, so the app still works for this visit when storage is blocked.
 const memory: Record<string, Record<string, SavedCharacter>> = {};
+registerCache(() => { for (const k of Object.keys(memory)) delete memory[k]; });
 const all = () => (memory[key()] ??= read());
 
 /** Newest first. */
