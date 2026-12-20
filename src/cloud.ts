@@ -222,3 +222,18 @@ export async function changePassword(current: string, next: string): Promise<str
     return msg.startsWith('That name and password') ? 'The current password is wrong.' : msg;
   }
 }
+
+/** The database and the signed-in player, for campaign sharing (partyCloud.ts). Undefined when signed out. */
+export function cloudSession(): { db: Firestore; uid: string; name: string } | undefined {
+  connect();
+  const u = auth?.currentUser;
+  if (!u || !db) return undefined;
+  return { db, uid: u.uid, name: u.displayName || u.email?.split('@')[0] || 'A player' };
+}
+
+/** Run `f` whenever someone signs in or out (and once now). Returns a function that stops it. */
+export function onSignInChange(f: () => void) {
+  if (!cloudEnabled) return () => {};
+  connect();
+  return onAuthStateChanged(auth!, () => f());
+}

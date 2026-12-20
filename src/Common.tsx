@@ -1,5 +1,10 @@
 // Small pieces shared by every page.
+import { createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
+
+/** True while showing someone else's character (a campaign member's sheet): look, roll dice, but change nothing. */
+export const ReadOnly = createContext(false);
+export const useReadOnly = () => useContext(ReadOnly);
 
 /** The round back arrow that sits in the top-left corner of every page. */
 export function BackButton({ label, onClick }: { label: string; onClick: () => void }) {

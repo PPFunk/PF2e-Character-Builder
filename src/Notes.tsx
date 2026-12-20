@@ -1,7 +1,7 @@
 // Character sheet tabs the player writes in: Bio (description and backstory) and Notes (named folders of notes).
 import { useState } from 'react';
 import type { Bio, Choices, Note, NoteFolder } from './engine/character';
-import { ConfirmDialog } from './Common';
+import { ConfirmDialog, useReadOnly } from './Common';
 import { useRemembered } from './remember';
 
 type Set = (patch: Partial<Choices>) => void;
@@ -25,19 +25,20 @@ const LONG: [keyof Bio, string, string][] = [
 export function BioTab({ c, set }: { c: Choices; set: Set }) {
   const bio = c.bio ?? {};
   const edit = (k: keyof Bio, v: string) => set({ bio: { ...bio, [k]: v } });
+  const ro = useReadOnly();
   return (
     <div className="bio">
-      <p className="hint">Everything here saves as you type.</p>
+      {!ro && <p className="hint">Everything here saves as you type.</p>}
       <div className="bio-details">
         {DETAILS.map(([k, label, ph]) => (
           <label key={k}><small>{label}</small>
-            <input className="text" value={bio[k] ?? ''} placeholder={ph} maxLength={60} onChange={(e) => edit(k, e.target.value)} />
+            <input className="text" value={bio[k] ?? ''} placeholder={ro ? '' : ph} readOnly={ro} maxLength={60} onChange={(e) => edit(k, e.target.value)} />
           </label>
         ))}
       </div>
       {LONG.map(([k, label, ph]) => (
         <label key={k} className="bio-long"><h3>{label}</h3>
-          <textarea className="text" value={bio[k] ?? ''} placeholder={ph} rows={k === 'backstory' ? 10 : 5} onChange={(e) => edit(k, e.target.value)} />
+          <textarea className="text" value={bio[k] ?? ''} placeholder={ro ? 'Nothing written yet.' : ph} readOnly={ro} rows={k === 'backstory' ? 10 : 5} onChange={(e) => edit(k, e.target.value)} />
         </label>
       ))}
     </div>
@@ -56,6 +57,7 @@ export function NotesTab({ c, set }: { c: Choices; set: Set }) {
   const [open, setOpen] = useRemembered<Record<string, boolean>>('note-folders-open', {});
   const [editing, setEditing] = useState<{ folderId: string; noteId: string } | null>(null);
   const [ask, setAsk] = useState<Ask | null>(null);
+  const ro = useReadOnly();
 
   const save = (next: NoteFolder[]) => set({ notes: next });
   const changeFolder = (id: string, fn: (f: NoteFolder) => NoteFolder) => save(folders.map((f) => (f.id === id ? fn(f) : f)));
@@ -76,10 +78,10 @@ export function NotesTab({ c, set }: { c: Choices; set: Set }) {
   return (
     <div className="notes">
       <div className="notes-head">
-        <p className="hint">Keep session notes, NPCs, quests, loot, anything. Group them in folders you name.</p>
-        <button className="reset" onClick={() => setAsk({ kind: 'name-folder' })}>+ New folder</button>
+        <p className="hint">{ro ? 'Their notes, as they last saved them.' : 'Keep session notes, NPCs, quests, loot, anything. Group them in folders you name.'}</p>
+        {!ro && <button className="reset" onClick={() => setAsk({ kind: 'name-folder' })}>+ New folder</button>}
       </div>
-      {folders.length === 0 && <p className="empty">No folders yet. Tap "New folder" to make one, such as "Session notes" or "People we met".</p>}
+      {folders.length === 0 && <p className="empty">{ro ? 'No notes yet.' : 'No folders yet. Tap "New folder" to make one, such as "Session notes" or "People we met".'}</p>}
       {folders.map((f) => (
         <div key={f.id} className={`note-folder ${isOpen(f.id) ? 'open' : ''}`}>
           <div className="folder-head">
@@ -89,17 +91,23 @@ export function NotesTab({ c, set }: { c: Choices; set: Set }) {
               <span className="folder-name">{f.name}</span>
               <small className="row-sub">{f.notes.length} {f.notes.length === 1 ? 'note' : 'notes'}</small>
             </button>
-            <span className="folder-tools">
+            {!ro && <span className="folder-tools">
               <button className="icon-btn" title="Add a note to this folder" aria-label={`Add a note to ${f.name}`} onClick={() => addNote(f.id)}>+</button>
               <button className="icon-btn" title="Rename folder" aria-label={`Rename ${f.name}`} onClick={() => setAsk({ kind: 'name-folder', folderId: f.id })}>✎</button>
               <button className="icon-btn danger" title="Delete folder" aria-label={`Delete ${f.name}`} onClick={() => setAsk({ kind: 'delete-folder', folderId: f.id })}>×</button>
-            </span>
+            </span>}
           </div>
           {isOpen(f.id) && (
             <div className="folder-body">
-              {f.notes.length === 0 && <button className="slot" onClick={() => addNote(f.id)}><span className="slot-label">+ Add a note</span></button>}
+              {f.notes.length === 0 && (ro ? <p className="small">Empty folder.</p> : <button className="slot" onClick={() => addNote(f.id)}><span className="slot-label">+ Add a note</span></button>)}
               {f.notes.map((n) => {
                 const isEditing = editing?.folderId === f.id && editing.noteId === n.id;
+                if (ro) return (
+                  <div key={n.id} className="note read">
+                    <strong>{n.title || 'Untitled note'}</strong>
+                    {n.text && <span className="note-full">{n.text}</span>}
+                  </div>
+                );
                 return isEditing ? (
                   <div key={n.id} className="note editing">
                     <input className="text note-title" value={n.title} placeholder="Title" autoFocus={!n.title} maxLength={80}

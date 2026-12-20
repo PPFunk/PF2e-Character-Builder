@@ -15,21 +15,26 @@ import { NpcList, NpcPage } from './Npcs';
 import { EncounterList, EncounterPage } from './Encounters';
 import type { Campaign } from './campaignStore';
 import { CampaignForm, CampaignPage } from './Campaigns';
+import { JoinDialog, PartySheetPage } from './Party';
+import { cloudEnabled } from './cloud';
 import { DEFAULT_SOURCES_BY_SYSTEM, setActiveSystem, type SystemId } from './rules/sources';
 
 type Route = { page: 'hub' } | { page: 'character'; id: string; sheet: boolean } | { page: 'campaign'; id: string }
   | { page: 'encounters'; id: string } | { page: 'encounter'; id: string; encounter: string }
-  | { page: 'npcs'; id: string } | { page: 'npc'; id: string; npc: string };
+  | { page: 'npcs'; id: string } | { page: 'npc'; id: string; npc: string } | { page: 'party-sheet'; id: string; sheet: string };
 
 /** What differs between the games on the hub page. */
 export interface HubInfo { system: SystemId; title: string; subtitle: string }
 
 /** Reads the address: #pf2e is this page, #pf2e/c/<id> a character's builder, #pf2e/c/<id>/sheet its sheet,
  *  #pf2e/campaign/<id> a campaign, #pf2e/campaign/<id>/encounters its encounters, .../encounters/<eid> one encounter
- *  #pf2e/campaign/<id>/npcs its NPCs, .../npcs/<nid> one NPC (#sf2e... for Starfinder). */
+ *  #pf2e/campaign/<id>/npcs its NPCs, .../npcs/<nid> one NPC, #pf2e/campaign/<id>/party/<sheet> another player's
+ *  character in a shared campaign (#sf2e... for Starfinder). */
 function routeFromHash(system: SystemId): Route {
   const m = location.hash.match(new RegExp(`^#${system}/c/([^/]+)(/sheet)?$`));
   if (m && getCharacter(m[1])) return { page: 'character', id: m[1], sheet: Boolean(m[2]) };
+  const p = location.hash.match(new RegExp(`^#${system}/campaign/([^/]+)/party/([^/]+)$`));
+  if (p && getCampaign(p[1])) return { page: 'party-sheet', id: p[1], sheet: decodeURIComponent(p[2]) };
   const n = location.hash.match(new RegExp(`^#${system}/campaign/([^/]+)/npcs(?:/([^/]+))?$`));
   if (n && getCampaign(n[1])) return n[2] && getNpc(n[1], n[2]) ? { page: 'npc', id: n[1], npc: n[2] } : { page: 'npcs', id: n[1] };
   const k = location.hash.match(new RegExp(`^#${system}/campaign/([^/]+)(/encounters(?:/([^/]+))?)?$`));
@@ -69,6 +74,7 @@ export function SystemApp({ onHome, info }: { onHome: () => void; info: HubInfo 
     setRoute(r);
     const hash = r.page === 'hub' ? `#${system}` : r.page === 'campaign' ? `#${system}/campaign/${r.id}`
       : r.page === 'encounters' ? `#${system}/campaign/${r.id}/encounters` : r.page === 'encounter' ? `#${system}/campaign/${r.id}/encounters/${r.encounter}`
+      : r.page === 'party-sheet' ? `#${system}/campaign/${r.id}/party/${encodeURIComponent(r.sheet)}`
       : r.page === 'npcs' ? `#${system}/campaign/${r.id}/npcs` : r.page === 'npc' ? `#${system}/campaign/${r.id}/npcs/${r.npc}`
       : `#${system}/c/${r.id}${r.sheet ? '/sheet' : ''}`;
     try { if (location.hash !== hash) location.hash = hash; } catch { /* address can't change here */ }
@@ -76,7 +82,8 @@ export function SystemApp({ onHome, info }: { onHome: () => void; info: HubInfo 
   };
 
   if (route.page === 'character') return <CharacterEditor key={`${route.id}:${openFresh}`} id={route.id} startOnSheet={route.sheet} onBack={() => go({ page: 'hub' })} />;
-  if (route.page === 'campaign') return <CampaignPage key={`${route.id}:${openFresh}`} id={route.id} info={info} onBack={() => go({ page: 'hub' })} openEncounters={() => go({ page: 'encounters', id: route.id })} openNpcs={() => go({ page: 'npcs', id: route.id })} />;
+  if (route.page === 'campaign') return <CampaignPage key={`${route.id}:${openFresh}`} id={route.id} info={info} onBack={() => go({ page: 'hub' })} openEncounters={() => go({ page: 'encounters', id: route.id })} openNpcs={() => go({ page: 'npcs', id: route.id })} openSheet={(sheet) => go({ page: 'party-sheet', id: route.id, sheet })} />;
+  if (route.page === 'party-sheet') return <PartySheetPage key={route.sheet} campaignId={route.id} sheetId={route.sheet} onBack={() => go({ page: 'campaign', id: route.id })} />;
   if (route.page === 'encounters') return <EncounterList key={`${route.id}:${openFresh}`} campaignId={route.id} info={info} onBack={() => go({ page: 'campaign', id: route.id })} open={(encounter) => go({ page: 'encounter', id: route.id, encounter })} />;
   if (route.page === 'npcs') return <NpcList key={`${route.id}:${openFresh}`} campaignId={route.id} info={info} onBack={() => go({ page: 'campaign', id: route.id })} open={(npc) => go({ page: 'npc', id: route.id, npc })} />;
   if (route.page === 'npc') return <NpcPage key={`${route.npc}:${openFresh}`} campaignId={route.id} id={route.npc} info={info} onBack={() => go({ page: 'npcs', id: route.id })} />;
@@ -93,6 +100,7 @@ function Hub({ info, onHome, open, openCampaign }: { info: HubInfo; onHome: () =
   const [deleting, setDeleting] = useState<SavedCharacter | null>(null);
   const [campaigns, setCampaigns] = useState<Campaign[]>(listCampaigns);
   const [makingCampaign, setMakingCampaign] = useState(false);
+  const [joining, setJoining] = useState(false);
   const refresh = () => setList(listCharacters());
   // Characters or campaigns arrived from another device signed in to the same account.
   useEffect(() => {
@@ -115,10 +123,10 @@ function Hub({ info, onHome, open, openCampaign }: { info: HubInfo; onHome: () =
             <span className="campaign-icon"><Icon name="compass" size={48} /></span>
             <div>
               <b>Start a campaign</b>
-              <p>Create a campaign for your group. Inviting players and seeing each other's characters and notes is coming later.</p>
+              <p>Create a campaign for your group, or join one with an invite code from your GM. Everyone in a campaign can see each other's character sheets.</p>
               <div className="campaign-actions">
                 <button className="primary" onClick={() => setMakingCampaign(true)}>Create a campaign</button>
-                <button disabled title="Coming soon">Join with an invite</button>
+                {cloudEnabled && <button onClick={() => setJoining(true)}>Join with an invite</button>}
               </div>
             </div>
           </div>
@@ -128,7 +136,7 @@ function Hub({ info, onHome, open, openCampaign }: { info: HubInfo; onHome: () =
               <button key={k.id} className="campaign-card" onClick={() => openCampaign(k.id)}>
                 <span className="campaign-card-icon"><Icon name="compass" size={30} /></span>
                 <span className="campaign-card-text">
-                  <span className="campaign-card-name">{k.name}</span>
+                  <span className="campaign-card-name">{k.name}{k.share && <small className="campaign-role">{k.share.role === 'gm' ? 'You run it' : `Run by ${k.share.gmName ?? 'GM'}`}</small>}</span>
                   <span className="campaign-card-desc">{k.description || 'No description yet.'}</span>
                 </span>
               </button>
@@ -137,6 +145,12 @@ function Hub({ info, onHome, open, openCampaign }: { info: HubInfo; onHome: () =
               <span className="campaign-card-icon">+</span>
               <span className="campaign-card-text"><span className="campaign-card-name">New campaign</span></span>
             </button>
+            {cloudEnabled && (
+              <button className="campaign-card new" onClick={() => setJoining(true)}>
+                <span className="campaign-card-icon"><Icon name="compass" size={26} /></span>
+                <span className="campaign-card-text"><span className="campaign-card-name">Join with an invite</span></span>
+              </button>
+            )}
           </div>
         )}
       </section>
@@ -178,6 +192,7 @@ function Hub({ info, onHome, open, openCampaign }: { info: HubInfo; onHome: () =
       <p className="screen-options"><FullscreenButton /></p>
       <VersionLine />
       <p className="legal-line"><LicensesLink /></p>
+      {joining && <JoinDialog system={info.system} onClose={() => setJoining(false)} onJoined={(id) => { setJoining(false); openCampaign(id); }} />}
       {makingCampaign && <CampaignForm onClose={() => setMakingCampaign(false)} onSave={(name, description) => openCampaign(createCampaign(name, description))} />}
       {picking && <SourcePicker system={info.system} initial={DEFAULT_SOURCES_BY_SYSTEM[info.system]} confirmLabel="Create character" onClose={() => setPicking(false)} onConfirm={(sources) => open(createCharacter({ sources }), false)} />}
     </div>
