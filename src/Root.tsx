@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Icon } from './icons';
 import { LicensesLink } from './Licenses';
 import { FullscreenButton, UpdateNotice, VersionLine } from './Desktop';
+import { InstallHint } from './Install';
 import { SYSTEMS, systemFromHash, type GameSystem } from './systems';
 import { setActiveSystem } from './rules/sources';
 
@@ -41,6 +42,7 @@ export default function Root() {
       </div>
       <p className="home-note">More game systems may appear here later.</p>
       <p className="screen-options"><FullscreenButton /></p>
+      <InstallHint />
       <VersionLine />
       <p className="legal-line">Unofficial fan app. Uses Paizo material under the Community Use Policy and the ORC License. <LicensesLink /></p>
     </div>

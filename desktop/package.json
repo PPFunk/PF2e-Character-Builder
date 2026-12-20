@@ -2,13 +2,14 @@
   "name": "pf2e-character-builder",
   "productName": "PF2E Character Builder",
   "version": "0.1.0",
-  "description": "Pathfinder 2e character builder",
+  "description": "Pathfinder 2e and Starfinder 2e character builder",
   "author": "PF2E Character Builder",
   "main": "main.cjs",
   "private": true,
   "scripts": {
     "copy-web": "node scripts/copy-web.cjs",
-    "dist:win": "npm run copy-web && electron-builder --win zip --x64"
+    "dist:win": "npm run copy-web && electron-builder --win zip --x64",
+    "dist:mac": "npm run copy-web && electron-builder --mac zip dmg --universal"
   },
   "build": {
     "appId": "com.pf2e.characterbuilder",
@@ -34,6 +35,19 @@
     },
     "portable": {
       "artifactName": "PF2E-Character-Builder-Portable.exe"
+    },
+    "mac": {
+      "icon": "icon-mac.png",
+      "category": "public.app-category.role-playing-games",
+      "identity": "-",
+      "artifactName": "PF2E-Character-Builder-Mac.${ext}",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "dmg": {
+      "artifactName": "PF2E-Character-Builder-Mac.dmg"
     }
   },
   "devDependencies": {
