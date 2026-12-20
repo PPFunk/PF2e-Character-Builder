@@ -189,8 +189,15 @@ input.text:focus, select.text:focus { outline: none; border-color: var(--gold); 
   .sheet-head { grid-template-columns: auto 1fr auto; grid-template-areas: "portrait who vitals"; }
   .vitals { width: 360px; }
 }
-.sheet-tabs { display: flex; gap: .2rem; overflow-x: auto; border-bottom: 1px solid var(--gold-dim); scrollbar-width: none; }
-.sheet-tabs button { padding: .55rem .9rem; letter-spacing: .1em; text-transform: uppercase; font-size: .78rem; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+/* Tab row: scrolls sideways only (never up and down), with fading edges and arrows when more tabs are off screen. */
+.tabs-wrap { position: relative; border-bottom: 1px solid var(--gold-dim); }
+.sheet-tabs { display: flex; gap: .2rem; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; scroll-behavior: smooth; }
+.sheet-tabs::-webkit-scrollbar { display: none; }
+.sheet-tabs button { flex: none; padding: .6rem .9rem .55rem; letter-spacing: .1em; text-transform: uppercase; font-size: .78rem; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; }
+.tab-more { position: absolute; top: 0; bottom: 2px; width: 2.4rem; display: flex; align-items: center; color: var(--gold-bright); font-size: 1.3rem; line-height: 1; z-index: 1; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.tab-more.left { left: 0; justify-content: flex-start; padding-left: .15rem; background: linear-gradient(90deg, #0e0c0a 35%, transparent); }
+.tab-more.right { right: 0; justify-content: flex-end; padding-right: .15rem; background: linear-gradient(270deg, #0e0c0a 35%, transparent); }
+.tab-more.show { opacity: 1; pointer-events: auto; }
 .sheet-tabs button:hover { color: var(--ink); }
 .sheet-tabs button.on { color: var(--gold-bright); border-bottom-color: var(--gold-bright); background: linear-gradient(0deg, rgba(var(--gold-rgb), .14), transparent); }
 .sheet-body { padding-top: .4rem; }
@@ -210,7 +217,7 @@ input.text:focus, select.text:focus { outline: none; border-color: var(--gold); 
   .sheet .who .name { font-size: 1.3rem; }
   .vital strong { font-size: 1.35rem; }
 }
-@media (max-width: 760px) { .sheet-tabs button { padding: .55rem .5rem; font-size: .7rem; letter-spacing: .06em; } }
+@media (max-width: 760px) { .sheet-tabs button { padding: .65rem .6rem .6rem; font-size: .72rem; letter-spacing: .06em; } }
 @media (max-width: 760px) { .sheet-body .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* ---------- Feats and leveling ---------- */
@@ -362,7 +369,7 @@ select.text option { background: #15120e; color: var(--ink); }
 .kit-options .picker { flex-wrap: wrap; }
 .kit-buy { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: .8rem; color: var(--gold-bright); }
 .kit-buy .primary:disabled { opacity: .4; }
-.shop-tabs { margin-bottom: .5rem; }
+.shop-tabs { margin-bottom: .5rem; border-bottom: 1px solid var(--gold-dim); }
 .shop-search { width: 100%; margin-bottom: .4rem; }
 .shop-list { max-height: 460px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 0 .4rem; }
 .price { margin-left: auto; text-align: right; white-space: nowrap; color: var(--gold-bright); font-size: .9rem; }
@@ -836,3 +843,6 @@ button.note:hover { border-color: var(--gold-dim); }
 .folder-input { width: 100%; min-width: 0; }
 .notes-head .hint { text-align: left; margin-left: 0; }
 .notes-head .reset { color: var(--gold-bright); font-size: .85rem; padding: .4rem .9rem; }
+/* Phones: keep the update banner on one or two lines, below the notch. */
+.update-notice { width: max-content; max-width: calc(100vw - 1.6rem); top: calc(.8rem + env(safe-area-inset-top, 0px)); }
+.update-notice > span { flex: 1; min-width: 0; line-height: 1.3; }

@@ -1407,6 +1407,35 @@ function SheetTop({ children }: { children: ReactNode }) {
   );
 }
 
+/** The row of sheet tabs. It slides sideways only; arrows at the edges show (and scroll to) tabs that are off screen. */
+function SheetTabs({ tabs, current, onPick }: { tabs: readonly SheetTab[]; current: SheetTab; onPick: (t: SheetTab) => void }) {
+  const row = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState({ left: false, right: false });
+  const measure = () => {
+    const el = row.current; if (!el) return;
+    setMore({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
+  };
+  useEffect(() => { measure(); addEventListener('resize', measure); return () => removeEventListener('resize', measure); }, [tabs.length]);
+  // Keep the picked tab in view (for example after picking one half off the edge).
+  useEffect(() => {
+    const el = row.current, btn = el?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!el || !btn) return;
+    const pad = 40;
+    if (btn.offsetLeft - pad < el.scrollLeft) el.scrollLeft = btn.offsetLeft - pad;
+    else if (btn.offsetLeft + btn.offsetWidth + pad > el.scrollLeft + el.clientWidth) el.scrollLeft = btn.offsetLeft + btn.offsetWidth + pad - el.clientWidth;
+  }, [current]);
+  const nudge = (dir: number) => row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.7 });
+  return (
+    <div className="tabs-wrap">
+      <button className={`tab-more left ${more.left ? 'show' : ''}`} aria-label="More tabs to the left" tabIndex={-1} onClick={() => nudge(-1)}>‹</button>
+      <div ref={row} className="sheet-tabs" role="tablist" onScroll={measure}>
+        {tabs.map((t) => <button key={t} role="tab" aria-selected={t === current} className={t === current ? 'on' : ''} onClick={() => onPick(t)}>{t}</button>)}
+      </div>
+      <button className={`tab-more right ${more.right ? 'show' : ''}`} aria-label="More tabs to the right" tabIndex={-1} onClick={() => nudge(1)}>›</button>
+    </div>
+  );
+}
+
 function SheetStep({ c, set, problems, goTo }: StepProps & { problems: string[][]; goTo: (n: number) => void }) {
   const [tab, setTab] = useState<SheetTab>('Combat');
   const s = buildSheet(c);
@@ -1423,9 +1452,7 @@ function SheetStep({ c, set, problems, goTo }: StepProps & { problems: string[][
       )}
       {!s ? <p className="empty">Pick an ancestry, background, and class to see your sheet.</p> : (
         <>
-          <div className="sheet-tabs" role="tablist">
-            {tabs.map((t) => <button key={t} role="tab" aria-selected={t === current} className={t === current ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}
-          </div>
+          <SheetTabs tabs={tabs} current={current} onPick={setTab} />
           <div className="sheet-body">
             {current === 'Combat' && <CombatTab c={c} set={set} s={s} />}
             {current === 'Skills' && <SkillsTab s={s} />}
