@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { Bio, Choices, Note, NoteFolder } from './engine/character';
 import { ConfirmDialog } from './Common';
+import { useRemembered } from './remember';
 
 type Set = (patch: Partial<Choices>) => void;
 
@@ -52,7 +53,7 @@ type Ask =
 
 export function NotesTab({ c, set }: { c: Choices; set: Set }) {
   const folders = c.notes ?? [];
-  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [open, setOpen] = useRemembered<Record<string, boolean>>('note-folders-open', {});
   const [editing, setEditing] = useState<{ folderId: string; noteId: string } | null>(null);
   const [ask, setAsk] = useState<Ask | null>(null);
 

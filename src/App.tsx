@@ -36,6 +36,7 @@ import { getCharacter, saveCharacter } from './roster';
 import { currentHp, gainTemp, heal, takeDamage } from './engine/hp';
 import { activeSystem, aonUrl, bookOn, isSf, setActiveSystem, systemOf } from './rules/sources';
 import { BackButton, ConfirmDialog } from './Common';
+import { useRemembered } from './remember';
 import { spellBonuses, type Bonused } from './engine/bonuses';
 import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
 import { clearOwner, PickControls } from './Picks';
@@ -1761,7 +1762,7 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
 
 function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
   const [open, setOpen] = useState<string | null>(null);
-  const [showUpcoming, setShowUpcoming] = useState(false);
+  const [showUpcoming, setShowUpcoming] = useRemembered('upcoming-features', false);
   const h = getHeritage(c);
   const order: FeatSlot['type'][] = ['ancestry', 'class', 'skill', 'general'];
   // What was picked inside each feat or ability, e.g. "Assurance (Athletics)".
@@ -1847,7 +1848,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
 function ActionsTab({ c, s }: { c: Choices; s: SheetData }) {
   const { byName: ACTION_BY_NAME, basic: BASIC, specialty: SPECIALTY, exploration: EXPLORATION, downtime: DOWNTIME, skill: SKILL_ACTIONS } = actionLists(isSf(c.sources));
   const [open, setOpen] = useState<string | null>(null);
-  const [shut, setShut] = useState<Record<string, boolean>>({});
+  const [shut, setShut] = useRemembered<Record<string, boolean>>('actions-closed', {});
   const skill = (name: string) => s.skills.find((x) => x.name === name);
   const lore = s.skills.find((x) => x.name.includes('Lore'));
   const best = (names: string[]) => names.map((n) => (n === 'Lore' ? lore : skill(n))).filter(Boolean)
@@ -1960,6 +1961,7 @@ function CharacterTab({ c, s }: { c: Choices; s: SheetData }) {
   const picked = subclassGroups(c.classId).map((g) => [g.label, g.options.find((x) => x.id === c.subclass?.[g.id])?.name ?? 'Not picked yet'] as [string, string]);
   const deity = getDeity(c);
   const sanct = sanctificationOf(c);
+  const [deityOpen, setDeityOpen] = useRemembered('deity-open', false);
   return (
     <>
       <h3>Attributes</h3>
@@ -1973,7 +1975,7 @@ function CharacterTab({ c, s }: { c: Choices; s: SheetData }) {
         ].map(([k, v]) => <div key={k as string} className="row"><span className="row-name">{k}</span><span className="row-text">{v}</span></div>)}
       </div>
       {deity && (
-        <details className="fold deity-fold">
+        <details className="fold deity-fold" open={deityOpen} onToggle={(e) => { const o = e.currentTarget.open; if (o !== deityOpen) setDeityOpen(o); }}>
           <summary><h3>{deity.name}: edicts, anathema and gifts</h3></summary>
           <DeityCard c={c} d={deity} />
         </details>
