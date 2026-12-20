@@ -5,8 +5,11 @@ import type { Choices } from './engine/character';
 
 export interface SavedCharacter { id: string; choices: Choices; updated: number }
 
-const KEY = 'pf2e-characters';
-/** Older versions kept a single character here. It is moved into the list the first time. */
+import { activeSystem } from './rules/sources';
+
+/** Each game keeps its own list: pf2e-characters, sf2e-characters. The game on screen picks which. */
+const key = () => `${activeSystem()}-characters`;
+/** Older versions kept a single (Pathfinder) character here. It is moved into the list the first time. */
 const OLD_KEY = 'pf2e-builder-character';
 
 /** Bring an old save up to date with the current choice fields. */
@@ -21,13 +24,15 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 
 function read(): Record<string, SavedCharacter> {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(key());
     const all: Record<string, SavedCharacter> = raw ? JSON.parse(raw) : {};
-    const old = localStorage.getItem(OLD_KEY);
+    // Fill in fields added since the character was saved.
+    for (const x of Object.values(all)) x.choices = normalize(x.choices);
+    const old = activeSystem() === 'pf2e' ? localStorage.getItem(OLD_KEY) : null;
     if (old) {
       const id = newId();
       all[id] = { id, choices: normalize(JSON.parse(old)), updated: Date.now() };
-      localStorage.setItem(KEY, JSON.stringify(all));
+      localStorage.setItem(key(), JSON.stringify(all));
       localStorage.removeItem(OLD_KEY);
     }
     return all;
@@ -35,12 +40,12 @@ function read(): Record<string, SavedCharacter> {
 }
 
 function write(all: Record<string, SavedCharacter>) {
-  try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* storage blocked: keep working without saving */ }
+  try { localStorage.setItem(key(), JSON.stringify(all)); } catch { /* storage blocked: keep working without saving */ }
 }
 
 // A copy in memory, so the app still works for this visit when storage is blocked.
-let memory: Record<string, SavedCharacter> | null = null;
-const all = () => (memory ??= read());
+const memory: Record<string, Record<string, SavedCharacter>> = {};
+const all = () => (memory[key()] ??= read());
 
 /** Newest first. */
 export const listCharacters = () => Object.values(all()).sort((a, b) => b.updated - a.updated);

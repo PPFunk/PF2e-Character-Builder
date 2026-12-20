@@ -1,6 +1,8 @@
 // How the actions on the sheet's Actions tab are grouped. The rules text comes from pf2e-actions.ts (Archives of Nethys);
 // which skill an action uses and whether it needs training follow the Player Core skill chapter.
 import type { Skill } from './types';
+import { actions as PF_ACTIONS, type ActionDef } from './pf2e-actions';
+import { actions as SF_ACTIONS, skillActions as SF_SKILL_ACTIONS } from './sf2e-actions';
 
 export const BASIC = ['Aid', 'Crawl', 'Delay', 'Drop Prone', 'Escape', 'Interact', 'Leap', 'Ready', 'Release', 'Seek', 'Sense Motive', 'Stand', 'Step', 'Stride', 'Strike', 'Take Cover'];
 export const SPECIALTY = ['Arrest a Fall', 'Avert Gaze', 'Burrow', 'Fly', 'Grab an Edge', 'Mount', 'Point Out', 'Raise a Shield', 'Cast a Spell', 'Sustain', 'Dismiss'];
@@ -65,9 +67,37 @@ export const CLASS_ACTIONS: Record<string, { name: string; level: number; subcla
   rogue: [{ name: 'Debilitating Strike', level: 9 }, { name: 'Master Strike', level: 19 }],
   swashbuckler: [{ name: 'Confident Finisher', level: 1 }, { name: 'Opportune Riposte', level: 3 }],
   wizard: [{ name: 'Drain Bonded Item', level: 1 }],
+  // Starfinder Player Core
+  envoy: [{ name: "Get 'Em", level: 1 }, { name: 'Into Position!', level: 1, subclass: 'leadership-style-from-the-front' },
+    { name: 'Coordinate Ambush', level: 1, subclass: 'leadership-style-from-the-shadows' }, { name: 'Ready Arms!', level: 1, subclass: 'leadership-style-guns-blazing' },
+    { name: 'Dance Partner!', level: 1, subclass: 'leadership-style-in-the-spotlight' }, { name: 'Digital Assessment!', level: 1, subclass: 'leadership-style-infosphere-director' },
+    { name: 'Keep on Keeping On!', level: 1, subclass: 'leadership-style-through-desperate-times' }, { name: 'Improvised Mastery', level: 5 }, { name: 'Silver Tongue', level: 19 }],
+  mystic: [{ name: 'Transfer Vitality', level: 1 }],
+  operative: [{ name: 'Aim', level: 1 }, { name: 'Sabotage', level: 1, subclass: 'specialization-infiltrator' }],
+  solarian: [{ name: 'Attune', level: 1 }, { name: 'Nimbus Surge', level: 1 }, { name: 'Re-Forge Solar Weapon', level: 1 }],
+  witchwarper: [{ name: 'Warp Reality', level: 1 }, { name: 'Quantum Pulse', level: 1 }],
 };
 /** Each champion cause's reaction, by cause option id. */
 export const CHAMPION_REACTIONS: Record<string, string> = {
   'cause-grandeur': 'Flash of Grandeur', 'cause-justice': 'Retributive Strike', 'cause-liberation': 'Liberating Step', 'cause-redemption': 'Glimpse of Redemption',
   'cause-desecration': 'Selfish Shield', 'cause-iniquity': 'Destructive Vengeance', 'cause-obedience': 'Iron Command',
 };
+
+/** Starfinder's lists. Its skill actions (which skill, trained or not) are read from the Starfinder skill pages. */
+const SF_SPECIALTY = [...SPECIALTY, 'Area Fire', 'Auto-Fire', 'Switch Hands', 'Draw'];
+const SF_EXPLORATION = EXPLORATION;
+
+/** The actions of one game, ready for the Actions tab. */
+export function actionLists(sf: boolean) {
+  const all = sf ? SF_ACTIONS : PF_ACTIONS;
+  const byName = new Map<string, ActionDef>();
+  for (const a of all) if (!byName.has(a.name) || (!byName.get(a.name)!.text && a.text)) byName.set(a.name, a);
+  return {
+    byName,
+    basic: BASIC,
+    specialty: sf ? SF_SPECIALTY : SPECIALTY,
+    exploration: sf ? SF_EXPLORATION : EXPLORATION,
+    downtime: DOWNTIME,
+    skill: sf ? (SF_SKILL_ACTIONS as SkillAction[]) : SKILL_ACTIONS,
+  };
+}

@@ -16,7 +16,8 @@ Pathfinder and Starfinder are registered trademarks of Paizo Inc.
 
 - Pathfinder Player Core © 2023, Paizo Inc. Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter.
 - Pathfinder Player Core 2 © 2024, Paizo Inc.
-- Pathfinder GM Core © 2023, Paizo Inc. (starting wealth for characters above 1st level).
+- Pathfinder GM Core © 2023, Paizo Inc. (starting wealth for characters above 1st level, in both games).
+- Starfinder Player Core © 2025, Paizo Inc.
 
 If you use our Licensed Material in your own published works, please credit us as follows: PF2E Character Builder © 2026.
 
@@ -26,6 +27,6 @@ If you use our Licensed Material in your own published works, please credit us a
 
 ## Adding books or game systems
 
-Each loaded book needs a `credit` line in `src/rules/sources.ts`; each game system lists its credits in `src/systems/index.ts`. When Starfinder 2e is added, add its books (for example Starfinder Player Core) there and to this file. The app must stay free to keep using the Community Use Policy.
+Each loaded book needs a `credit` line in `src/rules/sources.ts`; each game system lists its credits in `src/systems/index.ts`. Add each new book there and to this file. The app must stay free to keep using the Community Use Policy.
 
-Rules text comes from Archives of Nethys (2e.aonprd.com).
+Rules text comes from Archives of Nethys: Pathfinder from 2e.aonprd.com, Starfinder from 2e.aonsrd.com.

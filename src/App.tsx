@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ancestries, backgroundFeat, backgrounds, classes, heritagesFor, versatileHeritages } from './rules/pf2e';
-import { ATTRIBUTES, ATTRIBUTE_NAMES, RANK_NAMES, SKILLS, SKILL_ATTRIBUTE } from './rules/types';
+import { ATTRIBUTES, ATTRIBUTE_NAMES, RANK_NAMES, SKILL_ATTRIBUTE, skillsFor } from './rules/types';
 import type { Attribute, Skill } from './rules/types';
 import {
   ancestryFixed, ancestryFreeCount, ancestryProblems, attributes, backgroundProblems, buildSheet,
@@ -17,13 +17,14 @@ import type { GrantedSpell, SpellSlot } from './engine/spells';
 import type { SpellDef } from './rules/types';
 import { BOOST_LEVELS, maxSkillRank, skillIncreaseLevels } from './rules/progression';
 import { annotateUpgrades, subclassGroups } from './rules/subclasses';
-import { actions as ALL_ACTIONS, type ActionDef } from './rules/pf2e-actions';
-import { BASIC, CHAMPION_REACTIONS, CLASS_ACTIONS, DOWNTIME, EXPLORATION, SKILL_ACTIONS, SPECIALTY } from './rules/actions';
+import { type ActionDef } from './rules/pf2e-actions';
+import { CHAMPION_REACTIONS, CLASS_ACTIONS, actionLists } from './rules/actions';
 import type { FeatDef } from './rules/types';
 import type { Choices } from './engine/character';
 import type { Heritage } from './rules/types';
 import { Icon } from './icons';
-import { traitText } from './rules/pf2e-traits';
+import { traitText as pfTraitText } from './rules/pf2e-traits';
+import { traitText as sfTraitText } from './rules/sf2e-traits';
 import { senseText } from './rules/pf2e-senses';
 import { items as ALL_ITEMS } from './rules/all';
 import { CLASS_KITS, findItem, PACK_CONTENTS, WEAPON_TRAINING, bulkText, coins, itemByName, linesPrice, startingWealth } from './rules/equipment';
@@ -32,7 +33,7 @@ import { addLines, carryShield, wield, bulkLimits, equipmentProblems, owned, pur
 import type { ItemDef } from './rules/types';
 import { getCharacter, saveCharacter } from './roster';
 import { currentHp, gainTemp, heal, takeDamage } from './engine/hp';
-import { bookOn } from './rules/sources';
+import { activeSystem, aonUrl, bookOn, isSf, setActiveSystem, systemOf } from './rules/sources';
 import { BackButton, ConfirmDialog } from './Common';
 import { spellBonuses, type Bonused } from './engine/bonuses';
 import { toLines, type BreakdownLine } from './engine/dice';
@@ -73,15 +74,21 @@ function resetPatch(step: number, c: Choices): Partial<Choices> | null {
 const LAST = STEPS.length - 1;
 /** Alchemists fill a formula book instead of picking spells. */
 const stepLabel = (i: number, c: Choices) => (STEPS[i] === 'Spells' && isAlchemist(c) ? 'Formulas' : STEPS[i]);
-const ANCESTRY_SUFFIX = new RegExp(` (${ancestries.map((a) => a.name).join('|')})$`);
+const ANCESTRY_SUFFIX = new RegExp(` (${[...new Set(ancestries.map((a) => a.name))].join('|')})$`);
+/** Rules text for traits, from the game on screen (with the other game's as a fallback). */
+const traitTextFor = () => (activeSystem() === 'sf2e' ? { ...pfTraitText, ...sfTraitText } : { ...sfTraitText, ...pfTraitText });
 
 /** The builder and character sheet for one saved character. onBack goes to the character list. */
 export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBack: () => void; startOnSheet?: boolean }) {
-  // Addresses: #pf2e/c/<id> is the builder, #pf2e/c/<id>/sheet the character sheet.
-  const BUILDER_HASH = `#pf2e/c/${id}`;
+  // Addresses: #pf2e/c/<id> is the builder, #pf2e/c/<id>/sheet the character sheet (#sf2e/... for Starfinder).
+  const system = activeSystem();
+  const BUILDER_HASH = `#${system}/c/${id}`;
   const SHEET_HASH = `${BUILDER_HASH}/sheet`;
   const isSheetHash = () => location.hash === SHEET_HASH;
   const [c, setC] = useState<Choices>(() => getCharacter(id)?.choices ?? emptyChoices());
+  // Money, rules text and look-ups follow this character's game.
+  setActiveSystem(systemOf(c.sources));
+  const brand = systemOf(c.sources) === 'sf2e' ? 'SF2E' : 'PF2E';
   const [step, setStep] = useState(0);
   const [pickingSources, setPickingSources] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -131,7 +138,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
       <SheetTop>
         <header className="sheet-bar">
           <BackButton label="Back to your characters" onClick={onBack} />
-          <div className="brand">PF2E<small>Character Sheet</small></div>
+          <div className="brand">{brand}<small>Character Sheet</small></div>
           <HeroPoints c={c} set={set} />
           <button className="cog" aria-label="Edit character" title="Edit character" onClick={() => openBuilder()}><Icon name="cog" size={26} /></button>
         </header>
@@ -151,7 +158,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
       <aside className="sidebar">
         <div className="side-head">
           <BackButton label="Back to your characters" onClick={onBack} />
-          <div className="brand">PF2E<small>Character Builder · Prototype</small></div>
+          <div className="brand">{brand}<small>Character Builder · Prototype</small></div>
           <button className="books-btn" onClick={() => setPickingSources(true)} title="Change source books">Books</button>
         </div>
         <nav className="steps">
@@ -172,7 +179,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
           Clear your {stepLabel(step, c).toLowerCase()} choices?
         </ConfirmDialog>
       )}
-      {pickingSources && <SourcePicker initial={c.sources} confirmLabel="Save" onClose={() => setPickingSources(false)} onConfirm={(sources) => { set({ sources }); setPickingSources(false); }} />}
+      {pickingSources && <SourcePicker system={systemOf(c.sources)} initial={c.sources} confirmLabel="Save" onClose={() => setPickingSources(false)} onConfirm={(sources) => { set({ sources }); setPickingSources(false); }} />}
       <main className="panel">
         <div className="panel-inner">
           <h1 className="panel-title"><span>{stepLabel(step, c)}</span></h1>
@@ -335,7 +342,7 @@ function HeritageStep({ c, set }: StepProps) {
 
 function BackgroundStep({ c, set }: StepProps) {
   const bg = getBackground(c);
-  const skillOptions: Skill[] = !bg ? [] : bg.skill === 'any' ? [...SKILLS] : Array.isArray(bg.skill) ? bg.skill : [];
+  const skillOptions: Skill[] = !bg ? [] : bg.skill === 'any' ? skillsFor(isSf(c.sources)) : Array.isArray(bg.skill) ? bg.skill : [];
   const skillLabel = !bg ? '' : bg.skill === 'any' ? 'Any one skill' : Array.isArray(bg.skill) ? `One of ${bg.skill.join(', ')}` : bg.skill;
   const loreLabel = !bg ? '' : typeof bg.lore === 'string' ? bg.lore : Array.isArray(bg.lore) ? bg.lore.join(' or ') : `A Lore you name (like ${bg.lore.example})`;
   return (
@@ -463,7 +470,9 @@ function SubclassStep({ c, set }: StepProps) {
   const [focus, setFocus] = useState<string | null>(null);
   if (!cls) return <p className="empty">Pick a class first.</p>;
   if (!groups.length) return (
-    <p className="empty">The {cls.name} has no subclass to pick in the Player Core. Fighters choose their fighting style through their feats instead. Go on to the next step.</p>
+    <p className="empty">{cls.id === 'solarian'
+      ? 'Solarians have no subclass to pick: every solarian gets all three solar manifestations (solar flare, solar nimbus and solar weapon). They show on your character sheet. Go on to the next step.'
+      : `The ${cls.name} has no subclass to pick in the Player Core. Fighters choose their fighting style through their feats instead. Go on to the next step.`}</p>
   );
   const picked = getSubclasses(c);
   const shown = picked.find((o) => o.id === focus) ?? (focus ? undefined : picked[picked.length - 1]);
@@ -502,7 +511,7 @@ function SubclassStep({ c, set }: StepProps) {
       ]}>
         {detail && <RulesText text={annotateUpgrades(c.classId, detail.text, c.level)} />}
         {detail?.feats?.map((name) => {
-          const f = getFeatByName(name, cls.id);
+          const f = getFeatByName(name, cls.id, c.sources);
           return f && (
             <div key={name} className="granted-feat">
               <h3>Free feat: {f.name} <span className="row-sub">Level {f.level}{f.actions ? ` · ${f.actions}` : ''}</span></h3>
@@ -510,7 +519,7 @@ function SubclassStep({ c, set }: StepProps) {
             </div>
           );
         })}
-        {detail && <p className="small"><a href={`https://2e.aonprd.com${detail.url}`} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>}
+        {detail && <p className="small"><a href={aonUrl(detail.url)} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>}
         {cls.id === 'rogue' && picked.length > 0 && (
           <div className="choices">
             <div className="boost-row">
@@ -573,7 +582,7 @@ function SkillStep({ c, set }: StepProps) {
     <section>
       <p className="hint">You can train {n} more skill{n === 1 ? '' : 's'}: {extraSkillReasons(c).join(', ')}. Picked {picks.length} of {n}.</p>
       <div className="skills">
-        {SKILLS.map((s) => {
+        {skillsFor(isSf(c.sources)).map((s) => {
           const isGranted = granted.includes(s);
           const on = isGranted || picks.includes(s);
           return (
@@ -674,7 +683,7 @@ function SkillIncrease({ c, set, level }: StepProps & { level: number }) {
       <span>Skill increase</span>
       <select className="text" value={value} onChange={(e) => set({ skillIncreases: { ...c.skillIncreases, [level]: (e.target.value || null) as Skill | null } })}>
         <option value="">Choose a skill to improve…</option>
-        {SKILLS.map((s) => {
+        {skillsFor(isSf(c.sources)).map((s) => {
           const next = ranks[s] + 1;
           const ok = next <= maxSkillRank(level);
           return <option key={s} value={s} disabled={!ok}>{s}: {RANK_NAMES[ranks[s]]} → {ok ? RANK_NAMES[next] : `${RANK_NAMES[Math.min(next, 4)]} (needs level ${next === 3 ? 7 : 15})`}</option>;
@@ -750,11 +759,12 @@ function Popover({ label, buttonClass, title, children }: { label: ReactNode; bu
 function TraitTag({ name, rare }: { name: string; rare?: boolean }) {
   const key = name.charAt(0).toUpperCase() + name.slice(1);
   // Traits like "Deadly d10" or "Thrown 10 ft." are described under their base name.
+  const traitText = traitTextFor();
   const info = traitText[key] ?? traitText[key.replace(/ (d\d+|\d+.*|[A-Z]|[a-z]+)$/, '')] ?? traitText[key.split(' ')[0]];
   return (
     <Popover label={name} buttonClass={`trait ${rare ? 'rare-trait' : ''}`} title={key}>
       {(info?.text ?? 'No description for this trait yet.').split('\n').map((line, i) => <span key={i} className="trait-pop-line">{line.replace(/\*\*/g, '')}</span>)}
-      {info && <a href={`https://2e.aonprd.com${info.url}`} target="_blank" rel="noreferrer">More on Archives of Nethys</a>}
+      {info && <a href={aonUrl(info.url)} target="_blank" rel="noreferrer">More on Archives of Nethys</a>}
     </Popover>
   );
 }
@@ -772,7 +782,7 @@ function SenseTag({ name }: { name: string }) {
   return (
     <Popover label={name.charAt(0).toUpperCase() + name.slice(1)} buttonClass="trait sense-tag" title={name.charAt(0).toUpperCase() + name.slice(1)}>
       {lines.map((line, i) => <span key={i} className="trait-pop-line">{line.replace(/\*\*/g, '')}</span>)}
-      {info && <a href={`https://2e.aonprd.com${info.url}`} target="_blank" rel="noreferrer">More on Archives of Nethys</a>}
+      {info && <a href={aonUrl(info.url)} target="_blank" rel="noreferrer">More on Archives of Nethys</a>}
     </Popover>
   );
 }
@@ -787,7 +797,7 @@ function ItemName({ item, label }: { item: ItemDef | undefined; label?: ReactNod
       {item.kind !== 'gear' && <span className="trait-pop-line pop-stats">{itemStats(item)}{item.group ? ` · ${item.group} group` : ''}</span>}
       {item.traits.length > 0 && <span className="traits">{item.traits.map((t) => <TraitTag key={t} name={t} />)}</span>}
       {(item.text || item.summary).split('\n').map((line, i) => <span key={i} className="trait-pop-line">{line.replace(/\*\*/g, '')}</span>)}
-      <a href={`https://2e.aonprd.com${item.url}`} target="_blank" rel="noreferrer">More on Archives of Nethys</a>
+      <a href={aonUrl(item.url)} target="_blank" rel="noreferrer">More on Archives of Nethys</a>
     </Popover>
   );
 }
@@ -1145,8 +1155,10 @@ function EquipmentStep({ c, set }: StepProps) {
         <div className={left < 0 ? 'over' : ''}><small>Left</small><b>{coins(left)}</b></div>
       </div>
       <p className="hint">
-        {c.level === 1 ? 'Every new 1st-level character starts with 15 gold pieces.' : `A level ${c.level} character starts with ${coins(wealth)} to spend on items up to level ${maxLevel} (the "lump sum" option; check with your Game Master).`}
-        {' '}1 gold piece (gp) = 10 silver (sp) = 100 copper (cp).
+        {isSf(c.sources)
+          ? (c.level === 1 ? 'Every new 1st-level character starts with 150 credits.' : `A level ${c.level} character starts with ${coins(wealth)} to spend on items up to level ${maxLevel}. Starfinder Player Core only gives 1st-level money, so this uses the Pathfinder GM Core lump sum (1 gold = 10 credits); check with your Game Master.`)
+          : <>{c.level === 1 ? 'Every new 1st-level character starts with 15 gold pieces.' : `A level ${c.level} character starts with ${coins(wealth)} to spend on items up to level ${maxLevel} (the "lump sum" option; check with your Game Master).`}
+            {' '}1 gold piece (gp) = 10 silver (sp) = 100 copper (cp).</>}
       </p>
 
       <div className="kit">
@@ -1206,7 +1218,7 @@ function EquipmentStep({ c, set }: StepProps) {
                   <p>{i.summary}</p>
                   {PACK_CONTENTS[i.name] && <><b>Contains</b><ul className="pack-contents">{PACK_CONTENTS[i.name].map((p) => <li key={p.label}>{p.item && findItem(p.item) ? <ItemName item={findItem(p.item)} label={p.label} /> : p.label}</li>)}</ul></>}
                   {untrained(i) && <p className="warn-text">Your class isn't trained with this, so you won't add your proficiency bonus.</p>}
-                  <p className="small"><a href={`https://2e.aonprd.com${i.url}`} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>
+                  <p className="small"><a href={aonUrl(i.url)} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>
                 </div>
               )}
             </div>
@@ -1687,7 +1699,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
       <div className="feat-list flat">
         {h && <Item id="heritage" name={h.name} sub="Heritage"><p>{h.summary}</p></Item>}
         {s.feats.filter((f) => !s.classFeatures.some((cf) => cf.name === f)).map((name) => {
-          const f = getFeatByName(name, c.classId);
+          const f = getFeatByName(name, c.classId, c.sources);
           const from = s.subclasses.find((o) => o.feats?.includes(name));
           return (
             <Item key={name} id={`g-${name}`} name={name} sub={from ? `From ${from.name}` : 'Granted'}>
@@ -1706,7 +1718,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
             <Item key={g.id} id={`sc-${g.id}`} name={`${g.label}: ${o.name}`} sub={`Level 1${ups.length ? ` · upgrades at ${ups.join(', ')}` : ''}`}>
               <p className="small">{o.summary}</p>
               <RulesText text={text!} />
-              <p className="small"><a href={`https://2e.aonprd.com${o.url}`} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>
+              <p className="small"><a href={aonUrl(o.url)} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>
             </Item>
           );
         })}
@@ -1731,10 +1743,10 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
   );
 }
 
-const ACTION_BY_NAME = new Map(ALL_ACTIONS.map((a) => [a.name, a]));
 
 /** Basic, specialty, class, skill, exploration and downtime actions, each with its rules text. */
 function ActionsTab({ c, s }: { c: Choices; s: SheetData }) {
+  const { byName: ACTION_BY_NAME, basic: BASIC, specialty: SPECIALTY, exploration: EXPLORATION, downtime: DOWNTIME, skill: SKILL_ACTIONS } = actionLists(isSf(c.sources));
   const [open, setOpen] = useState<string | null>(null);
   const [shut, setShut] = useState<Record<string, boolean>>({});
   const skill = (name: string) => s.skills.find((x) => x.name === name);
@@ -1762,7 +1774,7 @@ function ActionsTab({ c, s }: { c: Choices; s: SheetData }) {
         {open === id && <div className="feat-detail">
           {a.traits.length > 0 && <p className="traits">{a.traits.map((t) => <TraitTag key={t} name={t} />)}</p>}
           <RulesText text={a.text} />
-          <p className="small"><a href={`https://2e.aonprd.com${a.url}`} target="_blank" rel="noreferrer">More on Archives of Nethys</a></p>
+          <p className="small"><a href={aonUrl(a.url)} target="_blank" rel="noreferrer">More on Archives of Nethys</a></p>
         </div>}
       </div>
     );

@@ -5,8 +5,8 @@
 // saves its characters under its own storage key and uses its own address (#<id>), so systems
 // never mix.
 import type { ComponentType } from 'react';
-import { Pf2eApp } from '../Hub';
-import { SOURCE_BOOKS } from '../rules/sources';
+import { Pf2eApp, Sf2eApp } from '../Hub';
+import { booksFor } from '../rules/sources';
 
 export interface GameSystem {
   id: string;
@@ -32,9 +32,17 @@ export const SYSTEMS: GameSystem[] = [
     id: 'pf2e', name: 'Pathfinder', edition: 'Second Edition', icon: 'emblemPf2e',
     blurb: 'Fantasy adventure. Build a hero with Player Core ancestries, classes, feats, spells and gear.',
     App: Pf2eApp,
-    credits: () => [...SOURCE_BOOKS.filter((b) => b.loaded).map((b) => b.credit!),
+    credits: () => [...booksFor('pf2e').filter((b) => b.loaded).map((b) => b.credit!),
       'Pathfinder GM Core © 2023, Paizo Inc. (starting wealth for characters above 1st level).'],
     dataSource: { name: 'Archives of Nethys', url: 'https://2e.aonprd.com' },
+  },
+  {
+    id: 'sf2e', name: 'Starfinder', edition: 'Second Edition', icon: 'emblemSf2e',
+    blurb: 'Science-fantasy adventure among the stars. Build a hero with Starfinder Player Core ancestries, classes, feats, spells and gear.',
+    App: Sf2eApp,
+    credits: () => [...booksFor('sf2e').filter((b) => b.loaded).map((b) => b.credit!),
+      'Starting credits above 1st level follow the Pathfinder GM Core lump sums (1 gold piece = 10 credits).'],
+    dataSource: { name: 'Archives of Nethys (Starfinder)', url: 'https://2e.aonsrd.com' },
   },
 ];
 

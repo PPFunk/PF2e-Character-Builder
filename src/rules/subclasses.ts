@@ -3,9 +3,11 @@
 import type { Attribute, Skill } from './types';
 import { subclasses as TEXT1 } from './pf2e-text';
 import { subclasses as TEXT2 } from './pf2e-pc2-text';
+import { subclasses as TEXT_SF } from './sf2e-text';
+import { spells as SF_SPELLS } from './sf2e-spells';
 import { classFeatures } from './all';
 
-const TEXT = { ...TEXT1, ...TEXT2 };
+const TEXT = { ...TEXT1, ...TEXT2, ...TEXT_SF };
 
 export interface SubclassOption {
   id: string;
@@ -42,7 +44,7 @@ export interface SubclassGroup {
   options: SubclassOption[];
 }
 
-type Extra = Omit<SubclassOption, 'id' | 'name' | 'text' | 'url'> & { /** Text from another entry, with this name (draconic exemplars). */ from?: string; name?: string };
+type Extra = Omit<SubclassOption, 'id' | 'name' | 'text' | 'url'> & { /** Text from another entry, with this name (draconic exemplars). */ from?: string; name?: string; /** Replaces the imported text. */ text?: string };
 
 function group(id: keyof typeof TEXT, label: string, prompt: string, extras: Record<string, Extra>): SubclassGroup {
   const src = TEXT[id] as Record<string, { name: string; text: string; url: string }>;
@@ -199,6 +201,90 @@ Object.assign(SUBCLASSES, {
   })],
 });
 
+// ---------- Starfinder Player Core ----------
+
+const SF_TYPE = new Map(SF_SPELLS.map((x) => [x.name, x.type]));
+const RANK_WORDS = ['Cantrip', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
+type SfText = { name: string; text: string; url: string; skills: readonly string[]; spells: readonly string[] };
+/**
+ * Mystic connection or witchwarper paradox: its tradition, skill, granted spells (one per rank) and first focus spell.
+ * The granted spells come from Archives of Nethys' spell list for the option, in rank order. Their written list on
+ * the site is incomplete, so the text shown in the app gets a corrected list.
+ */
+function sfCaster(cat: 'connection' | 'paradox', slug: string, icon: string, tradition: string, focusLabel: string): Extra {
+  const t = (TEXT_SF[cat] as Record<string, SfText>)[slug];
+  const ranked = t.spells.filter((n) => SF_TYPE.get(n) !== 'Focus');
+  const focus = t.spells.filter((n) => SF_TYPE.get(n) === 'Focus');
+  const gifts: Record<number, string> = Object.fromEntries(ranked.map((n, i) => [i, n]));
+  const skill = t.skills[0] as Skill;
+  return { icon, tradition, skills: [skill], gifts, focusSpell: focus[0],
+    summary: `${tradition} spells. Trained in ${skill}. Your first ${focusLabel} is ${focus[0]}.` };
+}
+/** Replaces the broken spell list in a connection or paradox's text with the real one. */
+function fixSpellList(cat: 'connection' | 'paradox', slug: string) {
+  const t = (TEXT_SF[cat] as Record<string, SfText>)[slug];
+  const ranked = t.spells.filter((n) => SF_TYPE.get(n) !== 'Focus');
+  const head = cat === 'connection' ? '**Connection Spells**' : '**Paradox Spells**';
+  const next = cat === 'connection' ? '**Epiphany Spells**' : '**Warp Spells**';
+  const [before, rest] = t.text.split(head);
+  if (rest === undefined) return t.text;
+  const after = rest.split(next)[1] ?? '';
+  const list = ranked.map((n, i) => `- **${RANK_WORDS[i]}** ${n}`).join('\n');
+  return `${before}${head}\n${list}\n${next}${after}`.replace(/\*\*Tradition\*\*\s*\n(?=\*\*)/, '');
+}
+const SF_TRADITION: Record<string, string> = {
+  // Mystic traditions are missing from Archives of Nethys' data; these follow Bell of Lost Souls' Starfinder mystic guide (Sept 2025).
+  akashic: 'Occult', elemental: 'Primal', healing: 'Divine', rhythm: 'Primal', shadow: 'Divine',
+  // Paradox traditions as listed on Archives of Nethys.
+  analyst: 'Arcane', anomaly: 'Arcane', 'gap-influenced': 'Occult', precog: 'Occult',
+};
+const withText = (cat: 'connection' | 'paradox', slug: string, e: Extra): Extra & { text?: string } => ({ ...e, text: fixSpellList(cat, slug) });
+
+Object.assign(SUBCLASSES, {
+  envoy: [group('leadership-style', 'Leadership style', 'Pick how you lead your team. You become trained in its skill and learn its directive.', {
+    'from-the-front': { icon: 'shield', summary: 'Trained in Athletics and medium armor. Directive: lead from the front lines.', skills: ['Athletics'] },
+    'from-the-shadows': { icon: 'mask', summary: 'Trained in Stealth. You gain Assurance (Stealth). Directive: Coordinate Ambush.', skills: ['Stealth'], feats: ['Assurance (Stealth)'] },
+    'guns-blazing': { icon: 'target', summary: 'Trained in Acrobatics. You gain Incredible Initiative. Directive: Ready Arms!', skills: ['Acrobatics'], feats: ['Incredible Initiative'] },
+    'in-the-spotlight': { icon: 'masks', summary: 'Trained in Performance. You gain Impressive Performance. Directive: Dance Partner!', skills: ['Performance'], feats: ['Impressive Performance'] },
+    'infosphere-director': { icon: 'gear', summary: 'Trained in Computers. You gain Digital Diversion. Directive: Digital Assessment!', skills: ['Computers'], feats: ['Digital Diversion'] },
+    'through-desperate-times': { icon: 'medic', summary: 'Trained in Medicine. You gain Battle Medicine. Directive: Keep on Keeping On!', skills: ['Medicine'], feats: ['Battle Medicine'] },
+  })],
+  mystic: [group('connection', 'Connection', 'Pick the cosmic force you are connected to. It sets your spell list and the spells it adds.', {
+    akashic: withText('connection', 'akashic', sfCaster('connection', 'akashic', 'book', SF_TRADITION.akashic, 'epiphany spell')),
+    elemental: { ...withText('connection', 'elemental', sfCaster('connection', 'elemental', 'flame', SF_TRADITION.elemental, 'epiphany spell')), feats: ['Shield Block'] },
+    healing: withText('connection', 'healing', sfCaster('connection', 'healing', 'medic', SF_TRADITION.healing, 'epiphany spell')),
+    rhythm: withText('connection', 'rhythm', sfCaster('connection', 'rhythm', 'lute', SF_TRADITION.rhythm, 'epiphany spell')),
+    shadow: withText('connection', 'shadow', sfCaster('connection', 'shadow', 'eyeDark', SF_TRADITION.shadow, 'epiphany spell')),
+  })],
+  operative: [group('specialization', "Operative's specialization", 'Pick your tactical style. You become trained in its skill and gain its exploit.', {
+    ghost: { icon: 'mask', summary: 'Infiltration and disguise. Trained in Deception.', skills: ['Deception'] },
+    infiltrator: { icon: 'key', summary: 'Hacking and bypassing security. Trained in Computers. You gain Sabotage.', skills: ['Computers'] },
+    skirmisher: { icon: 'crossedSwords', summary: 'Close-quarters pistol fighting. Trained in Acrobatics.', skills: ['Acrobatics'] },
+    sniper: { icon: 'target', summary: 'Long-range shots from hiding. Trained in Stealth.', skills: ['Stealth'] },
+    striker: { icon: 'fist', summary: 'Hand-to-hand combat. Trained in Athletics; expert with agile or finesse one-handed melee weapons and unarmed attacks.', skills: ['Athletics'] },
+  })],
+  soldier: [group('fighting-style', 'Fighting style', 'Pick how you fight.', {
+    'action-hero': { icon: 'star', summary: 'Automatic weapons and over-the-top bravado.' },
+    'armor-storm': { icon: 'shieldAc', summary: 'Your armor shrugs off attacks from enemies you have suppressed.' },
+    bombard: { icon: 'flame', summary: 'Big area weapons, aimed around your allies.' },
+    'close-quarters': { icon: 'axe', summary: 'Heavy two-handed melee weapons count for your soldier feats.' },
+    'erudite-warrior': { icon: 'book', summary: 'Trained in Diplomacy or Society, plus a Lore skill of your choice.', skillChoice: ['Diplomacy', 'Society'] },
+  })],
+  witchwarper: [
+    group('paradox', 'Paradox', 'Pick the paradox that shapes you. It sets your spell list, skill and warp spells.', {
+      analyst: withText('paradox', 'analyst', sfCaster('paradox', 'analyst', 'magnifier', SF_TRADITION.analyst, 'warp spell')),
+      anomaly: withText('paradox', 'anomaly', sfCaster('paradox', 'anomaly', 'portal', SF_TRADITION.anomaly, 'warp spell')),
+      'gap-influenced': withText('paradox', 'gap-influenced', sfCaster('paradox', 'gap-influenced', 'hourglass', SF_TRADITION['gap-influenced'], 'warp spell')),
+      precog: withText('paradox', 'precog', sfCaster('paradox', 'precog', 'crystalBall', SF_TRADITION.precog, 'warp spell')),
+    }),
+    group('anchor', 'Anchor', 'Pick what keeps you tethered to this reality.', {
+      'core-memories': { icon: 'brokenClover', summary: 'Precious memories. Assurance in a skill you pick each day.' },
+      'focal-point': { icon: 'eyeTriangle', summary: 'Intense focus. Reactions are less likely to disrupt your spells.' },
+      'tangible-object': { icon: 'key', summary: 'A comforting object. +1 to Perception and Will against illusions and holograms.' },
+    }),
+  ],
+});
+
 export const subclassGroups = (classId: string | null | undefined) => (classId ? SUBCLASSES[classId] ?? [] : []);
 export const allSubclassOptions = () => Object.values(SUBCLASSES).flat().flatMap((g) => g.options);
 
@@ -219,7 +305,7 @@ export function annotateUpgrades(classId: string | null | undefined, text: strin
   return text.split('\n').map((line) => {
     // Spell lists by rank ("- **2nd** Telekinetic Maneuver"): a rank opens at level 2 × rank − 1.
     const rank = line.match(/^(\s*-\s*\*\*)(\d+(?:st|nd|rd|th))(\*\*)/);
-    if (rank && (classId === 'oracle' || classId === 'sorcerer')) {
+    if (rank && ['oracle', 'sorcerer', 'mystic', 'witchwarper'].includes(classId)) {
       const lv = 2 * Number(rank[2].match(ORDINAL)![1]) - 1;
       return lv > 1 ? line.replace(rank[0], `${rank[1]}${rank[2]}${tag(lv)}${rank[3]}`) : line;
     }

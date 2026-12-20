@@ -3,6 +3,7 @@ import { Icon } from './icons';
 import { LicensesLink } from './Licenses';
 import { FullscreenButton, UpdateNotice, VersionLine } from './Desktop';
 import { SYSTEMS, systemFromHash, type GameSystem } from './systems';
+import { setActiveSystem } from './rules/sources';
 
 /** The start screen: pick a game system, then that system's builder takes over. */
 export default function Root() {
@@ -19,6 +20,7 @@ export default function Root() {
     window.scrollTo(0, 0);
   };
 
+  if (!system) setActiveSystem('pf2e'); // the start screen keeps the gold look
   if (system) return <><system.App key={system.id} onHome={() => go(undefined)} /><UpdateNotice /></>;
   return (
     <div className="home">
@@ -30,14 +32,14 @@ export default function Root() {
       </header>
       <div className="systems">
         {SYSTEMS.map((s) => (
-          <button key={s.id} className="system-card" onClick={() => go(s)}>
+          <button key={s.id} className={`system-card sys-card-${s.id}`} onClick={() => go(s)}>
             <span className="system-icon"><Icon name={s.icon} size={72} /></span>
             <span className="system-name">{s.name}<small>{s.edition}</small></span>
             <span className="system-go">Begin</span>
           </button>
         ))}
       </div>
-      <p className="home-note">More game systems will appear here as they are added.</p>
+      <p className="home-note">More game systems may appear here later.</p>
       <p className="screen-options"><FullscreenButton /></p>
       <VersionLine />
       <p className="legal-line">Unofficial fan app. Uses Paizo material under the Community Use Policy and the ORC License. <LicensesLink /></p>

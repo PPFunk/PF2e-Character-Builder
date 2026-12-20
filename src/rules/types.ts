@@ -17,14 +17,21 @@ export const SKILLS = [
   'Acrobatics', 'Arcana', 'Athletics', 'Crafting', 'Deception', 'Diplomacy',
   'Intimidation', 'Medicine', 'Nature', 'Occultism', 'Performance', 'Religion',
   'Society', 'Stealth', 'Survival', 'Thievery',
+  // Starfinder only
+  'Computers', 'Piloting',
 ] as const;
 export type Skill = (typeof SKILLS)[number];
+/** Skills that exist only in Starfinder. */
+export const SF_ONLY_SKILLS: readonly Skill[] = ['Computers', 'Piloting'];
+/** The skills of a game: Pathfinder has 16, Starfinder adds Computers and Piloting. */
+export const skillsFor = (sf: boolean): Skill[] => SKILLS.filter((s) => sf || !SF_ONLY_SKILLS.includes(s));
 
 export const SKILL_ATTRIBUTE: Record<Skill, Attribute> = {
   Acrobatics: 'dex', Arcana: 'int', Athletics: 'str', Crafting: 'int',
   Deception: 'cha', Diplomacy: 'cha', Intimidation: 'cha', Medicine: 'wis',
   Nature: 'wis', Occultism: 'int', Performance: 'cha', Religion: 'wis',
   Society: 'int', Stealth: 'dex', Survival: 'wis', Thievery: 'dex',
+  Computers: 'int', Piloting: 'dex',
 };
 
 /** A boost slot: either a fixed attribute, or 'free' (player picks any). */
@@ -49,6 +56,12 @@ export interface Heritage {
   speedDelta?: number;
   extraSenses?: string;
   feats?: string[];
+  /** Extra attribute boost and flaw (Starfinder lashunta heritages). */
+  boost?: Attribute; flaw?: Attribute;
+  /** Changes the ancestry's size. */
+  size?: 'Small' | 'Medium' | 'Large';
+  /** Extra traits, whose ancestry feats you can then take (borai, prismeni). */
+  traits?: string[];
   /** Source book id (rules/sources.ts). Missing means Player Core. */
   source?: string;
 }
@@ -57,7 +70,7 @@ export interface Ancestry {
   id: string;
   name: string;
   hp: number;
-  size: 'Small' | 'Medium';
+  size: 'Small' | 'Medium' | 'Large';
   speed: number;
   boosts: BoostSlot[];
   flaws: Attribute[];
@@ -168,6 +181,8 @@ export interface ItemDef {
   text: string;
   // weapons
   damage?: string; hands?: string; category?: string; group?: string; ranged?: boolean; range?: number; reload?: string; ammunition?: string;
+  /** Starfinder: charges or rounds each shot uses. */
+  expend?: number;
   // armor and shields
   ac?: number; dexCap?: number; checkPenalty?: number; speedPenalty?: number; strength?: number; hardness?: number; hp?: number;
   source?: string;

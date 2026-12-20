@@ -1,3 +1,4 @@
+import { setActiveSystem } from '../rules/sources';
 import { describe, expect, it } from 'vitest';
 import { buildSheet, emptyChoices } from './character';
 import type { Choices } from './character';
@@ -16,7 +17,15 @@ describe('equipment', () => {
     const want: Record<string, number> = { bard: 752, cleric: 170, druid: 400, fighter: 580, ranger: 370, rogue: 570, witch: 182, wizard: 260,
       alchemist: 832, barbarian: 400, champion: 870, investigator: 920, monk: 530, oracle: 552, sorcerer: 182, swashbuckler: 870 };
     // The sorcerer kit is listed at 2 gp 4 sp 2 cp; its items add up to 1 gp 8 sp 2 cp.
-    for (const [cls, kit] of Object.entries(CLASS_KITS)) expect([cls, linesPrice(kit.lines)]).toEqual([cls, want[cls]]);
+    for (const [cls, kit] of Object.entries(CLASS_KITS)) if (!kit.url.startsWith('http')) expect([cls, linesPrice(kit.lines)]).toEqual([cls, want[cls]]);
+  });
+  it('fits each Starfinder starter set, with its dearest option, in 150 credits', () => {
+    setActiveSystem('sf2e');
+    for (const [cls, kit] of Object.entries(CLASS_KITS)) if (kit.url.startsWith('http')) {
+      const extra = Math.max(0, ...kit.options.map((o) => linesPrice(o.lines)));
+      expect([cls, linesPrice(kit.lines) + extra <= 1500]).toEqual([cls, true]);
+    }
+    setActiveSystem('pf2e');
   });
   it('spends starting gold and applies armor, shield and weapons', () => {
     let c = fighter();

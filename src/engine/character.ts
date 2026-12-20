@@ -1,6 +1,6 @@
 // The rules engine: takes the player's choices and works out the numbers.
 // Kept separate from the screens so it can be tested and reused on any device.
-import { ATTRIBUTES, SKILLS, SKILL_ATTRIBUTE } from '../rules/types';
+import { ATTRIBUTES, SKILLS, SKILL_ATTRIBUTE, skillsFor } from '../rules/types';
 import type { Ancestry, Attribute, Background, ClassDef, Heritage, Rank, Skill } from '../rules/types';
 import type { FeatDef } from '../rules/types';
 import { ancestries, backgroundFeat, backgrounds, classes, heritages } from '../rules/pf2e';
@@ -11,7 +11,7 @@ import {
 } from '../rules/progression';
 import type { DoctrineId, ProfStat } from '../rules/progression';
 import { subclassGroups } from '../rules/subclasses';
-import { bookOn } from '../rules/sources';
+import { bookOn, isSf } from '../rules/sources';
 import { ARMOR_TRAINING, WEAPON_TRAINING, getItem } from '../rules/equipment';
 import type { ItemDef } from '../rules/types';
 import type { SubclassOption } from '../rules/subclasses';
@@ -137,6 +137,10 @@ export function attributes(c: Choices): Record<Attribute, AttributeLine> {
   fixed.boosts.forEach((a) => add(a, 'Ancestry', 1));
   fixed.flaws.forEach((a) => add(a, 'Ancestry', -1));
   c.ancestryFree.slice(0, ancestryFreeCount(anc, c.altAncestryBoosts)).forEach((a) => add(a, 'Ancestry', 1));
+  // Some heritages add a boost and a flaw of their own (Starfinder lashuntas).
+  const her = getHeritage(c);
+  if (her?.boost) add(her.boost, 'Ancestry', 1);
+  if (her?.flaw) add(her.flaw, 'Ancestry', -1);
   if (getBackground(c)) {
     add(c.backgroundBoost, 'Background', 1);
     add(c.backgroundFree, 'Background', 1);
@@ -344,7 +348,7 @@ export function featSlots(c: Choices, upTo = c.level): FeatSlot[] {
   add(ANCESTRY_FEAT_LEVELS, 'ancestry');
   if (cls) { add(classFeatLevels(cls.id), 'class'); add(skillFeatLevels(cls.id), 'skill'); }
   add(GENERAL_FEAT_LEVELS, 'general');
-  if (getHeritage(c)?.id === 'versatile-human') add([1], 'general', '-heritage');
+  if (/^(sf-)?versatile-human$/.test(getHeritage(c)?.id ?? '')) add([1], 'general', '-heritage');
   for (const o of getSubclasses(c)) if (o.extraClassFeat) {
     out.push({ key: `1-class-${o.id}`, level: 1, type: 'class', label: o.extraClassFeat.label, trait: o.extraClassFeat.trait });
   }
@@ -356,8 +360,12 @@ const FEAT_BY_ID = new Map(ALL_FEATS.map((f) => [f.id, f]));
 export const getFeat = (id: string | undefined) => (id ? FEAT_BY_ID.get(id) : undefined);
 
 /** Looks up a granted feat by name, preferring the version for this class (some names repeat across classes). */
-export function getFeatByName(name: string, classId?: string | null): FeatDef | undefined {
-  const all = ALL_FEATS.filter((f) => f.name === name);
+export function getFeatByName(name: string, classId?: string | null, sources?: string[]): FeatDef | undefined {
+  // Feat names repeat between Pathfinder and Starfinder (Toughness, Shield Block...): use the character's game.
+  const sf = isSf(sources);
+  const both = ALL_FEATS.filter((f) => f.name === name);
+  const same = both.filter((f) => (f.source?.startsWith('sf-') ?? false) === sf);
+  const all = same.length ? same : both;
   const clsName = classes.find((k) => k.id === classId)?.name;
   return all.find((f) => clsName && f.traits.includes(clsName)) ?? all.find((f) => f.traits.includes('General')) ?? all[0];
 }
@@ -402,6 +410,7 @@ export function ancestryTraits(c: Choices): string[] {
   if (h?.id === 'dhampir') t.push('Dhampir');
   if (h?.id === 'dragonblood') t.push('Dragonblood');
   if (h?.id === 'duskwalker') t.push('Duskwalker');
+  if (h?.traits) t.push(...h.traits);
   return t;
 }
 
@@ -564,6 +573,13 @@ export function handOptions(w: ItemDef): (1 | 2)[] {
   return [1];
 }
 
+/** A solarian's solar weapon and solar flare (Solar Manifestations). The flare's damage depends on attunement. */
+const SOLAR_STRIKES = [
+  { name: 'Solar weapon', damage: '1d8 Modular', traits: ['Attuned', 'Solarian'], category: 'Martial' },
+  { name: 'Solar flare (graviton)', damage: '1d8 B', traits: ['Attuned', 'Solarian'], category: 'Martial', ranged: true, range: 15 },
+  { name: 'Solar flare (photon)', damage: '1d6 F', traits: ['Attuned', 'Solarian'], category: 'Martial', ranged: true, range: 30 },
+];
+
 /** Weapons in hand. Older saves without this list wield weapons in order until both hands are full. */
 export type Strike = { name: string; attack: number; damage: string; traits: string[]; range?: string; map: string; trained: boolean;
   /** What is already added to the damage, and situational extras to roll instead. */
@@ -596,6 +612,7 @@ export function armorCategories(c: Choices): string[] {
   const ids = getSubclasses(c).map((o) => o.id);
   if (ids.includes('racket-ruffian')) out.push('Medium');
   if (ids.includes('doctrine-warpriest')) out.push('Light', 'Medium');
+  if (ids.includes('leadership-style-from-the-front')) out.push('Medium');
   return [...new Set(out)];
 }
 
@@ -603,6 +620,7 @@ function armorText(c: Choices, cls: ClassDef): string {
   const ids = getSubclasses(c).map((o) => o.id);
   if (ids.includes('racket-ruffian')) return 'Trained: light armor, medium armor (Ruffian) and unarmored.';
   if (ids.includes('doctrine-warpriest')) return 'Trained: light armor, medium armor (Warpriest) and unarmored.';
+  if (ids.includes('leadership-style-from-the-front')) return 'Trained: light armor, medium armor (From the Front) and unarmored.';
   if (cls.id === 'cleric') return 'Untrained in armor. Trained: unarmored.';
   return cls.armor;
 }
@@ -618,7 +636,7 @@ export function buildSheet(c: Choices): Sheet | null {
   const pr = profsAt(c, L);
   const P = (r: Rank) => prof(r, L);
   const skillParts = (attr: Attribute, rank: Rank): Part[] => [{ label: ATTR_NAME[attr], value: a[attr] }, profPart(rank, L)];
-  const skills: Sheet['skills'] = SKILLS.map((s) => ({ name: s, rank: ranks[s], total: a[SKILL_ATTRIBUTE[s]] + P(ranks[s]), parts: skillParts(SKILL_ATTRIBUTE[s], ranks[s]) }));
+  const skills: Sheet['skills'] = skillsFor(isSf(c.sources)).map((s) => ({ name: s, rank: ranks[s], total: a[SKILL_ATTRIBUTE[s]] + P(ranks[s]), parts: skillParts(SKILL_ATTRIBUTE[s], ranks[s]) }));
   skills.push({ name: backgroundLore(c) ?? 'Lore (not named yet)', rank: 1, total: a.int + P(1), parts: skillParts('int', 1) });
   const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
   const heritage = getHeritage(c);
@@ -651,24 +669,33 @@ export function buildSheet(c: Choices): Sheet | null {
     : 'no armor worn';
   // Strikes: fist plus every weapon bought.
   const weaponCats = WEAPON_TRAINING[cls.id] ?? ['Simple'];
-  const weaponRank = (w: { category?: string }): Rank => {
+  const weaponRank = (w: { category?: string; ranged?: boolean }): Rank => {
+    // Operatives: 'weapons' is their gun rank (a step lower for advanced guns); other weapons stay trained until 13th level.
+    if (cls.id === 'operative') {
+      if (w.ranged && w.category !== 'Unarmed') return w.category === 'Advanced' ? (Math.max(1, pr.weapons - 1) as Rank) : pr.weapons;
+      return w.category === 'Advanced' ? 0 : L >= 13 ? 2 : 1;
+    }
     if (w.category === 'Unarmed') return pr.weapons;
     if (!weaponCats.includes(w.category ?? '')) return 0;
     return cls.id === 'fighter' && w.category === 'Advanced' ? (Math.max(1, pr.weapons - 1) as Rank) : pr.weapons;
   };
-  const DMG: Record<string, string> = { B: 'bludgeoning', P: 'piercing', S: 'slashing' };
+  const DMG: Record<string, string> = { B: 'bludgeoning', P: 'piercing', S: 'slashing', F: 'fire', E: 'electricity', C: 'cold', A: 'acid', So: 'sonic', M: 'mental',
+    Modular: 'bludgeoning, piercing or slashing (modular)' };
   const bctx = bonusContext(c);
   const strike = (w: { name: string; damage?: string; traits: string[]; ranged?: boolean; range?: number; category?: string }, hands = 1) => {
     const base = w.traits.map((t) => t.split(' ')[0]);
     const rank = weaponRank(w);
     const attr = w.ranged ? a.dex : base.includes('Finesse') ? Math.max(a.str, a.dex) : a.str;
-    const strDmg = !w.ranged || base.includes('Thrown') ? a.str : base.includes('Propulsive') ? (a.str > 0 ? Math.floor(a.str / 2) : a.str) : 0;
+    const flare = w.name.startsWith('Solar flare'); // adds Strength to damage, like a thrown weapon
+    const strDmg = !w.ranged || base.includes('Thrown') || flare ? a.str : base.includes('Propulsive') ? (a.str > 0 ? Math.floor(a.str / 2) : a.str) : 0;
     const bonus = strDmg + (rank >= 2 ? specDmg : 0);
     let [die, type] = (w.damage ?? '1d4 B').split(' ');
     // Two-Hand dX: the damage die grows when you hold the weapon in two hands.
     const twoHand = w.traits.find((x) => /^Two-Hand /i.test(x));
     if (twoHand && hands === 2) die = die.replace(/d\d+/, twoHand.split(' ')[1].replace(/^\d*/, ''));
-    const attack = attr + P(rank);
+    // Starfinder weapon grades: Tracking N is an item bonus to attack rolls.
+    const tracking = Number(w.traits.find((x) => /^Tracking \d/.test(x))?.split(' ')[1] ?? 0);
+    const attack = attr + P(rank) + tracking;
     const agile = base.includes('Agile');
     const extra = strikeBonuses(bctx, w, `${die}${bonus ? fmt(bonus) : ''} ${DMG[type] ?? type}`);
     const applied: Applied[] = [
@@ -676,9 +703,9 @@ export function buildSheet(c: Choices): Sheet | null {
       ...extra.applied,
     ];
     const attrName = w.ranged ? 'Dexterity' : base.includes('Finesse') && a.dex > a.str ? 'Dexterity (finesse)' : 'Strength';
-    const attackParts: Part[] = [{ label: attrName, value: attr }, profPart(rank, L)];
+    const attackParts: Part[] = [{ label: attrName, value: attr }, profPart(rank, L), ...(tracking ? [{ label: 'Item bonus (tracking)', value: tracking }] : [])];
     const damageParts = [{ label: `${w.name} damage die`, value: `${die} ${DMG[type] ?? type}` },
-      ...(strDmg ? [{ label: w.ranged ? (base.includes('Propulsive') ? 'Strength (half, propulsive)' : 'Strength (thrown)') : 'Strength', value: fmt(strDmg) }] : []), ...applied];
+      ...(strDmg ? [{ label: w.ranged ? (base.includes('Propulsive') ? 'Strength (half, propulsive)' : flare ? 'Strength (solar flare)' : 'Strength (thrown)') : 'Strength', value: fmt(strDmg) }] : []), ...applied];
     return { name: w.name + (twoHand && hands === 2 ? ' (2 hands)' : ''), attack, damage: extra.damage, traits: w.traits, applied, extras: extra.extras, attackParts, damageParts,
       range: w.range ? `${w.range} ft.` : undefined, map: `${fmt(attack - (agile ? 4 : 5))} / ${fmt(attack - (agile ? 8 : 10))}`, trained: rank > 0 };
   };
@@ -702,7 +729,7 @@ export function buildSheet(c: Choices): Sheet | null {
       ...(worn ? [{ label: `Armor: ${worn.name}`, value: worn.ac ?? 0 }] : [{ label: 'Armor: none worn', value: 0 }]),
     ],
     armorWorn: worn, shield, armorNote,
-    speed: Math.max(5, ancestry.speed + (heritage?.speedDelta ?? 0) + (has('Fleet') ? 5 : 0) + armorSpeed), size: ancestry.size,
+    speed: Math.max(ancestry.speed < 5 ? ancestry.speed : 5, ancestry.speed + (heritage?.speedDelta ?? 0) + (has('Fleet') ? 5 : 0) + armorSpeed), size: heritage?.size ?? ancestry.size,
     speedParts: [
       { label: `${ancestry.name} ancestry`, value: ancestry.speed },
       ...(heritage?.speedDelta ? [{ label: `${heritage.name} heritage`, value: heritage.speedDelta }] : []),
@@ -728,7 +755,9 @@ export function buildSheet(c: Choices): Sheet | null {
     skills,
     gearStrikes: Object.fromEntries(Object.entries(c.inventory ?? {}).filter(([, n]) => n > 0).map(([id]) => getItem(id))
       .filter((i): i is ItemDef => i?.kind === 'weapon').map((i) => [i.id, strike(i, handOptions(i)[0])])),
-    strikes: [strike({ name: 'Fist', damage: cls.id === 'monk' ? '1d6 B' : '1d4 B', traits: ['Agile', 'Finesse', 'Nonlethal', 'Unarmed'], category: 'Unarmed' }), ...held.map(({ item, hands }) => strike(item, hands))],
+    strikes: [strike({ name: 'Fist', damage: cls.id === 'monk' ? '1d6 B' : '1d4 B', traits: ['Agile', 'Finesse', 'Nonlethal', 'Unarmed'], category: 'Unarmed' }),
+      ...(cls.id === 'solarian' ? SOLAR_STRIKES.map((w) => strike(w)) : []),
+      ...held.map(({ item, hands }) => strike(item, hands))],
     feats: grantedFeatNames(c),
     chosenFeats: chosen,
     classFeatures: features, upcomingFeatures: upcoming,

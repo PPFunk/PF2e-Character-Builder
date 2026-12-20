@@ -92,6 +92,16 @@ export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?:
     const n = 1 + [5, 9, 13, 17].filter((x) => L >= x).length;
     extras.push({ label: `Strategic Strike +${n}d6`, when: 'using your Devise a Stratagem roll', damage: addDice(out, `${n}d6 precision`) });
   }
+  // Starfinder: an operative's Aim adds precision dice to ranged Strikes (1d4, 2d4 at 5th, 3d4 at 11th, 4d4 at 17th).
+  if (ctx.classId === 'operative' && w.ranged) {
+    const n = 1 + [5, 11, 17].filter((x) => L >= x).length;
+    extras.push({ label: `Aim +${n}d4`, when: 'after you Aim at this target', damage: addDice(out, `${n}d4 precision`) });
+  }
+  // Starfinder: a photon-attuned solarian's solar weapon deals extra fire equal to half their level.
+  if (ctx.classId === 'solarian' && base.includes('Solarian') && melee) {
+    const n = Math.ceil(L / 2);
+    extras.push({ label: `Photon +${n} fire`, when: 'while photon-attuned', damage: `${out} + ${n} fire` });
+  }
   const dice = diceCount(damage);
   if (ctx.feats.has('Mountain Strategy')) extras.push({ label: `Mountain Strategy +${dice}`, when: 'against giants, goblins, hryngars and orcs', damage: addFlat(out, dice) });
   if (ctx.feats.has('Undead Slayer')) extras.push({ label: `Undead Slayer +${dice}`, when: `against undead (+${dice * 2} against vampires)`, damage: addFlat(out, dice) });

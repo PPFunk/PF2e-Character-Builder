@@ -34,6 +34,19 @@ export const PROGRESSION: Record<string, Step[]> = {
   sorcerer: [...caster, [5, 'fortitude', 2], [9, 'reflex', 2], [11, 'perception', 2], [11, 'weapons', 2], [13, 'unarmored', 2], [17, 'will', 3]],
   swashbuckler: [[3, 'fortitude', 2], [5, 'weapons', 2], [7, 'reflex', 3], [9, 'classDC', 2], [11, 'perception', 3], [13, 'unarmored', 2],
     [13, 'weapons', 3], [13, 'reflex', 4], [17, 'will', 3], [19, 'unarmored', 3]],
+  // Starfinder Player Core (operative 'weapons' is the gun rank; other weapons follow it a step behind)
+  envoy: [[5, 'perception', 2], [5, 'weapons', 2], [7, 'fortitude', 2], [9, 'classDC', 2], [11, 'perception', 3], [11, 'will', 3], [13, 'unarmored', 2],
+    [13, 'weapons', 3], [15, 'reflex', 3], [17, 'will', 4], [17, 'perception', 4], [19, 'unarmored', 3]],
+  mystic: [[3, 'reflex', 2], [5, 'fortitude', 2], [7, 'spell', 2], [9, 'will', 3], [11, 'perception', 2], [11, 'weapons', 2], [13, 'unarmored', 2],
+    [15, 'spell', 3], [19, 'spell', 4]],
+  operative: [[5, 'weapons', 3], [7, 'reflex', 3], [9, 'fortitude', 2], [11, 'classDC', 2], [13, 'weapons', 4], [13, 'unarmored', 2], [17, 'will', 3],
+    [19, 'perception', 4], [19, 'unarmored', 3]],
+  solarian: [[3, 'fortitude', 2], [5, 'weapons', 2], [7, 'perception', 3], [9, 'classDC', 2], [11, 'unarmored', 2], [13, 'weapons', 3], [15, 'reflex', 3],
+    [17, 'unarmored', 3], [17, 'classDC', 3]],
+  soldier: [[3, 'reflex', 2], [5, 'perception', 2], [5, 'weapons', 2], [7, 'unarmored', 2], [7, 'classDC', 2], [7, 'fortitude', 3], [11, 'will', 3],
+    [13, 'unarmored', 3], [15, 'classDC', 3], [15, 'weapons', 3], [15, 'fortitude', 4], [17, 'unarmored', 4], [19, 'classDC', 4]],
+  witchwarper: [[5, 'reflex', 2], [7, 'spell', 2], [7, 'classDC', 2], [9, 'fortitude', 2], [11, 'perception', 2], [11, 'weapons', 2], [15, 'spell', 3],
+    [13, 'unarmored', 2], [15, 'classDC', 3], [17, 'will', 3], [19, 'spell', 4]],
 };
 
 /** Cleric doctrines change the cleric's progression. */
@@ -60,9 +73,11 @@ export const ANCESTRY_FEAT_LEVELS = [1, 5, 9, 13, 17];
 export const GENERAL_FEAT_LEVELS = [3, 7, 11, 15, 19];
 export const BOOST_LEVELS = [5, 10, 15, 20];
 // Classes with a class feat at level 1 (casters other than these start without one).
-const FEAT_AT_1 = ['fighter', 'ranger', 'rogue', 'alchemist', 'barbarian', 'champion', 'investigator', 'monk', 'swashbuckler'];
+const FEAT_AT_1 = ['fighter', 'ranger', 'rogue', 'alchemist', 'barbarian', 'champion', 'investigator', 'monk', 'swashbuckler',
+  'envoy', 'operative', 'solarian', 'soldier'];
 export const classFeatLevels = (classId: string) => (FEAT_AT_1.includes(classId) ? [1, ...even] : even);
-export const skillFeatLevels = (classId: string) => (classId === 'rogue' ? every(1) : even);
+// Operatives get extra skill feats at 3, 7 and 15 (Specialized Skill Set).
+export const skillFeatLevels = (classId: string) => (classId === 'rogue' ? every(1) : classId === 'operative' ? [...even, 3, 7, 15].sort((a, b) => a - b) : even);
 export const skillIncreaseLevels = (classId: string) => (['rogue', 'investigator'].includes(classId) ? every(2) : [3, 5, 7, 9, 11, 13, 15, 17, 19]);
 
 /** Highest rank a skill increase can reach at a level: expert any time, master from 7, legendary from 15. */
@@ -72,4 +87,5 @@ export const maxSkillRank = (level: number): Rank => (level >= 15 ? 4 : level >=
 export const WEAPON_SPEC: Record<string, [number, number?]> = {
   bard: [13], cleric: [13], druid: [13], fighter: [7, 15], ranger: [7, 15], rogue: [7, 15], witch: [13], wizard: [13],
   alchemist: [13], barbarian: [7, 15], champion: [7, 15], investigator: [7, 15], monk: [7, 15], oracle: [13], sorcerer: [13], swashbuckler: [7, 15],
+  envoy: [7, 15], mystic: [13], operative: [7, 15], solarian: [7, 15], soldier: [7, 15], witchwarper: [13],
 };

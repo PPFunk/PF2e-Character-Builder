@@ -10,7 +10,11 @@ export interface SourceBook {
   loaded: boolean;
   /** Copyright and credit line for the Licenses page (ORC attribution). Needed once a book is loaded. */
   credit?: string;
+  /** Which game the book belongs to. Missing means Pathfinder. */
+  system?: SystemId;
 }
+
+export type SystemId = 'pf2e' | 'sf2e';
 
 export const SOURCE_BOOKS: SourceBook[] = [
   { id: 'player-core', name: 'Player Core', blurb: 'The core rules: ancestries, classes, feats, spells and gear.', loaded: true,
@@ -22,10 +26,37 @@ export const SOURCE_BOOKS: SourceBook[] = [
   { id: 'treasure-vault', name: 'Treasure Vault', blurb: 'Hundreds of extra weapons, armor and items.', loaded: false },
   { id: 'war-of-immortals', name: 'War of Immortals', blurb: 'The animist and exemplar classes.', loaded: false },
   { id: 'battlecry', name: 'Battlecry!', blurb: 'The commander and guardian classes.', loaded: false },
+  // Starfinder 2e. Book ids start with "sf-" so a character's books also tell which game it is.
+  { id: 'sf-player-core', system: 'sf2e', name: 'Player Core', blurb: 'The core Starfinder rules: ancestries, classes, feats, spells and gear.', loaded: true,
+    credit: 'Starfinder Player Core © 2025, Paizo Inc.' },
+  { id: 'sf-tech-core', system: 'sf2e', name: 'Tech Core', blurb: 'The mechanic and technomancer classes, plus more tech gear.', loaded: false },
+  { id: 'sf-galactic-ancestries', system: 'sf2e', name: 'Galactic Ancestries', blurb: 'Many more ancestries from across the galaxy.', loaded: false },
+  { id: 'sf-galaxy-guide', system: 'sf2e', name: 'Galaxy Guide', blurb: 'The Pact Worlds setting, with extra backgrounds and options.', loaded: false },
 ];
 
 export const DEFAULT_SOURCES = ['player-core'];
+export const DEFAULT_SOURCES_BY_SYSTEM: Record<SystemId, string[]> = { pf2e: ['player-core'], sf2e: ['sf-player-core'] };
+export const booksFor = (system: SystemId) => SOURCE_BOOKS.filter((b) => (b.system ?? 'pf2e') === system);
+
+/** Which game a character belongs to, read from its books. */
+export const systemOf = (sources: string[] | undefined): SystemId => (sources?.some((s) => s.startsWith('sf-')) ? 'sf2e' : 'pf2e');
+export const isSf = (sources: string[] | undefined) => systemOf(sources) === 'sf2e';
 
 /** Whether a character's books include the book an option comes from (no source = Player Core). */
 export const bookOn = (sources: string[] | undefined, source: string | undefined) =>
   (sources?.length ? sources : DEFAULT_SOURCES).includes(source ?? 'player-core');
+
+/**
+ * The game of the character on screen. Shared helpers (money, links, rules pop-ups, looking things up by
+ * name) read it, so a Starfinder character sees credits and Starfinder rules text. Set by the screens.
+ */
+let active: SystemId = 'pf2e';
+export const setActiveSystem = (s: SystemId) => {
+  active = s;
+  // The page colours follow the game (body.sys-sf2e in App.css).
+  if (typeof document !== 'undefined') document.body.classList.toggle('sys-sf2e', s === 'sf2e');
+};
+export const activeSystem = () => active;
+
+/** Full Archives of Nethys address for a link: Starfinder entries already store theirs. */
+export const aonUrl = (url: string) => (url.startsWith('http') ? url : `https://2e.aonprd.com${url}`);

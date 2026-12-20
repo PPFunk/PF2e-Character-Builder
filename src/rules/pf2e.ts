@@ -6,6 +6,7 @@
 import type { Ancestry, Attribute, Background, ClassDef, Heritage, Skill } from './types';
 import * as T from './pf2e-text';
 import { ancestries2, backgrounds2, classes2, heritages2 } from './pf2e-pc2';
+import { sfAncestries, sfBackgrounds, sfClasses, sfHeritages } from './sf2e';
 
 const A = T.ancestries;
 const ancestries1: Ancestry[] = [
@@ -41,7 +42,7 @@ const HERITAGE_EFFECTS: Record<string, Partial<Heritage>> = {
   'sensate-gnome': { extraSenses: 'Imprecise scent 30 ft' },
 };
 const VERSATILE = ['aiuvarin', 'changeling', 'dromaar', 'nephilim'];
-export const ancestries: Ancestry[] = [...ancestries1, ...ancestries2];
+export const ancestries: Ancestry[] = [...ancestries1, ...ancestries2, ...sfAncestries];
 
 export const heritages: Heritage[] = [...Object.entries(T.heritages).map(([id, h]) => ({
   id,
@@ -50,7 +51,7 @@ export const heritages: Heritage[] = [...Object.entries(T.heritages).map(([id, h
   rarity: h.rarity as Heritage['rarity'],
   summary: h.text,
   ...HERITAGE_EFFECTS[id],
-})), ...heritages2];
+})), ...heritages2, ...sfHeritages];
 
 export const heritagesFor = (ancestryId: string) => heritages.filter((h) => h.ancestryId === ancestryId);
 export const versatileHeritages = heritages.filter((h) => h.ancestryId === 'versatile');
@@ -104,7 +105,7 @@ type BgKey = keyof typeof T.backgrounds;
 export const backgrounds: Background[] = BG.map(([id, boostChoices, skill, lore, skillFeat, note]) => {
   const t = T.backgrounds[id as BgKey];
   return { id, name: t.name, boostChoices, skill, lore, skillFeat, summary: t.summary, rules: t.rules, note } as Background;
-}).concat(backgrounds2).sort((a, b) => a.name.localeCompare(b.name));
+}).concat(backgrounds2, sfBackgrounds).sort((a, b) => a.name.localeCompare(b.name));
 
 const C = T.classes;
 const text = (id: keyof typeof C) => ({ intro: C[id].intro, combat: C[id].combat, social: C[id].social, exploring: C[id].exploring });
@@ -145,7 +146,7 @@ const classes1: ClassDef[] = [
     spellcasting: { tradition: 'Arcane' }, ...text('wizard') },
 ];
 
-export const classes: ClassDef[] = [...classes1, ...classes2].sort((a, b) => a.name.localeCompare(b.name));
+export const classes: ClassDef[] = [...classes1, ...classes2, ...sfClasses].sort((a, b) => a.name.localeCompare(b.name));
 
 /** The skill feat a background gives, once its skill choice is known. */
 export function backgroundFeat(bg: Background, skill: Skill | null): string {

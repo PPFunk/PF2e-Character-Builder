@@ -145,6 +145,28 @@ const GLYPHS: Record<string, ReactNode> = {
   dragonClaw: <><path d="M14 58c0-14 6-24 18-30" /><path d="M32 28c-2-8 0-16 6-22 0 8 2 12 6 16-2-6 0-12 6-14-2 8 0 14 4 18-6 4-14 4-22 2z" /><path d="M24 40l-10-4M28 34l-8-10" /></>,
   rapier: <><path d="M8 56 46 18" /><path d="M42 14l8 8" /><path d="M46 18c4-2 8 0 10 4M50 22l6-6M52 12l4-4" /><circle cx="54" cy="10" r="2" /></>,
   // Game systems: a twenty-sided die.
+  // Starfinder ancestries, classes and emblem (original drawings)
+  android: <><rect x="20" y="12" width="24" height="28" rx="6" /><path d={shoulders} /><path d="M26 24h4M34 24h4M26 32h12M32 12V6M28 6h8" /></>,
+  barathu: <><ellipse cx="32" cy="24" rx="18" ry="14" /><path d="M20 36c-2 8 2 14-2 22M28 38c0 8-2 12 0 20M36 38c0 8 2 12 0 20M44 36c2 8-2 14 2 22" /><circle cx="26" cy="22" r="2" /><circle cx="38" cy="22" r="2" /></>,
+  kasatha: <><path d={head} /><path d={shoulders} /><path d="M14 40l-8-10M50 40l8-10M16 48l-10-4M48 48l10-4" /><path d="M24 34h16" /></>,
+  lashunta: <><path d={head} /><path d={shoulders} /><path d="M26 15c-2-5-6-8-10-9M38 15c2-5 6-8 10-9" /><circle cx="16" cy="6" r="2" /><circle cx="48" cy="6" r="2" /></>,
+  pahtra: <><path d={head} /><path d={shoulders} /><path d="M20 22 16 8l10 8M44 22l4-14-10 8" /><path d="M24 34l-10-2M24 37l-10 2M40 34l10-2M40 37l10 2" /></>,
+  shirren: <><ellipse cx="32" cy="28" rx="11" ry="14" /><path d={shoulders} /><path d="M27 15c-3-6-8-9-12-9M37 15c3-6 8-9 12-9" /><path d="M24 26l6 2M40 26l-6 2M28 38h8" /></>,
+  skittermander: <><circle cx="32" cy="28" r="12" /><path d="M20 26l-10-8M44 26l10-8M20 32H6M44 32h14M20 38l-10 8M44 38l10 8" /><path d="M24 54c2-6 14-6 16 0" /><circle cx="27" cy="26" r="2" /><circle cx="37" cy="26" r="2" /></>,
+  vesk: <><path d="M20 20c4-8 20-8 24 0l4 10c0 10-8 16-16 16s-16-6-16-16z" /><path d={shoulders} /><path d="M22 14l-4-8M42 14l4-8M32 12V5" /><path d="M24 34l4 2 4-2 4 2 4-2" /></>,
+  ysoki: <><circle cx="32" cy="34" r="11" /><path d="M12 60c2-7 9-11 20-11s18 4 20 11" /><circle cx="18" cy="18" r="8" /><circle cx="46" cy="18" r="8" /><path d="M30 40h4M32 40v3" /></>,
+  borai: <><path d={head} /><path d={shoulders} /><path d="M25 26l4 4M29 26l-4 4M35 26l4 4M39 26l-4 4M26 38h12M28 38v-3M32 38v-3M36 38v-3" /></>,
+  prismeni: <path d="M32 4 50 24 32 60 14 24zM14 24h36M32 4v56M23 14l9 10 9-10" />,
+  envoy: <><path d="M8 26 40 14v36L8 38z" /><path d="M40 22h8a6 6 0 0 1 0 12h-8M14 38l4 16h8l-2-14" /></>,
+  mystic: <><circle cx="32" cy="32" r="8" /><circle cx="32" cy="32" r="18" /><path d="M32 4v8M32 52v8M4 32h8M52 32h8M12 12l6 6M46 46l6 6M52 12l-6 6M12 52l6-6" /></>,
+  operative: <><path d="M8 26h34l6-6h8v10l-8 4v6H30l-4 12H16l4-12H8z" /><path d="M34 34l-2 6" /></>,
+  solarian: <><circle cx="32" cy="32" r="10" /><path d="M32 4v12M32 48v12M4 32h12M48 32h12M12 12l8 8M44 44l8 8M52 12l-8 8M12 52l8-8" /></>,
+  soldier: <><path d="M14 22h30l4 4h10v8H48l-4 4H26l-4 14h-8l2-14h-4z" /><path d="M20 22V14h12v8M30 30h12" /></>,
+  witchwarper: <><path d="M32 8c13 0 22 10 22 22S44 52 32 52 12 42 12 30" /><path d="M32 18c7 0 12 5 12 12s-5 12-12 12-12-5-12-12" /><circle cx="32" cy="30" r="3" /><path d="M12 30l-4-6M12 30l6-4" /></>,
+  planet: <><circle cx="32" cy="32" r="14" /><path d="M8 40c-6 6 4 8 24 2s30-14 24-20c-2-2-6-2-10-1" /></>,
+  rocket: <><path d="M32 6c10 8 12 20 8 34H24c-4-14-2-26 8-34z" /><circle cx="32" cy="22" r="4" /><path d="M24 40l-8 8 2 8 8-6M40 40l8 8-2 8-8-6M28 46l4 12 4-12" /></>,
+  chip: <><rect x="18" y="18" width="28" height="28" rx="3" /><rect x="26" y="26" width="12" height="12" /><path d="M24 18v-8M32 18v-8M40 18v-8M24 46v8M32 46v8M40 46v8M18 24h-8M18 32h-8M18 40h-8M46 24h8M46 32h8M46 40h8" /></>,
+  emblemSf2e: <><circle cx="32" cy="32" r="26" /><path d="M32 10l5 15h16l-13 9 5 16-13-10-13 10 5-16-13-9h16z" /></>,
   emblemPf2e: <><path d="M32 4 56 18v28L32 60 8 46V18z" /><path d="M32 16l16 26H16z" /><path d="M32 4v12M56 18l-8 24M8 18l8 24M48 42l8 4M16 42l-8 4M32 60l-16-18M32 60l16-18M8 18l24-2M56 18l-24-2" /></>,
   // Interface
   portrait: <><circle cx="32" cy="24" r="11" /><path d="M10 60c2-12 11-18 22-18s20 6 22 18" /></>,
@@ -185,6 +207,14 @@ const ICON_FOR: Record<string, string> = {
   astrologer: 'moon', barber: 'medic', bookkeeper: 'scroll', courier: 'pouch', driver: 'speed', insurgent: 'flame', outrider: 'compass', pilgrim: 'prayer',
   refugee: 'tent', 'root-worker': 'roots', saboteur: 'gear', scavenger: 'crate', servant: 'mug', squire: 'helmet', 'tax-collector': 'coins', ward: 'crown',
   bard: 'lute', cleric: 'sun', druid: 'oak', fighter: 'sword', ranger: 'bow', rogue: 'dagger', witch: 'cauldron', wizard: 'wizardHat',
+  // Starfinder heritages, backgrounds and classes without a glyph of their own (ancestry ones use the ancestry's)
+  'sf-sand-roamer': 'sun', 'sf-tempering': 'compass', 'sf-kasath-survivalist': 'kasatha', 'sf-skitter-raised': 'skittermander',
+  'sf-artist': 'brush', 'sf-athlete': 'hoop', 'sf-bounty-hunter': 'target', 'sf-brutaris-player': 'fist', 'sf-city-slicker': 'coins', 'sf-cleaner': 'mask',
+  'sf-comedian': 'masks', 'sf-cook': 'pot', 'sf-corporate-agent': 'scroll', 'sf-cyberborn': 'chip', 'sf-detective': 'magnifier', 'sf-diplomat': 'speech',
+  'sf-doctor': 'medic', 'sf-dream-prophet': 'crystalBall', 'sf-electrician': 'lightning', 'sf-emissary': 'planet', 'sf-gambler': 'dice', 'sf-gene-splicer': 'drop',
+  'sf-grifter': 'mask', 'sf-hacker': 'chip', 'sf-icon': 'star', 'sf-laborer': 'crate', 'sf-miner': 'pick', 'sf-outlaw': 'bandana', 'sf-prisoner': 'chain',
+  'sf-recluse': 'lantern', 'sf-scientist': 'flask', 'sf-smuggler': 'pouch', 'sf-socialite': 'crown', 'sf-space-pirate': 'anchor', 'sf-spacefarer': 'rocket',
+  'sf-street-rat': 'pouch', 'sf-teacher': 'apple', 'sf-tech-support': 'gear', 'sf-trooper': 'helmet', 'sf-vidgamer': 'dice',
   // interface
   senses: 'eye', 'shield-ac': 'shieldAc', feat: 'star', combat: 'crossedSwords', exploring: 'campfire', social: 'speech',
 };

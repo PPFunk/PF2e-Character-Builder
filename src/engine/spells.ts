@@ -2,15 +2,23 @@
 // and the spells a class or subclass hands out for free.
 import { spells as ALL_SPELLS } from '../rules/all';
 import type { SpellDef } from '../rules/types';
-import { bookOn } from '../rules/sources';
+import { activeSystem, bookOn } from '../rules/sources';
 import { getClass, getSubclasses } from './character';
 import type { Choices } from './character';
 
 const BY_ID = new Map(ALL_SPELLS.map((s) => [s.id, s]));
+// Spell names repeat between Pathfinder and Starfinder (Heal, Daze...): look in the game on screen first.
 const BY_NAME = new Map<string, SpellDef>();
-for (const s of ALL_SPELLS) if (!BY_NAME.has(s.name.toLowerCase())) BY_NAME.set(s.name.toLowerCase(), s);
+const BY_NAME_SF = new Map<string, SpellDef>();
+for (const s of ALL_SPELLS) {
+  const map = s.source?.startsWith('sf-') ? BY_NAME_SF : BY_NAME;
+  if (!map.has(s.name.toLowerCase())) map.set(s.name.toLowerCase(), s);
+}
 export const getSpell = (id: string | undefined) => (id ? BY_ID.get(id) : undefined);
-export const spellByName = (name: string) => BY_NAME.get(name.toLowerCase().trim());
+export const spellByName = (name: string) => {
+  const k = name.toLowerCase().trim();
+  return (activeSystem() === 'sf2e' ? BY_NAME_SF.get(k) : BY_NAME.get(k)) ?? BY_NAME.get(k) ?? BY_NAME_SF.get(k);
+};
 
 const ORDINAL = ['', '1st', '2nd', '3rd'];
 export const RANK_LABEL = (r: number) => (r === 0 ? 'Cantrips' : `${ORDINAL[r] ?? `${r}th`} rank`);
@@ -34,15 +42,17 @@ export interface Caster {
   focusOnly?: boolean;
 }
 
-const SPONTANEOUS = ['bard', 'sorcerer', 'oracle'];
+const SPONTANEOUS = ['bard', 'sorcerer', 'oracle', 'mystic', 'witchwarper'];
 /** Sorcerers and oracles get 3 slots when a rank opens and 4 after; other casters 2 then 3. */
-const BIG_SLOTS = ['sorcerer', 'oracle'];
+const BIG_SLOTS = ['sorcerer', 'oracle', 'mystic', 'witchwarper'];
+/** Classes whose subclass hands out the first spell of each rank, so they pick one fewer (sorcerer gifts, mystic connection, witchwarper paradox). */
+const GIFT_CLASSES = ['sorcerer', 'mystic', 'witchwarper'];
 
 export function casterOf(c: Choices): Caster | null {
   const cls = getClass(c);
   if (!cls?.spellcasting) return null;
   const fromSubclass = getSubclasses(c).find((o) => o.tradition)?.tradition;
-  const tradition = ['witch', 'sorcerer'].includes(cls.id) ? fromSubclass ?? null : cls.spellcasting.tradition;
+  const tradition = ['witch', 'sorcerer', 'mystic', 'witchwarper'].includes(cls.id) ? fromSubclass ?? null : cls.spellcasting.tradition;
   return { tradition, spontaneous: SPONTANEOUS.includes(cls.id), focusOnly: cls.spellcasting.focusOnly };
 }
 
@@ -79,8 +89,8 @@ export function spellSlots(c: Choices, level = c.level): SpellSlot[] {
   const out: SpellSlot[] = [];
   const word = caster.spontaneous ? 'Repertoire spell' : 'Prepared spell';
   // A sorcerer's first spell of each rank (and one cantrip) is the bloodline's gift, so there is one pick fewer.
-  const gifts = cls.id === 'sorcerer' ? giftsOf(c) : {};
-  const cantrips = cls.id === 'sorcerer' && gifts[0] ? 4 : 5;
+  const gifts = GIFT_CLASSES.includes(cls.id) ? giftsOf(c) : {};
+  const cantrips = GIFT_CLASSES.includes(cls.id) && gifts[0] ? 4 : 5;
   for (let i = 0; i < cantrips; i++) out.push({ key: `c-${i}`, rank: 0, kind: 'cantrip', label: caster.spontaneous ? 'Cantrip' : 'Prepared cantrip' });
   const cur = cls.id === 'wizard' ? curriculum(c) : null;
   if (cur) out.push({ key: 'c-cur', rank: 0, kind: 'curriculum', label: 'Curriculum cantrip', only: cur[0] ?? [] });
@@ -150,11 +160,16 @@ export function grantedSpells(c: Choices): GrantedSpell[] {
       if (initial) add(initial, `${o.name} school spell`);
     }
   }
-  if (cls.id === 'sorcerer' || cls.id === 'oracle') {
+  const GIFT_WORDS: Record<string, [string, string]> = {
+    sorcerer: ['bloodline gift', 'bloodline spell'], oracle: ['mystery spell', 'revelation spell'],
+    mystic: ['connection spell', 'epiphany spell'], witchwarper: ['paradox spell', 'warp spell'],
+  };
+  const words = GIFT_WORDS[cls.id];
+  if (words) {
     const top = highestRank(c.level);
     for (const o of subs) {
-      for (const [r, name] of Object.entries(o.gifts ?? {})) if (Number(r) <= top) add(name, cls.id === 'sorcerer' ? `${o.name} bloodline gift` : `${o.name} mystery spell`, 'In your repertoire');
-      if (o.focusSpell) add(o.focusSpell, cls.id === 'sorcerer' ? `${o.name} bloodline spell` : `${o.name} revelation spell`);
+      for (const [r, name] of Object.entries(o.gifts ?? {})) if (Number(r) <= top) add(name, `${o.name} ${words[0]}`, 'In your repertoire');
+      if (o.focusSpell) add(o.focusSpell, `${o.name} ${words[1]}`);
     }
   }
   if (cls.id === 'champion') add('Lay on Hands', 'Devotion spell');
@@ -164,7 +179,7 @@ export function grantedSpells(c: Choices): GrantedSpell[] {
 export function spellProblems(c: Choices): string[] {
   const caster = casterOf(c);
   if (!caster) return [];
-  if (!caster.tradition) return ['Pick your patron first. It sets your spell list.'];
+  if (!caster.tradition) return [`Pick your ${({ sorcerer: 'bloodline', mystic: 'connection', witchwarper: 'paradox' } as Record<string, string>)[getClass(c)!.id] ?? 'patron'} first. It sets your spell list.`];
   const slots = spellSlots(c);
   const p: string[] = [];
   const choice = slots.filter((s) => s.kind === 'choice' && !c.spells[s.key]);

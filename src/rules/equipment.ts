@@ -1,14 +1,17 @@
 // Starting money, class kits and the armor and weapon training each class starts with.
 import { items } from './all';
 import type { ItemDef } from './types';
+import { activeSystem } from './sources';
 
-const BY_NAME = new Map(items.map((i) => [i.name, i]));
+// Some names are in both games (Knife, Hammer...): look in the game on screen first.
+const BY_NAME = new Map(items.filter((i) => !i.source?.startsWith('sf-')).map((i) => [i.name, i]));
+const BY_NAME_SF = new Map(items.filter((i) => i.source?.startsWith('sf-')).map((i) => [i.name, i]));
+export const findItem = (name: string) => (activeSystem() === 'sf2e' ? BY_NAME_SF.get(name) : BY_NAME.get(name)) ?? BY_NAME.get(name) ?? BY_NAME_SF.get(name);
 export const itemByName = (name: string): ItemDef => {
-  const i = BY_NAME.get(name);
+  const i = findItem(name);
   if (!i) throw new Error(`No item called ${name}`);
   return i;
 };
-export const findItem = (name: string) => BY_NAME.get(name);
 const BY_ID = new Map(items.map((i) => [i.id, i]));
 export const getItem = (id: string | null | undefined) => (id ? BY_ID.get(id) : undefined);
 
@@ -16,7 +19,9 @@ export const getItem = (id: string | null | undefined) => (id ? BY_ID.get(id) : 
 const LUMP_SUM_GP = [15, 30, 75, 140, 270, 450, 720, 1100, 1600, 2300, 3200, 4500, 6400, 9300, 13500, 20000, 30000, 45000, 69000, 112000];
 export const startingWealth = (level: number) => LUMP_SUM_GP[Math.min(20, Math.max(1, level)) - 1] * 100;
 
+/** Money as text: gold, silver and copper in Pathfinder, credits in Starfinder (1 credit = 10 copper). */
 export function coins(cp: number): string {
+  if (activeSystem() === 'sf2e') return `${cp < 0 ? '−' : ''}${Math.round(Math.abs(cp) / 10).toLocaleString()} credits`;
   const neg = cp < 0;
   let n = Math.abs(Math.round(cp));
   const gp = Math.floor(n / 100); n -= gp * 100;
@@ -78,12 +83,28 @@ export const CLASS_KITS: Record<string, ClassKit> = {
 };
 export const linesPrice = (lines: KitLine[]) => lines.reduce((t, l) => t + itemByName(l.name).price * l.qty, 0);
 
+// Starfinder Player Core has no class kits. These starter sets are the app's own suggestion (marked as such
+// on screen): each fits in the 150 credits a new character has and suits the class's training.
+const SF_NOTE = "Starfinder Player Core has no class kits. This starter set is this app's suggestion, not from the book.";
+const sfKit = (url: string, lines: KitLine[], options: KitOption[] = []): ClassKit => ({ url, lines, options, note: SF_NOTE });
+Object.assign(CLASS_KITS, {
+  envoy: sfKit('https://2e.aonsrd.com/classes/1-envoy', [L('Armored Coat'), L('Semi-Auto Pistol'), L('Knife'), L('Comm Unit'), L('Hacking Toolkit (Commercial)')]),
+  mystic: sfKit('https://2e.aonsrd.com/classes/2-mystic', [L('Second Skin'), L('Laser Pistol'), L('Baton'), L('Medkit (Commercial)')]),
+  operative: sfKit('https://2e.aonsrd.com/classes/3-operative', [L('Microcord Armor'), L('Semi-Auto Pistol'), L('Knife'), L("Infiltrator's Toolkit (Commercial)")],
+    [{ label: 'Laser rifle', lines: [L('Laser Rifle')] }, { label: 'Autotarget rifle', lines: [L('Autotarget Rifle')] }]),
+  solarian: sfKit('https://2e.aonsrd.com/classes/4-solarian', [L('Defrex Hide'), L('Laser Pistol'), L('Climbing Kit (Commercial)')]),
+  soldier: sfKit('https://2e.aonsrd.com/classes/5-soldier', [L('Defrex Hide'), L('Knife')],
+    [{ label: 'Arc emitter (cone)', lines: [L('Arc Emitter')] }, { label: 'Flamethrower', lines: [L('Flamethrower')] }, { label: 'Scattergun', lines: [L('Scattergun')] }]),
+  witchwarper: sfKit('https://2e.aonsrd.com/classes/6-witchwarper', [L('Second Skin'), L('Pulsecaster Pistol'), L('Baton'), L('Hacking Toolkit (Commercial)')]),
+});
+
 /** Armor categories each class is trained in at level 1 (subclasses can add more). */
 export const ARMOR_TRAINING: Record<string, string[]> = {
   bard: ['Light'], cleric: [], druid: ['Light', 'Medium'], fighter: ['Light', 'Medium', 'Heavy'],
   ranger: ['Light', 'Medium'], rogue: ['Light'], witch: [], wizard: [],
   alchemist: ['Light', 'Medium'], barbarian: ['Light', 'Medium'], champion: ['Light', 'Medium', 'Heavy'], investigator: ['Light'],
   monk: [], oracle: ['Light'], sorcerer: [], swashbuckler: ['Light'],
+  envoy: ['Light'], mystic: ['Light'], operative: ['Light'], solarian: ['Light', 'Medium'], soldier: ['Light', 'Medium', 'Heavy'], witchwarper: ['Light'],
 };
 /** Weapon categories each class is trained in. */
 export const WEAPON_TRAINING: Record<string, string[]> = {
@@ -91,6 +112,7 @@ export const WEAPON_TRAINING: Record<string, string[]> = {
   ranger: ['Simple', 'Martial'], rogue: ['Simple', 'Martial'], witch: ['Simple'], wizard: ['Simple'],
   alchemist: ['Simple'], barbarian: ['Simple', 'Martial'], champion: ['Simple', 'Martial'], investigator: ['Simple', 'Martial'],
   monk: ['Simple'], oracle: ['Simple'], sorcerer: ['Simple'], swashbuckler: ['Simple', 'Martial'],
+  envoy: ['Simple', 'Martial'], mystic: ['Simple'], operative: ['Simple', 'Martial', 'Advanced'], solarian: ['Simple', 'Martial'], soldier: ['Simple', 'Martial'], witchwarper: ['Simple'],
 };
 
 /** What's inside packs and kits, from their Player Core descriptions. `item` names a shop item to show its details. */
