@@ -1243,7 +1243,7 @@ button.run-name { text-decoration: underline dotted rgba(var(--gold-rgb), .5); t
   .modal-back:has(.account-modal) { padding: 1rem; align-items: start; }
   .home-account { top: .6rem; right: .6rem; }
   .hub-bar .account-btn span { max-width: 6rem; }
-
+}
 
 /* Effect pop-up and the Add effect / Add condition lists. They can be pulled down (or scrolled away) to close. */
 .fx-pop-modal { width: min(460px, 100%); }
@@ -1269,3 +1269,48 @@ button.run-name { text-decoration: underline dotted rgba(var(--gold-rgb), .5); t
   .swipe-sheet .modal-head { padding-top: .4rem; }
   .modal.swipe-sheet.cond-list-modal { height: 92vh; }
 }
+
+/* ---------- Shared campaigns: players, invite code, the party's characters ---------- */
+.campaign-tool.party { margin: 1.2rem 0; }
+.campaign-role { display: block; font-size: .75rem; color: var(--muted); letter-spacing: .03em; }
+.party-gm { color: var(--muted); margin: 0 0 .8rem; }
+.party-gm b { color: var(--ink); font-weight: 600; }
+.invite-box { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; justify-content: space-between; padding: .9rem 1.1rem; margin-bottom: .9rem;
+  border: 1px dashed var(--gold); border-radius: 8px; background: rgba(var(--gold-rgb), .06); }
+.invite-box > div { flex: 1 1 260px; }
+.invite-box small { display: block; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; }
+.invite-code { display: block; font-size: 1.7rem; letter-spacing: .14em; color: var(--gold-bright); font-family: ui-monospace, Consolas, monospace; margin: .15rem 0 .3rem; user-select: all; }
+.invite-box p { margin: 0; color: var(--muted); font-size: .88rem; }
+.party-players { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin-bottom: .4rem; }
+.player-chip { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .4rem .3rem .75rem; border: 1px solid var(--line); border-radius: 999px; background: rgba(0, 0, 0, .3); }
+.player-chip.gm { border-color: var(--gold); }
+.player-chip small { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--gold); }
+.player-chip button { border: 0; background: none; color: var(--muted); font-size: 1.1rem; line-height: 1; padding: 0 .3rem; cursor: pointer; }
+.player-chip button:hover { color: #e57a6a; }
+.player-chip:not(:has(button)) { padding-right: .75rem; }
+.party-sub { margin: 1rem 0 .6rem; color: var(--gold-bright); font-weight: 400; letter-spacing: .06em; }
+.char-player { font-size: .78rem; color: var(--gold); }
+.party-foot { margin-top: 1rem; }
+.party-problem { color: #e57a6a; margin: .6rem 0 0; }
+.invite-input { font-size: 1.3rem; letter-spacing: .12em; text-transform: uppercase; font-family: ui-monospace, Consolas, monospace; }
+.join-found { display: flex; gap: .8rem; align-items: flex-start; padding: .8rem; border: 1px solid var(--line); border-radius: 8px; background: rgba(var(--gold-rgb), .06); }
+.join-found b { display: block; color: var(--gold-bright); font-size: 1.1rem; }
+.join-found small { color: var(--muted); }
+.join-found p { margin: .4rem 0 0; font-size: .9rem; white-space: pre-line; }
+.pick-char { width: min(520px, 100%); }
+.pick-char-list { display: flex; flex-direction: column; gap: .4rem; padding: 0 1.1rem 1.1rem; max-height: 60vh; overflow-y: auto; }
+.pick-char-row { display: flex; gap: .8rem; align-items: center; text-align: left; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: rgba(0, 0, 0, .3); color: var(--ink); cursor: pointer; }
+.pick-char-row:hover { border-color: var(--gold); }
+.pick-char-row .char-portrait { width: 52px; height: 52px; flex-shrink: 0; }
+.pick-char-row b { display: block; color: var(--gold-bright); font-weight: 500; }
+.pick-char-row small { color: var(--muted); }
+
+/* Someone else's sheet: look and roll, no editing controls. */
+.view-only-badge { margin-left: auto; padding: .3rem .7rem; border: 1px solid var(--gold); border-radius: 999px; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-bright); white-space: nowrap; }
+.read-only .rest-buttons, .read-only button.use:not(.spent) { display: none; }
+.read-only button.use.spent { pointer-events: none; }
+.read-only .hero-coin:disabled { cursor: default; opacity: 1; }
+.read-only .portrait { cursor: default; }
+.read-only input[readonly], .read-only textarea[readonly] { cursor: default; }
+.note.read { cursor: default; text-align: left; }
+.note-full { display: block; white-space: pre-wrap; margin-top: .3rem; color: var(--ink); }

@@ -5,7 +5,22 @@ import { localSaved, registerCache } from './storeBus';
 import type { EncounterCreature, Threat } from './engine/encounters';
 import type { CreatureState } from './engine/conditions';
 
-export interface Campaign { id: string; name: string; description: string; created: number; updated: number; encounters?: Record<string, Encounter>; npcs?: Record<string, Npc> }
+export interface Campaign {
+  id: string; name: string; description: string; created: number; updated: number; encounters?: Record<string, Encounter>; npcs?: Record<string, Npc>;
+  /** Shared with other players (see partyCloud.ts). Absent for a campaign only this player sees. */
+  share?: CampaignShare;
+}
+
+/** How this player is in a shared campaign: `code` is the invite code (and the shared copy's name online). */
+export interface CampaignShare {
+  code: string;
+  /** gm: this player made the campaign and invites the others. player: joined with an invite. */
+  role: 'gm' | 'player';
+  /** Who runs it (for players' copies). */
+  gmName?: string;
+  /** This player's characters that the others can see. */
+  characters?: string[];
+}
 
 /** Each game keeps its own list: pf2e-campaigns, sf2e-campaigns. The game on screen picks which. */
 const key = () => `${activeSystem()}-campaigns`;
@@ -45,6 +60,31 @@ export function updateCampaign(id: string, name: string, description: string) {
   const c = all()[id];
   if (!c) return;
   all()[id] = { ...c, name: name.trim(), description: description.trim(), updated: Date.now() };
+  write(all());
+}
+
+/** Turn sharing on or off, or change which characters are shown, for one campaign. */
+export function setShare(id: string, share: CampaignShare | undefined) {
+  const c = all()[id];
+  if (!c) return;
+  all()[id] = { ...c, share, updated: Date.now() };
+  write(all());
+}
+
+/** A campaign someone else runs, joined with an invite. Kept under its invite code. */
+export function addJoinedCampaign(code: string, name: string, description: string, gmName: string) {
+  const now = Date.now();
+  const old = all()[code];
+  all()[code] = { ...old, id: code, name, description, created: old?.created ?? now, updated: now, share: { code, role: 'player', gmName, characters: old?.share?.characters ?? [] } };
+  write(all());
+}
+
+/** Keep a joined campaign's name and description the same as the one its GM keeps (no write when nothing changed). */
+export function refreshJoined(id: string, name: string, description: string, gmName: string) {
+  const c = all()[id];
+  if (!c?.share || c.share.role !== 'player') return;
+  if (c.name === name && c.description === description && c.share.gmName === gmName) return;
+  all()[id] = { ...c, name, description, share: { ...c.share, gmName }, updated: Date.now() };
   write(all());
 }
 

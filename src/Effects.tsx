@@ -3,6 +3,7 @@
 // The panel only shows what's on right now; tap one to see what it does. "Add effect" and "Add condition"
 // open lists of everything else.
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useReadOnly } from './Common';
 import { createPortal } from 'react-dom';
 import type { Choices } from './engine/character';
 import { effectInfo } from './engine/character';
@@ -148,6 +149,7 @@ function ActiveChip({ def, value, onOpen }: { def: EffectDef; value: number; onO
 
 /** The pop-up for one effect: what it does, its value (frightened 2), and a button to turn it off. */
 function EffectPopup({ c, set, def, onClose }: { c: Choices; set: Set; def: EffectDef; onClose: () => void }) {
+  const ro = useReadOnly();
   const value = c.effects?.[def.id] ?? 0;
   const on = value > 0;
   return (
@@ -158,7 +160,7 @@ function EffectPopup({ c, set, def, onClose }: { c: Choices; set: Set; def: Effe
       </div>
       <div className="fx-pop-body">
         <p>{def.text}</p>
-        {on && def.max && (
+        {on && def.max && !ro && (
           <div className="fx-pop-value">
             <span>Value</span>
             <span className="stepper">
@@ -171,7 +173,7 @@ function EffectPopup({ c, set, def, onClose }: { c: Choices; set: Set; def: Effe
         {!on && <p className="hint">This is no longer active.</p>}
       </div>
       <div className="confirm-foot">
-        {on && <button className="cond-remove" onClick={() => { toggle(c, set, def, 0); onClose(); }}>Turn off</button>}
+        {on && !ro && <button className="cond-remove" onClick={() => { toggle(c, set, def, 0); onClose(); }}>Turn off</button>}
         <button className="confirm-ok" onClick={onClose}>Done</button>
       </div>
     </>)}</SwipeSheet>
@@ -180,6 +182,7 @@ function EffectPopup({ c, set, def, onClose }: { c: Choices; set: Set; def: Effe
 
 /** The Effects panel at the top of the Combat tab: only what's on now, plus buttons to add more. */
 export function EffectsPanel({ c, set }: { c: Choices; set: Set }) {
+  const ro = useReadOnly();
   const defs = availableEffects(effectInfo(c));
   const on = defs.filter((d) => (c.effects?.[d.id] ?? 0) > 0);
   const [adding, setAdding] = useState<'effect' | 'condition' | null>(null);
@@ -191,16 +194,18 @@ export function EffectsPanel({ c, set }: { c: Choices; set: Set }) {
     <div className="fx-panel">
       <div className="casting-head">
         <h3>Active effects</h3>
-        <button className="reset" disabled={!on.length} onClick={() => set({ effects: {} })}>Turn all off</button>
+        {!ro && <button className="reset" disabled={!on.length} onClick={() => set({ effects: {} })}>Turn all off</button>}
       </div>
       <div className="fx-chips fx-active-chips">
         {sorted.map((d) => <ActiveChip key={d.id} def={d} value={c.effects![d.id]} onOpen={() => setOpen(d.id)} />)}
-        {!on.length && <span className="fx-none">Nothing active. Add what's happening now and the numbers update everywhere.</span>}
+        {!on.length && <span className="fx-none">{ro ? 'Nothing active.' : "Nothing active. Add what's happening now and the numbers update everywhere."}</span>}
       </div>
-      <div className="fx-adds">
-        <button className="fx-add" onClick={() => setAdding('effect')}>+ Add effect</button>
-        <button className="fx-add" onClick={() => setAdding('condition')}>+ Add condition</button>
-      </div>
+      {!ro && (
+        <div className="fx-adds">
+          <button className="fx-add" onClick={() => setAdding('effect')}>+ Add effect</button>
+          <button className="fx-add" onClick={() => setAdding('condition')}>+ Add condition</button>
+        </div>
+      )}
       {adding === 'effect' && <EffectList c={c} set={set} title="Add effect" grouped defs={defs.filter((d) => OTHER_GROUPS.includes(d.group))} onClose={() => setAdding(null)} />}
       {adding === 'condition' && <EffectList c={c} set={set} title="Add condition" defs={defs.filter((d) => d.group === 'condition')} onClose={() => setAdding(null)} />}
       {openDef && <EffectPopup c={c} set={set} def={openDef} onClose={() => setOpen(null)} />}
@@ -265,6 +270,7 @@ function EffectList({ c, set, defs, title, grouped, onClose }: { c: Choices; set
 
 /** Small chips under the character header showing what's on: tap one to see what it does, × turns it off. */
 export function ActiveEffects({ c, set }: { c: Choices; set: Set }) {
+  const ro = useReadOnly();
   const all = availableEffects(effectInfo(c));
   const defs = all.filter((d) => (c.effects?.[d.id] ?? 0) > 0);
   const [open, setOpen] = useState<string | null>(null);
@@ -275,7 +281,7 @@ export function ActiveEffects({ c, set }: { c: Choices; set: Set }) {
       {defs.map((d) => (
         <span key={d.id} className={`fx-tag fx-${d.group}`}>
           <button className="fx-tag-name" onClick={() => setOpen(d.id)}>{label(d, c.effects![d.id])}</button>
-          <button aria-label={`Turn off ${d.name}`} onClick={() => toggle(c, set, d, 0)}>×</button>
+          {!ro && <button aria-label={`Turn off ${d.name}`} onClick={() => toggle(c, set, d, 0)}>×</button>}
         </span>
       ))}
       {openDef && <EffectPopup c={c} set={set} def={openDef} onClose={() => setOpen(null)} />}

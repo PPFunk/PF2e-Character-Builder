@@ -32,10 +32,10 @@ import { CLASS_KITS, findItem, PACK_CONTENTS, WEAPON_TRAINING, bulkText, coins, 
 import type { KitLine } from './rules/equipment';
 import { addLines, carryShield, wield, bulkLimits, equipmentProblems, owned, purse, setQty, spent, totalBulk } from './engine/equipment';
 import type { ItemDef } from './rules/types';
-import { getCharacter, saveCharacter } from './roster';
+import { getCharacter, normalize, saveCharacter } from './roster';
 import { currentHp, gainTemp, heal, takeDamage } from './engine/hp';
 import { activeSystem, aonUrl, bookOn, isSf, setActiveSystem, systemOf } from './rules/sources';
-import { BackButton, ConfirmDialog } from './Common';
+import { BackButton, ConfirmDialog, ReadOnly, useReadOnly } from './Common';
 import { useRemembered } from './remember';
 import { spellBonuses, type Bonused } from './engine/bonuses';
 import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
@@ -86,6 +86,39 @@ const stepLabel = (i: number, c: Choices) => (STEPS[i] === 'Spells' && isAlchemi
 const ANCESTRY_SUFFIX = new RegExp(` (${[...new Set(ancestries.map((a) => a.name))].join('|')})$`);
 /** Rules text for traits, from the game on screen (with the other game's as a fallback). */
 const traitTextFor = () => (activeSystem() === 'sf2e' ? { ...pfTraitText, ...sfTraitText } : { ...sfTraitText, ...pfTraitText });
+
+/**
+ * Someone else's character, shared into a campaign: the whole sheet to look at (and roll dice from),
+ * with every editing control hidden. Nothing here is ever saved.
+ */
+export function SharedSheet({ choices, label, onBack, backLabel }: { choices: Choices; label: string; onBack: () => void; backLabel: string }) {
+  const c = normalize(structuredClone(choices));
+  setActiveSystem(systemOf(c.sources));
+  const brand = systemOf(c.sources) === 'sf2e' ? 'SF2E' : 'PF2E';
+  const nothing = () => { /* read only */ };
+  return (
+    <ReadOnly.Provider value={true}>
+    <DiceProvider>
+    <div className="sheet-page read-only">
+      <SheetTop>
+        <header className="sheet-bar">
+          <BackButton label={backLabel} onClick={onBack} />
+          <div className="brand">{brand}<small>{label}</small></div>
+          <HeroPoints c={c} set={nothing} />
+          <span className="view-only-badge" title="You can look at this sheet and roll from it, but only its player can change it">View only</span>
+        </header>
+        <SheetHead c={c} set={nothing} />
+      </SheetTop>
+      <main className="panel">
+        <div className="panel-inner">
+          <SheetStep c={c} set={nothing} problems={[]} goTo={nothing} />
+        </div>
+      </main>
+    </div>
+    </DiceProvider>
+    </ReadOnly.Provider>
+  );
+}
 
 /** The builder and character sheet for one saved character. onBack goes to the character list. */
 export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBack: () => void; startOnSheet?: boolean }) {
@@ -1051,6 +1084,7 @@ function itemStats(i: ItemDef): string {
 
 /** Wear or take off armor, carry or stow a shield, hold a weapon in 1 or 2 hands or stow it. */
 function GearControls({ c, set, item }: StepProps & { item: ItemDef }) {
+  if (useReadOnly()) return null;
   if (item.kind === 'armor') {
     const on = c.armorWorn === item.id;
     return <div className="seg"><button className={on ? 'on' : ''} onClick={() => set({ armorWorn: on ? null : item.id })}>{on ? 'Worn' : 'Wear'}</button>
@@ -1114,6 +1148,7 @@ function HPTracker({ c, set, s }: StepProps & { s: SheetData }) {
   const temp = c.tempHp ?? 0;
   const n = Math.max(0, Math.floor(Number(amount) || 0));
   const act = (patch: Partial<Choices>) => { set(patch); setAmount(''); };
+  const ro = useReadOnly();
   const label = (
     <span className={`hp-now ${cur === 0 ? 'down' : cur < s.hp / 2 ? 'low' : ''}`}>
       {cur}{cur < s.hp && <small className="hp-max">/{s.hp}</small>}{temp > 0 && <small className="hp-temp">+{temp}</small>}
@@ -1125,6 +1160,7 @@ function HPTracker({ c, set, s }: StepProps & { s: SheetData }) {
         <span className="hp-big"><b className={cur === 0 ? 'down' : ''}>{cur}</b> / {s.hp}{temp > 0 && <span className="hp-temp-chip">+{temp} temp</span>}</span>
         {cur === 0 && <span className="trait-pop-line bad">You're at 0 Hit Points: you fall unconscious and are dying.</span>}
         <span className="hp-bar"><span style={{ width: `${(cur / s.hp) * 100}%` }} />{temp > 0 && <span className="temp" style={{ width: `${Math.min(100, (temp / s.hp) * 100)}%` }} />}</span>
+        {!ro && <>
         <input className="hp-input" type="number" inputMode="numeric" min={0} placeholder="Amount" value={amount}
           onChange={(e) => setAmount(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && n) act(takeDamage(c, s.hp, n)); }} aria-label="Amount" />
         <span className="hp-actions">
@@ -1132,12 +1168,13 @@ function HPTracker({ c, set, s }: StepProps & { s: SheetData }) {
           <button className="hp-heal" disabled={!n || cur >= s.hp} onClick={() => act(heal(c, n))}>+ Heal</button>
           <button className="hp-tmp" disabled={!n} onClick={() => act(gainTemp(c, n))}>+ Temp HP</button>
         </span>
+        </>}
         <span className="hp-links">
-          <button className="link" disabled={cur >= s.hp} onClick={() => act({ damage: 0 })}>Heal to full</button>
-          {temp > 0 && <button className="link" onClick={() => act({ tempHp: 0 })}>Clear temp HP</button>}
+          {!ro && <button className="link" disabled={cur >= s.hp} onClick={() => act({ damage: 0 })}>Heal to full</button>}
+          {!ro && temp > 0 && <button className="link" onClick={() => act({ tempHp: 0 })}>Clear temp HP</button>}
           <button className="link" onClick={() => setShowMath((v) => !v)}>{showMath ? 'Hide' : 'How max HP adds up'}</button>
         </span>
-        <small className="hp-hint">Damage comes off temporary HP first. Temporary HP don't stack: you keep the higher amount.</small>
+        {!ro && <small className="hp-hint">Damage comes off temporary HP first. Temporary HP don't stack: you keep the higher amount.</small>}
         {showMath && (
           <span className="ac-parts">
             {s.hpParts.map((p, i) => <span key={p.label + i} className="ac-part"><span>{p.label}{p.note && <small>{p.note}</small>}</span><b>{i === 0 ? p.value : fmt(p.value)}</b></span>)}
@@ -1310,6 +1347,12 @@ function Portrait({ c, set }: StepProps) {
   const input = useRef<HTMLInputElement>(null);
   const [removing, setRemoving] = useState(false);
   const [bad, setBad] = useState(false);
+  const ro = useReadOnly();
+  if (ro) return (
+    <div className="portrait-wrap">
+      <span className={`portrait ${c.portrait ? 'has-image' : ''}`}>{c.portrait ? <img src={c.portrait} alt={`${c.name || 'Character'} portrait`} /> : <Icon name="portrait" size={72} />}</span>
+    </div>
+  );
   const pick = async (f: File | undefined) => {
     if (!f) return;
     try { set({ portrait: await shrinkImage(f) }); setBad(false); } catch { setBad(true); }
@@ -1333,14 +1376,15 @@ function Portrait({ c, set }: StepProps) {
 /** Portrait, name, level, class and the four big numbers at the top of the sheet. */
 function SheetHead({ c, set }: StepProps) {
   const s = buildSheet(c);
+  const ro = useReadOnly();
   if (!s) return null;
   return (
     <div className="sheet">
     <div className="sheet-head">
       <Portrait c={c} set={set} />
       <div className="who">
-        <input className="name" placeholder="Character name" value={c.name} onChange={(e) => set({ name: e.target.value })} />
-        <div className="lvl"><span className="badge">Level {s.level}</span> {s.cls.name}{s.subclasses.length ? ` · ${s.subclasses.map((o) => o.name).join(' · ')}` : ''}<LevelControl c={c} set={set} /></div>
+        <input className="name" placeholder={ro ? 'Unnamed hero' : 'Character name'} readOnly={ro} value={c.name} onChange={(e) => set({ name: e.target.value })} />
+        <div className="lvl"><span className="badge">Level {s.level}</span> {s.cls.name}{s.subclasses.length ? ` · ${s.subclasses.map((o) => o.name).join(' · ')}` : ''}{!ro && <LevelControl c={c} set={set} />}</div>
         <div className="sub">{s.heritage || s.ancestry.name} · {s.background.name}</div>
       </div>
       <div className="vitals">
@@ -1479,12 +1523,13 @@ function SheetTabs({ tabs, current, onPick }: { tabs: readonly SheetTab[]; curre
 function SheetStep({ c, set, problems, goTo }: StepProps & { problems: string[][]; goTo: (n: number) => void }) {
   const [tab, setTab] = useState<SheetTab>('Combat');
   const s = buildSheet(c);
+  const ro = useReadOnly();
   const open = problems.flatMap((p, i) => p.map((msg) => ({ msg, i })));
   const tabs = SHEET_TABS.filter((t) => (t !== 'Spells' || s?.spell) && (t !== 'Alchemy' || isAlchemist(c)));
   const current = tabs.includes(tab) ? tab : 'Combat';
   return (
     <section className="sheet">
-      {open.length > 0 && (
+      {open.length > 0 && !ro && (
         <div className="warn">
           <b>Not finished yet:</b>
           <ul>{open.map(({ msg, i }) => <li key={msg}><button className="link" onClick={() => goTo(i)}>{stepLabel(i, c)}</button>: {msg}</li>)}</ul>
@@ -1616,12 +1661,13 @@ function SpellsTab({ c, set, s }: StepProps & { s: SheetData }) {
 /** Hero Points: up to 3. Tap a coin to set the count; tap the last full coin to spend it. */
 function HeroPoints({ c, set }: StepProps) {
   const n = Math.max(0, Math.min(3, c.heroPoints ?? 1));
+  const ro = useReadOnly();
   return (
     <div className="hero-points" role="group" aria-label={`Hero Points: ${n} of 3`}>
       <span className="hp-label">Hero Points</span>
       <div className="hero-coins">
         {[1, 2, 3].map((i) => (
-          <button key={i} type="button" className={`hero-coin ${i <= n ? 'full' : ''}`} aria-label={`Set Hero Points to ${i === n ? i - 1 : i}`}
+          <button key={i} type="button" disabled={ro} className={`hero-coin ${i <= n ? 'full' : ''}`} aria-label={`Set Hero Points to ${i === n ? i - 1 : i}`}
             title={i === n ? 'Spend this Hero Point' : `Set to ${i}`} onClick={() => set({ heroPoints: i === n ? i - 1 : i })}>
             <Icon name="star" size={18} />
           </button>
@@ -1632,6 +1678,8 @@ function HeroPoints({ c, set }: StepProps) {
 }
 
 function Pips({ total, used, onTap }: { total: number; used: number; onTap?: (i: number) => void }) {
+  const ro = useReadOnly();
+  if (ro) onTap = undefined;
   return (
     <span className="pips" aria-label={`${total - used} of ${total} left`}>
       {Array.from({ length: total }, (_, i) => (
@@ -2129,6 +2177,7 @@ const VIAL_NAME = ['', 'Lesser', 'Moderate', 'Greater', 'Major'];
 
 function AlchemyTab({ c, set, s }: StepProps & { s: SheetData }) {
   const book = formulaBook(c);
+  const ro = useReadOnly();
   const left = dailyItems(c) - preparedCount(c);
   const prep = (id: string, n: number) => {
     const next = { ...c.prepared, [id]: Math.max(0, n) };
@@ -2164,9 +2213,9 @@ function AlchemyTab({ c, set, s }: StepProps & { s: SheetData }) {
             <div key={f.base} className="row gear-row">
               <span className="row-name"><ItemName item={v} /><small className="row-sub">{v.summary}</small></span>
               <span className="g-ctrl qty">
-                {n > 0 && <button aria-label={`Make one fewer ${v.name}`} onClick={() => prep(v.id, n - 1)}>−</button>}
+                {ro ? (n > 0 && <b>{n} made</b>) : <>{n > 0 && <button aria-label={`Make one fewer ${v.name}`} onClick={() => prep(v.id, n - 1)}>−</button>}
                 {n > 0 && <b>{n}</b>}
-                <button aria-label={`Make one more ${v.name}`} disabled={left <= 0} onClick={() => prep(v.id, n + 1)}>+</button>
+                <button aria-label={`Make one more ${v.name}`} disabled={left <= 0} onClick={() => prep(v.id, n + 1)}>+</button></>}
               </span>
             </div>
           );

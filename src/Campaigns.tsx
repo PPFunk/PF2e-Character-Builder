@@ -5,6 +5,8 @@ import { BackButton, ConfirmDialog } from './Common';
 import { Icon } from './icons';
 import { deleteCampaign, getCampaign, listEncounters, listNpcs, updateCampaign } from './campaignStore';
 import type { HubInfo } from './Hub';
+import { PartySection } from './Party';
+import { pushCampaignInfo, stopSharing } from './partyCloud';
 
 /** Window to name a new campaign (or change an existing one's name and description). */
 export function CampaignForm({ initial, onSave, onClose }: {
@@ -38,13 +40,17 @@ export function CampaignForm({ initial, onSave, onClose }: {
 }
 
 /** One campaign: its name and description, then the tools a GM will use (encounter builder and NPCs). */
-export function CampaignPage({ id, info, onBack, openEncounters, openNpcs }: { id: string; info: HubInfo; onBack: () => void; openEncounters: () => void; openNpcs: () => void }) {
+export function CampaignPage({ id, info, onBack, openEncounters, openNpcs, openSheet }: {
+  id: string; info: HubInfo; onBack: () => void; openEncounters: () => void; openNpcs: () => void; openSheet: (sheetId: string) => void;
+}) {
   const [campaign, setCampaign] = useState(() => getCampaign(id));
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   if (!campaign) return null;
   const count = listEncounters(id).length;
   const npcCount = listNpcs(id).length;
+  // Players who joined someone else's campaign see it, the party and their own characters; the GM tools stay with the GM.
+  const player = campaign.share?.role === 'player';
   return (
     <div className={`hub campaign-page sys-${info.system}`}>
       <header className="hub-bar">
@@ -59,14 +65,18 @@ export function CampaignPage({ id, info, onBack, openEncounters, openNpcs }: { i
           {campaign.description
             ? <p className="campaign-desc">{campaign.description}</p>
             : <p className="campaign-desc empty">No description yet.</p>}
-          <div className="campaign-actions">
-            <button onClick={() => setEditing(true)}>Edit name and description</button>
-            <button className="danger" onClick={() => setDeleting(true)}>Delete campaign</button>
-          </div>
+          {!player && (
+            <div className="campaign-actions">
+              <button onClick={() => setEditing(true)}>Edit name and description</button>
+              <button className="danger" onClick={() => setDeleting(true)}>Delete campaign</button>
+            </div>
+          )}
         </div>
       </section>
 
-      <div className="campaign-tools">
+      <PartySection campaign={campaign} system={info.system} onChanged={() => setCampaign(getCampaign(id))} onLeft={onBack} openSheet={openSheet} />
+
+      {!player && <div className="campaign-tools">
         <section className="campaign-tool">
           <h2 className="hub-title"><span>Encounter builder</span></h2>
           <div className="campaign-empty">
@@ -89,16 +99,16 @@ export function CampaignPage({ id, info, onBack, openEncounters, openNpcs }: { i
             </div>
           </div>
         </section>
-      </div>
+      </div>}
 
       {editing && (
         <CampaignForm initial={campaign} onClose={() => setEditing(false)}
-          onSave={(name, description) => { updateCampaign(id, name, description); setCampaign(getCampaign(id)); setEditing(false); }} />
+          onSave={(name, description) => { updateCampaign(id, name, description); const next = getCampaign(id); setCampaign(next); if (next) pushCampaignInfo(next); setEditing(false); }} />
       )}
       {deleting && (
         <ConfirmDialog title="Delete campaign?" confirmLabel="Delete" cancelLabel="Keep" danger onClose={() => setDeleting(false)}
-          onConfirm={() => { deleteCampaign(id); setDeleting(false); onBack(); }}>
-          Delete <b>{campaign.name}</b>? This can't be undone. Your characters are not affected.
+          onConfirm={() => { stopSharing(campaign).catch(() => { /* offline: the shared copy is left without a GM */ }); deleteCampaign(id); setDeleting(false); onBack(); }}>
+          Delete <b>{campaign.name}</b>? This can't be undone. Your characters are not affected.{campaign.share && ' Your players lose the campaign too.'}
         </ConfirmDialog>
       )}
     </div>
