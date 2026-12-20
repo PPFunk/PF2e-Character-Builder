@@ -137,10 +137,10 @@ export function RollCheck({ label, bonus, children, className = '' }: { label: s
   return <button className={`roll ${className}`} title={`Roll ${label}: d20 ${fmt(bonus)}`} onClick={() => roll(rollCheck(label, bonus))}>{children ?? fmt(bonus)}</button>;
 }
 
-export function RollDamage({ label, text, className = '' }: { label: string; text: string; className?: string }) {
+export function RollDamage({ label, text, className = '', children, title }: { label: string; text: string; className?: string; children?: ReactNode; title?: string }) {
   const roll = useContext(DiceCtx);
-  if (!roll || !/\d+d\d+/.test(text)) return <>{text}</>;
-  return <button className={`roll roll-dmg ${className}`} title={`Roll ${label}`} onClick={() => roll(rollDamage(label, text))}>{text}</button>;
+  if (!roll || !/\d+d\d+/.test(text)) return <>{children ?? text}</>;
+  return <button className={`roll roll-dmg ${className}`} title={title ?? `Roll ${label}`} onClick={() => roll(rollDamage(label, text))}>{children ?? text}</button>;
 }
 
 function Dice({ r }: { r: RollResult }) {

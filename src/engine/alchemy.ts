@@ -3,7 +3,9 @@
 import { items as ALL_ITEMS } from '../rules/all';
 import { bookOn } from '../rules/sources';
 import type { ItemDef } from '../rules/types';
-import { attributesAt, getClass, getSubclasses, profsAt, prof } from './character';
+import { WEAPON_TRAINING } from '../rules/equipment';
+import { itemBonuses, type Bonused } from './bonuses';
+import { attributesAt, bonusContext, getClass, getSubclasses, profsAt, prof } from './character';
 import type { Choices } from './character';
 
 export const isAlchemist = (c: Choices) => getClass(c)?.id === 'alchemist';
@@ -75,10 +77,12 @@ export const vialMax = (c: Choices) => Math.max(0, 2 + int(c));
 
 /** Bombs: attack with Dexterity, alchemical bomb proficiency (it follows the weapon progression) and the item bonus of stronger bombs. */
 const ITEM_BONUS: Record<string, number> = { Moderate: 1, Greater: 2, Major: 3, True: 4 };
-export function bombAttack(c: Choices, item: ItemDef): number {
+export function bombAttack(c: Choices, item: Pick<ItemDef, 'name'>): number {
   const a = attributesAt(c, c.level);
   const bonus = ITEM_BONUS[item.name.match(/\((\w+)\)$/)?.[1] ?? ''] ?? 0;
-  return a.dex + prof(profsAt(c, c.level).weapons, c.level) + bonus;
+  // Alchemists are trained in bombs; anyone else needs martial weapon training (bombs are martial thrown weapons).
+  const trained = isAlchemist(c) || (WEAPON_TRAINING[c.classId ?? ''] ?? []).includes('Martial');
+  return a.dex + (trained ? prof(profsAt(c, c.level).weapons, c.level) : 0) + bonus;
 }
 /** Damage from an item's summary: "deals 1d8 fire damage, 1 persistent fire damage, and 1 fire splash damage". */
 export function itemDamage(item: ItemDef): string {
@@ -86,6 +90,8 @@ export function itemDamage(item: ItemDef): string {
     .map((m) => `${m[1]} ${m[2]}${m[3] ? ' splash' : ''}`);
   return parts.join(' + ') || '—';
 }
+/** An alchemical item's damage with this character's bonuses (such as the goblin Burn It! feat). */
+export const itemDamageFor = (c: Choices, item: ItemDef): Bonused => itemBonuses(bonusContext(c), item, itemDamage(item));
 /** Healing from an elixir's summary ("restores 1d6 Hit Points"). */
 export const itemHealing = (item: ItemDef) => item.summary.match(/(?:restores?|regain|heals?) (\d+d\d+(?:\+\d+)?) Hit Points/i)?.[1];
 

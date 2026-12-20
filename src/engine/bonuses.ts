@@ -1,0 +1,142 @@
+// Damage bonuses from ancestry, heritage, class, subclass and feats, applied to strikes, spells and alchemical items.
+// "Applied" bonuses always count and are already in the damage shown. "Extras" only count in some situations
+// (raging, target off-guard, against undead...), so the sheet shows them as tap-to-roll chips under the damage.
+import type { ItemDef, SpellDef } from '../rules/types';
+
+/** A bonus already counted in the damage, for the "includes" note. */
+export interface Applied { label: string; value: string }
+/** A situational bonus: `damage` is the whole damage with it added, ready to roll. */
+export interface Extra { label: string; when: string; damage: string }
+export interface Bonused { damage: string; applied: Applied[]; extras: Extra[] }
+
+export interface BonusContext {
+  level: number; classId: string | null; subclassIds: string[];
+  /** Names of every feat the character has (picked or granted). */
+  feats: Set<string>;
+  /** Weapon proficiency rank, for barbarian specialization steps. */
+  weaponRank: number;
+}
+
+const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
+
+/** Adds a flat amount to the first dice group: "1d8+2 slashing" + 3 = "1d8+5 slashing". */
+export function addFlat(damage: string, n: number): string {
+  if (!n) return damage;
+  return damage.replace(/^(\d+d\d+)([+-]\d+)?/, (_, dice, mod) => {
+    const v = (mod ? Number(mod) : 0) + n;
+    return `${dice}${v ? fmt(v) : ''}`;
+  });
+}
+/** Adds dice of another kind: "1d8+2 slashing" + "1d6 precision" = "1d8+2 slashing + 1d6 precision". */
+export const addDice = (damage: string, dice: string) => `${damage} + ${dice}`;
+/** Adds 1 to persistent fire damage, whether it is a flat number or dice. */
+function addPersistentFire(damage: string, n: number): { text: string; hit: boolean } {
+  let hit = false;
+  const text = damage.replace(/(\d+d\d+|\d+)([+-]\d+)? persistent fire/, (_, base, mod) => {
+    hit = true;
+    if (/d/.test(base)) { const v = (mod ? Number(mod) : 0) + n; return `${base}${fmt(v)} persistent fire`; }
+    return `${Number(base) + n} persistent fire`;
+  });
+  return { text, hit };
+}
+
+/** Number of weapon damage dice in a damage string ("2d8+4 slashing" = 2). */
+const diceCount = (damage: string) => Number(damage.match(/^(\d+)d/)?.[1] ?? 1);
+
+/** Barbarian rage damage for this character and weapon, with the instinct's increases. */
+function rageDamage(ctx: BonusContext): { value: number; label: string; also?: { value: number; label: string } } {
+  const spec = ctx.level >= 7, greater = ctx.level >= 15;
+  const inst = ctx.subclassIds.map((id) => id.replace(/^instinct-/, '')).find((id) => ['animal', 'dragon', 'fury', 'giant', 'spirit', 'superstition'].includes(id));
+  switch (inst) {
+    case 'fury': return { value: greater ? 13 : spec ? 7 : 3, label: 'Rage (fury instinct)' };
+    case 'spirit': return { value: greater ? 13 : spec ? 7 : 3, label: 'Rage (spirit damage)' };
+    case 'dragon': return { value: greater ? 16 : spec ? 8 : 4, label: 'Draconic rage (breath damage type)' };
+    case 'superstition': return { value: greater ? 13 : spec ? 7 : 3, label: 'Rage (superstition)', also: { value: greater ? 16 : spec ? 8 : 4, label: 'Rage vs spellcasters' } };
+    case 'animal': return !spec ? { value: 2, label: 'Rage' } : { value: 2, label: 'Rage', also: { value: greater ? 12 : spec ? 5 : 2, label: 'Rage with animal attacks' } };
+    case 'giant': return { value: 2, label: 'Rage', also: { value: greater ? 18 : spec ? 10 : 6, label: 'Rage with a larger weapon' } };
+    default: return { value: 2, label: 'Rage' };
+  }
+}
+
+/** Bonuses for a weapon or unarmed Strike. `damage` already holds the attribute and weapon specialization. */
+export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?: boolean }, damage: string): Bonused {
+  const L = ctx.level;
+  const base = w.traits.map((t) => t.split(' ')[0]);
+  const agileOrFinesse = base.includes('Agile') || base.includes('Finesse');
+  const melee = !w.ranged;
+  const thrown = base.includes('Thrown');
+  const applied: Applied[] = [];
+  const extras: Extra[] = [];
+  let out = damage;
+  // Swashbuckler: Precise Strike always adds precision damage with agile or finesse melee Strikes (Player Core 2).
+  if (ctx.classId === 'swashbuckler' && melee && agileOrFinesse) {
+    const steps = [5, 9, 13, 17].filter((n) => L >= n).length;
+    out = addFlat(damage, 2 + steps);
+    applied.push({ label: 'Precise Strike', value: `+${2 + steps} precision` });
+    extras.push({ label: 'Finisher', when: 'when the Strike is a finisher (replaces the +' + (2 + steps) + ')', damage: addDice(damage, `${2 + steps}d6 precision`) });
+  }
+  if (ctx.classId === 'barbarian' && (melee || (thrown && ctx.feats.has('Raging Thrower')))) {
+    const r = rageDamage(ctx);
+    extras.push({ label: `${r.label} ${fmt(r.value)}`, when: 'while you are raging', damage: addFlat(out, r.value) });
+    if (r.also) extras.push({ label: `${r.also.label} ${fmt(r.also.value)}`, when: r.also.label.includes('larger') ? 'while raging with an oversized weapon (clumsy 1)' : r.also.label.includes('spellcasters') ? 'against creatures you saw Cast a Spell in the last hour' : 'while raging, with your animal unarmed attacks', damage: addFlat(out, r.also.value) });
+  }
+  if (ctx.classId === 'rogue' && (agileOrFinesse || w.ranged)) {
+    const n = 1 + [5, 11, 17].filter((x) => L >= x).length;
+    extras.push({ label: `Sneak Attack +${n}d6`, when: 'target is off-guard', damage: addDice(out, `${n}d6 precision`) });
+  }
+  if (ctx.classId === 'ranger' && ctx.subclassIds.includes('hunters-edge-precision')) {
+    const n = L >= 19 ? 3 : L >= 11 ? 2 : 1;
+    extras.push({ label: `Precision edge +${n}d8`, when: 'first hit on your hunted prey each round', damage: addDice(out, `${n}d8 precision`) });
+  }
+  if (ctx.classId === 'investigator' && (agileOrFinesse || w.ranged)) {
+    const n = 1 + [5, 9, 13, 17].filter((x) => L >= x).length;
+    extras.push({ label: `Strategic Strike +${n}d6`, when: 'using your Devise a Stratagem roll', damage: addDice(out, `${n}d6 precision`) });
+  }
+  const dice = diceCount(damage);
+  if (ctx.feats.has('Mountain Strategy')) extras.push({ label: `Mountain Strategy +${dice}`, when: 'against giants, goblins, hryngars and orcs', damage: addFlat(out, dice) });
+  if (ctx.feats.has('Undead Slayer')) extras.push({ label: `Undead Slayer +${dice}`, when: `against undead (+${dice * 2} against vampires)`, damage: addFlat(out, dice) });
+  if (ctx.feats.has('Telluric Power') && melee) extras.push({ label: `Telluric Power +${dice}`, when: 'target stands on the same earth or stone as you', damage: addFlat(out, dice) });
+  if (ctx.feats.has('Quietus Strikes')) {
+    extras.push({ label: '+1 void', when: 'against living creatures (Quietus Strikes)', damage: `${out} + 1 void` });
+    extras.push({ label: '+1 vitality', when: 'against undead (Quietus Strikes)', damage: `${out} + 1 vitality` });
+  }
+  return { damage: out, applied, extras };
+}
+
+/** Status bonuses don't stack: keep only the biggest. */
+function bestStatus(list: { label: string; value: number }[]) {
+  return list.reduce<{ label: string; value: number } | null>((b, x) => (!b || x.value > b.value ? x : b), null);
+}
+
+/** Bonuses for a spell. `fromSlot` is true for spells cast from a spell slot (not cantrips or focus spells). */
+export function spellBonuses(ctx: BonusContext, spell: SpellDef, castRank: number, fromSlot: boolean, damage: string): Bonused {
+  const applied: Applied[] = [];
+  if (!/\d+d\d+/.test(damage)) return { damage, applied, extras: [] };
+  const healing = /healing/.test(damage);
+  const fire = /\bfire\b/.test(damage) && !healing;
+  const status: { label: string; value: number }[] = [];
+  if (ctx.classId === 'sorcerer' && fromSlot && spell.rank > 0) status.push({ label: 'Sorcerous Potency', value: castRank });
+  if (fire && ctx.feats.has('Burn It!')) status.push({ label: 'Burn It!', value: Math.max(1, Math.floor(castRank / 2)) });
+  let out = damage;
+  const best = bestStatus(status);
+  if (best) { out = addFlat(out, best.value); applied.push({ label: best.label, value: fmt(best.value) }); }
+  if (ctx.feats.has('Burn It!')) {
+    const p = addPersistentFire(out, 1);
+    if (p.hit) { out = p.text; applied.push({ label: 'Burn It! (persistent fire)', value: '+1' }); }
+  }
+  return { damage: out, applied, extras: [] };
+}
+
+/** Bonuses for an alchemical item such as a bomb. */
+export function itemBonuses(ctx: BonusContext, item: Pick<ItemDef, 'level' | 'traits'>, damage: string): Bonused {
+  const applied: Applied[] = [];
+  let out = damage;
+  if (ctx.feats.has('Burn It!') && /\bfire\b/.test(damage) && item.traits.includes('Alchemical')) {
+    const v = Math.max(1, Math.floor(item.level / 4));
+    out = addFlat(out, v);
+    applied.push({ label: 'Burn It!', value: fmt(v) });
+    const p = addPersistentFire(out, 1);
+    if (p.hit) { out = p.text; applied.push({ label: 'Burn It! (persistent fire)', value: '+1' }); }
+  }
+  return { damage: out, applied, extras: [] };
+}

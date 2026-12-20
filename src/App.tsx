@@ -11,7 +11,7 @@ import {
   attributesAt, featSlots, featsForSlot, getFeat, levelProblems, prereqStatus, skillRanksAt, SLOT_NAMES,
 } from './engine/character';
 import type { FeatSlot, SpellUse } from './engine/character';
-import { armorCategories, heritageFeats, freshUse, handOptions, handsUsed, wieldedWeapons } from './engine/character';
+import { armorCategories, bonusContext, heritageFeats, freshUse, handOptions, handsUsed, wieldedWeapons } from './engine/character';
 import { spellRoll, casterOf, castingRanks, focusPool, fontPool, getSpell, grantedSpells, RANK_LABEL, spellProblems, spellSlots, spellsForSlot } from './engine/spells';
 import type { GrantedSpell, SpellSlot } from './engine/spells';
 import type { SpellDef } from './rules/types';
@@ -32,7 +32,8 @@ import { getCharacter, saveCharacter } from './roster';
 import { currentHp, gainTemp, heal, takeDamage } from './engine/hp';
 import { bookOn } from './rules/sources';
 import { BackButton, ConfirmDialog } from './Common';
-import { bestVariant, bombAttack, dailyItems, formulaBook, formulaProblems, formulaSlots, formulasForSlot, getFormula, isAlchemist, itemDamage, itemHealing, preparedCount, preparedItems, vialMax } from './engine/alchemy';
+import { spellBonuses, type Bonused } from './engine/bonuses';
+import { bestVariant, bombAttack, itemDamageFor, dailyItems, formulaBook, formulaProblems, formulaSlots, formulasForSlot, getFormula, isAlchemist, itemHealing, preparedCount, preparedItems, vialMax } from './engine/alchemy';
 import type { Formula, FormulaSlot } from './engine/alchemy';
 import { DiceProvider, RollCheck, RollDamage } from './Dice';
 import { SourcePicker, sourceNames } from './Sources';
@@ -811,7 +812,7 @@ function HeritageFeats({ c, h }: { c: Choices; h: Heritage }) {
 }
 
 /** A pack or kit's contents, shown under its row when the ▸ next to its name is tapped. */
-function PackName({ item, qty }: { item: ItemDef; qty: number }) {
+function PackName({ item, qty, children }: { item: ItemDef; qty: number; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const parts = PACK_CONTENTS[item.name];
   return (
@@ -823,6 +824,7 @@ function PackName({ item, qty }: { item: ItemDef; qty: number }) {
           {parts.map((p) => <li key={p.label}>{p.item && findItem(p.item) ? <ItemName item={findItem(p.item)} label={p.label} /> : p.label}</li>)}
         </ul>
       )}
+      {children}
     </span>
   );
 }
@@ -1435,6 +1437,20 @@ function Vital({ icon, label, value, sub }: { icon: string; label: string; value
   );
 }
 
+/** Under a strike, spell or item: which bonuses are already in the damage, and chips that roll situational extras. */
+function DamageNotes({ name, b }: { name: string; b: Pick<Bonused, 'applied' | 'extras'> }) {
+  if (!b.applied.length && !b.extras.length) return null;
+  return (
+    <span className="dmg-notes">
+      {b.applied.length > 0 && <span className="row-sub dmg-incl">Damage includes {b.applied.map((a) => `${a.label} ${a.value}`).join(', ')}</span>}
+      {b.extras.length > 0 && <span className="dmg-extras">{b.extras.map((x) => (
+        <RollDamage key={x.label} className="dmg-chip" label={`${name}: ${x.label}`} text={x.damage} title={`${x.when}. Tap to roll ${x.damage}`}>
+          {x.label} <small>{x.when}</small>
+        </RollDamage>))}</span>}
+    </span>
+  );
+}
+
 /** Column names above a list of weapons or spells. */
 function ColHead({ first, last }: { first: string; last?: boolean }) {
   return (
@@ -1453,7 +1469,8 @@ function CombatTab({ c, set, s }: StepProps & { s: SheetData }) {
         {s.strikes.map((x) => (
           <div key={x.name} className="row strike">
             <span className="row-name"><span><ItemName item={findItem(x.name)} label={x.name} /></span>{!x.trained && <span className="flag bad">untrained</span>}
-              <span className="traits">{x.traits.map((t) => <TraitTag key={t} name={t} />)}{x.range && <span className="row-sub"> range {x.range}</span>}</span></span>
+              <span className="traits">{x.traits.map((t) => <TraitTag key={t} name={t} />)}{x.range && <span className="row-sub"> range {x.range}</span>}</span>
+              <DamageNotes name={x.name} b={x} /></span>
             <span className="c-hit"><RollCheck className="pill" label={`${x.name}: to hit`} bonus={x.attack} />
               <span className="row-sub map" title="2nd and 3rd attack in a turn">{x.map.split(' / ').map((m, i) => (
                 <span key={i}>{i > 0 && ' / '}<RollCheck label={`${x.name}: ${i ? '3rd' : '2nd'} attack`} bonus={Number(m)} className="roll-small">{m}</RollCheck></span>))}</span></span>
@@ -1536,8 +1553,10 @@ function Pips({ total, used, onTap }: { total: number; used: number; onTap?: (i:
   );
 }
 
-function CastRow({ id, spell, sub, action, open, onToggle, dc, rank, attack }: { id: string; spell: SpellDef; sub?: string; action?: ReactNode; open: string | null; onToggle: (id: string | null) => void; dc: number; rank: number; attack: number }) {
-  const roll = spellRoll(spell, rank, attack, dc);
+function CastRow({ c, fromSlot = false, id, spell, sub, action, open, onToggle, dc, rank, attack }: { c: Choices; fromSlot?: boolean; id: string; spell: SpellDef; sub?: string; action?: ReactNode; open: string | null; onToggle: (id: string | null) => void; dc: number; rank: number; attack: number }) {
+  const base = spellRoll(spell, rank, attack, dc);
+  const bonus = spellBonuses(bonusContext(c), spell, rank, fromSlot, base.damage);
+  const roll = { ...base, damage: bonus.damage };
   return (
     <div className={`feat cast-row ${open === id ? 'open' : ''}`}>
       <div className="cast-line">
@@ -1549,6 +1568,7 @@ function CastRow({ id, spell, sub, action, open, onToggle, dc, rank, attack }: {
         <span className="c-dmg"><RollDamage label={`${spell.name}: ${/healing/.test(roll.damage) ? 'healing' : 'damage'}`} text={roll.damage} /></span>
         <span className="c-act">{action}</span>
       </div>
+      {(bonus.applied.length > 0 || bonus.extras.length > 0) && <div className="cast-notes"><DamageNotes name={spell.name} b={bonus} /></div>}
       {open === id && <div className="feat-detail"><SpellDetail s={spell} /></div>}
     </div>
   );
@@ -1590,20 +1610,20 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
       {cantrips.length > 0 && (
         <div className="cast-rank">
           <h4>Cantrips <small className="row-sub">at will, no slot used</small></h4>
-          {cantrips.map(({ spell, why }) => <CastRow open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} rank={Math.max(1, Math.ceil(s.level / 2))} key={`c-${spell.id}`} id={`c-${spell.id}`} spell={spell} sub={why} action={<span className="flag warn-flag">At will</span>} />)}
+          {cantrips.map(({ spell, why }) => <CastRow c={c} open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} rank={Math.max(1, Math.ceil(s.level / 2))} key={`c-${spell.id}`} id={`c-${spell.id}`} spell={spell} sub={why} action={<span className="flag warn-flag">At will</span>} />)}
         </div>
       )}
       {focusMax > 0 && (
         <div className="cast-rank">
           <h4>Focus spells <Pips total={focusMax} used={Math.min(used.focus, focusMax)} onTap={(i) => setUsed({ focus: focusMax - i - 1 < 0 ? 0 : Math.max(0, focusMax - (i + 1)) })} /></h4>
-          {focusSpells.map((g) => <CastRow open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} rank={Math.max(1, Math.ceil(s.level / 2))} key={g.name} id={`f-${g.name}`} spell={g.spell!} sub={g.why}
+          {focusSpells.map((g) => <CastRow c={c} open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} rank={Math.max(1, Math.ceil(s.level / 2))} key={g.name} id={`f-${g.name}`} spell={g.spell!} sub={g.why}
             action={<button className="use" disabled={used.focus >= focusMax} onClick={() => setUsed({ focus: used.focus + 1 })}>Use</button>} />)}
         </div>
       )}
       {font && fontSpell && (
         <div className="cast-rank">
           <h4>Divine font: {fontSpell.name} at {RANK_LABEL(font.rank).toLowerCase()} <Pips total={font.total} used={Math.min(used.font, font.total)} onTap={(i) => setUsed({ font: Math.max(0, font.total - (i + 1)) })} /></h4>
-          <CastRow open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} rank={font.rank} id="font" spell={fontSpell} sub="Font slot" action={<button className="use" disabled={used.font >= font.total} onClick={() => setUsed({ font: used.font + 1 })}>Use</button>} />
+          <CastRow c={c} open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} rank={font.rank} fromSlot id="font" spell={fontSpell} sub="Font slot" action={<button className="use" disabled={used.font >= font.total} onClick={() => setUsed({ font: used.font + 1 })}>Use</button>} />
         </div>
       )}
       {ranks.map((r) => {
@@ -1615,7 +1635,7 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
               onTap={caster.spontaneous ? (i) => setUsed({ ranks: { ...used.ranks, [r.rank]: Math.max(0, r.total - (i + 1)) } }) : undefined} />
               <small className="row-sub">{left} of {r.total} left</small></h4>
             {known.map((x) => x.spell ? (
-              <CastRow open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} rank={r.rank} key={x.key} id={x.key} spell={x.spell} sub={x.curriculum ? 'Curriculum slot' : x.spell.rank < r.rank ? `heightened to ${RANK_LABEL(r.rank).toLowerCase()}` : undefined}
+              <CastRow c={c} open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} rank={r.rank} fromSlot key={x.key} id={x.key} spell={x.spell} sub={x.curriculum ? 'Curriculum slot' : x.spell.rank < r.rank ? `heightened to ${RANK_LABEL(r.rank).toLowerCase()}` : undefined}
                 action={caster.spontaneous
                   ? <button className="use" disabled={left <= 0} onClick={() => setUsed({ ranks: { ...used.ranks, [r.rank]: (used.ranks[r.rank] ?? 0) + 1 } })}>Use</button>
                   : <button className={`use ${x.used ? 'spent' : ''}`} onClick={() => setUsed({ slots: { ...used.slots, [x.key]: !x.used } })} title={x.used ? 'Tap to undo' : 'Cast this spell'}>{x.used ? 'Used' : 'Use'}</button>} />
@@ -1696,16 +1716,20 @@ function InventoryTab({ c, set, s }: StepProps & { s: SheetData }) {
       <h3>Your gear <small className="row-sub">hands in use {handsUsed(c)}/2</small></h3>
       {list.length === 0 && <p className="small">Nothing bought yet. Buy gear on the Equipment step.</p>}
       <div className="rows">
-        {list.some(({ item }) => item.kind === 'weapon') && <div className="row col-head gear-head" aria-hidden="true"><span className="row-name">Item</span><span className="c-hit">To hit</span><span className="c-dmg">Damage</span></div>}
-        {list.map(({ item, qty }) => (
+        {list.some(({ item }) => item.kind === 'weapon' || item.traits.includes('Bomb')) && <div className="row col-head gear-head" aria-hidden="true"><span className="row-name">Item</span><span className="c-hit">To hit</span><span className="c-dmg">Damage</span></div>}
+        {list.map(({ item, qty }) => {
+          const ws = s.gearStrikes[item.id];
+          const bomb = item.traits.includes('Bomb') ? itemDamageFor(c, item) : undefined;
+          return (
           <div key={item.id} className="row gear-row">
-            <PackName item={item} qty={qty} />
-            <span className="c-hit">{s.gearStrikes[item.id] ? <RollCheck label={`${item.name}: to hit`} bonus={s.gearStrikes[item.id].attack} /> : ''}</span>
-            <span className="c-dmg">{s.gearStrikes[item.id] ? <RollDamage label={`${item.name}: damage`} text={s.gearStrikes[item.id].damage} /> : ''}</span>
+            <PackName item={item} qty={qty}>{(ws || bomb) && <DamageNotes name={item.name} b={(ws ?? bomb)!} />}</PackName>
+            <span className="c-hit">{ws ? <RollCheck label={`${item.name}: to hit`} bonus={ws.attack} /> : bomb ? <RollCheck label={`${item.name}: to hit`} bonus={bombAttack(c, item)} /> : ''}</span>
+            <span className="c-dmg">{ws ? <RollDamage label={`${item.name}: damage`} text={ws.damage} /> : bomb ? <RollDamage label={`${item.name}: damage`} text={bomb.damage} /> : ''}</span>
             <span className="g-ctrl"><GearControls c={c} set={set} item={item} /></span>
             <span className="row-sub g-bulk">{bulkText(item.bulk * qty)} Bulk</span>
           </div>
-        ))}
+          );
+        })}
       </div>
       <h3>What you can use</h3>
       <div className="rows">
@@ -1857,9 +1881,9 @@ function AlchemyCombat({ c, set, s }: StepProps & { s: SheetData }) {
           const heal = itemHealing(item);
           return (
             <div key={item.id} className="row gear-row">
-              <span className="row-name"><ItemName item={item} /> <small className="row-sub">{left} of {qty} left</small></span>
+              <span className="row-name"><ItemName item={item} /> <small className="row-sub">{left} of {qty} left</small>{bomb && <DamageNotes name={item.name} b={itemDamageFor(c, item)} />}</span>
               <span className="c-hit">{bomb ? <RollCheck label={`${item.name}: to hit`} bonus={bombAttack(c, item)} /> : ''}</span>
-              <span className="c-dmg">{bomb ? <RollDamage label={`${item.name}: damage`} text={itemDamage(item)} /> : heal ? <RollDamage label={`${item.name}: healing`} text={`${heal} healing`} /> : ''}</span>
+              <span className="c-dmg">{bomb ? <RollDamage label={`${item.name}: damage`} text={itemDamageFor(c, item).damage} /> : heal ? <RollDamage label={`${item.name}: healing`} text={`${heal} healing`} /> : ''}</span>
               <span className="g-ctrl"><button className="use" disabled={left <= 0} onClick={() => setUsed({ items: { ...used.items, [item.id]: itemUsed(item.id) + 1 } })}>Use</button></span>
             </div>
           );

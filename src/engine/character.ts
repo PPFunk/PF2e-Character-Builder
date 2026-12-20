@@ -15,6 +15,7 @@ import { bookOn } from '../rules/sources';
 import { ARMOR_TRAINING, WEAPON_TRAINING, getItem } from '../rules/equipment';
 import type { ItemDef } from '../rules/types';
 import type { SubclassOption } from '../rules/subclasses';
+import { strikeBonuses, type Applied, type BonusContext, type Extra } from './bonuses';
 
 export interface SpellUse { slots: Record<string, boolean>; ranks: Record<string, number>; focus: number; font: number; /** Alchemist: versatile vials used, and infused items used by item id. */ vials?: number; items?: Record<string, number> }
 export const freshUse = (): SpellUse => ({ slots: {}, ranks: {}, focus: 0, font: 0 });
@@ -379,6 +380,15 @@ export function grantedFeatNames(c: Choices): string[] {
   return [...new Set(out)];
 }
 
+/** What the damage bonus rules need to know about a character. */
+export function bonusContext(c: Choices): BonusContext {
+  return {
+    level: c.level, classId: c.classId ?? null, subclassIds: getSubclasses(c).map((o) => o.id),
+    feats: new Set([...featsAt(c, c.level).map((f) => f.name), ...grantedFeatNames(c)]),
+    weaponRank: profsAt(c, c.level).weapons,
+  };
+}
+
 /** The ancestry traits whose feats this character can take. */
 export function ancestryTraits(c: Choices): string[] {
   const t: string[] = [];
@@ -553,7 +563,9 @@ export function handOptions(w: ItemDef): (1 | 2)[] {
 }
 
 /** Weapons in hand. Older saves without this list wield weapons in order until both hands are full. */
-export type Strike = { name: string; attack: number; damage: string; traits: string[]; range?: string; map: string; trained: boolean };
+export type Strike = { name: string; attack: number; damage: string; traits: string[]; range?: string; map: string; trained: boolean;
+  /** What is already added to the damage, and situational extras to roll instead. */
+  applied: Applied[]; extras: Extra[] };
 
 export function wieldedWeapons(c: Choices): { item: ItemDef; hands: 1 | 2 }[] {
   const weapons = Object.entries(c.inventory ?? {}).filter(([, n]) => n > 0).map(([id]) => getItem(id)).filter((i): i is ItemDef => i?.kind === 'weapon');
@@ -640,6 +652,7 @@ export function buildSheet(c: Choices): Sheet | null {
     return cls.id === 'fighter' && w.category === 'Advanced' ? (Math.max(1, pr.weapons - 1) as Rank) : pr.weapons;
   };
   const DMG: Record<string, string> = { B: 'bludgeoning', P: 'piercing', S: 'slashing' };
+  const bctx = bonusContext(c);
   const strike = (w: { name: string; damage?: string; traits: string[]; ranged?: boolean; range?: number; category?: string }, hands = 1) => {
     const base = w.traits.map((t) => t.split(' ')[0]);
     const rank = weaponRank(w);
@@ -652,7 +665,12 @@ export function buildSheet(c: Choices): Sheet | null {
     if (twoHand && hands === 2) die = die.replace(/d\d+/, twoHand.split(' ')[1].replace(/^\d*/, ''));
     const attack = attr + P(rank);
     const agile = base.includes('Agile');
-    return { name: w.name + (twoHand && hands === 2 ? ' (2 hands)' : ''), attack, damage: `${die}${bonus ? fmt(bonus) : ''} ${DMG[type] ?? type}`, traits: w.traits,
+    const extra = strikeBonuses(bctx, w, `${die}${bonus ? fmt(bonus) : ''} ${DMG[type] ?? type}`);
+    const applied: Applied[] = [
+      ...(rank >= 2 && specDmg ? [{ label: 'Weapon specialization', value: fmt(specDmg) }] : []),
+      ...extra.applied,
+    ];
+    return { name: w.name + (twoHand && hands === 2 ? ' (2 hands)' : ''), attack, damage: extra.damage, traits: w.traits, applied, extras: extra.extras,
       range: w.range ? `${w.range} ft.` : undefined, map: `${fmt(attack - (agile ? 4 : 5))} / ${fmt(attack - (agile ? 8 : 10))}`, trained: rank > 0 };
   };
   const held = wieldedWeapons(c);
