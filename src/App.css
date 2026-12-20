@@ -760,3 +760,9 @@ select.text option { background: #15120e; color: var(--ink); }
 .licenses p { margin: 0 0 .7rem; font-size: .92rem; }
 .licenses a { color: var(--gold-bright); }
 .credit-list { margin: 0 0 .8rem; padding-left: 1.2rem; font-size: .9rem; }
+
+/* How a roll adds up, under the result */
+.roll-breakdown { display: flex; flex-direction: column; gap: .1rem; margin-top: .45rem; padding-top: .4rem; border-top: 1px solid var(--line); font-size: .76rem; color: var(--muted); }
+.roll-breakdown span { display: flex; justify-content: space-between; gap: 1rem; }
+.roll-breakdown em { font-style: normal; }
+.roll-breakdown b { color: var(--ink); font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }

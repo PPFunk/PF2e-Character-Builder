@@ -119,10 +119,10 @@ export function spellBonuses(ctx: BonusContext, spell: SpellDef, castRank: numbe
   if (fire && ctx.feats.has('Burn It!')) status.push({ label: 'Burn It!', value: Math.max(1, Math.floor(castRank / 2)) });
   let out = damage;
   const best = bestStatus(status);
-  if (best) { out = addFlat(out, best.value); applied.push({ label: best.label, value: fmt(best.value) }); }
+  if (best) { out = addFlat(out, best.value); applied.push({ label: `${best.label} (status bonus)`, value: fmt(best.value) }); }
   if (ctx.feats.has('Burn It!')) {
     const p = addPersistentFire(out, 1);
-    if (p.hit) { out = p.text; applied.push({ label: 'Burn It! (persistent fire)', value: '+1' }); }
+    if (p.hit) { out = p.text; applied.push({ label: 'Burn It! (status bonus to persistent fire)', value: '+1' }); }
   }
   return { damage: out, applied, extras: [] };
 }
@@ -134,9 +134,9 @@ export function itemBonuses(ctx: BonusContext, item: Pick<ItemDef, 'level' | 'tr
   if (ctx.feats.has('Burn It!') && /\bfire\b/.test(damage) && item.traits.includes('Alchemical')) {
     const v = Math.max(1, Math.floor(item.level / 4));
     out = addFlat(out, v);
-    applied.push({ label: 'Burn It!', value: fmt(v) });
+    applied.push({ label: 'Burn It! (status bonus)', value: fmt(v) });
     const p = addPersistentFire(out, 1);
-    if (p.hit) { out = p.text; applied.push({ label: 'Burn It! (persistent fire)', value: '+1' }); }
+    if (p.hit) { out = p.text; applied.push({ label: 'Burn It! (status bonus to persistent fire)', value: '+1' }); }
   }
   return { damage: out, applied, extras: [] };
 }

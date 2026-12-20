@@ -518,9 +518,9 @@ export interface Sheet {
   attrs: Record<Attribute, number>;
   hp: number; ac: number; speed: number; size: string; senses: string; languages: string[];
   perception: number; perceptionRank: Rank;
-  saves: { name: string; rank: Rank; total: number }[];
+  saves: { name: string; rank: Rank; total: number; parts: Part[] }[];
   classDC: number; classDCRank: Rank;
-  spell?: { tradition: string; attack: number; dc: number; rank: Rank };
+  spell?: { tradition: string; attack: number; dc: number; rank: Rank; parts: Part[] };
   subclasses: SubclassOption[];
   skills: { name: string; rank: Rank; total: number; parts: Part[] }[];
   hpParts: Part[]; speedParts: Part[]; perceptionParts: Part[];
@@ -565,7 +565,9 @@ export function handOptions(w: ItemDef): (1 | 2)[] {
 /** Weapons in hand. Older saves without this list wield weapons in order until both hands are full. */
 export type Strike = { name: string; attack: number; damage: string; traits: string[]; range?: string; map: string; trained: boolean;
   /** What is already added to the damage, and situational extras to roll instead. */
-  applied: Applied[]; extras: Extra[] };
+  applied: Applied[]; extras: Extra[];
+  /** How to hit and damage add up, for the roll result. */
+  attackParts: Part[]; damageParts: { label: string; value: string }[] };
 
 export function wieldedWeapons(c: Choices): { item: ItemDef; hands: 1 | 2 }[] {
   const weapons = Object.entries(c.inventory ?? {}).filter(([, n]) => n > 0).map(([id]) => getItem(id)).filter((i): i is ItemDef => i?.kind === 'weapon');
@@ -670,7 +672,11 @@ export function buildSheet(c: Choices): Sheet | null {
       ...(rank >= 2 && specDmg ? [{ label: 'Weapon specialization', value: fmt(specDmg) }] : []),
       ...extra.applied,
     ];
-    return { name: w.name + (twoHand && hands === 2 ? ' (2 hands)' : ''), attack, damage: extra.damage, traits: w.traits, applied, extras: extra.extras,
+    const attrName = w.ranged ? 'Dexterity' : base.includes('Finesse') && a.dex > a.str ? 'Dexterity (finesse)' : 'Strength';
+    const attackParts: Part[] = [{ label: attrName, value: attr }, profPart(rank, L)];
+    const damageParts = [{ label: `${w.name} damage die`, value: `${die} ${DMG[type] ?? type}` },
+      ...(strDmg ? [{ label: w.ranged ? (base.includes('Propulsive') ? 'Strength (half, propulsive)' : 'Strength (thrown)') : 'Strength', value: fmt(strDmg) }] : []), ...applied];
+    return { name: w.name + (twoHand && hands === 2 ? ' (2 hands)' : ''), attack, damage: extra.damage, traits: w.traits, applied, extras: extra.extras, attackParts, damageParts,
       range: w.range ? `${w.range} ft.` : undefined, map: `${fmt(attack - (agile ? 4 : 5))} / ${fmt(attack - (agile ? 8 : 10))}`, trained: rank > 0 };
   };
   const held = wieldedWeapons(c);
@@ -709,12 +715,13 @@ export function buildSheet(c: Choices): Sheet | null {
     perception: a.wis + P(pr.perception), perceptionRank: pr.perception,
     perceptionParts: [{ label: 'Wisdom', value: a.wis }, profPart(pr.perception, L)],
     saves: [
-      { name: 'Fortitude', rank: pr.fortitude, total: a.con + P(pr.fortitude) },
-      { name: 'Reflex', rank: pr.reflex, total: a.dex + P(pr.reflex) },
-      { name: 'Will', rank: pr.will, total: a.wis + P(pr.will) },
+      { name: 'Fortitude', rank: pr.fortitude, total: a.con + P(pr.fortitude), parts: [{ label: 'Constitution', value: a.con }, profPart(pr.fortitude, L)] },
+      { name: 'Reflex', rank: pr.reflex, total: a.dex + P(pr.reflex), parts: [{ label: 'Dexterity', value: a.dex }, profPart(pr.reflex, L)] },
+      { name: 'Will', rank: pr.will, total: a.wis + P(pr.will), parts: [{ label: 'Wisdom', value: a.wis }, profPart(pr.will, L)] },
     ],
     classDC: 10 + key + P(pr.classDC), classDCRank: pr.classDC,
-    spell: cls.spellcasting ? { tradition: getSubclasses(c).find((o) => o.tradition)?.tradition ?? cls.spellcasting.tradition, attack: spellKey + P(pr.spell), dc: 10 + spellKey + P(pr.spell), rank: pr.spell } : undefined,
+    spell: cls.spellcasting ? { tradition: getSubclasses(c).find((o) => o.tradition)?.tradition ?? cls.spellcasting.tradition, attack: spellKey + P(pr.spell), dc: 10 + spellKey + P(pr.spell), rank: pr.spell,
+      parts: [{ label: ATTR_NAME[cls.spellcasting.attribute ?? c.keyAttribute], value: spellKey }, profPart(pr.spell, L)] } : undefined,
     skills,
     gearStrikes: Object.fromEntries(Object.entries(c.inventory ?? {}).filter(([, n]) => n > 0).map(([id]) => getItem(id))
       .filter((i): i is ItemDef => i?.kind === 'weapon').map((i) => [i.id, strike(i, handOptions(i)[0])])),

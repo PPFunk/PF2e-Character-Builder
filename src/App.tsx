@@ -33,7 +33,8 @@ import { currentHp, gainTemp, heal, takeDamage } from './engine/hp';
 import { bookOn } from './rules/sources';
 import { BackButton, ConfirmDialog } from './Common';
 import { spellBonuses, type Bonused } from './engine/bonuses';
-import { bestVariant, bombAttack, itemDamageFor, dailyItems, formulaBook, formulaProblems, formulaSlots, formulasForSlot, getFormula, isAlchemist, itemHealing, preparedCount, preparedItems, vialMax } from './engine/alchemy';
+import { toLines, type BreakdownLine } from './engine/dice';
+import { bestVariant, bombAttack, bombAttackParts, itemDamageParts, itemDamageFor, dailyItems, formulaBook, formulaProblems, formulaSlots, formulasForSlot, getFormula, isAlchemist, itemHealing, preparedCount, preparedItems, vialMax } from './engine/alchemy';
 import type { Formula, FormulaSlot } from './engine/alchemy';
 import { DiceProvider, RollCheck, RollDamage } from './Dice';
 import { SourcePicker, sourceNames } from './Sources';
@@ -1039,7 +1040,7 @@ function Breakdown({ label, title, parts, total, totalLabel, plain, children, ro
         <span className="ac-part total"><span>{totalLabel}</span><b>{plain ? total : fmt(total)}</b></span>
       </span>
       {children}
-      {roll && <RollCheck label={roll} bonus={total} className="pop-roll">Roll d20 {fmt(total)}</RollCheck>}
+      {roll && <RollCheck label={roll} bonus={total} className="pop-roll" parts={toLines(parts)}>Roll d20 {fmt(total)}</RollCheck>}
     </Popover>
   );
 }
@@ -1417,7 +1418,7 @@ function SheetStep({ c, set, problems, goTo }: StepProps & { problems: string[][
             {current === 'Alchemy' && isAlchemist(c) && <AlchemyTab c={c} set={set} s={s} />}
             {current === 'Feats' && <FeatsTab c={c} s={s} />}
             {current === 'Inventory' && <InventoryTab c={c} set={set} s={s} />}
-            {current === 'Character' && <CharacterTab s={s} />}
+            {current === 'Character' && <CharacterTab c={c} s={s} />}
           </div>
         </>
       )}
@@ -1438,13 +1439,13 @@ function Vital({ icon, label, value, sub }: { icon: string; label: string; value
 }
 
 /** Under a strike, spell or item: which bonuses are already in the damage, and chips that roll situational extras. */
-function DamageNotes({ name, b }: { name: string; b: Pick<Bonused, 'applied' | 'extras'> }) {
+function DamageNotes({ name, b, parts }: { name: string; b: Pick<Bonused, 'applied' | 'extras'>; parts?: BreakdownLine[] }) {
   if (!b.applied.length && !b.extras.length) return null;
   return (
     <span className="dmg-notes">
       {b.applied.length > 0 && <span className="row-sub dmg-incl">Damage includes {b.applied.map((a) => `${a.label} ${a.value}`).join(', ')}</span>}
       {b.extras.length > 0 && <span className="dmg-extras">{b.extras.map((x) => (
-        <RollDamage key={x.label} className="dmg-chip" label={`${name}: ${x.label}`} text={x.damage} title={`${x.when}. Tap to roll ${x.damage}`}>
+        <RollDamage key={x.label} className="dmg-chip" label={`${name}: ${x.label}`} text={x.damage} title={`${x.when}. Tap to roll ${x.damage}`} parts={parts && [...parts, { label: `${x.label} (${x.when})`, value: '' }]}>
           {x.label} <small>{x.when}</small>
         </RollDamage>))}</span>}
     </span>
@@ -1470,16 +1471,16 @@ function CombatTab({ c, set, s }: StepProps & { s: SheetData }) {
           <div key={x.name} className="row strike">
             <span className="row-name"><span><ItemName item={findItem(x.name)} label={x.name} /></span>{!x.trained && <span className="flag bad">untrained</span>}
               <span className="traits">{x.traits.map((t) => <TraitTag key={t} name={t} />)}{x.range && <span className="row-sub"> range {x.range}</span>}</span>
-              <DamageNotes name={x.name} b={x} /></span>
-            <span className="c-hit"><RollCheck className="pill" label={`${x.name}: to hit`} bonus={x.attack} />
+              <DamageNotes name={x.name} b={x} parts={x.damageParts} /></span>
+            <span className="c-hit"><RollCheck className="pill" label={`${x.name}: to hit`} bonus={x.attack} parts={toLines(x.attackParts)} />
               <span className="row-sub map" title="2nd and 3rd attack in a turn">{x.map.split(' / ').map((m, i) => (
-                <span key={i}>{i > 0 && ' / '}<RollCheck label={`${x.name}: ${i ? '3rd' : '2nd'} attack`} bonus={Number(m)} className="roll-small">{m}</RollCheck></span>))}</span></span>
-            <span className="c-dmg"><RollDamage label={`${x.name}: damage`} text={x.damage} /></span>
+                <span key={i}>{i > 0 && ' / '}<RollCheck label={`${x.name}: ${i ? '3rd' : '2nd'} attack`} bonus={Number(m)} className="roll-small" parts={[...toLines(x.attackParts), { label: 'Multiple attack penalty', value: `${Number(m) - x.attack}` }]}>{m}</RollCheck></span>))}</span></span>
+            <span className="c-dmg"><RollDamage label={`${x.name}: damage`} text={x.damage} parts={x.damageParts} /></span>
           </div>
         ))}
       </div>
       <h3>Saving throws</h3>
-      <div className="stats">{s.saves.map((x) => <Stat key={x.name} label={x.name} value={<RollCheck label={`${x.name} save`} bonus={x.total} className="roll-stat" />} note={RANK_NAMES[x.rank]} />)}</div>
+      <div className="stats">{s.saves.map((x) => <Stat key={x.name} label={x.name} value={<RollCheck label={`${x.name} save`} bonus={x.total} className="roll-stat" parts={toLines(x.parts)} />} note={RANK_NAMES[x.rank]} />)}</div>
       <h3>Defenses and DCs</h3>
       <div className="stats">
         <Stat label="Armor Class" value={<ACBreakdown s={s} label={s.ac} />} note={s.armorNote} />
@@ -1502,7 +1503,7 @@ function SkillsTab({ s }: { s: SheetData }) {
           <span className="rank" title={RANK_NAMES[x.rank]}>{RANK_LETTER[x.rank]}</span>
           <span className="row-name skill-name"><Breakdown label={x.name} title={`How ${x.name} adds up`} parts={x.parts} total={x.total} totalLabel={x.name} roll={`${x.name} check`} /></span>
           <span className="row-sub">{x.name in SKILL_ATTRIBUTE ? short(SKILL_ATTRIBUTE[x.name as Skill]) : 'INT'}</span>
-          <RollCheck className="pill" label={`${x.name} check`} bonus={x.total} />
+          <RollCheck className="pill" label={`${x.name} check`} bonus={x.total} parts={toLines(x.parts)} />
         </div>
       ))}
       <p className="small">Tap a skill's name to see how it's worked out, or its number to roll it. U untrained · T trained · E expert · M master · L legendary</p>
@@ -1553,10 +1554,11 @@ function Pips({ total, used, onTap }: { total: number; used: number; onTap?: (i:
   );
 }
 
-function CastRow({ c, fromSlot = false, id, spell, sub, action, open, onToggle, dc, rank, attack }: { c: Choices; fromSlot?: boolean; id: string; spell: SpellDef; sub?: string; action?: ReactNode; open: string | null; onToggle: (id: string | null) => void; dc: number; rank: number; attack: number }) {
+function CastRow({ c, fromSlot = false, id, spell, sub, action, open, onToggle, dc, rank, attack, attackParts }: { c: Choices; fromSlot?: boolean; id: string; spell: SpellDef; sub?: string; action?: ReactNode; open: string | null; onToggle: (id: string | null) => void; dc: number; rank: number; attack: number; attackParts?: { label: string; value: number }[] }) {
   const base = spellRoll(spell, rank, attack, dc);
   const bonus = spellBonuses(bonusContext(c), spell, rank, fromSlot, base.damage);
   const roll = { ...base, damage: bonus.damage };
+  const dmgParts = [{ label: `${spell.name}${rank !== spell.rank ? ` (at ${RANK_LABEL(rank).toLowerCase()})` : ''}`, value: base.damage }, ...bonus.applied];
   return (
     <div className={`feat cast-row ${open === id ? 'open' : ''}`}>
       <div className="cast-line">
@@ -1564,11 +1566,11 @@ function CastRow({ c, fromSlot = false, id, spell, sub, action, open, onToggle, 
           <span className="feat-name">{spell.name} {spell.actions && <span className="act" title={spell.actions}>{ACTION_GLYPH[spell.actions] ?? ''}</span>}
             <small className="row-sub">{[sub, spell.range].filter(Boolean).join(' · ')}</small></span>
         </button>
-        <span className="c-hit">{/^[+-]\d+$/.test(roll.hit) ? <RollCheck label={`${spell.name}: spell attack`} bonus={Number(roll.hit)} /> : roll.hit}</span>
-        <span className="c-dmg"><RollDamage label={`${spell.name}: ${/healing/.test(roll.damage) ? 'healing' : 'damage'}`} text={roll.damage} /></span>
+        <span className="c-hit">{/^[+-]\d+$/.test(roll.hit) ? <RollCheck label={`${spell.name}: spell attack`} bonus={Number(roll.hit)} parts={attackParts && toLines(attackParts)} /> : roll.hit}</span>
+        <span className="c-dmg"><RollDamage label={`${spell.name}: ${/healing/.test(roll.damage) ? 'healing' : 'damage'}`} text={roll.damage} parts={bonus.applied.length ? dmgParts : undefined} /></span>
         <span className="c-act">{action}</span>
       </div>
-      {(bonus.applied.length > 0 || bonus.extras.length > 0) && <div className="cast-notes"><DamageNotes name={spell.name} b={bonus} /></div>}
+      {(bonus.applied.length > 0 || bonus.extras.length > 0) && <div className="cast-notes"><DamageNotes name={spell.name} b={bonus} parts={dmgParts} /></div>}
       {open === id && <div className="feat-detail"><SpellDetail s={spell} /></div>}
     </div>
   );
@@ -1610,20 +1612,20 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
       {cantrips.length > 0 && (
         <div className="cast-rank">
           <h4>Cantrips <small className="row-sub">at will, no slot used</small></h4>
-          {cantrips.map(({ spell, why }) => <CastRow c={c} open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} rank={Math.max(1, Math.ceil(s.level / 2))} key={`c-${spell.id}`} id={`c-${spell.id}`} spell={spell} sub={why} action={<span className="flag warn-flag">At will</span>} />)}
+          {cantrips.map(({ spell, why }) => <CastRow c={c} open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} attackParts={s.spell!.parts} rank={Math.max(1, Math.ceil(s.level / 2))} key={`c-${spell.id}`} id={`c-${spell.id}`} spell={spell} sub={why} action={<span className="flag warn-flag">At will</span>} />)}
         </div>
       )}
       {focusMax > 0 && (
         <div className="cast-rank">
           <h4>Focus spells <Pips total={focusMax} used={Math.min(used.focus, focusMax)} onTap={(i) => setUsed({ focus: focusMax - i - 1 < 0 ? 0 : Math.max(0, focusMax - (i + 1)) })} /></h4>
-          {focusSpells.map((g) => <CastRow c={c} open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} rank={Math.max(1, Math.ceil(s.level / 2))} key={g.name} id={`f-${g.name}`} spell={g.spell!} sub={g.why}
+          {focusSpells.map((g) => <CastRow c={c} open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} attackParts={s.spell!.parts} rank={Math.max(1, Math.ceil(s.level / 2))} key={g.name} id={`f-${g.name}`} spell={g.spell!} sub={g.why}
             action={<button className="use" disabled={used.focus >= focusMax} onClick={() => setUsed({ focus: used.focus + 1 })}>Use</button>} />)}
         </div>
       )}
       {font && fontSpell && (
         <div className="cast-rank">
           <h4>Divine font: {fontSpell.name} at {RANK_LABEL(font.rank).toLowerCase()} <Pips total={font.total} used={Math.min(used.font, font.total)} onTap={(i) => setUsed({ font: Math.max(0, font.total - (i + 1)) })} /></h4>
-          <CastRow c={c} open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} rank={font.rank} fromSlot id="font" spell={fontSpell} sub="Font slot" action={<button className="use" disabled={used.font >= font.total} onClick={() => setUsed({ font: used.font + 1 })}>Use</button>} />
+          <CastRow c={c} open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} attackParts={s.spell!.parts} rank={font.rank} fromSlot id="font" spell={fontSpell} sub="Font slot" action={<button className="use" disabled={used.font >= font.total} onClick={() => setUsed({ font: used.font + 1 })}>Use</button>} />
         </div>
       )}
       {ranks.map((r) => {
@@ -1635,7 +1637,7 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
               onTap={caster.spontaneous ? (i) => setUsed({ ranks: { ...used.ranks, [r.rank]: Math.max(0, r.total - (i + 1)) } }) : undefined} />
               <small className="row-sub">{left} of {r.total} left</small></h4>
             {known.map((x) => x.spell ? (
-              <CastRow c={c} open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} rank={r.rank} fromSlot key={x.key} id={x.key} spell={x.spell} sub={x.curriculum ? 'Curriculum slot' : x.spell.rank < r.rank ? `heightened to ${RANK_LABEL(r.rank).toLowerCase()}` : undefined}
+              <CastRow c={c} open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} attackParts={s.spell!.parts} rank={r.rank} fromSlot key={x.key} id={x.key} spell={x.spell} sub={x.curriculum ? 'Curriculum slot' : x.spell.rank < r.rank ? `heightened to ${RANK_LABEL(r.rank).toLowerCase()}` : undefined}
                 action={caster.spontaneous
                   ? <button className="use" disabled={left <= 0} onClick={() => setUsed({ ranks: { ...used.ranks, [r.rank]: (used.ranks[r.rank] ?? 0) + 1 } })}>Use</button>
                   : <button className={`use ${x.used ? 'spent' : ''}`} onClick={() => setUsed({ slots: { ...used.slots, [x.key]: !x.used } })} title={x.used ? 'Tap to undo' : 'Cast this spell'}>{x.used ? 'Used' : 'Use'}</button>} />
@@ -1692,6 +1694,16 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
       </div>
       <h3>{s.cls.name} class features</h3>
       <div className="feat-list flat">
+        {subclassGroups(c.classId).map((g) => {
+          const o = g.options.find((x) => x.id === c.subclass?.[g.id]);
+          return o && (
+            <Item key={g.id} id={`sc-${g.id}`} name={`${g.label}: ${o.name}`} sub="Level 1">
+              <p className="small">{o.summary}</p>
+              <RulesText text={o.text} />
+              <p className="small"><a href={`https://2e.aonprd.com${o.url}`} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>
+            </Item>
+          );
+        })}
         {s.classFeatures.map((f) => (
           <Item key={f.name} id={`cf-${f.name}`} name={f.name} sub={`Level ${f.level}`}>
             {f.text.split('\n').map((line, i) => <p key={i}>{line.replace(/\*\*/g, '')}</p>)}
@@ -1722,9 +1734,9 @@ function InventoryTab({ c, set, s }: StepProps & { s: SheetData }) {
           const bomb = item.traits.includes('Bomb') ? itemDamageFor(c, item) : undefined;
           return (
           <div key={item.id} className="row gear-row">
-            <PackName item={item} qty={qty}>{(ws || bomb) && <DamageNotes name={item.name} b={(ws ?? bomb)!} />}</PackName>
-            <span className="c-hit">{ws ? <RollCheck label={`${item.name}: to hit`} bonus={ws.attack} /> : bomb ? <RollCheck label={`${item.name}: to hit`} bonus={bombAttack(c, item)} /> : ''}</span>
-            <span className="c-dmg">{ws ? <RollDamage label={`${item.name}: damage`} text={ws.damage} /> : bomb ? <RollDamage label={`${item.name}: damage`} text={bomb.damage} /> : ''}</span>
+            <PackName item={item} qty={qty}>{(ws || bomb) && <DamageNotes name={item.name} b={(ws ?? bomb)!} parts={ws ? ws.damageParts : itemDamageParts(c, item)} />}</PackName>
+            <span className="c-hit">{ws ? <RollCheck label={`${item.name}: to hit`} bonus={ws.attack} parts={toLines(ws.attackParts)} /> : bomb ? <RollCheck label={`${item.name}: to hit`} bonus={bombAttack(c, item)} parts={toLines(bombAttackParts(c, item))} /> : ''}</span>
+            <span className="c-dmg">{ws ? <RollDamage label={`${item.name}: damage`} text={ws.damage} parts={ws.damageParts} /> : bomb ? <RollDamage label={`${item.name}: damage`} text={bomb.damage} parts={itemDamageParts(c, item)} /> : ''}</span>
             <span className="g-ctrl"><GearControls c={c} set={set} item={item} /></span>
             <span className="row-sub g-bulk">{bulkText(item.bulk * qty)} Bulk</span>
           </div>
@@ -1740,7 +1752,8 @@ function InventoryTab({ c, set, s }: StepProps & { s: SheetData }) {
   );
 }
 
-function CharacterTab({ s }: { s: SheetData }) {
+function CharacterTab({ c, s }: { c: Choices; s: SheetData }) {
+  const picked = subclassGroups(c.classId).map((g) => [g.label, g.options.find((x) => x.id === c.subclass?.[g.id])?.name ?? 'Not picked yet'] as [string, string]);
   return (
     <>
       <h3>Attributes</h3>
@@ -1748,7 +1761,7 @@ function CharacterTab({ s }: { s: SheetData }) {
       <h3>About</h3>
       <div className="rows">
         {[
-          ['Ancestry', s.ancestry.name], ['Heritage', s.heritage || '—'], ['Background', s.background.name], ['Class', s.cls.name],
+          ['Ancestry', s.ancestry.name], ['Heritage', s.heritage || '—'], ['Background', s.background.name], ['Class', s.cls.name], ...picked,
           ['Size', s.size], ['Senses', <span className="traits">{[...s.senseList, ...s.movement].map((m) => <SenseTag key={m} name={m} />)}</span>], ['Languages', s.languages.join(', ')],
         ].map(([k, v]) => <div key={k as string} className="row"><span className="row-name">{k}</span><span className="row-text">{v}</span></div>)}
       </div>
@@ -1867,7 +1880,7 @@ function AlchemyCombat({ c, set, s }: StepProps & { s: SheetData }) {
         <h4>Versatile vials <Pips total={max} used={vialsUsed} onTap={(i) => setUsed({ vials: Math.max(0, max - (i + 1)) })} /></h4>
         <div className="row gear-row">
           <span className="row-name">Versatile vial ({VIAL_NAME[vialTier(c.level)].toLowerCase()} bomb)<small className="row-sub">Strike with a vial, or spend it on Quick Alchemy to make any item in your formula book until the start of your next turn.</small></span>
-          <span className="c-hit"><RollCheck label="Versatile vial: to hit" bonus={bombAttack(c, { name: `Vial (${VIAL_NAME[vialTier(c.level)]})` } as ItemDef)} /></span>
+          <span className="c-hit"><RollCheck label="Versatile vial: to hit" bonus={bombAttack(c, { name: `Vial (${VIAL_NAME[vialTier(c.level)]})` })} parts={toLines(bombAttackParts(c, { name: `Vial (${VIAL_NAME[vialTier(c.level)]})` }))} /></span>
           <span className="c-dmg"><RollDamage label="Versatile vial: damage" text={VIAL_DAMAGE(c.level)} /></span>
           <span className="g-ctrl"><button className="use" disabled={vialsUsed >= max} onClick={() => setUsed({ vials: vialsUsed + 1 })}>Use</button></span>
         </div>
@@ -1881,9 +1894,9 @@ function AlchemyCombat({ c, set, s }: StepProps & { s: SheetData }) {
           const heal = itemHealing(item);
           return (
             <div key={item.id} className="row gear-row">
-              <span className="row-name"><ItemName item={item} /> <small className="row-sub">{left} of {qty} left</small>{bomb && <DamageNotes name={item.name} b={itemDamageFor(c, item)} />}</span>
-              <span className="c-hit">{bomb ? <RollCheck label={`${item.name}: to hit`} bonus={bombAttack(c, item)} /> : ''}</span>
-              <span className="c-dmg">{bomb ? <RollDamage label={`${item.name}: damage`} text={itemDamageFor(c, item).damage} /> : heal ? <RollDamage label={`${item.name}: healing`} text={`${heal} healing`} /> : ''}</span>
+              <span className="row-name"><ItemName item={item} /> <small className="row-sub">{left} of {qty} left</small>{bomb && <DamageNotes name={item.name} b={itemDamageFor(c, item)} parts={itemDamageParts(c, item)} />}</span>
+              <span className="c-hit">{bomb ? <RollCheck label={`${item.name}: to hit`} bonus={bombAttack(c, item)} parts={toLines(bombAttackParts(c, item))} /> : ''}</span>
+              <span className="c-dmg">{bomb ? <RollDamage label={`${item.name}: damage`} text={itemDamageFor(c, item).damage} parts={itemDamageParts(c, item)} /> : heal ? <RollDamage label={`${item.name}: healing`} text={`${heal} healing`} /> : ''}</span>
               <span className="g-ctrl"><button className="use" disabled={left <= 0} onClick={() => setUsed({ items: { ...used.items, [item.id]: itemUsed(item.id) + 1 } })}>Use</button></span>
             </div>
           );
@@ -1911,6 +1924,7 @@ function AlchemyTab({ c, set, s }: StepProps & { s: SheetData }) {
     ['Advanced alchemy', `During daily preparations you make ${dailyItems(c)} alchemical items (4 + Intelligence) from your formula book for free. They must be your level or lower and have the consumable trait.`],
     ['Versatile vials', `You also make ${vialMax(c)} versatile vials (2 + Intelligence), which is also the most you can carry. Every 10 minutes of exploration gets you 2 back.`],
     ['Quick Alchemy ◆', 'Spend a vial to make any consumable in your formula book of your level or lower. It lasts until the start of your next turn. Or make a quick vial that can only be thrown as a bomb this turn.'],
+    ['Research field', s.subclasses[0] ? `${s.subclasses[0].name}. ${s.subclasses[0].summary}` : 'Not picked yet. Pick one on the Subclass step.'],
     ['Field benefit', fieldText(c, 'Field Benefit')], ['Field vials', fieldText(c, 'Field Vials')],
   ].filter(([, v]) => v) as [string, string][];
   return (

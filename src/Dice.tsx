@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { rollCheck, rollCustom, rollDamage } from './engine/dice';
-import type { RollResult } from './engine/dice';
+import type { BreakdownLine, RollResult } from './engine/dice';
 import { Icon } from './icons';
 
 type Roller = (r: RollResult | null) => void;
@@ -36,7 +36,7 @@ export function DiceProvider({ children }: { children: ReactNode }) {
     setTumble({ id, dice });
     later(() => {
       setItems((list) => [...list, { ...r, id, leaving: false }].slice(-5));
-      later(() => dismiss(id), STAY_MS);
+      later(() => dismiss(id), r.breakdown?.length ? STAY_MS + 3000 : STAY_MS); // a little longer to read the math
       // The dice stay where they landed for as long as the result shows, then fade.
       later(() => setTumble((t) => (t?.id === id ? { ...t, leaving: true } : t)), STAY_MS);
       later(() => setTumble((t) => (t?.id === id ? null : t)), STAY_MS + FADE_MS);
@@ -131,16 +131,16 @@ function DiceTumble({ dice, leaving }: { dice: { sides: number; value: number }[
 }
 
 /** A number on the sheet that rolls when tapped. Outside a sheet it's plain text. */
-export function RollCheck({ label, bonus, children, className = '' }: { label: string; bonus: number; children?: ReactNode; className?: string }) {
+export function RollCheck({ label, bonus, children, className = '', parts }: { label: string; bonus: number; children?: ReactNode; className?: string; parts?: BreakdownLine[] }) {
   const roll = useContext(DiceCtx);
   if (!roll) return <>{children ?? fmt(bonus)}</>;
-  return <button className={`roll ${className}`} title={`Roll ${label}: d20 ${fmt(bonus)}`} onClick={() => roll(rollCheck(label, bonus))}>{children ?? fmt(bonus)}</button>;
+  return <button className={`roll ${className}`} title={`Roll ${label}: d20 ${fmt(bonus)}`} onClick={() => roll({ ...rollCheck(label, bonus), breakdown: parts })}>{children ?? fmt(bonus)}</button>;
 }
 
-export function RollDamage({ label, text, className = '', children, title }: { label: string; text: string; className?: string; children?: ReactNode; title?: string }) {
+export function RollDamage({ label, text, className = '', children, title, parts }: { label: string; text: string; className?: string; children?: ReactNode; title?: string; parts?: BreakdownLine[] }) {
   const roll = useContext(DiceCtx);
   if (!roll || !/\d+d\d+/.test(text)) return <>{children ?? text}</>;
-  return <button className={`roll roll-dmg ${className}`} title={title ?? `Roll ${label}`} onClick={() => roll(rollDamage(label, text))}>{children ?? text}</button>;
+  return <button className={`roll roll-dmg ${className}`} title={title ?? `Roll ${label}`} onClick={() => { const r = rollDamage(label, text); if (r) roll({ ...r, breakdown: parts }); }}>{children ?? text}</button>;
 }
 
 function Dice({ r }: { r: RollResult }) {
@@ -169,6 +169,9 @@ function RollCard({ r, onClose }: { r: RollResult; onClose: () => void }) {
         <span className={`roll-total ${r.natural === 20 ? 'crit' : r.natural === 1 ? 'fumble' : ''}`}>{r.total}</span>
         <Dice r={r} />
       </div>
+      {r.breakdown && r.breakdown.length > 0 && (
+        <div className="roll-breakdown">{r.breakdown.map((b, i) => <span key={i}><em>{b.label}</em>{b.value && <b>{b.value}</b>}</span>)}</div>
+      )}
       {nat && <div className={`roll-note ${r.natural === 20 ? 'crit' : 'fumble'}`}>{nat}</div>}
       {r.kind === 'damage' && <div className="roll-note">Critical hit: double it for <b>{r.total * 2}</b></div>}
     </div>

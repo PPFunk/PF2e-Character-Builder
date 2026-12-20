@@ -5,7 +5,8 @@ import { bookOn } from '../rules/sources';
 import type { ItemDef } from '../rules/types';
 import { WEAPON_TRAINING } from '../rules/equipment';
 import { itemBonuses, type Bonused } from './bonuses';
-import { attributesAt, bonusContext, getClass, getSubclasses, profsAt, prof } from './character';
+import { attributesAt, bonusContext, getClass, getSubclasses, profPart, profsAt } from './character';
+import type { Part } from './character';
 import type { Choices } from './character';
 
 export const isAlchemist = (c: Choices) => getClass(c)?.id === 'alchemist';
@@ -77,12 +78,19 @@ export const vialMax = (c: Choices) => Math.max(0, 2 + int(c));
 
 /** Bombs: attack with Dexterity, alchemical bomb proficiency (it follows the weapon progression) and the item bonus of stronger bombs. */
 const ITEM_BONUS: Record<string, number> = { Moderate: 1, Greater: 2, Major: 3, True: 4 };
-export function bombAttack(c: Choices, item: Pick<ItemDef, 'name'>): number {
+export function bombAttackParts(c: Choices, item: Pick<ItemDef, 'name'>): Part[] {
   const a = attributesAt(c, c.level);
-  const bonus = ITEM_BONUS[item.name.match(/\((\w+)\)$/)?.[1] ?? ''] ?? 0;
+  const grade = item.name.match(/\((\w+)\)$/)?.[1] ?? '';
+  const bonus = ITEM_BONUS[grade] ?? 0;
   // Alchemists are trained in bombs; anyone else needs martial weapon training (bombs are martial thrown weapons).
   const trained = isAlchemist(c) || (WEAPON_TRAINING[c.classId ?? ''] ?? []).includes('Martial');
-  return a.dex + (trained ? prof(profsAt(c, c.level).weapons, c.level) : 0) + bonus;
+  const rank = trained ? profsAt(c, c.level).weapons : 0;
+  return [{ label: 'Dexterity', value: a.dex }, profPart(rank, c.level, 'bombs'), ...(bonus ? [{ label: `Item bonus (${grade.toLowerCase()} bomb)`, value: bonus }] : [])];
+}
+export const bombAttack = (c: Choices, item: Pick<ItemDef, 'name'>) => bombAttackParts(c, item).reduce((t, p) => t + p.value, 0);
+/** How a bomb's damage adds up: the item's own damage, then bonuses. */
+export function itemDamageParts(c: Choices, item: ItemDef): { label: string; value: string }[] {
+  return [{ label: `${item.name} damage`, value: itemDamage(item) }, ...itemDamageFor(c, item).applied];
 }
 /** Damage from an item's summary: "deals 1d8 fire damage, 1 persistent fire damage, and 1 fire splash damage". */
 export function itemDamage(item: ItemDef): string {

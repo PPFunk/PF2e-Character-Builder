@@ -9,7 +9,13 @@ export interface RollResult {
   total: number;
   /** For a d20 check: the natural roll, so 20s and 1s can be called out. */
   natural?: number;
+  /** How the roll adds up (attribute, proficiency, item and status bonuses...), shown under the result. */
+  breakdown?: BreakdownLine[];
 }
+export interface BreakdownLine { label: string; value: string }
+/** Turns number parts into breakdown lines ("+3"). */
+export const toLines = (parts: { label: string; value: number | string }[]): BreakdownLine[] =>
+  parts.map((p) => ({ label: p.label, value: typeof p.value === 'number' ? (p.value >= 0 ? `+${p.value}` : `${p.value}`) : p.value }));
 
 export function rollDie(sides: number): number {
   const buf = new Uint32Array(1);
