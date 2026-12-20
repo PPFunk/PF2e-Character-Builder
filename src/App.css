@@ -767,3 +767,6 @@ select.text option { background: #15120e; color: var(--ink); }
 .roll-breakdown em { font-style: normal; }
 .roll-breakdown b { color: var(--ink); font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .feat-list.upcoming .feat-name { color: var(--muted); }
+.section-toggle { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; display: inline-flex; align-items: baseline; gap: .4rem; padding: 0; }
+.section-toggle:hover { color: var(--gold-bright); }
+.section-toggle small { letter-spacing: 0; }

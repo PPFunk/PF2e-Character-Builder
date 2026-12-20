@@ -1651,6 +1651,7 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
 
 function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [showUpcoming, setShowUpcoming] = useState(false);
   const h = getHeritage(c);
   const order: FeatSlot['type'][] = ['ancestry', 'class', 'skill', 'general'];
   const Item = ({ id, name, sub, children }: { id: string; name: string; sub?: string; children: ReactNode }) => (
@@ -1713,14 +1714,15 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
         ))}
       </div>
       {s.upcomingFeatures.length > 0 && <>
-        <h3>Coming at higher levels</h3>
-        <div className="feat-list flat upcoming">
+        <h3><button className={`section-toggle ${showUpcoming ? 'open' : ''}`} aria-expanded={showUpcoming} onClick={() => setShowUpcoming(!showUpcoming)}>
+          {showUpcoming ? '▾' : '▸'} Coming at higher levels <small className="row-sub">{s.upcomingFeatures.length}</small></button></h3>
+        {showUpcoming && <div className="feat-list flat upcoming">
           {s.upcomingFeatures.map((f) => (
             <Item key={f.name} id={`up-${f.name}`} name={f.name} sub={`Level ${f.level} · not yet`}>
               {f.text.split('\n').map((line, i) => <p key={i}>{line.replace(/\*\*/g, '')}</p>)}
             </Item>
           ))}
-        </div>
+        </div>}
       </>}
     </>
   );
