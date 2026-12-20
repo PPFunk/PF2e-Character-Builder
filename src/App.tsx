@@ -48,6 +48,7 @@ import { DiceProvider, RollCheck, RollDamage } from './Dice';
 import { SourcePicker, sourceNames } from './Sources';
 import { DeityCard, DeityPicker } from './Deity';
 import { deityBackground, getDeity, needsDeity, sanctificationOf } from './engine/deity';
+import { ACTION_GLYPH, ActionText, costLabel } from './ActionChoices';
 import './App.css';
 
 const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
@@ -638,7 +639,6 @@ function LevelControl({ c, set }: StepProps) {
   );
 }
 
-const ACTION_GLYPH: Record<string, string> = { 'Single Action': '◆', 'Two Actions': '◆◆', 'Three Actions': '◆◆◆', Reaction: '⟲', 'Free Action': '◇' };
 
 function FeatsStep({ c, set }: StepProps) {
   const [picking, setPicking] = useState<FeatSlot | null>(null);
@@ -891,7 +891,7 @@ function FeatDetail({ f, pre, onPick, current, onClear }: { f: FeatDef; pre: Ret
       {f.frequency && <p><b>Frequency</b> {f.frequency}</p>}
       {f.trigger && <p><b>Trigger</b> {f.trigger}</p>}
       {f.requirements && <p><b>Requirements</b> {f.requirements}</p>}
-      {f.text.split('\n').map((line, i) => <p key={i}>{line.replace(/\*\*/g, '')}</p>)}
+      <ActionText text={f.text} name={f.name} actions={f.actions} render={(t) => t.split('\n').map((line, i) => <p key={i}>{line.replace(/\*\*/g, '')}</p>)} />
       {onPick && (
         <div className="feat-actions">
           {current ? <button onClick={onClear}>Remove this feat</button> : <button className="primary" onClick={onPick}>Take {f.name}</button>}
@@ -1022,7 +1022,7 @@ function SpellPicker({ c, slot, onPick, onClose, onClear }: { c: Choices; slot: 
 }
 
 function SpellDetail({ s }: { s: SpellDef }) {
-  const stats: [string, string | undefined][] = [['Cast', s.actions || s.cast], ['Range', s.range], ['Area', s.area], ['Targets', s.targets],
+  const stats: [string, string | undefined][] = [['Cast', s.actions ? costLabel(s.actions) : s.cast], ['Range', s.range], ['Area', s.area], ['Targets', s.targets],
     ['Defense', s.defense], ['Duration', s.duration], ['Trigger', s.trigger], ['Requirements', s.requirements]];
   return (
     <>
@@ -1030,10 +1030,10 @@ function SpellDetail({ s }: { s: SpellDef }) {
       {s.rarity !== 'common' && <p className="uncommon">Uncommon: ask your Game Master before picking this.</p>}
       {s.traditions.length > 0 && <p><b>Traditions</b> {s.traditions.join(', ')}</p>}
       <p className="spell-stats">{stats.filter(([, v]) => v).map(([k, v]) => <span key={k}><b>{k}</b> {v}</span>)}</p>
-      {s.text.split('\n').map((line, i) => {
+      <ActionText text={s.text} name={s.name} actions={s.actions} render={(t) => t.split('\n').map((line, i) => {
         const m = line.match(/^\*\*(.+?)\*\*\s*(.*)$/);
         return m ? <p key={i}><b>{m[1]}</b> {m[2].replace(/\*\*/g, '')}</p> : <p key={i}>{line.replace(/\*\*/g, '')}</p>;
-      })}
+      })} />
     </>
   );
 }
@@ -1872,7 +1872,7 @@ function ActionsTab({ c, s }: { c: Choices; s: SheetData }) {
         </div>
         {open === id && <div className="feat-detail">
           {a.traits.length > 0 && <p className="traits">{a.traits.map((t) => <TraitTag key={t} name={t} />)}</p>}
-          <RulesText text={a.text} />
+          <ActionText text={a.text} name={a.name} actions={a.actions} render={(t) => <RulesText text={t} />} />
           <p className="small"><a href={aonUrl(a.url)} target="_blank" rel="noreferrer">More on Archives of Nethys</a></p>
         </div>}
       </div>

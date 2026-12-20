@@ -746,7 +746,7 @@ export const spells: SpellDef[] = [
 "range": "30 feet",
 "defense": "basic Fortitude",
 "summary": "Damage foes with music.",
-"text": "You unleash a dangerous consonance of reverberating sound, focusing on a single target or spreading out to damage many foes. The number of actions you spend Casting this Spell determines its targets, range, area, and other parameters.\nThe spell deals 1d4 sonic damage to a single enemy, with a basic Fortitude save. (manipulate) The spell deals 2d4 sonic damage to all creatures in a 10-foot burst, with a basic Fortitude save. (manipulate) The spell deals 2d4 sonic damage to all creatures in a 30-foot emanation, with a basic Fortitude save\n**Heightened (+1)** The damage increases by 1d4 for the 1-action version, or 2d4 for the other versions.",
+"text": "You unleash a dangerous consonance of reverberating sound, focusing on a single target or spreading out to damage many foes. The number of actions you spend Casting this Spell determines its targets, range, area, and other parameters.\n[[Single Action]] The spell deals 1d4 sonic damage to a single enemy, with a basic Fortitude save.\n[[Two Actions]] (manipulate) The spell deals 2d4 sonic damage to all creatures in a 10-foot burst, with a basic Fortitude save.\n[[Three Actions]] (manipulate) The spell deals 2d4 sonic damage to all creatures in a 30-foot emanation, with a basic Fortitude save\n**Heightened (+1)** The damage increases by 1d4 for the 1-action version, or 2d4 for the other versions.",
 "url": "/Spells.aspx?ID=1979"
 },
 {

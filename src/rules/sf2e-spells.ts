@@ -3316,7 +3316,7 @@ export const spells: SpellDef[] = [
 "actions": "Single Action to Three Actions",
 "range": "varies",
 "summary": "You channel void energy to harm the living or heal the undead.",
-"text": "You channel void energy to harm the living or heal the undead. If the target is a living creature, you deal 1d8 void damage to it, and it gets a basic Fortitude save. If the target is a willing undead creature, you restore that amount of Hit Points. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.\nThe spell has a range of touch. **(concentrate)** The spell has a range of 30 feet. If you're healing an undead creature, increase the Hit Points restored by 8. **(concentrate)** You disperse void energy in a 30-foot emanation. This targets all living and undead creatures in the area.\n**Heightened (+1)** The amount of healing or damage increases by 1d8, and the extra healing for the 2-action version increases by 8.",
+"text": "You channel void energy to harm the living or heal the undead. If the target is a living creature, you deal 1d8 void damage to it, and it gets a basic Fortitude save. If the target is a willing undead creature, you restore that amount of Hit Points. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.\n[[Single Action]] The spell has a range of touch.\n[[Two Actions]] **(concentrate)** The spell has a range of 30 feet. If you're healing an undead creature, increase the Hit Points restored by 8.\n[[Three Actions]] **(concentrate)** You disperse void energy in a 30-foot emanation. This targets all living and undead creatures in the area.\n**Heightened (+1)** The amount of healing or damage increases by 1d8, and the extra healing for the 2-action version increases by 8.",
 "url": "https://2e.aonsrd.com/spells/135-harm"
 },
 {
@@ -3359,7 +3359,7 @@ export const spells: SpellDef[] = [
 "actions": "Single Action to Three Actions",
 "range": "varies",
 "summary": "Vital energy heals the living or harms the undead, either a single creature or all in a burst.",
-"text": "You channel vital energy to heal the living or damage the undead. If the target is a willing living creature, you restore 1d8 Hit Points. If the target is undead, you deal that amount of vitality damage to it, and it gets a basic Fortitude save. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.\nThe spell has a range of touch. **(concentrate)** The spell has a range of 30 feet. If you're healing a living creature, increase the Hit Points restored by 8. **(concentrate)** You disperse vital energy in a 30-foot emanation. This targets all living and undead creatures in the burst.\n**Heightened (+1)** The amount of healing or damage increases by 1d8, and the extra healing for the 2-action version increases by 8.",
+"text": "You channel vital energy to heal the living or damage the undead. If the target is a willing living creature, you restore 1d8 Hit Points. If the target is undead, you deal that amount of vitality damage to it, and it gets a basic Fortitude save. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.\n[[Single Action]] The spell has a range of touch.\n[[Two Actions]] **(concentrate)** The spell has a range of 30 feet. If you're healing a living creature, increase the Hit Points restored by 8.\n[[Three Actions]] **(concentrate)** You disperse vital energy in a 30-foot emanation. This targets all living and undead creatures in the burst.\n**Heightened (+1)** The amount of healing or damage increases by 1d8, and the extra healing for the 2-action version increases by 8.",
 "url": "https://2e.aonsrd.com/spells/137-heal"
 },
 {
@@ -3879,7 +3879,7 @@ export const spells: SpellDef[] = [
 "actions": "Single Action to Three Actions",
 "range": "varies",
 "summary": "You infuse the target's essence with healing energy.",
-"text": "You infuse the target's essence with healing energy. If the target is a willing creature, you restore 1d6 Hit Points. The target is then temporarily immune for 10 minutes. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.\nThe spell has a range of touch. The spell has a range of 30 feet. If you're healing a creature, increase the Hit Points restored by 6. You heal all bonded creatures in a 30-foot emanation.\n**Heightened (+1)** The amount of healing increases by 1d6, and the extra healing for the 2-action version increases by 6.",
+"text": "You infuse the target's essence with healing energy. If the target is a willing creature, you restore 1d6 Hit Points. The target is then temporarily immune for 10 minutes. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.\n[[Single Action]] The spell has a range of touch.\n[[Two Actions]] The spell has a range of 30 feet. If you're healing a creature, increase the Hit Points restored by 6.\n[[Three Actions]] You heal all bonded creatures in a 30-foot emanation.\n**Heightened (+1)** The amount of healing increases by 1d6, and the extra healing for the 2-action version increases by 6.",
 "url": "https://2e.aonsrd.com/spells/373-infusion"
 },
 {

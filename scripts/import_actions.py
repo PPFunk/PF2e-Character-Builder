@@ -9,6 +9,8 @@ BOOKS = {"Player Core": None, "Player Core 2": "player-core-2"}
 
 
 def tidy(md):
+    # Each "1 action / 2 actions" choice gets its own line with a [[Two Actions]] marker the app shows as a heading.
+    md = re.sub(r'(?:<br\s*/?>|\n)\s*<actions string="([^"]+)"\s*/>\s*', r'\n[[\1]] ', md)
     md = md.replace("<br />", "\n")
     md = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", md)
     md = re.sub(r"<[^>]+>", " ", md).replace("_", "")
