@@ -2,8 +2,9 @@
 // Storage can be blocked (a preview window, private mode); then everything still works but nothing is kept.
 import { activeSystem } from './rules/sources';
 import type { EncounterCreature, Threat } from './engine/encounters';
+import type { CreatureState } from './engine/conditions';
 
-export interface Campaign { id: string; name: string; description: string; created: number; updated: number; encounters?: Record<string, Encounter> }
+export interface Campaign { id: string; name: string; description: string; created: number; updated: number; encounters?: Record<string, Encounter>; npcs?: Record<string, Npc> }
 
 /** Each game keeps its own list: pf2e-campaigns, sf2e-campaigns. The game on screen picks which. */
 const key = () => `${activeSystem()}-campaigns`;
@@ -55,6 +56,8 @@ export interface Encounter {
   /** Difficulty the GM is aiming for (older saves: moderate). */
   threat?: Threat;
   creatures?: EncounterCreature[];
+  /** HP and conditions while running the fight, by creature ("<row id>:<number>"). */
+  tracker?: Record<string, CreatureState>;
 }
 
 /** Newest first. */
@@ -86,5 +89,45 @@ export function deleteEncounter(campaignId: string, id: string) {
   if (!c?.encounters) return;
   const { [id]: _gone, ...rest } = c.encounters;
   c.encounters = rest;
+  write(all());
+}
+
+/** A person in the campaign. `ref` is the Archives of Nethys address of the stat block it uses (NPC Core, Monster Core, Alien Core). */
+export interface Npc {
+  id: string; name: string; role: string; notes: string; updated: number;
+  ref?: string;
+  /** NPCs without a book stat block: their own level and maximum HP. */
+  level?: number; hp?: number;
+  /** HP and conditions right now. */
+  state?: CreatureState;
+  /** Small portrait (JPEG data address), like a character's. */
+  portrait?: string;
+}
+
+/** Newest first. */
+export const listNpcs = (campaignId: string): Npc[] => Object.values(getCampaign(campaignId)?.npcs ?? {}).sort((a, b) => b.updated - a.updated);
+export const getNpc = (campaignId: string, id: string): Npc | undefined => getCampaign(campaignId)?.npcs?.[id];
+
+export function createNpc(campaignId: string, start: Partial<Npc> = {}): string {
+  const c = all()[campaignId];
+  if (!c) return '';
+  const id = newId();
+  c.npcs = { ...c.npcs, [id]: { id, name: '', role: '', notes: '', ...start, updated: Date.now() } };
+  write(all());
+  return id;
+}
+
+export function saveNpc(campaignId: string, n: Npc) {
+  const c = all()[campaignId];
+  if (!c) return;
+  c.npcs = { ...c.npcs, [n.id]: { ...n, updated: Date.now() } };
+  write(all());
+}
+
+export function deleteNpc(campaignId: string, id: string) {
+  const c = all()[campaignId];
+  if (!c?.npcs) return;
+  const { [id]: _gone, ...rest } = c.npcs;
+  c.npcs = rest;
   write(all());
 }

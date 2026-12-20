@@ -101,9 +101,9 @@ export function availableEffects(info: EffectInfo): EffectDef[] {
         ...(n >= 2 ? [{ label: `${name} (vs area effects)`, type: 'circumstance' as const, value: v, when: has('reflex') },
           { label: `${name} (to Hide and Sneak)`, type: 'circumstance' as const, value: v, when: has('skill:Stealth') }] : [])];
     } });
-  out.push({ id: 'off-guard', name: 'Off-guard', group: 'position', text: '-2 circumstance penalty to AC (flanked, caught unaware, and so on).',
+  out.push({ id: 'off-guard', name: 'Off-guard', group: 'condition', text: '-2 circumstance penalty to AC (flanked, caught unaware, and so on).',
     mods: () => [{ label: 'Off-guard', type: 'circumstance', value: -2, when: has('ac') }] });
-  out.push({ id: 'prone', name: 'Prone', group: 'position', text: 'You are off-guard (-2 AC) and take a -2 circumstance penalty to attack rolls. Stand up to end it.',
+  out.push({ id: 'prone', name: 'Prone', group: 'condition', text: 'You are off-guard (-2 AC) and take a -2 circumstance penalty to attack rolls. Stand up to end it.',
     mods: () => [{ label: 'Prone (off-guard)', type: 'circumstance', value: -2, when: has('ac') }, { label: 'Prone', type: 'circumstance', value: -2, when: all('attack', 'check') }] });
 
   // Conditions with a value.
@@ -116,6 +116,49 @@ export function availableEffects(info: EffectInfo): EffectDef[] {
   out.push(cond('drained', 'Drained', `Status penalty to Constitution-based rolls such as Fortitude saves, and your maximum HP drops by ${Math.max(1, L)} per point.`, (t) => t.has('con') && checkOrDc(t), 4,
     (n) => [{ label: `Drained ${n} (lower maximum HP)`, type: 'untyped', value: -Math.max(1, L) * n, when: has('hp') }]));
   out.push(cond('stupefied', 'Stupefied', 'Status penalty to Intelligence, Wisdom and Charisma rolls and DCs: Will, Perception, spell attacks and spell DCs. Casting a Spell needs a flat check.', (t) => (t.has('int') || t.has('wis') || t.has('cha')) && checkOrDc(t)));
+  // Every other condition, so "Add condition" can list them all. Some change numbers; the rest are reminders.
+  const note = (id: string, name: string, text: string, max?: number, mods: (n: number) => Mod[] = () => []): EffectDef =>
+    ({ id, name, group: 'condition', text, max, valueName: max ? (n) => `${name} ${n}` : undefined, mods });
+  out.push(note('blinded', 'Blinded', "You can't see. All normal terrain is difficult terrain, everything is hidden from you, and you take a -4 status penalty to Perception checks that involve sight.", undefined,
+    () => [{ label: 'Blinded', type: 'status', value: -4, when: has('perception') }]));
+  out.push(note('concealed', 'Concealed', 'Creatures attacking you must succeed at a DC 5 flat check or miss.'));
+  out.push(note('confused', 'Confused', "You are off-guard, attack random creatures, and can't Delay, Ready or use reactions. Each time you take damage, a DC 11 flat check ends it.", undefined,
+    () => [{ label: 'Confused (off-guard)', type: 'circumstance', value: -2, when: has('ac') }]));
+  out.push(note('controlled', 'Controlled', 'Someone else decides your actions.'));
+  out.push(note('dazzled', 'Dazzled', 'Everything is concealed from you: a DC 5 flat check to target anything you rely on sight to see.'));
+  out.push(note('deafened', 'Deafened', "You can't hear. -2 status penalty to Perception checks and initiative that involve hearing; auditory actions need a DC 5 flat check."));
+  out.push(note('doomed', 'Doomed', 'You die at a lower dying value: 4 minus your doomed value. Goes down by 1 after a full night\'s rest.', 3));
+  out.push(note('dying', 'Dying', "You're unconscious and near death. Make a recovery check at the start of each turn; you die at dying 4.", 4));
+  out.push(note('fascinated', 'Fascinated', "-2 status penalty to Perception and skill checks, and you can't use concentrate actions unless they're about what fascinates you.", undefined,
+    () => [{ label: 'Fascinated', type: 'status', value: -2, when: (t) => t.has('perception') || (t.has('skill') && t.has('check')) }]));
+  out.push(note('fatigued', 'Fatigued', "-1 status penalty to AC and saving throws, and you can't use exploration activities while traveling.", undefined,
+    () => [{ label: 'Fatigued', type: 'status', value: -1, when: has('ac', 'save') }]));
+  out.push(note('fleeing', 'Fleeing', 'You must spend your actions trying to get away from the source of the condition.'));
+  out.push(note('grabbed', 'Grabbed', "You're off-guard and immobilized. Manipulate actions need a DC 5 flat check.", undefined,
+    () => [{ label: 'Grabbed (off-guard)', type: 'circumstance', value: -2, when: has('ac') }]));
+  out.push(note('hidden', 'Hidden', 'Creatures know where you are but can\'t see you: they need a DC 11 flat check to target you.'));
+  out.push(note('immobilized', 'Immobilized', "You can't use any action with the move trait."));
+  out.push(note('invisible', 'Invisible', "You can't be seen. You're undetected by everyone unless they Seek you."));
+  out.push(note('paralyzed', 'Paralyzed', "You're off-guard and can't act, except Recall Knowledge and purely mental actions.", undefined,
+    () => [{ label: 'Paralyzed (off-guard)', type: 'circumstance', value: -2, when: has('ac') }]));
+  out.push(note('persistent', 'Persistent damage', 'You take the damage again at the end of each of your turns, then a DC 15 flat check ends it.'));
+  out.push(note('petrified', 'Petrified', "You've been turned to stone. You can't act or sense anything."));
+  out.push(note('quickened', 'Quickened', 'You get 1 extra action at the start of each turn, usable only as the source allows.'));
+  out.push(note('restrained', 'Restrained', "You're off-guard and immobilized, and can only try to Escape or Force Open.", undefined,
+    () => [{ label: 'Restrained (off-guard)', type: 'circumstance', value: -2, when: has('ac') }]));
+  out.push(note('slowed', 'Slowed', 'You lose this many actions at the start of each of your turns.', 3));
+  out.push(note('stunned', 'Stunned', "You can't act. Lose this many actions in total as you regain them (or stay stunned for the listed time).", 10));
+  out.push(note('unconscious', 'Unconscious', "You're asleep or knocked out: off-guard, blinded, and a -4 status penalty to AC, Perception and Reflex saves.", undefined,
+    () => [{ label: 'Unconscious', type: 'status', value: -4, when: (t) => t.has('ac') || t.has('perception') || t.has('reflex') },
+      { label: 'Unconscious (off-guard)', type: 'circumstance', value: -2, when: has('ac') }]));
+  out.push(note('undetected', 'Undetected', "Creatures don't know where you are: they must guess a square and pass a DC 11 flat check."));
+  out.push(note('wounded', 'Wounded', 'Whenever you gain the dying condition, its value goes up by your wounded value.', 3));
+  if (info.sf) {
+    out.push(note('glitching', 'Glitching', 'Your tech seizes up. At the start of each turn, a flat check (DC 5 + glitching value) decides what goes wrong.', 4));
+    out.push(note('suppressed', 'Suppressed', '-1 circumstance penalty to attack rolls and a -10-foot status penalty to all your Speeds.', undefined,
+      () => [{ label: 'Suppressed', type: 'circumstance', value: -1, when: has('attack') }, { label: 'Suppressed', type: 'status', value: -10, when: has('speed') }]));
+    out.push(note('untethered', 'Untethered', "You're floating in zero gravity without a way to move. You drift 5 feet at the end of your turn; Push Off to change direction."));
+  }
   return out;
 }
 

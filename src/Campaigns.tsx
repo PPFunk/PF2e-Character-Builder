@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { BackButton, ConfirmDialog } from './Common';
 import { Icon } from './icons';
-import { deleteCampaign, getCampaign, listEncounters, updateCampaign } from './campaignStore';
+import { deleteCampaign, getCampaign, listEncounters, listNpcs, updateCampaign } from './campaignStore';
 import type { HubInfo } from './Hub';
 
 /** Window to name a new campaign (or change an existing one's name and description). */
@@ -37,13 +37,14 @@ export function CampaignForm({ initial, onSave, onClose }: {
   );
 }
 
-/** One campaign: its name and description, then the tools a GM will use (encounter builder; NPCs still a placeholder). */
-export function CampaignPage({ id, info, onBack, openEncounters }: { id: string; info: HubInfo; onBack: () => void; openEncounters: () => void }) {
+/** One campaign: its name and description, then the tools a GM will use (encounter builder and NPCs). */
+export function CampaignPage({ id, info, onBack, openEncounters, openNpcs }: { id: string; info: HubInfo; onBack: () => void; openEncounters: () => void; openNpcs: () => void }) {
   const [campaign, setCampaign] = useState(() => getCampaign(id));
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   if (!campaign) return null;
   const count = listEncounters(id).length;
+  const npcCount = listNpcs(id).length;
   return (
     <div className={`hub campaign-page sys-${info.system}`}>
       <header className="hub-bar">
@@ -82,9 +83,9 @@ export function CampaignPage({ id, info, onBack, openEncounters }: { id: string;
           <div className="campaign-empty">
             <span className="campaign-icon"><Icon name="masks" size={40} /></span>
             <div>
-              <b>Coming soon</b>
-              <p>Keep track of the people your party meets: names, portraits, who they are, and what the players know about them.</p>
-              <div className="campaign-actions"><button disabled title="Coming soon">New NPC</button></div>
+              <b>{npcCount === 0 ? 'No NPCs yet' : `${npcCount} ${npcCount === 1 ? 'NPC' : 'NPCs'}`}</b>
+              <p>Keep track of the people your party meets: names, portraits, stat blocks, HP and conditions, and what the players know about them.</p>
+              <div className="campaign-actions"><button className="primary" onClick={openNpcs}>Open NPCs</button></div>
             </div>
           </div>
         </section>

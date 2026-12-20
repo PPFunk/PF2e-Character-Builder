@@ -772,7 +772,7 @@ function FeatPicker({ c, slot, onPick, onClose, onClear }: { c: Choices; slot: F
 }
 
 /** A tappable label that opens a small pop-up card. Closes on outside tap, ×, or Esc. */
-function Popover({ label, buttonClass, title, children }: { label: ReactNode; buttonClass: string; title: string; children: ReactNode }) {
+export function Popover({ label, buttonClass, title, children }: { label: ReactNode; buttonClass: string; title: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -1287,7 +1287,7 @@ type SheetTab = (typeof SHEET_TABS)[number];
 const RANK_LETTER = ['U', 'T', 'E', 'M', 'L'];
 
 /** Reads an image file and shrinks it to a 360×420 JPEG (cropped to the frame), small enough to save with the character. */
-function shrinkImage(file: File): Promise<string> {
+export function shrinkImage(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();

@@ -8,24 +8,28 @@ import { createCharacter, deleteCharacter, getCharacter, listCharacters } from '
 import type { SavedCharacter } from './roster';
 import { SourcePicker } from './Sources';
 import { BackButton, ConfirmDialog } from './Common';
-import { createCampaign, getCampaign, getEncounter, listCampaigns } from './campaignStore';
+import { createCampaign, getCampaign, getEncounter, getNpc, listCampaigns } from './campaignStore';
+import { NpcList, NpcPage } from './Npcs';
 import { EncounterList, EncounterPage } from './Encounters';
 import type { Campaign } from './campaignStore';
 import { CampaignForm, CampaignPage } from './Campaigns';
 import { DEFAULT_SOURCES_BY_SYSTEM, setActiveSystem, type SystemId } from './rules/sources';
 
 type Route = { page: 'hub' } | { page: 'character'; id: string; sheet: boolean } | { page: 'campaign'; id: string }
-  | { page: 'encounters'; id: string } | { page: 'encounter'; id: string; encounter: string };
+  | { page: 'encounters'; id: string } | { page: 'encounter'; id: string; encounter: string }
+  | { page: 'npcs'; id: string } | { page: 'npc'; id: string; npc: string };
 
 /** What differs between the games on the hub page. */
 export interface HubInfo { system: SystemId; title: string; subtitle: string }
 
 /** Reads the address: #pf2e is this page, #pf2e/c/<id> a character's builder, #pf2e/c/<id>/sheet its sheet,
  *  #pf2e/campaign/<id> a campaign, #pf2e/campaign/<id>/encounters its encounters, .../encounters/<eid> one encounter
- *  (#sf2e... for Starfinder). */
+ *  #pf2e/campaign/<id>/npcs its NPCs, .../npcs/<nid> one NPC (#sf2e... for Starfinder). */
 function routeFromHash(system: SystemId): Route {
   const m = location.hash.match(new RegExp(`^#${system}/c/([^/]+)(/sheet)?$`));
   if (m && getCharacter(m[1])) return { page: 'character', id: m[1], sheet: Boolean(m[2]) };
+  const n = location.hash.match(new RegExp(`^#${system}/campaign/([^/]+)/npcs(?:/([^/]+))?$`));
+  if (n && getCampaign(n[1])) return n[2] && getNpc(n[1], n[2]) ? { page: 'npc', id: n[1], npc: n[2] } : { page: 'npcs', id: n[1] };
   const k = location.hash.match(new RegExp(`^#${system}/campaign/([^/]+)(/encounters(?:/([^/]+))?)?$`));
   if (k && getCampaign(k[1])) {
     if (k[3] && getEncounter(k[1], k[3])) return { page: 'encounter', id: k[1], encounter: k[3] };
@@ -50,14 +54,17 @@ export function SystemApp({ onHome, info }: { onHome: () => void; info: HubInfo 
     setRoute(r);
     const hash = r.page === 'hub' ? `#${system}` : r.page === 'campaign' ? `#${system}/campaign/${r.id}`
       : r.page === 'encounters' ? `#${system}/campaign/${r.id}/encounters` : r.page === 'encounter' ? `#${system}/campaign/${r.id}/encounters/${r.encounter}`
+      : r.page === 'npcs' ? `#${system}/campaign/${r.id}/npcs` : r.page === 'npc' ? `#${system}/campaign/${r.id}/npcs/${r.npc}`
       : `#${system}/c/${r.id}${r.sheet ? '/sheet' : ''}`;
     try { if (location.hash !== hash) location.hash = hash; } catch { /* address can't change here */ }
     window.scrollTo(0, 0);
   };
 
   if (route.page === 'character') return <CharacterEditor key={route.id} id={route.id} startOnSheet={route.sheet} onBack={() => go({ page: 'hub' })} />;
-  if (route.page === 'campaign') return <CampaignPage key={route.id} id={route.id} info={info} onBack={() => go({ page: 'hub' })} openEncounters={() => go({ page: 'encounters', id: route.id })} />;
+  if (route.page === 'campaign') return <CampaignPage key={route.id} id={route.id} info={info} onBack={() => go({ page: 'hub' })} openEncounters={() => go({ page: 'encounters', id: route.id })} openNpcs={() => go({ page: 'npcs', id: route.id })} />;
   if (route.page === 'encounters') return <EncounterList key={route.id} campaignId={route.id} info={info} onBack={() => go({ page: 'campaign', id: route.id })} open={(encounter) => go({ page: 'encounter', id: route.id, encounter })} />;
+  if (route.page === 'npcs') return <NpcList key={route.id} campaignId={route.id} info={info} onBack={() => go({ page: 'campaign', id: route.id })} open={(npc) => go({ page: 'npc', id: route.id, npc })} />;
+  if (route.page === 'npc') return <NpcPage key={route.npc} campaignId={route.id} id={route.npc} info={info} onBack={() => go({ page: 'npcs', id: route.id })} />;
   if (route.page === 'encounter') return <EncounterPage key={route.encounter} campaignId={route.id} id={route.encounter} info={info} onBack={() => go({ page: 'encounters', id: route.id })} />;
   return <Hub info={info} onHome={onHome} open={(id, sheet) => go({ page: 'character', id, sheet })} openCampaign={(id) => go({ page: 'campaign', id })} />;
 }
