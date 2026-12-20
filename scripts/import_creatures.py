@@ -2,7 +2,8 @@
 
 Run from the project folder:  python3 scripts/import_creatures.py
 Writes src/rules/pf2e-creatures.ts (Pathfinder Monster Core) and src/rules/sf2e-creatures.ts (Starfinder Alien Core).
-Only the numbers a GM needs at a glance are kept; each creature links to its full stat block on Archives of Nethys.
+Each creature keeps a short summary (numbers a GM needs at a glance) and its full stat block as plain lines:
+**Label** for bold labels, [[Single Action]] etc. for action symbols, "• " for list items, "## " for headings, "---" between sections.
 """
 import json
 import re
@@ -45,6 +46,52 @@ def to_int(v):
         return None
 
 
+
+def inline(s):
+    s = re.sub(r'<actions string="([^"]+)"\s*/>', r' [[\1]] ', s)
+    s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)          # links -> text
+    s = re.sub(r"<[^>]+>", " ", s)                          # other tags
+    s = re.sub(r"(?<![A-Za-z0-9])_([^_\n]+)_(?![A-Za-z0-9])", r"\1", s)  # _italic_
+    return s
+
+def paragraphs(md):
+    """Blank-line separated paragraphs, each joined into one line."""
+    out = []
+    for p in re.split(r"\n\s*\n", md):
+        # "- **1st** Spell, Spell" list items get their own lines.
+        for i, item in enumerate(re.split(r"\n\s*- ", "\n" + p)):
+            line = " ".join(inline(item).split())
+            if line:
+                out.append(("• " if i > 0 else "") + line)
+    return out
+
+def stat_block(md):
+    md = md.replace("\r", "")
+    md = re.sub(r"<document[^>]*/>", "", md)
+    head, _, block = md.partition('<title level="2"')
+    block = block.split("</title>", 1)[1] if "</title>" in block else block
+    # Further <title> sections (e.g. variants) become headings.
+    block = re.sub(r'<title[^>]*>(.*?)</title>', lambda m: f"\n\n## {inline(m.group(1)).strip()}\n\n", block, flags=re.S)
+    block = re.sub(r"<traits>.*?</traits>", "", block, flags=re.S)
+    block = re.sub(r"\*\*Source\*\*[^\n]*", "", block)
+    # A <row> (Str..Cha, AC/saves) becomes one line joined with "; ".
+    block = re.sub(r"<row[^>]*>(.*?)</row>", lambda m: "\n\n" + "; ".join(paragraphs(m.group(1))) + "\n\n", block, flags=re.S)
+    lines = []
+    head = re.sub(r"<title[^>]*>.*?</title>", "", head, flags=re.S)
+    for l in paragraphs(head):
+        lines.append(l)
+    lines.append("---")
+    for part in re.split(r"\n---\n", block):
+        ps = paragraphs(part)
+        if ps:
+            lines.extend(ps)
+            lines.append("---")
+    while lines and lines[-1] == "---":
+        lines.pop()
+    lines = [l.replace(" ;", ";").replace(" ,", ",").replace("( ", "(").replace(" )", ")") for l in lines]
+    return "\n".join(lines)
+
+
 def creature(s, site):
     traits = as_list(s.get("trait_raw") or s.get("trait"))
     rarity = next((t for t in traits if t in RARITIES), "Common")
@@ -67,6 +114,7 @@ def creature(s, site):
         "speed": plain(s.get("speed_markdown") or s.get("speed_raw") or ""),
         "summary": summary,
         "url": site + s["url"],
+        "block": stat_block(s.get("markdown", "")),
     }
 
 

@@ -1,5 +1,6 @@
 // Encounter builder: a campaign's list of encounters, and one encounter's XP budget.
 import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { BackButton, ConfirmDialog } from './Common';
 import { Icon } from './icons';
 import { createEncounter, deleteEncounter, getCampaign, getEncounter, listEncounters, saveEncounter } from './campaignStore';
@@ -7,6 +8,7 @@ import type { Encounter } from './campaignStore';
 import { budgetFor, creatureXp, creatureXpFor, encounterXp, MAX_LEVEL, MAX_PARTY, MIN_LEVEL, MIN_PARTY, threatReached, THREATS } from './engine/encounters';
 import type { EncounterCreature, Threat } from './engine/encounters';
 import type { HubInfo } from './Hub';
+import { ACTION_GLYPH } from './ActionChoices';
 import { CREATURE_BOOK, creatureByUrl, searchCreatures } from './rules/creatures';
 import type { Creature } from './rules/creatures';
 import type { SystemId } from './rules/sources';
@@ -97,11 +99,78 @@ function XpBar({ xp, threat, partySize }: { xp: number; threat: Threat; partySiz
 const sign = (n: number | null) => (n === null ? '–' : n >= 0 ? `+${n}` : `${n}`);
 const statLine = (c: Creature) => [c.hp !== null && `HP ${c.hp}`, c.ac !== null && `AC ${c.ac}`, `Perception ${sign(c.perception)}`, `Fort ${sign(c.fort)}`, `Ref ${sign(c.ref)}`, `Will ${sign(c.will)}`].filter(Boolean).join(' · ');
 
+/** One stat block line: **bold** labels and [[Single Action]] markers become bold text and action symbols. */
+function StatLine({ line }: { line: string }) {
+  const parts: ReactNode[] = [];
+  line.split(/(\*\*[^*]+\*\*|\[\[[^\]]+\]\])/).forEach((bit, i) => {
+    if (bit.startsWith('**')) parts.push(<b key={i}>{bit.slice(2, -2)}</b>);
+    else if (bit.startsWith('[[')) { const a = bit.slice(2, -2); parts.push(<span key={i} className="act" title={a}>{ACTION_GLYPH[a] ?? a}</span>); }
+    else if (bit) parts.push(bit);
+  });
+  return <>{parts}</>;
+}
+
+/** Remembers Simple or Full between stat blocks (storage may be blocked; then it resets each visit). */
+const VIEW_KEY = 'statblock-view';
+const savedView = (): 'simple' | 'full' => { try { return localStorage.getItem(VIEW_KEY) === 'full' ? 'full' : 'simple'; } catch { return 'simple'; } };
+
+/** A creature's stat block, with a switch between a simple summary and the full stat block. */
+function StatBlock({ creature: c, partyLevel, onClose, onAdd }: { creature: Creature; partyLevel: number; onClose: () => void; onAdd?: () => void }) {
+  const [view, setView] = useState(savedView);
+  const choose = (v: 'simple' | 'full') => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* not kept */ } };
+  const xp = creatureXp(c.level, partyLevel);
+  return (
+    <div className="modal-back statblock-back" onClick={(e) => { e.stopPropagation(); onClose(); }}>
+      <div className="modal statblock" role="dialog" aria-label={`${c.name} stat block`} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <h2>{c.name}<small>Creature {c.level}</small></h2>
+          <button className="icon-btn" aria-label="Close" onClick={onClose}>×</button>
+        </div>
+        <div className="modal-tools statblock-tools">
+          <div className="view-toggle" role="group" aria-label="Stat block view">
+            <button className={view === 'simple' ? 'on' : ''} aria-pressed={view === 'simple'} onClick={() => choose('simple')}>Simple</button>
+            <button className={view === 'full' ? 'on' : ''} aria-pressed={view === 'full'} onClick={() => choose('full')}>Full</button>
+          </div>
+          <span className="statblock-xp">{xp === undefined ? 'No XP at this party level' : `${xp} XP at party level ${partyLevel}`}</span>
+        </div>
+        <div className="statblock-body">
+          <p className="statblock-traits">
+            {c.rarity !== 'common' && <em className={`cr-rarity ${c.rarity}`}>{c.rarity}</em>}
+            {[c.size, ...c.traits].filter(Boolean).map((t) => <span key={t} className="trait-chip">{t}</span>)}
+          </p>
+          {view === 'simple' ? (
+            <>
+              <div className="statblock-grid">
+                {([['HP', c.hp], ['AC', c.ac], ['Perception', sign(c.perception)], ['Fort', sign(c.fort)], ['Ref', sign(c.ref)], ['Will', sign(c.will)]] as const).map(([k, v]) => (
+                  <span key={k}><small>{k}</small><b>{v ?? '–'}</b></span>
+                ))}
+              </div>
+              {c.speed && <p><b>Speed</b> {c.speed}</p>}
+              {c.summary && <p className="statblock-summary">{c.summary}</p>}
+              <p className="hint">Switch to Full for attacks, abilities and spells.</p>
+            </>
+          ) : (
+            <div className="statblock-full">
+              {c.block.split('\n').map((line, i) => line === '---' ? <hr key={i} />
+                : line.startsWith('## ') ? <h3 key={i}>{line.slice(3)}</h3>
+                : <p key={i} className={line.startsWith('• ') ? 'bullet' : undefined}><StatLine line={line} /></p>)}
+            </div>
+          )}
+          <p className="small statblock-source"><a href={c.url} target="_blank" rel="noreferrer">See it on Archives of Nethys</a></p>
+        </div>
+        {onAdd && <div className="confirm-foot"><button className="confirm-ok" onClick={onAdd}>Add to encounter</button></div>}
+      </div>
+    </div>
+  );
+}
+
 /** Window to search the bestiary (Monster Core / Alien Core) and add creatures. */
 function CreaturePicker({ system, partyLevel, onAdd, onClose }: { system: SystemId; partyLevel: number; onAdd: (c: Creature) => void; onClose: () => void }) {
   const [query, setQuery] = useState('');
   const [allLevels, setAllLevels] = useState(false);
   const [added, setAdded] = useState<Record<string, number>>({});
+  const [viewing, setViewing] = useState<Creature | null>(null);
+  const add = (c: Creature) => { onAdd(c); setAdded((a) => ({ ...a, [c.url]: (a[c.url] ?? 0) + 1 })); };
   const results = useMemo(() => searchCreatures(system, query, allLevels ? undefined : { min: partyLevel - 4, max: partyLevel + 4 }), [system, query, allLevels, partyLevel]);
   return (
     <div className="modal-back" onClick={onClose}>
@@ -116,7 +185,8 @@ function CreaturePicker({ system, partyLevel, onAdd, onClose }: { system: System
           {results.slice(0, 200).map((c) => {
             const xp = creatureXp(c.level, partyLevel);
             return (
-              <button key={c.url} className="creature-result" onClick={() => { onAdd(c); setAdded({ ...added, [c.url]: (added[c.url] ?? 0) + 1 }); }}>
+              <div key={c.url} className="creature-result">
+                <button className="cr-open" aria-label={`${c.name} stat block`} onClick={() => setViewing(c)}>
                 <span className="cr-level"><small>Level</small>{c.level}</span>
                 <span className="cr-main">
                   <span className="cr-name">{c.name}{c.rarity !== 'common' && <em className={`cr-rarity ${c.rarity}`}>{c.rarity}</em>}</span>
@@ -124,15 +194,18 @@ function CreaturePicker({ system, partyLevel, onAdd, onClose }: { system: System
                   <span className="cr-stats">{statLine(c)}</span>
                 </span>
                 <span className="cr-xp">{xp === undefined ? <small>no XP</small> : <><b>{xp}</b><small>XP</small></>}</span>
-                <span className="cr-add">{added[c.url] ? `+${added[c.url]}` : '+'}</span>
-              </button>
+                </button>
+                <button className="cr-add" aria-label={`Add ${c.name}`} title="Add to encounter" onClick={() => add(c)}>{added[c.url] ? `+${added[c.url]}` : '+'}</button>
+              </div>
             );
           })}
           {results.length > 200 && <p className="hint">Showing the first 200. Type more of a name to narrow it down.</p>}
           {results.length === 0 && <p className="hint">No creatures match.</p>}
         </div>
+        <p className="picker-tip">Tap a creature for its stat block, or + to add it.</p>
         <div className="confirm-foot"><button className="confirm-ok" onClick={onClose}>Done</button></div>
       </div>
+      {viewing && <StatBlock creature={viewing} partyLevel={partyLevel} onClose={() => setViewing(null)} onAdd={() => { add(viewing); setViewing(null); }} />}
     </div>
   );
 }
@@ -142,6 +215,7 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
   const [enc, setEnc] = useState(() => getEncounter(campaignId, id));
   const [deleting, setDeleting] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [viewing, setViewing] = useState<Creature | null>(null);
   if (!enc) return null;
   const edit = (patch: Partial<Encounter>) => { const next = { ...enc, ...patch }; setEnc(next); saveEncounter(campaignId, next); };
   const threat = enc.threat ?? 'moderate';
@@ -199,7 +273,7 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
                   <span className="creature-name book">
                     <span className="cr-name">{book.name}{book.rarity !== 'common' && <em className={`cr-rarity ${book.rarity}`}>{book.rarity}</em>}</span>
                     <span className="cr-stats">Level {book.level} · {statLine(book)}</span>
-                    <a href={book.url} target="_blank" rel="noreferrer">Full stat block</a>
+                    <button className="link-btn" onClick={() => setViewing(book)}>Stat block</button>
                   </span>
                 ) : (
                   <>
@@ -251,6 +325,7 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
       <div className="campaign-actions encounter-foot">
         <button className="danger" onClick={() => setDeleting(true)}>Delete encounter</button>
       </div>
+      {viewing && <StatBlock creature={viewing} partyLevel={enc.partyLevel} onClose={() => setViewing(null)} />}
       {picking && <CreaturePicker system={info.system} partyLevel={enc.partyLevel} onAdd={addFromBook} onClose={() => setPicking(false)} />}
       {deleting && (
         <ConfirmDialog title="Delete encounter?" confirmLabel="Delete" cancelLabel="Keep" danger onClose={() => setDeleting(false)}

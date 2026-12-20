@@ -10,6 +10,8 @@ export interface Creature {
   speed: string; summary: string;
   /** Full stat block on Archives of Nethys; also the creature's id in saved encounters. */
   url: string;
+  /** Full stat block, one line per entry (see scripts/import_creatures.py for the markers). */
+  block: string;
 }
 
 export const CREATURE_BOOK: Record<SystemId, string> = { pf2e: 'Monster Core', sf2e: 'Alien Core' };
