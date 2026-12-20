@@ -3,6 +3,7 @@ import { Icon } from './icons';
 import { LicensesLink } from './Licenses';
 import { FullscreenButton, UpdateNotice, VersionLine } from './Desktop';
 import { InstallHint } from './Install';
+import { AccountButton } from './Account';
 import { SYSTEMS, systemFromHash, type GameSystem } from './systems';
 import { setActiveSystem } from './rules/sources';
 
@@ -26,6 +27,7 @@ export default function Root() {
   return (
     <div className="home">
       <UpdateNotice />
+      <div className="home-account"><AccountButton /></div>
       <header className="home-head">
         <div className="home-crest"><Icon name="emblemPf2e" size={44} /></div>
         <h1>The Adventure Begins...</h1>

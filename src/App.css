@@ -1208,6 +1208,42 @@ button.run-name { text-decoration: underline dotted rgba(var(--gold-rgb), .5); t
   .cond-row { flex-direction: column; align-items: stretch; gap: .5rem; }
   .cond-row-tools { justify-content: flex-end; }
 }
+.modal-back:has(.cond-list-modal) { z-index: 90; }
+
+/* Account: name + password sign-in, characters and campaigns follow the player between devices (src/Account.tsx). */
+.account-btn { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .75rem; border: 1px solid var(--gold-dim); border-radius: 999px; color: var(--gold-bright); background: rgba(0, 0, 0, .35); font-size: .85rem; letter-spacing: .04em; max-width: 12rem; }
+.account-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-btn:hover { border-color: var(--gold); }
+.account-btn.account-error svg, .account-btn.account-offline svg { color: #e0a07a; }
+.home { position: relative; }
+.home-account { position: absolute; top: 1rem; right: 1rem; }
+.hub-bar .account-btn { flex-shrink: 0; }
+.account-modal { width: min(440px, 100%); height: auto !important; max-height: 92vh; border-radius: 6px !important; overflow: auto; }
+.account-body { display: flex; flex-direction: column; gap: .7rem; padding: .2rem 1.1rem 1.1rem; }
+.account-body .confirm-foot { padding: .2rem 0 0; }
+.account-tabs { display: flex; border: 1px solid var(--gold-dim); border-radius: 6px; overflow: hidden; }
+.account-tabs button { flex: 1; padding: .5rem; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; font-size: .78rem; }
+.account-tabs button.on { background: rgba(var(--gold-rgb), .18); color: var(--gold-bright); }
+.account-intro { margin: 0; color: var(--ink); font-size: .92rem; line-height: 1.45; }
+.account-field { display: flex; flex-direction: column; gap: .25rem; }
+.account-field > span { color: var(--gold); font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; }
+.account-field input.text { min-width: 0; width: 100%; font-size: 1rem; }
+.account-field small { color: var(--muted); font-size: .78rem; }
+.account-warn { margin: 0; padding: .5rem .7rem; border-left: 3px solid var(--gold); background: rgba(var(--gold-rgb), .08); font-size: .85rem; color: var(--ink); }
+.account-problem { margin: 0; color: #f0a58c; font-size: .9rem; }
+.account-ok { margin: 0; color: #9fd49a; font-size: .9rem; }
+.account-who { margin: 0; font-size: 1.05rem; }
+.account-status { margin: 0; display: flex; gap: .45rem; align-items: flex-start; font-size: .9rem; color: var(--ink); }
+.account-status svg { flex-shrink: 0; margin-top: .1rem; color: #9fd49a; }
+.account-status.account-error svg, .account-status.account-offline svg { color: #e0a07a; }
+.account-status.account-syncing svg, .account-status.account-starting svg { color: var(--gold-bright); }
+.account-actions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: flex-end; }
+.account-actions button { padding: .5rem 1rem; border-radius: 6px; letter-spacing: .06em; text-transform: uppercase; font-size: .76rem; }
+@media (max-width: 760px) {
+  .modal-back:has(.account-modal) { padding: 1rem; align-items: start; }
+  .home-account { top: .6rem; right: .6rem; }
+  .hub-bar .account-btn span { max-width: 6rem; }
+
 
 /* Effect pop-up and the Add effect / Add condition lists. They can be pulled down (or scrolled away) to close. */
 .fx-pop-modal { width: min(460px, 100%); }

@@ -8,6 +8,8 @@ import { createCharacter, deleteCharacter, getCharacter, listCharacters } from '
 import type { SavedCharacter } from './roster';
 import { SourcePicker } from './Sources';
 import { BackButton, ConfirmDialog } from './Common';
+import { AccountButton } from './Account';
+import { CLOUD_DATA_EVENT, type CloudDataDetail } from './storeBus';
 import { createCampaign, getCampaign, getEncounter, getNpc, listCampaigns } from './campaignStore';
 import { NpcList, NpcPage } from './Npcs';
 import { EncounterList, EncounterPage } from './Encounters';
@@ -49,6 +51,19 @@ export function SystemApp({ onHome, info }: { onHome: () => void; info: HubInfo 
     addEventListener('hashchange', sync);
     return () => removeEventListener('hashchange', sync);
   }, [system]);
+  // Changes from another device (signed in to the same account): redraw the list, and the open page if it changed.
+  const [openFresh, setOpenFresh] = useState(0);
+  useEffect(() => {
+    const arrived = (e: Event) => {
+      const items = (e as CustomEvent<CloudDataDetail>).detail;
+      const cur = routeFromHash(system);
+      const open = cur.page === 'character' ? `${system}-characters~${cur.id}` : cur.page === 'hub' ? '' : `${system}-campaigns~${cur.id}`;
+      if (!items.length || items.some((i) => `${i.store}~${i.id}` === open)) setOpenFresh((n) => n + 1);
+      if (location.hash.startsWith(`#${system}`)) setRoute(cur);
+    };
+    addEventListener(CLOUD_DATA_EVENT, arrived);
+    return () => removeEventListener(CLOUD_DATA_EVENT, arrived);
+  }, [system]);
   // Switch first, then try to change the address (a preview window or sandboxed frame may not allow it).
   const go = (r: Route) => {
     setRoute(r);
@@ -60,12 +75,12 @@ export function SystemApp({ onHome, info }: { onHome: () => void; info: HubInfo 
     window.scrollTo(0, 0);
   };
 
-  if (route.page === 'character') return <CharacterEditor key={route.id} id={route.id} startOnSheet={route.sheet} onBack={() => go({ page: 'hub' })} />;
-  if (route.page === 'campaign') return <CampaignPage key={route.id} id={route.id} info={info} onBack={() => go({ page: 'hub' })} openEncounters={() => go({ page: 'encounters', id: route.id })} openNpcs={() => go({ page: 'npcs', id: route.id })} />;
-  if (route.page === 'encounters') return <EncounterList key={route.id} campaignId={route.id} info={info} onBack={() => go({ page: 'campaign', id: route.id })} open={(encounter) => go({ page: 'encounter', id: route.id, encounter })} />;
-  if (route.page === 'npcs') return <NpcList key={route.id} campaignId={route.id} info={info} onBack={() => go({ page: 'campaign', id: route.id })} open={(npc) => go({ page: 'npc', id: route.id, npc })} />;
-  if (route.page === 'npc') return <NpcPage key={route.npc} campaignId={route.id} id={route.npc} info={info} onBack={() => go({ page: 'npcs', id: route.id })} />;
-  if (route.page === 'encounter') return <EncounterPage key={route.encounter} campaignId={route.id} id={route.encounter} info={info} onBack={() => go({ page: 'encounters', id: route.id })} />;
+  if (route.page === 'character') return <CharacterEditor key={`${route.id}:${openFresh}`} id={route.id} startOnSheet={route.sheet} onBack={() => go({ page: 'hub' })} />;
+  if (route.page === 'campaign') return <CampaignPage key={`${route.id}:${openFresh}`} id={route.id} info={info} onBack={() => go({ page: 'hub' })} openEncounters={() => go({ page: 'encounters', id: route.id })} openNpcs={() => go({ page: 'npcs', id: route.id })} />;
+  if (route.page === 'encounters') return <EncounterList key={`${route.id}:${openFresh}`} campaignId={route.id} info={info} onBack={() => go({ page: 'campaign', id: route.id })} open={(encounter) => go({ page: 'encounter', id: route.id, encounter })} />;
+  if (route.page === 'npcs') return <NpcList key={`${route.id}:${openFresh}`} campaignId={route.id} info={info} onBack={() => go({ page: 'campaign', id: route.id })} open={(npc) => go({ page: 'npc', id: route.id, npc })} />;
+  if (route.page === 'npc') return <NpcPage key={`${route.npc}:${openFresh}`} campaignId={route.id} id={route.npc} info={info} onBack={() => go({ page: 'npcs', id: route.id })} />;
+  if (route.page === 'encounter') return <EncounterPage key={`${route.encounter}:${openFresh}`} campaignId={route.id} id={route.encounter} info={info} onBack={() => go({ page: 'encounters', id: route.id })} />;
   return <Hub info={info} onHome={onHome} open={(id, sheet) => go({ page: 'character', id, sheet })} openCampaign={(id) => go({ page: 'campaign', id })} />;
 }
 
@@ -76,14 +91,21 @@ function Hub({ info, onHome, open, openCampaign }: { info: HubInfo; onHome: () =
   const [list, setList] = useState<SavedCharacter[]>(listCharacters);
   const [picking, setPicking] = useState(false);
   const [deleting, setDeleting] = useState<SavedCharacter | null>(null);
-  const [campaigns] = useState<Campaign[]>(listCampaigns);
+  const [campaigns, setCampaigns] = useState<Campaign[]>(listCampaigns);
   const [makingCampaign, setMakingCampaign] = useState(false);
   const refresh = () => setList(listCharacters());
+  // Characters or campaigns arrived from another device signed in to the same account.
+  useEffect(() => {
+    const arrived = () => { setList(listCharacters()); setCampaigns(listCampaigns()); };
+    addEventListener(CLOUD_DATA_EVENT, arrived);
+    return () => removeEventListener(CLOUD_DATA_EVENT, arrived);
+  }, []);
   return (
     <div className={`hub sys-${info.system}`}>
       <header className="hub-bar">
         <BackButton label="Back to all games" onClick={onHome} />
         <div className="brand">{info.title}<small>{info.subtitle}</small></div>
+        <AccountButton />
       </header>
 
       <section className="hub-section">
