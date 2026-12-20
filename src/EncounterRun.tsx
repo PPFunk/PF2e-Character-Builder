@@ -14,7 +14,7 @@ import type { SystemId } from './rules/sources';
 const sign = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
 /** A number with its condition penalty applied; shown red when lowered. */
-function Num({ label, base, stat, on, plus = true }: { label: string; base: number | null; stat: Stat; on: Record<string, number>; plus?: boolean }) {
+export function Num({ label, base, stat, on, plus = true }: { label: string; base: number | null; stat: Stat; on: Record<string, number>; plus?: boolean }) {
   if (base === null) return null;
   const pen = conditionPenalty(stat, on);
   const v = base + pen;
@@ -158,7 +158,7 @@ function TargetWindow({ ask, options, onKeys, onClose, children }: { ask: Ask; o
   );
 }
 
-function HpControls({ onApply }: { onApply: (how: 'damage' | 'heal' | 'temp', n: number) => void }) {
+export function HpControls({ onApply }: { onApply: (how: 'damage' | 'heal' | 'temp', n: number) => void }) {
   const [n, setN] = useState('');
   const amount = Math.max(0, Math.floor(Number(n) || 0));
   return (
@@ -174,7 +174,7 @@ function HpControls({ onApply }: { onApply: (how: 'damage' | 'heal' | 'temp', n:
   );
 }
 
-function ConditionControls({ system, on, onSet, condText }: { system: SystemId; on: Record<string, number>; onSet: (id: string, v: number) => void; condText: (id: string) => void }) {
+export function ConditionControls({ system, on, onSet, condText }: { system: SystemId; on: Record<string, number>; onSet: (id: string, v: number) => void; condText: (id: string) => void }) {
   return (
     <div className="cond-grid">
       {conditionsFor(system).map((d) => {

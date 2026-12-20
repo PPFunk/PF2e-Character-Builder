@@ -11,7 +11,7 @@ import type { HubInfo } from './Hub';
 import { EncounterRun } from './EncounterRun';
 import { conditionDef } from './engine/conditions';
 import { ACTION_GLYPH } from './ActionChoices';
-import { CREATURE_BOOK, creatureByUrl, glossaryFor, searchCreatures } from './rules/creatures';
+import { CREATURE_BOOKS, creatureByUrl, glossaryFor, searchCreatures } from './rules/creatures';
 import type { Creature, GlossaryEntry } from './rules/creatures';
 import { Popover } from './App';
 import type { SystemId } from './rules/sources';
@@ -129,16 +129,52 @@ function GlossaryPop({ label, entry, chip }: { label: string; entry: GlossaryEnt
   );
 }
 
+function TraitChips({ c, glossary }: { c: Creature; glossary: Record<string, GlossaryEntry> }) {
+  return (
+    <p className="statblock-traits">
+      {c.rarity !== 'common' && <em className={`cr-rarity ${c.rarity}`}>{c.rarity}</em>}
+      {[c.size, ...c.traits].filter(Boolean).map((t) => {
+        const g = glossary[c.traitLinks?.[t] ?? ''];
+        return g ? <GlossaryPop key={t} label={t} entry={g} chip /> : <span key={t} className="trait-chip">{t}</span>;
+      })}
+    </p>
+  );
+}
+
+function FullBlock({ c, glossary }: { c: Creature; glossary: Record<string, GlossaryEntry> }) {
+  return (
+    <div className="statblock-full">
+      {c.block.split('\n').map((line, i) => line === '---' ? <hr key={i} />
+        : line.startsWith('## ') ? <h3 key={i}>{line.slice(3)}</h3>
+        : <p key={i} className={line.startsWith('• ') ? 'bullet' : undefined}><Rich text={line} glossary={glossary} /></p>)}
+    </div>
+  );
+}
+
+/** The whole stat block on a page (NPCs): traits, every line with tap-for-info links, and the Archives of Nethys link. */
+export function StatBlockBody({ creature: c, system }: { creature: Creature; system: SystemId }) {
+  const glossary = glossaryFor(system);
+  return (
+    <div className="statblock-body inline">
+      <TraitChips c={c} glossary={glossary} />
+      <FullBlock c={c} glossary={glossary} />
+      <p className="small statblock-source"><a href={c.url} target="_blank" rel="noreferrer">See it on Archives of Nethys</a></p>
+    </div>
+  );
+}
+
 /** Remembers Simple or Full between stat blocks (storage may be blocked; then it resets each visit). */
 const VIEW_KEY = 'statblock-view';
 const savedView = (): 'simple' | 'full' => { try { return localStorage.getItem(VIEW_KEY) === 'full' ? 'full' : 'simple'; } catch { return 'simple'; } };
 
 /** A creature's stat block, with a switch between a simple summary and the full stat block. */
-function StatBlock({ creature: c, system, partyLevel, onClose, onAdd }: { creature: Creature; system: SystemId; partyLevel: number; onClose: () => void; onAdd?: () => void }) {
+export function StatBlock({ creature: c, system, partyLevel, onClose, onAdd, addLabel = 'Add to encounter' }: {
+  creature: Creature; system: SystemId; partyLevel?: number; onClose: () => void; onAdd?: () => void; addLabel?: string;
+}) {
   const glossary = glossaryFor(system);
   const [view, setView] = useState(savedView);
   const choose = (v: 'simple' | 'full') => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* not kept */ } };
-  const xp = creatureXp(c.level, partyLevel);
+  const xp = partyLevel === undefined ? undefined : creatureXp(c.level, partyLevel);
   return (
     <div className="modal-back statblock-back" onClick={(e) => { e.stopPropagation(); onClose(); }}>
       <div className="modal statblock" role="dialog" aria-label={`${c.name} stat block`} onClick={(e) => e.stopPropagation()}>
@@ -151,16 +187,10 @@ function StatBlock({ creature: c, system, partyLevel, onClose, onAdd }: { creatu
             <button className={view === 'simple' ? 'on' : ''} aria-pressed={view === 'simple'} onClick={() => choose('simple')}>Simple</button>
             <button className={view === 'full' ? 'on' : ''} aria-pressed={view === 'full'} onClick={() => choose('full')}>Full</button>
           </div>
-          <span className="statblock-xp">{xp === undefined ? 'No XP at this party level' : `${xp} XP at party level ${partyLevel}`}</span>
+          {partyLevel !== undefined && <span className="statblock-xp">{xp === undefined ? 'No XP at this party level' : `${xp} XP at party level ${partyLevel}`}</span>}
         </div>
         <div className="statblock-body">
-          <p className="statblock-traits">
-            {c.rarity !== 'common' && <em className={`cr-rarity ${c.rarity}`}>{c.rarity}</em>}
-            {[c.size, ...c.traits].filter(Boolean).map((t) => {
-              const g = glossary[c.traitLinks?.[t] ?? ''];
-              return g ? <GlossaryPop key={t} label={t} entry={g} chip /> : <span key={t} className="trait-chip">{t}</span>;
-            })}
-          </p>
+          <TraitChips c={c} glossary={glossary} />
           {view === 'simple' ? (
             <>
               <div className="statblock-grid">
@@ -173,40 +203,48 @@ function StatBlock({ creature: c, system, partyLevel, onClose, onAdd }: { creatu
               <p className="hint">Switch to Full for attacks, abilities and spells.</p>
             </>
           ) : (
-            <div className="statblock-full">
-              {c.block.split('\n').map((line, i) => line === '---' ? <hr key={i} />
-                : line.startsWith('## ') ? <h3 key={i}>{line.slice(3)}</h3>
-                : <p key={i} className={line.startsWith('• ') ? 'bullet' : undefined}><Rich text={line} glossary={glossary} /></p>)}
-            </div>
+            <FullBlock c={c} glossary={glossary} />
           )}
           <p className="small statblock-source"><a href={c.url} target="_blank" rel="noreferrer">See it on Archives of Nethys</a></p>
         </div>
-        {onAdd && <div className="confirm-foot"><button className="confirm-ok" onClick={onAdd}>Add to encounter</button></div>}
+        {onAdd && <div className="confirm-foot"><button className="confirm-ok" onClick={onAdd}>{addLabel}</button></div>}
       </div>
     </div>
   );
 }
 
 /** Window to search the bestiary (Monster Core / Alien Core) and add creatures. */
-function CreaturePicker({ system, partyLevel, onAdd, onClose }: { system: SystemId; partyLevel: number; onAdd: (c: Creature) => void; onClose: () => void }) {
+export function CreaturePicker({ system, partyLevel, onAdd, onClose, title = 'Add creatures', startBook, pickOne }: {
+  system: SystemId; partyLevel?: number; onAdd: (c: Creature) => void; onClose: () => void;
+  title?: string; startBook?: string; pickOne?: boolean;
+}) {
   const [query, setQuery] = useState('');
-  const [allLevels, setAllLevels] = useState(false);
+  // Without a party (the NPC page) every level shows.
+  const [allLevels, setAllLevels] = useState(partyLevel === undefined);
+  const books = CREATURE_BOOKS[system];
+  const [book, setBook] = useState<string | undefined>(startBook);
   const [added, setAdded] = useState<Record<string, number>>({});
   const [viewing, setViewing] = useState<Creature | null>(null);
-  const add = (c: Creature) => { onAdd(c); setAdded((a) => ({ ...a, [c.url]: (a[c.url] ?? 0) + 1 })); };
-  const results = useMemo(() => searchCreatures(system, query, allLevels ? undefined : { min: partyLevel - 4, max: partyLevel + 4 }), [system, query, allLevels, partyLevel]);
+  const add = (c: Creature) => { onAdd(c); if (pickOne) onClose(); else setAdded((a) => ({ ...a, [c.url]: (a[c.url] ?? 0) + 1 })); };
+  const results = useMemo(() => searchCreatures(system, query, allLevels || partyLevel === undefined ? undefined : { min: partyLevel - 4, max: partyLevel + 4 }, book), [system, query, allLevels, partyLevel, book]);
   return (
     <div className="modal-back" onClick={onClose}>
-      <div className="modal creature-picker" role="dialog" aria-label="Add creatures" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head"><h2>Add creatures<small>{CREATURE_BOOK[system]}</small></h2><button className="icon-btn" aria-label="Close" onClick={onClose}>×</button></div>
+      <div className="modal creature-picker" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head"><h2>{title}<small>{book ?? books.join(' + ')}</small></h2><button className="icon-btn" aria-label="Close" onClick={onClose}>×</button></div>
         <div className="modal-tools">
           <input className="text" value={query} autoFocus placeholder="Search by name or trait (goblin, undead, dragon...)" onChange={(e) => setQuery(e.target.value)} />
-          <label className="check"><input type="checkbox" checked={allLevels} onChange={(e) => setAllLevels(e.target.checked)} /> Show all levels</label>
+          {partyLevel !== undefined && <label className="check"><input type="checkbox" checked={allLevels} onChange={(e) => setAllLevels(e.target.checked)} /> Show all levels</label>}
+          {books.length > 1 && (
+            <div className="view-toggle book-filter" role="group" aria-label="Book">
+              <button className={!book ? 'on' : ''} aria-pressed={!book} onClick={() => setBook(undefined)}>All</button>
+              {books.map((b) => <button key={b} className={book === b ? 'on' : ''} aria-pressed={book === b} onClick={() => setBook(b)}>{b}</button>)}
+            </div>
+          )}
         </div>
-        <p className="picker-count">{results.length} {results.length === 1 ? 'creature' : 'creatures'}{allLevels ? '' : `, levels ${Math.max(-1, partyLevel - 4)} to ${partyLevel + 4}`}</p>
+        <p className="picker-count">{results.length} {results.length === 1 ? 'creature' : 'creatures'}{allLevels || partyLevel === undefined ? '' : `, levels ${Math.max(-1, partyLevel - 4)} to ${partyLevel + 4}`}</p>
         <div className="creature-results">
           {results.slice(0, 200).map((c) => {
-            const xp = creatureXp(c.level, partyLevel);
+            const xp = partyLevel === undefined ? undefined : creatureXp(c.level, partyLevel);
             return (
               <div key={c.url} className="creature-result">
                 <button className="cr-open" aria-label={`${c.name} stat block`} onClick={() => setViewing(c)}>
@@ -216,19 +254,19 @@ function CreaturePicker({ system, partyLevel, onAdd, onClose }: { system: System
                   <span className="cr-traits">{[c.size, ...c.traits].filter(Boolean).join(', ')}</span>
                   <span className="cr-stats">{statLine(c)}</span>
                 </span>
-                <span className="cr-xp">{xp === undefined ? <small>no XP</small> : <><b>{xp}</b><small>XP</small></>}</span>
+                {partyLevel !== undefined && <span className="cr-xp">{xp === undefined ? <small>no XP</small> : <><b>{xp}</b><small>XP</small></>}</span>}
                 </button>
-                <button className="cr-add" aria-label={`Add ${c.name}`} title="Add to encounter" onClick={() => add(c)}>{added[c.url] ? `+${added[c.url]}` : '+'}</button>
+                <button className="cr-add" aria-label={`${pickOne ? 'Choose' : 'Add'} ${c.name}`} title={pickOne ? 'Choose' : 'Add'} onClick={() => add(c)}>{pickOne ? '✓' : added[c.url] ? `+${added[c.url]}` : '+'}</button>
               </div>
             );
           })}
           {results.length > 200 && <p className="hint">Showing the first 200. Type more of a name to narrow it down.</p>}
           {results.length === 0 && <p className="hint">No creatures match.</p>}
         </div>
-        <p className="picker-tip">Tap a creature for its stat block, or + to add it.</p>
-        <div className="confirm-foot"><button className="confirm-ok" onClick={onClose}>Done</button></div>
+        <p className="picker-tip">Tap a creature for its stat block, or {pickOne ? '✓ to choose it' : '+ to add it'}.</p>
+        {!pickOne && <div className="confirm-foot"><button className="confirm-ok" onClick={onClose}>Done</button></div>}
       </div>
-      {viewing && <StatBlock creature={viewing} system={system} partyLevel={partyLevel} onClose={() => setViewing(null)} onAdd={() => { add(viewing); setViewing(null); }} />}
+      {viewing && <StatBlock creature={viewing} system={system} partyLevel={partyLevel} addLabel={pickOne ? 'Choose' : undefined} onClose={() => setViewing(null)} onAdd={() => { add(viewing); setViewing(null); }} />}
     </div>
   );
 }
@@ -310,7 +348,7 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
 
       <section>
         <h2 className="hub-title"><span>Creatures</span></h2>
-        {creatures.length === 0 && <p className="hint encounter-hint">No creatures yet. Add some from {CREATURE_BOOK[info.system]}, or a custom one with its own level. Their XP fills the bar above.</p>}
+        {creatures.length === 0 && <p className="hint encounter-hint">No creatures yet. Add some from {CREATURE_BOOKS[info.system].join(' or ')}, or a custom one with its own level. Their XP fills the bar above.</p>}
         <div className="creature-list">
           {creatures.map((c) => {
             const xp = creatureXp(c.level, enc.partyLevel);
@@ -346,7 +384,7 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
           })}
         </div>
         <div className="campaign-actions">
-          <button className="primary" onClick={() => setPicking(true)}>+ Add from {CREATURE_BOOK[info.system]}</button>
+          <button className="primary" onClick={() => setPicking(true)}>+ Add from {CREATURE_BOOKS[info.system].length > 1 ? 'the books' : CREATURE_BOOKS[info.system][0]}</button>
           <button onClick={addCreature}>+ Custom creature</button>
         </div>
       </section>

@@ -45,9 +45,11 @@ export function EffectsPanel({ c, set }: { c: Choices; set: Set }) {
   const defs = availableEffects(effectInfo(c));
   const on = defs.filter((d) => (c.effects?.[d.id] ?? 0) > 0);
   const [more, setMore] = useState(false);
-  const groups: EffectGroup[] = ['class', 'help', 'position', 'condition'];
+  const [adding, setAdding] = useState(false);
+  const groups: EffectGroup[] = ['class', 'help', 'position'];
   // Your own abilities are always shown; the rest fold away unless one of them is on.
   const shown = (g: EffectGroup) => g === 'class' || more || on.some((d) => d.group === g);
+  const conditionsOn = on.filter((d) => d.group === 'condition');
   return (
     <div className="fx-panel">
       <div className="casting-head">
@@ -64,12 +66,66 @@ export function EffectsPanel({ c, set }: { c: Choices; set: Set }) {
           </div>
         );
       })}
-      <button className="link fx-more" onClick={() => setMore(!more)}>{more ? 'Show fewer' : 'More: help from allies, cover, conditions'}</button>
+      <div className="fx-group">
+        <span className="fx-group-name">{GROUP_NAMES.condition}</span>
+        <span className="fx-chips">
+          {conditionsOn.map((d) => <Chip key={d.id} c={c} set={set} def={d} />)}
+          <button className="fx-add" onClick={() => setAdding(true)}>+ Add condition</button>
+        </span>
+      </div>
+      <button className="link fx-more" onClick={() => setMore(!more)}>{more ? 'Show fewer' : 'More: help from allies, cover'}</button>
+      {adding && <ConditionList c={c} set={set} defs={defs.filter((d) => d.group === 'condition')} onClose={() => setAdding(false)} />}
       {on.length > 0 && (
         <ul className="fx-active">
           {on.map((d) => <li key={d.id}><b>{label(d, c.effects![d.id])}:</b> {d.text}</li>)}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** "Add condition": every condition with what it does. Set a value before adding, and change it after. */
+function ConditionList({ c, set, defs, onClose }: { c: Choices; set: Set; defs: EffectDef[]; onClose: () => void }) {
+  const [pending, setPending] = useState<Record<string, number>>({});
+  const [query, setQuery] = useState('');
+  const list = [...defs].sort((a, b) => a.name.localeCompare(b.name)).filter((d) => d.name.toLowerCase().includes(query.trim().toLowerCase()));
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div className="modal cond-list-modal" role="dialog" aria-label="Add condition" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head"><h2>Add condition</h2><button className="icon-btn" aria-label="Close" onClick={onClose}>×</button></div>
+        <div className="modal-tools"><input className="text" value={query} placeholder="Search conditions" onChange={(e) => setQuery(e.target.value)} /></div>
+        <div className="cond-list">
+          {list.map((d) => {
+            const value = c.effects?.[d.id] ?? 0;
+            const on = value > 0;
+            const want = pending[d.id] ?? 1;
+            const shownValue = on ? value : want;
+            const change = (n: number) => (on ? toggle(c, set, d, n) : setPending({ ...pending, [d.id]: n }));
+            return (
+              <div key={d.id} className={`cond-row ${on ? 'on' : ''}`}>
+                <div className="cond-row-text">
+                  <b>{d.name}{d.max ? ` ${shownValue}` : ''}</b>
+                  <span>{d.text}</span>
+                </div>
+                <div className="cond-row-tools">
+                  {d.max && (
+                    <span className="stepper">
+                      <button aria-label={`Lower ${d.name}`} disabled={shownValue <= 1} onClick={() => change(shownValue - 1)}>−</button>
+                      <b>{shownValue}</b>
+                      <button aria-label={`Raise ${d.name}`} disabled={shownValue >= d.max} onClick={() => change(shownValue + 1)}>+</button>
+                    </span>
+                  )}
+                  {on
+                    ? <button className="cond-remove" onClick={() => toggle(c, set, d, 0)}>Remove</button>
+                    : <button className="cond-add" onClick={() => toggle(c, set, d, d.max ? want : 1)}>Add</button>}
+                </div>
+              </div>
+            );
+          })}
+          {list.length === 0 && <p className="hint">No condition matches.</p>}
+        </div>
+        <div className="confirm-foot"><button className="confirm-ok" onClick={onClose}>Done</button></div>
+      </div>
     </div>
   );
 }

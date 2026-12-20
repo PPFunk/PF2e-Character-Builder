@@ -1,7 +1,7 @@
 """Download creature summaries for the encounter builder from Archives of Nethys.
 
 Run from the project folder:  python3 scripts/import_creatures.py
-Writes src/rules/pf2e-creatures.ts (Pathfinder Monster Core) and src/rules/sf2e-creatures.ts (Starfinder Alien Core).
+Writes src/rules/pf2e-creatures.ts (Pathfinder Monster Core and NPC Core) and src/rules/sf2e-creatures.ts (Starfinder Alien Core).
 Each creature keeps a short summary (numbers a GM needs at a glance) and its full stat block as plain lines:
 **Label** for bold labels, [[Single Action]] etc. for action symbols, "• " for list items, "## " for headings, "---" between sections.
 """
@@ -10,9 +10,9 @@ import re
 import urllib.request
 
 BOOKS = [
-    # (index, book, site, output file, licence line)
-    ("aon", "Monster Core", "https://2e.aonprd.com", "src/rules/pf2e-creatures.ts", "Pathfinder Monster Core"),
-    ("aonsf", "Alien Core", "https://2e.aonsrd.com", "src/rules/sf2e-creatures.ts", "Starfinder Alien Core"),
+    # (index, books, site, output file, licence line)
+    ("aon", ["Monster Core", "NPC Core"], "https://2e.aonprd.com", "src/rules/pf2e-creatures.ts", "Pathfinder Monster Core and Pathfinder NPC Core"),
+    ("aonsf", ["Alien Core"], "https://2e.aonsrd.com", "src/rules/sf2e-creatures.ts", "Starfinder Alien Core"),
 ]
 SIZES = ["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"]
 RARITIES = ["Uncommon", "Rare", "Unique"]
@@ -163,9 +163,14 @@ def glossary(index, site):
 
 
 def main():
-    for index, book, site, out, licence in BOOKS:
+    for index, books, site, out, licence in BOOKS:
         LINKS.clear()
-        rows = [creature(s, site) for s in search(index, book)]
+        rows, seen = [], set()
+        for book in books:
+            for s in search(index, book):
+                if s["url"] not in seen:
+                    seen.add(s["url"])
+                    rows.append({**creature(s, site), "book": book})
         rows = [r for r in rows if r["level"] is not None]
         rows.sort(key=lambda r: (r["level"], r["name"]))
         with open(out, "w", encoding="utf-8") as f:

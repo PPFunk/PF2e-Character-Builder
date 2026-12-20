@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { creatureByUrl, creaturesFor, searchCreatures } from '../rules/creatures';
 
 describe('bestiary', () => {
-  it('has every Monster Core and Alien Core creature', () => {
-    expect(creaturesFor('pf2e').length).toBe(450);
+  it('has every Monster Core, NPC Core and Alien Core creature', () => {
+    expect(creaturesFor('pf2e').filter((c) => c.book === 'Monster Core').length).toBe(450);
+    expect(creaturesFor('pf2e').filter((c) => c.book === 'NPC Core').length).toBe(271);
+    expect(searchCreatures('pf2e', 'guard', undefined, 'NPC Core').every((c) => c.book === 'NPC Core')).toBe(true);
     expect(creaturesFor('sf2e').length).toBe(230);
   });
   it('searches by name and trait within a level range', () => {
