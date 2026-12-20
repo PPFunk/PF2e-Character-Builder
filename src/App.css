@@ -958,3 +958,36 @@ button.note:hover { border-color: var(--gold-dim); }
 .act-choice-traits { font-size: .78rem; color: var(--muted); font-style: italic; }
 .act-choice-text { margin-top: .2rem; line-height: 1.45; }
 .act-choices-note { margin: 0; opacity: .7; }
+
+/* ---------- Encounter builder ---------- */
+.encounter-crumb { margin: 0 0 .2rem; color: var(--muted); font-size: .85rem; letter-spacing: .1em; text-transform: uppercase; }
+.encounter-hint { margin: -.4rem 0 .8rem; text-align: left; }
+.encounter-setup { display: flex; flex-wrap: wrap; gap: 1rem 1.6rem; align-items: flex-end; }
+.encounter-name { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: .3rem; }
+.encounter-name input.text { min-width: 0; width: 100%; font-size: 1.15rem; }
+.encounter-setup small, .encounter-field small { color: var(--muted); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; }
+.encounter-party { display: flex; gap: 1.6rem; }
+.encounter-field { display: flex; flex-direction: column; gap: .3rem; align-items: center; }
+.encounter-field .stepper button:disabled { opacity: .35; cursor: default; }
+.threat-list { display: flex; flex-direction: column; gap: .5rem; }
+.threat-row { display: grid; grid-template-columns: 8rem 8rem 1fr; align-items: center; gap: .3rem 1rem; padding: .65rem 1rem; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--threat, var(--gold-dim)); border-radius: 6px; }
+.threat-name { color: var(--threat); font-size: 1.05rem; letter-spacing: .06em; text-transform: uppercase; }
+.threat-xp { color: var(--muted); }
+.threat-xp b { font-weight: 400; font-size: 1.35rem; color: var(--gold-bright); }
+.threat-blurb { color: var(--ink); opacity: .8; font-size: .9rem; line-height: 1.4; }
+.threat-trivial { --threat: #9aa39a; } .threat-low { --threat: #8fbf7f; } .threat-moderate { --threat: #e0c070; } .threat-severe { --threat: #e39a5c; } .threat-extreme { --threat: #e0705f; }
+.creature-xp { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.creature-xp th { text-align: left; padding: .5rem .9rem; font-weight: 400; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+.creature-xp td { padding: .45rem .9rem; border-top: 1px solid var(--line); color: var(--ink); }
+.creature-xp td small { color: var(--muted); }
+.creature-xp tr.same td { color: var(--gold-bright); background: rgba(var(--gold-rgb), .08); }
+.encounter-page textarea.text { box-sizing: border-box; }
+.encounter-foot { justify-content: flex-end; }
+@media (max-width: 760px) {
+  .encounter-party { width: 100%; justify-content: space-around; }
+  .threat-row { grid-template-columns: 1fr auto; }
+  .threat-blurb { grid-column: 1 / -1; font-size: .85rem; }
+  .creature-xp th, .creature-xp td { padding: .45rem .55rem; font-size: .9rem; }
+  .encounter-foot { justify-content: center; }
+}
+.campaign-intro-text .campaign-desc.empty { text-align: inherit; padding: 0; margin: 0 0 .9rem; }
