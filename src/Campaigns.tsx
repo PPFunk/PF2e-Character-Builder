@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { BackButton, ConfirmDialog } from './Common';
 import { Icon } from './icons';
-import { deleteCampaign, getCampaign, updateCampaign } from './campaignStore';
+import { deleteCampaign, getCampaign, listEncounters, updateCampaign } from './campaignStore';
 import type { HubInfo } from './Hub';
 
 /** Window to name a new campaign (or change an existing one's name and description). */
@@ -37,12 +37,13 @@ export function CampaignForm({ initial, onSave, onClose }: {
   );
 }
 
-/** One campaign: its name and description, then the tools a GM will use (placeholders for now). */
-export function CampaignPage({ id, info, onBack }: { id: string; info: HubInfo; onBack: () => void }) {
+/** One campaign: its name and description, then the tools a GM will use (encounter builder; NPCs still a placeholder). */
+export function CampaignPage({ id, info, onBack, openEncounters }: { id: string; info: HubInfo; onBack: () => void; openEncounters: () => void }) {
   const [campaign, setCampaign] = useState(() => getCampaign(id));
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   if (!campaign) return null;
+  const count = listEncounters(id).length;
   return (
     <div className={`hub campaign-page sys-${info.system}`}>
       <header className="hub-bar">
@@ -70,9 +71,9 @@ export function CampaignPage({ id, info, onBack }: { id: string; info: HubInfo; 
           <div className="campaign-empty">
             <span className="campaign-icon"><Icon name="sword" size={40} /></span>
             <div>
-              <b>Coming soon</b>
-              <p>Plan fights for your party: pick creatures, see how tough the encounter is for your group's level, and keep encounters ready for the next session.</p>
-              <div className="campaign-actions"><button disabled title="Coming soon">New encounter</button></div>
+              <b>{count === 0 ? 'No encounters yet' : `${count} ${count === 1 ? 'encounter' : 'encounters'}`}</b>
+              <p>Plan fights for your party: set its size and level and see how much creature XP fits each difficulty.</p>
+              <div className="campaign-actions"><button className="primary" onClick={openEncounters}>Open encounter builder</button></div>
             </div>
           </div>
         </section>
