@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ancestries, backgroundFeat, backgrounds, classes, heritagesFor, versatileHeritages } from './rules/pf2e';
 import { ATTRIBUTES, ATTRIBUTE_NAMES, RANK_NAMES, SKILL_ATTRIBUTE, skillsFor } from './rules/types';
-import type { Attribute, Skill } from './rules/types';
+import type { Attribute, Rank, Skill } from './rules/types';
 import {
   ancestryFixed, ancestryFreeCount, ancestryProblems, attributes, backgroundProblems, buildSheet,
   backgroundSkill, classProblems, emptyChoices, extraSkillCount, extraSkillReasons, freeBoostProblems, getAncestry,
@@ -11,7 +11,7 @@ import {
   attributesAt, featSlots, featsForSlot, getFeat, levelProblems, prereqStatus, skillRanksAt, SLOT_NAMES,
 } from './engine/character';
 import type { FeatSlot, SpellUse } from './engine/character';
-import { armorCategories, bonusContext, heritageFeats, freshUse, handOptions, handsUsed, wieldedWeapons } from './engine/character';
+import { armorCategories, bonusContext, heritageFeats, freshUse, handOptions, handsUsed, prof, profPart, wieldedWeapons } from './engine/character';
 import { spellRoll, casterOf, castingRanks, focusPool, fontPool, getSpell, grantedSpells, RANK_LABEL, spellProblems, spellSlots, spellsForSlot } from './engine/spells';
 import type { GrantedSpell, SpellSlot } from './engine/spells';
 import type { SpellDef } from './rules/types';
@@ -38,6 +38,9 @@ import { activeSystem, aonUrl, bookOn, isSf, setActiveSystem, systemOf } from '.
 import { BackButton, ConfirmDialog } from './Common';
 import { spellBonuses, type Bonused } from './engine/bonuses';
 import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
+import { clearOwner, PickControls } from './Picks';
+import { CLASS_PICKS, SUBCLASS_PICKS } from './rules/picks';
+import { activePicks, featPicks, pickedSpells, pickLabel, pickSummary } from './engine/picks';
 import { toLines, type BreakdownLine } from './engine/dice';
 import { bestVariant, bombAttack, bombAttackParts, itemDamageParts, itemDamageFor, dailyItems, formulaBook, formulaProblems, formulaSlots, formulasForSlot, getFormula, isAlchemist, itemHealing, preparedCount, preparedItems, vialMax } from './engine/alchemy';
 import type { Formula, FormulaSlot } from './engine/alchemy';
@@ -511,6 +514,12 @@ function SubclassStep({ c, set }: StepProps) {
         ...(detail.skills ? [{ icon: 'skill', label: 'Trained skills', value: [...detail.skills, ...(detail.skillChoice ? [detail.skillChoice.join(', ') + ' (pick one)'] : [])].join(', ') }] : []),
         ...(detail.feats ? [{ icon: 'feat', label: 'Free feat', value: detail.feats.join(', ') }] : []),
       ]}>
+        {detail && picked.some((o) => o.id === detail.id) && SUBCLASS_PICKS[detail.id] && (
+          <PickControls c={c} set={set} owner={`sub:${detail.id}`} defs={SUBCLASS_PICKS[detail.id].filter((d) => (d.level ?? 1) <= c.level)} title={`Your ${detail.name} choices`} />
+        )}
+        {detail && SUBCLASS_PICKS[detail.id]?.some((d) => (d.level ?? 1) > c.level) && (
+          <p className="small">More to choose at higher levels: {SUBCLASS_PICKS[detail.id].filter((d) => (d.level ?? 1) > c.level).map((d) => d.label).join(', ')}.</p>
+        )}
         {detail && <RulesText text={annotateUpgrades(c.classId, detail.text, c.level)} />}
         {detail?.feats?.map((name) => {
           const f = getFeatByName(name, cls.id, c.sources);
@@ -522,12 +531,12 @@ function SubclassStep({ c, set }: StepProps) {
           );
         })}
         {detail && <p className="small"><a href={aonUrl(detail.url)} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>}
-        {cls.id === 'rogue' && picked.length > 0 && (
+        {picked.length > 0 && (cls.id === 'rogue' || picked.some((o) => o.skillChoice)) && (
           <div className="choices">
-            <div className="boost-row">
+            {cls.id === 'rogue' && <div className="boost-row">
               <span>Key attribute</span>
               <AttributePicker value={c.keyAttribute} allowed={keys} onChange={(a) => set({ keyAttribute: a })} />
-            </div>
+            </div>}
             {picked.map((o) => o.skillChoice && (
               <div key={o.id} className="boost-row">
                 <span>Extra skill</span>
@@ -626,7 +635,7 @@ function FeatsStep({ c, set }: StepProps) {
         const here = slots.filter((x) => x.level === L);
         const boosts = BOOST_LEVELS.includes(L);
         const inc = incLevels.includes(L);
-        if (!here.length && !boosts && !inc) return null;
+        if (!here.length && !boosts && !inc && !(CLASS_PICKS[cls.id] ?? []).some((d) => d.level === L)) return null;
         return (
           <div key={L} className="level-block">
             <h3 className="level-title">Level {L}</h3>
@@ -634,22 +643,30 @@ function FeatsStep({ c, set }: StepProps) {
               const f = getFeat(c.feats[slot.key]);
               const pre = f ? prereqStatus(c, f, slot.level, slot.key) : null;
               return (
-                <button key={slot.key} className={`slot ${f ? 'filled' : ''}`} onClick={() => setPicking(slot)}>
+                <div key={slot.key} className={slot.parent ? 'slot-nested' : undefined}>
+                <button className={`slot ${f ? 'filled' : ''}`} onClick={() => setPicking(slot)}>
                   <span className="ring small"><Icon name={slot.type === 'class' ? cls.id : slot.type === 'ancestry' ? (c.ancestryId ?? 'human') : slot.type === 'skill' ? 'skill' : 'feat'} size={18} /></span>
                   <span className="slot-label"><small>{slot.label}</small>{f ? f.name : 'Choose a feat'}</span>
                   {pre?.status === 'unmet' && <span className="flag bad" title={pre.unmet.join('; ')}>Requirement not met</span>}
                   <span className="chev">›</span>
                 </button>
+                {f && <PickControls c={c} set={set} owner={slot.key} defs={featPicks(f.name)} />}
+                </div>
               );
             })}
+            {(CLASS_PICKS[cls.id] ?? []).filter((d) => d.level === L).map((d) => (
+              <div key={d.key} className="class-pick">
+                <PickControls c={c} set={set} owner="class" defs={[d]} />
+              </div>
+            ))}
             {boosts && <LevelBoosts c={c} set={set} level={L} />}
             {inc && <SkillIncrease c={c} set={set} level={L} />}
           </div>
         );
       })}
       {picking && <FeatPicker c={c} slot={picking} onClose={() => setPicking(null)}
-        onPick={(id) => { set({ feats: { ...c.feats, [picking.key]: id } }); setPicking(null); }}
-        onClear={() => { const next = { ...c.feats }; delete next[picking.key]; set({ feats: next }); setPicking(null); }} />}
+        onPick={(id) => { const cl = id === c.feats[picking.key] ? { feats: c.feats } : clearOwner(c, picking.key); set({ ...cl, feats: { ...cl.feats, [picking.key]: id } }); setPicking(null); }}
+        onClear={() => { const cl = clearOwner(c, picking.key); const next = { ...cl.feats }; delete next[picking.key]; set({ ...cl, feats: next }); setPicking(null); }} />}
     </section>
   );
 }
@@ -1537,6 +1554,7 @@ function CombatTab({ c, set, s }: StepProps & { s: SheetData }) {
         {s.spell && <Stat label="Spell DC" value={<span className={fxClass(s.fx.spellDC)}>{s.spell.dc}</span>} note={`attack ${fmt(s.spell.attack)}`} />}
       </div>
       {s.spell && <CastingPanel c={c} set={set} s={s} />}
+      <InnateSpells c={c} s={s} />
       {isAlchemist(c) && <AlchemyCombat c={c} set={set} s={s} />}
     </>
   );
@@ -1549,7 +1567,8 @@ function SkillsTab({ s }: { s: SheetData }) {
       {s.skills.map((x) => (
         <div key={x.name} className={`row ${x.rank ? 'trained' : ''}`}>
           <span className="rank" title={RANK_NAMES[x.rank]}>{RANK_LETTER[x.rank]}</span>
-          <span className="row-name skill-name"><Breakdown label={x.name} title={`How ${x.name} adds up`} parts={x.parts} total={x.total} totalLabel={x.name} roll={`${x.name} check`} /></span>
+          <span className="row-name skill-name"><Breakdown label={x.name} title={`How ${x.name} adds up`} parts={x.parts} total={x.total} totalLabel={x.name} roll={`${x.name} check`} />
+            {x.assurance !== undefined && <span className="flag warn-flag assurance" title="Assurance: you can take this result instead of rolling (10 + proficiency, no other modifiers)">Assurance {x.assurance}</span>}</span>
           <span className="row-sub">{x.name in SKILL_ATTRIBUTE ? short(SKILL_ATTRIBUTE[x.name as Skill]) : 'INT'}</span>
           <RollCheck className={`pill ${fxClass(x.fx)}`} label={`${x.name} check`} bonus={x.total} parts={toLines(x.parts)} />
         </div>
@@ -1624,6 +1643,28 @@ function CastRow({ c, fromSlot = false, id, spell, sub, action, open, onToggle, 
   );
 }
 
+/** Innate spells from ancestry feats (Otherworldly Magic...): Charisma, trained (expert at 12th), or your class rank if higher. */
+function InnateSpells({ c, s }: { c: Choices; s: SheetData }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const list = pickedSpells(c).filter((x) => x.innate);
+  if (!list.length) return null;
+  const rank = Math.max(s.level >= 12 ? 2 : 1, s.spell?.rank ?? 0) as Rank;
+  const cha = s.attrs.cha;
+  const attack = cha + prof(rank, s.level);
+  const parts = [{ label: 'Charisma (innate spells)', value: cha }, profPart(rank, s.level)];
+  return (
+    <div className="casting">
+      <div className="casting-head"><h3>Innate spells <small className="row-sub">Spell DC {10 + attack} · attack {fmt(attack)}</small></h3></div>
+      <ColHead first="Spell" last />
+      {list.map((x) => (
+        <CastRow key={x.spell.id + x.why} c={c} open={open} onToggle={setOpen} id={`i-${x.spell.id}`} spell={x.spell} sub={`${x.tradition}, from ${x.why}`}
+          dc={10 + attack} attack={attack} attackParts={parts} rank={x.spell.type === 'Cantrip' ? Math.max(1, Math.ceil(s.level / 2)) : x.spell.rank}
+          action={<span className="flag warn-flag">{x.perDay ? `${x.perDay}/day` : 'At will'}</span>} />
+      ))}
+    </div>
+  );
+}
+
 /** Spells ready to cast, with Use buttons that mark slots, Focus Points and font slots as spent. */
 function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -1635,6 +1676,7 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
   const cantrips = [
     ...spellSlots(c).filter((x) => x.rank === 0 && x.kind !== 'choice').map((x) => getSpell(c.spells[x.key])).filter((x): x is SpellDef => Boolean(x)).map((spell) => ({ spell, why: '' })),
     ...granted.filter((g) => g.spell?.type === 'Cantrip').map((g) => ({ spell: g.spell!, why: g.why })),
+    ...pickedSpells(c).filter((x) => !x.innate && x.spell.type === 'Cantrip').map((x) => ({ spell: x.spell, why: x.why })),
   ];
   const focusSpells = granted.filter((g) => g.spell?.type === 'Focus');
   const focusMax = focusPool(c);
@@ -1702,6 +1744,10 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
   const [showUpcoming, setShowUpcoming] = useState(false);
   const h = getHeritage(c);
   const order: FeatSlot['type'][] = ['ancestry', 'class', 'skill', 'general'];
+  // What was picked inside each feat or ability, e.g. "Assurance (Athletics)".
+  const summary = new Map(pickSummary(c).map((x) => [x.owner, x.text]));
+  const withPick = (name: string, owner: string) => (summary.get(owner) ? `${name} (${summary.get(owner)})` : name);
+  const classPick = (feature: string) => activePicks(c).filter((p) => p.owner === 'class' && (p.def.label === feature || p.def.label.startsWith(`${feature}:`))).map((p) => pickLabel(c, p)).join(', ');
   const Item = ({ id, name, sub, children }: { id: string; name: string; sub?: string; children: ReactNode }) => (
     <div className={`feat ${open === id ? 'open' : ''}`}>
       <button className="feat-row" onClick={() => setOpen(open === id ? null : id)}>
@@ -1720,7 +1766,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
             {list.length === 0 && <p className="small">None picked yet. Pick them in the Feats step.</p>}
             <div className="feat-list flat">
               {list.map(({ slot, feat }) => (
-                <Item key={slot.key} id={slot.key} name={feat.name} sub={`Level ${slot.level}`}>
+                <Item key={slot.key} id={slot.key} name={withPick(feat.name, slot.key)} sub={`Level ${slot.level}`}>
                   <FeatDetail f={feat} pre={prereqStatus(c, feat, slot.level, slot.key)} />
                 </Item>
               ))}
@@ -1748,7 +1794,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
           const text = o && annotateUpgrades(c.classId, o.text, c.level);
           const ups = text ? [...new Set([...text.matchAll(/\(level (\d+)/g)].map((m) => Number(m[1])))].sort((a, b) => a - b) : [];
           return o && (
-            <Item key={g.id} id={`sc-${g.id}`} name={`${g.label}: ${o.name}`} sub={`Level 1${ups.length ? ` · upgrades at ${ups.join(', ')}` : ''}`}>
+            <Item key={g.id} id={`sc-${g.id}`} name={withPick(`${g.label}: ${o.name}`, `sub:${o.id}`)} sub={`Level 1${ups.length ? ` · upgrades at ${ups.join(', ')}` : ''}`}>
               <p className="small">{o.summary}</p>
               <RulesText text={text!} />
               <p className="small"><a href={aonUrl(o.url)} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>
@@ -1756,7 +1802,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
           );
         })}
         {s.classFeatures.map((f) => (
-          <Item key={f.name} id={`cf-${f.name}`} name={f.name} sub={`Level ${f.level}`}>
+          <Item key={f.name} id={`cf-${f.name}`} name={classPick(f.name) ? `${f.name} (${classPick(f.name)})` : f.name} sub={`Level ${f.level}`}>
             {f.text.split('\n').map((line, i) => <p key={i}>{line.replace(/\*\*/g, '')}</p>)}
           </Item>
         ))}

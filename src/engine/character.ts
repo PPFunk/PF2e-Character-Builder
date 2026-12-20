@@ -17,6 +17,8 @@ import type { ItemDef } from '../rules/types';
 import type { SubclassOption } from '../rules/subclasses';
 import { addFlat, strikeBonuses, type Applied, type BonusContext, type Extra } from './bonuses';
 import { activeEffects, activeMods, modsFor, type EffectDef, type EffectInfo, type Mod } from './effects';
+import { FEAT_PICKS } from '../rules/picks';
+import { adoptedAncestries, assuranceSkills, pickProblems, dragonDamageType, pickedGroups, pickLores, pickMovement, pickSaveRanks, pickSpeed, pickStrikes, pickTrainedSkills } from './picks';
 
 export interface SpellUse { slots: Record<string, boolean>; ranks: Record<string, number>; focus: number; font: number; /** Alchemist: versatile vials used, and infused items used by item id. */ vials?: number; items?: Record<string, number> }
 export const freshUse = (): SpellUse => ({ slots: {}, ranks: {}, focus: 0, font: 0 });
@@ -68,6 +70,8 @@ export interface Choices {
   tempHp?: number;
   /** Effect toggles that are on (Rage, Frightened 2...): effect id → value (1 for plain on/off). */
   effects?: Record<string, number>;
+  /** Choices inside abilities and feats (dragon type, Assurance's skill...): "<owner>/<key>" → value. See engine/picks.ts. */
+  picks?: Record<string, string>;
   /** Alchemist formula book: slot key → formula (base item name). */
   formulas?: Record<string, string>;
   /** Alchemist: items made with advanced alchemy today, item id → how many left. */
@@ -279,6 +283,7 @@ export function subclassProblems(c: Choices): string[] {
   const picked = getSubclasses(c);
   for (const g of subclassGroups(cls.id)) if (!picked.some((o) => o.id.startsWith(`${g.id}-`))) p.push(`Pick your ${g.label.toLowerCase()}.`);
   for (const o of picked) if (o.skillChoice && !(c.subclassSkill && o.skillChoice.includes(c.subclassSkill))) p.push(`Pick the extra skill ${o.name} trains.`);
+  p.push(...pickProblems(c, 'subclass'));
   if (cls.id === 'rogue') {
     if (!c.keyAttribute) p.push('Pick a key attribute.');
     else if (!allowedKeyAttributes(c).includes(c.keyAttribute)) p.push('Your racket does not allow that key attribute.');
@@ -324,7 +329,7 @@ export function attributesAt(c: Choices, level: number): Record<Attribute, numbe
 
 /** Skill proficiency ranks at a level. */
 export function skillRanksAt(c: Choices, level: number): Record<Skill, Rank> {
-  const trained = new Set<Skill>([...grantedSkills(c), ...c.extraSkills]);
+  const trained = new Set<Skill>([...grantedSkills(c), ...c.extraSkills, ...pickTrainedSkills(c, level)]);
   const ranks = Object.fromEntries(SKILLS.map((s) => [s, trained.has(s) ? 1 : 0])) as Record<Skill, Rank>;
   const cls = getClass(c);
   if (!cls) return ranks;
@@ -346,11 +351,15 @@ export function profsAt(c: Choices, level: number): Record<ProfStat, Rank> {
   const doctrine = doctrineOf(c);
   const steps = [...PROGRESSION[cls.id], ...(doctrine ? DOCTRINES[doctrine].steps : [])];
   for (const [L, stat, rank] of steps) if (L <= level && rank > r[stat]) r[stat] = rank;
+  // Canny Acumen, monk paths to perfection.
+  for (const [stat, rank] of Object.entries(pickSaveRanks(c, level))) if (rank > r[stat as ProfStat]) r[stat as ProfStat] = rank;
   return r;
 }
 
 export type SlotType = 'ancestry' | 'class' | 'skill' | 'general';
-export interface FeatSlot { key: string; level: number; type: SlotType; label: string; /** Only feats with this trait fit. */ trait?: string }
+export interface FeatSlot { key: string; level: number; type: SlotType; label: string; /** Only feats with this trait fit. */ trait?: string;
+  /** Highest feat level that fits, when lower than the slot's level (Natural Ambition gives a 1st-level class feat). */ maxLevel?: number;
+  /** Set for a slot that comes from another feat (Natural Ambition, General Training): that feat's slot key. */ parent?: string }
 export const SLOT_NAMES: Record<SlotType, string> = { ancestry: 'Ancestry feat', class: 'Class feat', skill: 'Skill feat', general: 'General feat' };
 
 /** Every feat slot from level 1 up to the character's level. */
@@ -367,7 +376,16 @@ export function featSlots(c: Choices, upTo = c.level): FeatSlot[] {
     out.push({ key: `1-class-${o.id}`, level: 1, type: 'class', label: o.extraClassFeat.label, trait: o.extraClassFeat.trait });
   }
   const order: SlotType[] = ['ancestry', 'class', 'skill', 'general'];
-  return out.sort((a, b) => a.level - b.level || order.indexOf(a.type) - order.indexOf(b.type));
+  out.sort((a, b) => a.level - b.level || order.indexOf(a.type) - order.indexOf(b.type));
+  // Feats that give another feat (Natural Ambition, General Training, Ancestral Paragon) add a slot right after their own.
+  for (let i = 0; i < out.length; i++) {
+    const f = getFeat(c.feats[out[i].key]);
+    for (const d of (f && FEAT_PICKS[f.name]) || []) {
+      if (d.pick.kind !== 'feat') continue;
+      out.splice(i + 1, 0, { key: `${out[i].key}>${d.key}`, level: out[i].level, type: d.pick.type, maxLevel: d.pick.level, trait: d.pick.trait, parent: out[i].key, label: `${SLOT_NAMES[d.pick.type]} (${f!.name})` });
+    }
+  }
+  return out;
 }
 
 const FEAT_BY_ID = new Map(ALL_FEATS.map((f) => [f.id, f]));
@@ -416,7 +434,9 @@ export function bonusContext(c: Choices): BonusContext {
     level: c.level, classId: c.classId ?? null, subclassIds: info.subclassIds,
     feats: new Set([...featsAt(c, c.level).map((f) => f.name), ...grantedFeatNames(c)]),
     weaponRank: profsAt(c, c.level).weapons,
-    active: new Set(activeEffects(info, c.effects).map((e) => e.def.id)), mods: activeMods(info, c.effects),
+    active: new Set(activeEffects(info, c.effects).map((e) => e.def.id)),
+    mods: [...activeMods(info, c.effects), ...pickSpeed(c).map((x): Mod => ({ label: x.label, type: 'status', value: x.value, when: (t) => t.has('speed') }))],
+    rageType: dragonDamageType(c),
   };
 }
 
@@ -434,11 +454,12 @@ export function ancestryTraits(c: Choices): string[] {
   if (h?.id === 'dragonblood') t.push('Dragonblood');
   if (h?.id === 'duskwalker') t.push('Duskwalker');
   if (h?.traits) t.push(...h.traits);
+  t.push(...adoptedAncestries(c));
   return t;
 }
 
 export function featFitsSlot(c: Choices, f: FeatDef, slot: FeatSlot): boolean {
-  if (f.level > slot.level) return false;
+  if (f.level > (slot.maxLevel ?? slot.level)) return false;
   if (slot.trait && !f.traits.includes(slot.trait)) return false;
   const cls = getClass(c);
   switch (slot.type) {
@@ -526,6 +547,7 @@ export function levelProblems(c: Choices): string[] {
   const p: string[] = [];
   const empty = featSlots(c).filter((s) => !getFeat(c.feats[s.key]));
   if (empty.length) p.push(`${empty.length} feat${empty.length > 1 ? 's' : ''} still to pick.`);
+  p.push(...pickProblems(c, 'other'));
   for (const L of BOOST_LEVELS) {
     if (L > c.level) break;
     const picks = (c.levelBoosts[L] ?? []).filter(Boolean);
@@ -554,7 +576,7 @@ export interface Sheet {
   classDC: number; classDCRank: Rank;
   spell?: { tradition: string; attack: number; dc: number; rank: Rank; parts: Part[] };
   subclasses: SubclassOption[];
-  skills: { name: string; rank: Rank; total: number; parts: Part[]; fx?: number }[];
+  skills: { name: string; rank: Rank; total: number; parts: Part[]; fx?: number; /** Assurance result (10 + proficiency). */ assurance?: number }[];
   hpParts: Part[]; speedParts: Part[]; perceptionParts: Part[];
   /** Senses such as darkvision, and other movement types such as swim or climb speeds. */
   senseList: string[]; movement: string[];
@@ -598,6 +620,9 @@ export function handOptions(w: ItemDef): (1 | 2)[] {
   if (w.traits.some((t) => /^Two-Hand /i.test(t))) return [1, 2];
   return [1];
 }
+
+/** One damage die size bigger: "1d10 P" → "1d12 P" (animal instinct attacks at 7th level). */
+const stepDie = (d: string) => d.replace(/d(\d+)/, (_, n) => `d${({ 4: 6, 6: 8, 8: 10, 10: 12 } as Record<string, number>)[n] ?? n}`);
 
 /** A solarian's solar weapon and solar flare (Solar Manifestations). The flare's damage depends on attunement. */
 const SOLAR_STRIKES = [
@@ -666,13 +691,17 @@ export function buildSheet(c: Choices): Sheet | null {
   const skillParts = (attr: Attribute, rank: Rank): Part[] => [{ label: ATTR_NAME[attr], value: a[attr] }, profPart(rank, L)];
   const skills: Sheet['skills'] = skillsFor(isSf(c.sources)).map((s) => ({ name: s, rank: ranks[s], total: a[SKILL_ATTRIBUTE[s]] + P(ranks[s]), parts: skillParts(SKILL_ATTRIBUTE[s], ranks[s]) }));
   skills.push({ name: backgroundLore(c) ?? 'Lore (not named yet)', rank: 1, total: a.int + P(1), parts: skillParts('int', 1) });
+  for (const lore of pickLores(c, L)) if (!skills.some((x) => x.name.toLowerCase() === lore.name.toLowerCase()))
+    skills.push({ name: lore.name, rank: lore.rank, total: a.int + P(lore.rank), parts: [...skillParts('int', lore.rank).slice(0, 1), { ...profPart(lore.rank, L), note: `from ${lore.why}` }] });
+  const assured = new Set(assuranceSkills(c));
+  for (const sk of skills) if (assured.has(sk.name)) sk.assurance = 10 + P(sk.rank);
   const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
   const heritage = getHeritage(c);
   const chosen = featSlots(c).map((slot) => ({ slot, feat: getFeat(c.feats[slot.key])! })).filter((x) => x.feat);
   const has = (name: string) => chosen.some((x) => x.feat.name === name);
   // Weapon specialization: +2 expert, +3 master, +4 legendary; doubled by greater weapon specialization.
   const [spec, greater] = WEAPON_SPEC[cls.id];
-  const specDmg = L >= spec && pr.weapons >= 2 ? (pr.weapons) * (greater && L >= greater ? 2 : 1) : 0;
+  const specFor = (rank: Rank) => (L >= spec && rank >= 2 ? rank * (greater && L >= greater ? 2 : 1) : 0);
   const intLang = a.int > 0 ? [`+${a.int} more (Intelligence)`] : [];
   const features = (classFeatures[cls.id] ?? []).filter((f) => f.level <= L && !HIDDEN_FEATURES.test(f.name));
   const upcoming = (classFeatures[cls.id] ?? []).filter((f) => f.level > L && !HIDDEN_FEATURES.test(f.name));
@@ -697,7 +726,18 @@ export function buildSheet(c: Choices): Sheet | null {
     : 'no armor worn';
   // Strikes: fist plus every weapon bought.
   const weaponCats = WEAPON_TRAINING[cls.id] ?? ['Simple'];
-  const weaponRank = (w: { category?: string; ranged?: boolean }): Rank => {
+  const groups = pickedGroups(c);
+  const weaponRank = (w: { category?: string; ranged?: boolean; group?: string }): Rank => {
+    // Fighter weapon mastery and weapon legend: better ranks in the picked weapon groups.
+    if (cls.id === 'fighter' && L >= 5 && groups.mastery) {
+      const adv = w.category === 'Advanced';
+      let r = adv ? (L >= 13 ? 2 : 1) : L >= 13 ? 3 : 2;
+      if (w.group === groups.mastery) r = Math.max(r, adv ? 2 : 3);
+      if (L >= 13 && groups.legend && w.group === groups.legend) r = Math.max(r, adv ? 3 : 4);
+      return r as Rank;
+    }
+    // Advanced Weapon Training: advanced weapons of the group count as martial.
+    if (w.category === 'Advanced' && w.group && groups.advanced.includes(w.group)) w = { ...w, category: 'Martial' };
     // Operatives: 'weapons' is their gun rank (a step lower for advanced guns); other weapons stay trained until 13th level.
     if (cls.id === 'operative') {
       if (w.ranged && w.category !== 'Unarmed') return w.category === 'Advanced' ? (Math.max(1, pr.weapons - 1) as Rank) : pr.weapons;
@@ -713,13 +753,14 @@ export function buildSheet(c: Choices): Sheet | null {
   const mods: Mod[] = bctx.mods ?? [];
   const info = effectInfo(c);
   const flurry = cls.id === 'ranger' && info.subclassIds.includes('hunters-edge-flurry') && bctx.active?.has('hunt-prey');
-  const strike = (w: { name: string; damage?: string; traits: string[]; ranged?: boolean; range?: number; category?: string }, hands = 1) => {
+  const strike = (w: { name: string; damage?: string; traits: string[]; ranged?: boolean; range?: number; category?: string; group?: string; rage?: boolean }, hands = 1) => {
     const base = w.traits.map((t) => t.split(' ')[0]);
     const rank = weaponRank(w);
     const attr = w.ranged ? a.dex : base.includes('Finesse') ? Math.max(a.str, a.dex) : a.str;
     const flare = w.name.startsWith('Solar flare'); // adds Strength to damage, like a thrown weapon
     const strDmg = !w.ranged || base.includes('Thrown') || flare ? a.str : base.includes('Propulsive') ? (a.str > 0 ? Math.floor(a.str / 2) : a.str) : 0;
-    const bonus = strDmg + (rank >= 2 ? specDmg : 0);
+    const specDmg = specFor(rank);
+    const bonus = strDmg + specDmg;
     let [die, type] = (w.damage ?? '1d4 B').split(' ');
     // Two-Hand dX: the damage die grows when you hold the weapon in two hands.
     const twoHand = w.traits.find((x) => /^Two-Hand /i.test(x));
@@ -735,7 +776,7 @@ export function buildSheet(c: Choices): Sheet | null {
     const dmgText = addFlat(`${die}${bonus ? fmt(bonus) : ''} ${DMG[type] ?? type}`, dmgFx.total);
     const extra = strikeBonuses(bctx, w, dmgText);
     const applied: Applied[] = [
-      ...(rank >= 2 && specDmg ? [{ label: 'Weapon specialization', value: fmt(specDmg) }] : []),
+      ...(specDmg ? [{ label: 'Weapon specialization', value: fmt(specDmg) }] : []),
       ...extra.applied,
     ];
     const attrName = w.ranged ? 'Dexterity' : base.includes('Finesse') && a.dex > a.str ? 'Dexterity (finesse)' : 'Strength';
@@ -780,7 +821,7 @@ export function buildSheet(c: Choices): Sheet | null {
       ...(shield?.speedPenalty ? [{ label: `Shield: ${shield.name}`, value: shield.speedPenalty }] : []),
     ],
     senseList: [vision(ancestry, heritage), ...(heritage?.extraSenses ?? '').split(/,\s*/).filter((x) => x && !/speed|breathe/i.test(x))],
-    movement: (heritage?.extraSenses ?? '').split(/,\s*/).filter((x) => /speed|breathe/i.test(x)),
+    movement: [...(heritage?.extraSenses ?? '').split(/,\s*/).filter((x) => /speed|breathe/i.test(x)), ...pickMovement(c)],
     senses: buildSheetBasics(c).senses,
     languages: [...ancestry.languages, ...intLang],
     perception: a.wis + P(pr.perception), perceptionRank: pr.perception,
@@ -796,7 +837,8 @@ export function buildSheet(c: Choices): Sheet | null {
     skills,
     gearStrikes: Object.fromEntries(Object.entries(c.inventory ?? {}).filter(([, n]) => n > 0).map(([id]) => getItem(id))
       .filter((i): i is ItemDef => i?.kind === 'weapon').map((i) => [i.id, strike(i, handOptions(i)[0])])),
-    strikes: [strike({ name: 'Fist', damage: cls.id === 'monk' ? '1d6 B' : '1d4 B', traits: ['Agile', 'Finesse', 'Nonlethal', 'Unarmed'], category: 'Unarmed' }),
+    strikes: [strike({ name: 'Fist', damage: cls.id === 'monk' ? '1d6 B' : '1d4 B', traits: ['Agile', 'Finesse', 'Nonlethal', 'Unarmed'], category: 'Unarmed', group: 'Brawling' }),
+      ...pickStrikes(c).map((x) => strike({ name: x.rage ? `${x.name} (while raging)` : x.name, damage: x.rage && L >= 7 ? stepDie(x.damage) : x.damage, traits: x.traits, category: 'Unarmed', group: 'Brawling', rage: x.rage })),
       ...(cls.id === 'solarian' ? SOLAR_STRIKES.map((w) => strike(w)) : []),
       ...held.map(({ item, hands }) => strike(item, hands))],
     feats: grantedFeatNames(c),
