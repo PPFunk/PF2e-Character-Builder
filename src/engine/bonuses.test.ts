@@ -42,7 +42,7 @@ describe('damage bonuses', () => {
       subclass: { instinct: 'instinct-fury' }, feats: { '1-ancestry': burn.id } };
     expect(bonusContext(c).feats.has('Burn It!')).toBe(true);
     const fist = buildSheet(c)!.strikes[0];
-    expect(fist.extras.map((x) => x.label)).toContain('Rage (fury instinct) +3');
+    expect(fist.extras.map((x) => x.label)).toContain('Rage (fury instinct) +1'); // halved: the fist is agile
   });
 });
 

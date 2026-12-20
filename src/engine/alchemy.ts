@@ -5,7 +5,8 @@ import { bookOn } from '../rules/sources';
 import type { ItemDef } from '../rules/types';
 import { WEAPON_TRAINING } from '../rules/equipment';
 import { itemBonuses, type Bonused } from './bonuses';
-import { attributesAt, bonusContext, getClass, getSubclasses, profPart, profsAt } from './character';
+import { attributesAt, bonusContext, effectInfo, getClass, getSubclasses, profPart, profsAt } from './character';
+import { activeMods, modsFor } from './effects';
 import type { Part } from './character';
 import type { Choices } from './character';
 
@@ -85,7 +86,8 @@ export function bombAttackParts(c: Choices, item: Pick<ItemDef, 'name'>): Part[]
   // Alchemists are trained in bombs; anyone else needs martial weapon training (bombs are martial thrown weapons).
   const trained = isAlchemist(c) || (WEAPON_TRAINING[c.classId ?? ''] ?? []).includes('Martial');
   const rank = trained ? profsAt(c, c.level).weapons : 0;
-  return [{ label: 'Dexterity', value: a.dex }, profPart(rank, c.level, 'bombs'), ...(bonus ? [{ label: `Item bonus (${grade.toLowerCase()} bomb)`, value: bonus }] : [])];
+  const fx = modsFor(activeMods(effectInfo(c), c.effects), ['check', 'attack', 'strike', 'ranged', 'dex']);
+  return [{ label: 'Dexterity', value: a.dex }, profPart(rank, c.level, 'bombs'), ...(bonus ? [{ label: `Item bonus (${grade.toLowerCase()} bomb)`, value: bonus }] : []), ...fx.parts];
 }
 export const bombAttack = (c: Choices, item: Pick<ItemDef, 'name'>) => bombAttackParts(c, item).reduce((t, p) => t + p.value, 0);
 /** How a bomb's damage adds up: the item's own damage, then bonuses. */

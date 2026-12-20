@@ -15,7 +15,8 @@ import { bookOn, isSf } from '../rules/sources';
 import { ARMOR_TRAINING, WEAPON_TRAINING, getItem } from '../rules/equipment';
 import type { ItemDef } from '../rules/types';
 import type { SubclassOption } from '../rules/subclasses';
-import { strikeBonuses, type Applied, type BonusContext, type Extra } from './bonuses';
+import { addFlat, strikeBonuses, type Applied, type BonusContext, type Extra } from './bonuses';
+import { activeEffects, activeMods, modsFor, type EffectDef, type EffectInfo, type Mod } from './effects';
 
 export interface SpellUse { slots: Record<string, boolean>; ranks: Record<string, number>; focus: number; font: number; /** Alchemist: versatile vials used, and infused items used by item id. */ vials?: number; items?: Record<string, number> }
 export const freshUse = (): SpellUse => ({ slots: {}, ranks: {}, focus: 0, font: 0 });
@@ -65,6 +66,8 @@ export interface Choices {
   /** Hit Points lost so far (current HP = max HP - damage), and temporary Hit Points. */
   damage?: number;
   tempHp?: number;
+  /** Effect toggles that are on (Rage, Frightened 2...): effect id → value (1 for plain on/off). */
+  effects?: Record<string, number>;
   /** Alchemist formula book: slot key → formula (base item name). */
   formulas?: Record<string, string>;
   /** Alchemist: items made with advanced alchemy today, item id → how many left. */
@@ -399,12 +402,21 @@ export function grantedFeatNames(c: Choices): string[] {
   return [...new Set(out)];
 }
 
+/** What the effect toggles need to know about a character. */
+export function effectInfo(c: Choices): EffectInfo {
+  const shield = c.shieldId && c.inventory?.[c.shieldId] ? getItem(c.shieldId) : undefined;
+  return { level: c.level, classId: c.classId ?? null, subclassIds: getSubclasses(c).map((o) => o.id),
+    con: attributesAt(c, c.level).con, shieldAc: shield?.ac, shieldName: shield?.name };
+}
+
 /** What the damage bonus rules need to know about a character. */
 export function bonusContext(c: Choices): BonusContext {
+  const info = effectInfo(c);
   return {
-    level: c.level, classId: c.classId ?? null, subclassIds: getSubclasses(c).map((o) => o.id),
+    level: c.level, classId: c.classId ?? null, subclassIds: info.subclassIds,
     feats: new Set([...featsAt(c, c.level).map((f) => f.name), ...grantedFeatNames(c)]),
     weaponRank: profsAt(c, c.level).weapons,
+    active: new Set(activeEffects(info, c.effects).map((e) => e.def.id)), mods: activeMods(info, c.effects),
   };
 }
 
@@ -538,11 +550,11 @@ export interface Sheet {
   attrs: Record<Attribute, number>;
   hp: number; ac: number; speed: number; size: string; senses: string; languages: string[];
   perception: number; perceptionRank: Rank;
-  saves: { name: string; rank: Rank; total: number; parts: Part[] }[];
+  saves: { name: string; rank: Rank; total: number; parts: Part[]; fx?: number }[];
   classDC: number; classDCRank: Rank;
   spell?: { tradition: string; attack: number; dc: number; rank: Rank; parts: Part[] };
   subclasses: SubclassOption[];
-  skills: { name: string; rank: Rank; total: number; parts: Part[] }[];
+  skills: { name: string; rank: Rank; total: number; parts: Part[]; fx?: number }[];
   hpParts: Part[]; speedParts: Part[]; perceptionParts: Part[];
   /** Senses such as darkvision, and other movement types such as swim or climb speeds. */
   senseList: string[]; movement: string[];
@@ -558,6 +570,9 @@ export interface Sheet {
   /** Class features this character gets at higher levels. */
   upcomingFeatures: { level: number; name: string; text: string }[];
   weapons: string; armor: string;
+  /** Effect toggles that are on, and how much each headline number moved because of them (ac, hp, speed, perception, classDC, spellAttack, spellDC). */
+  effects: { def: EffectDef; value: number }[];
+  fx: Record<string, number>;
 }
 
 function vision(ancestry: Ancestry, h?: Heritage): string {
@@ -596,7 +611,9 @@ export type Strike = { name: string; attack: number; damage: string; traits: str
   /** What is already added to the damage, and situational extras to roll instead. */
   applied: Applied[]; extras: Extra[];
   /** How to hit and damage add up, for the roll result. */
-  attackParts: Part[]; damageParts: { label: string; value: string }[] };
+  attackParts: Part[]; damageParts: { label: string; value: string }[];
+  /** How much effect toggles moved to hit and damage (for highlighting). */
+  fx?: { hit: number; dmg: number } };
 
 export function wieldedWeapons(c: Choices): { item: ItemDef; hands: 1 | 2 }[] {
   const weapons = Object.entries(c.inventory ?? {}).filter(([, n]) => n > 0).map(([id]) => getItem(id)).filter((i): i is ItemDef => i?.kind === 'weapon');
@@ -693,6 +710,9 @@ export function buildSheet(c: Choices): Sheet | null {
   const DMG: Record<string, string> = { B: 'bludgeoning', P: 'piercing', S: 'slashing', F: 'fire', E: 'electricity', C: 'cold', A: 'acid', So: 'sonic', M: 'mental',
     Modular: 'bludgeoning, piercing or slashing (modular)' };
   const bctx = bonusContext(c);
+  const mods: Mod[] = bctx.mods ?? [];
+  const info = effectInfo(c);
+  const flurry = cls.id === 'ranger' && info.subclassIds.includes('hunters-edge-flurry') && bctx.active?.has('hunt-prey');
   const strike = (w: { name: string; damage?: string; traits: string[]; ranged?: boolean; range?: number; category?: string }, hands = 1) => {
     const base = w.traits.map((t) => t.split(' ')[0]);
     const rank = weaponRank(w);
@@ -706,22 +726,32 @@ export function buildSheet(c: Choices): Sheet | null {
     if (twoHand && hands === 2) die = die.replace(/d\d+/, twoHand.split(' ')[1].replace(/^\d*/, ''));
     // Starfinder weapon grades: Tracking N is an item bonus to attack rolls.
     const tracking = Number(w.traits.find((x) => /^Tracking \d/.test(x))?.split(' ')[1] ?? 0);
-    const attack = attr + P(rank) + tracking;
     const agile = base.includes('Agile');
-    const extra = strikeBonuses(bctx, w, `${die}${bonus ? fmt(bonus) : ''} ${DMG[type] ?? type}`);
+    const usesDex = w.ranged || (base.includes('Finesse') && a.dex > a.str);
+    const kind = [w.ranged ? 'ranged' : 'melee', ...(agile ? ['agile'] : [])];
+    const hitFx = modsFor(mods, ['check', 'attack', 'strike', ...kind, usesDex ? 'dex' : 'str']);
+    const dmgFx = modsFor(mods, ['damage', 'strike', ...kind, ...(strDmg ? ['str'] : [])]);
+    const attack = attr + P(rank) + tracking + hitFx.total;
+    const dmgText = addFlat(`${die}${bonus ? fmt(bonus) : ''} ${DMG[type] ?? type}`, dmgFx.total);
+    const extra = strikeBonuses(bctx, w, dmgText);
     const applied: Applied[] = [
       ...(rank >= 2 && specDmg ? [{ label: 'Weapon specialization', value: fmt(specDmg) }] : []),
       ...extra.applied,
     ];
     const attrName = w.ranged ? 'Dexterity' : base.includes('Finesse') && a.dex > a.str ? 'Dexterity (finesse)' : 'Strength';
-    const attackParts: Part[] = [{ label: attrName, value: attr }, profPart(rank, L), ...(tracking ? [{ label: 'Item bonus (tracking)', value: tracking }] : [])];
+    const attackParts: Part[] = [{ label: attrName, value: attr }, profPart(rank, L), ...(tracking ? [{ label: 'Item bonus (tracking)', value: tracking }] : []), ...hitFx.parts];
     const damageParts = [{ label: `${w.name} damage die`, value: `${die} ${DMG[type] ?? type}` },
-      ...(strDmg ? [{ label: w.ranged ? (base.includes('Propulsive') ? 'Strength (half, propulsive)' : flare ? 'Strength (solar flare)' : 'Strength (thrown)') : 'Strength', value: fmt(strDmg) }] : []), ...applied];
+      ...(strDmg ? [{ label: w.ranged ? (base.includes('Propulsive') ? 'Strength (half, propulsive)' : flare ? 'Strength (solar flare)' : 'Strength (thrown)') : 'Strength', value: fmt(strDmg) }] : []),
+      ...dmgFx.parts.map((p) => ({ label: p.label, value: fmt(p.value) })), ...applied];
+    const effectDmg = dmgFx.total || (extra.applied.some((x) => x.toggle) ? 1 : 0);
+    const [map2, map3] = flurry ? (agile ? [2, 4] : [3, 6]) : agile ? [4, 8] : [5, 10];
     return { name: w.name + (twoHand && hands === 2 ? ' (2 hands)' : ''), attack, damage: extra.damage, traits: w.traits, applied, extras: extra.extras, attackParts, damageParts,
-      range: w.range ? `${w.range} ft.` : undefined, map: `${fmt(attack - (agile ? 4 : 5))} / ${fmt(attack - (agile ? 8 : 10))}`, trained: rank > 0 };
+      range: w.range ? `${w.range} ft.` : undefined, map: `${fmt(attack - map2)} / ${fmt(attack - map3)}`, trained: rank > 0,
+      fx: { hit: hitFx.total, dmg: effectDmg } };
   };
   const held = wieldedWeapons(c);
-  return {
+  const sheet: Sheet = {
+    effects: activeEffects(info, c.effects), fx: {},
     name: c.name || 'Unnamed hero', level: L, ancestry, heritage: heritage?.name ?? '', background, cls,
     attrs: a,
     hp: (heritage?.hp ?? ancestry.hp) + (cls.hp + a.con) * L + (has('Toughness') ? L : 0),
@@ -775,4 +805,34 @@ export function buildSheet(c: Choices): Sheet | null {
     weapons: cls.weapons, armor: armorText(c, cls),
     subclasses: getSubclasses(c),
   };
+  applyEffects(sheet, mods, c.keyAttribute, cls.spellcasting?.attribute ?? c.keyAttribute);
+  return sheet;
+}
+
+/** Adds turned-on effects (and always-on ones like vivacious speed) to every number except Strikes, which do it themselves. */
+function applyEffects(s: Sheet, mods: Mod[], keyAttr: Attribute, castAttr: Attribute) {
+  if (!mods.length) return;
+  const SAVE_ATTR: Record<string, Attribute> = { Fortitude: 'con', Reflex: 'dex', Will: 'wis' };
+  const add = (tags: string[], fxKey: string | null, apply: (total: number, parts: Part[]) => void) => {
+    const m = modsFor(mods, tags);
+    if (!m.parts.length) return 0;
+    apply(m.total, m.parts);
+    if (fxKey) s.fx[fxKey] = m.total;
+    return m.total;
+  };
+  add(['dc', 'ac', 'dex'], 'ac', (t, p) => { s.ac += t; s.acParts.push(...p); });
+  add(['speed'], 'speed', (t, p) => { s.speed = Math.max(5, s.speed + t); s.speedParts.push(...p); });
+  add(['hp'], 'hp', (t, p) => { s.hp = Math.max(1, s.hp + t); s.hpParts.push(...p); });
+  add(['check', 'perception', 'wis'], 'perception', (t, p) => { s.perception += t; s.perceptionParts.push(...p); });
+  for (const sv of s.saves) sv.fx = add(['check', 'save', sv.name.toLowerCase(), SAVE_ATTR[sv.name]], null, (t, p) => { sv.total += t; sv.parts.push(...p); }) || undefined;
+  for (const sk of s.skills) {
+    const attr = (SKILL_ATTRIBUTE as Record<string, Attribute>)[sk.name] ?? 'int';
+    sk.fx = add(['check', 'skill', `skill:${sk.name}`, attr], null, (t, p) => { sk.total += t; sk.parts.push(...p); }) || undefined;
+  }
+  add(['dc', 'class', keyAttr], 'classDC', (t) => { s.classDC += t; });
+  if (s.spell) {
+    const sp = s.spell;
+    add(['check', 'attack', 'spell', castAttr], 'spellAttack', (t, p) => { sp.attack += t; sp.parts = [...sp.parts, ...p]; });
+    add(['dc', 'spell', castAttr], 'spellDC', (t) => { sp.dc += t; });
+  }
 }

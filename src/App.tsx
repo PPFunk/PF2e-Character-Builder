@@ -37,6 +37,7 @@ import { currentHp, gainTemp, heal, takeDamage } from './engine/hp';
 import { activeSystem, aonUrl, bookOn, isSf, setActiveSystem, systemOf } from './rules/sources';
 import { BackButton, ConfirmDialog } from './Common';
 import { spellBonuses, type Bonused } from './engine/bonuses';
+import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
 import { toLines, type BreakdownLine } from './engine/dice';
 import { bestVariant, bombAttack, bombAttackParts, itemDamageParts, itemDamageFor, dailyItems, formulaBook, formulaProblems, formulaSlots, formulasForSlot, getFormula, isAlchemist, itemHealing, preparedCount, preparedItems, vialMax } from './engine/alchemy';
 import type { Formula, FormulaSlot } from './engine/alchemy';
@@ -1062,7 +1063,7 @@ function Breakdown({ label, title, parts, total, totalLabel, plain, children, ro
 function ACBreakdown({ s, label }: { s: SheetData; label: ReactNode }) {
   return (
     <Breakdown label={label} title="How your AC adds up" parts={s.acParts} total={s.ac} totalLabel="Armor Class" plain>
-      {s.shield && <span className="trait-pop-line">Raise a Shield ({s.shield.name}): +{s.shield.ac} more until your next turn, for {s.ac + (s.shield.ac ?? 0)}.</span>}
+      {s.shield && !s.effects.some((e) => e.def.id === 'shield-raised') && <span className="trait-pop-line">Raise a Shield ({s.shield.name}): +{s.shield.ac} more until your next turn, for {s.ac + (s.shield.ac ?? 0)}. Turn on "Shield raised" under Effects on the Combat tab to count it.</span>}
     </Breakdown>
   );
 }
@@ -1305,12 +1306,13 @@ function SheetHead({ c, set }: StepProps) {
         <div className="sub">{s.heritage || s.ancestry.name} · {s.background.name}</div>
       </div>
       <div className="vitals">
-        <Vital icon="shield-ac" label="AC" value={<ACBreakdown s={s} label={s.ac} />} />
-        <Vital icon="hp" label="Hit Points" value={<HPTracker c={c} set={set} s={s} />} />
-        <Vital icon="senses" label="Perception" value={<PerceptionBreakdown s={s} />} />
-        <Vital icon="speed" label="Speed" value={<SpeedBreakdown s={s} />} sub="feet" />
+        <Vital icon="shield-ac" label="AC" fx={s.fx.ac} value={<ACBreakdown s={s} label={s.ac} />} />
+        <Vital icon="hp" label="Hit Points" fx={s.fx.hp} value={<HPTracker c={c} set={set} s={s} />} />
+        <Vital icon="senses" label="Perception" fx={s.fx.perception} value={<PerceptionBreakdown s={s} />} />
+        <Vital icon="speed" label="Speed" fx={s.fx.speed} value={<SpeedBreakdown s={s} />} sub="feet" />
       </div>
     </div>
+    <ActiveEffects c={c} set={set} />
     </div>
   );
 }
@@ -1473,11 +1475,11 @@ function SheetStep({ c, set, problems, goTo }: StepProps & { problems: string[][
 
 type SheetData = NonNullable<ReturnType<typeof buildSheet>>;
 
-function Vital({ icon, label, value, sub }: { icon: string; label: string; value: ReactNode; sub?: string }) {
+function Vital({ icon, label, value, sub, fx }: { icon: string; label: string; value: ReactNode; sub?: string; fx?: number }) {
   return (
     <div className="vital">
       <span className="vital-icon"><Icon name={icon} size={22} /></span>
-      <strong>{value}</strong>
+      <strong className={fxClass(fx)}>{value}</strong>
       <small>{label}{sub && <em> {sub}</em>}</small>
     </div>
   );
@@ -1509,6 +1511,7 @@ function ColHead({ first, last }: { first: string; last?: boolean }) {
 function CombatTab({ c, set, s }: StepProps & { s: SheetData }) {
   return (
     <>
+      <EffectsPanel c={c} set={set} />
       <h3>Strikes</h3>
       <div className="rows">
         <ColHead first="Weapon" />
@@ -1517,21 +1520,21 @@ function CombatTab({ c, set, s }: StepProps & { s: SheetData }) {
             <span className="row-name"><span><ItemName item={findItem(x.name)} label={x.name} /></span>{!x.trained && <span className="flag bad">untrained</span>}
               <span className="traits">{x.traits.map((t) => <TraitTag key={t} name={t} />)}{x.range && <span className="row-sub"> range {x.range}</span>}</span>
               <DamageNotes name={x.name} b={x} parts={x.damageParts} /></span>
-            <span className="c-hit"><RollCheck className="pill" label={`${x.name}: to hit`} bonus={x.attack} parts={toLines(x.attackParts)} />
+            <span className="c-hit"><RollCheck className={`pill ${fxClass(x.fx?.hit)}`} label={`${x.name}: to hit`} bonus={x.attack} parts={toLines(x.attackParts)} />
               <span className="row-sub map" title="2nd and 3rd attack in a turn">{x.map.split(' / ').map((m, i) => (
                 <span key={i}>{i > 0 && ' / '}<RollCheck label={`${x.name}: ${i ? '3rd' : '2nd'} attack`} bonus={Number(m)} className="roll-small" parts={[...toLines(x.attackParts), { label: 'Multiple attack penalty', value: `${Number(m) - x.attack}` }]}>{m}</RollCheck></span>))}</span></span>
-            <span className="c-dmg"><RollDamage label={`${x.name}: damage`} text={x.damage} parts={x.damageParts} /></span>
+            <span className="c-dmg"><RollDamage className={fxClass(x.fx?.dmg)} label={`${x.name}: damage`} text={x.damage} parts={x.damageParts} /></span>
           </div>
         ))}
       </div>
       <h3>Saving throws</h3>
-      <div className="stats">{s.saves.map((x) => <Stat key={x.name} label={x.name} value={<RollCheck label={`${x.name} save`} bonus={x.total} className="roll-stat" parts={toLines(x.parts)} />} note={RANK_NAMES[x.rank]} />)}</div>
+      <div className="stats">{s.saves.map((x) => <Stat key={x.name} label={x.name} value={<RollCheck label={`${x.name} save`} bonus={x.total} className={`roll-stat ${fxClass(x.fx)}`} parts={toLines(x.parts)} />} note={RANK_NAMES[x.rank]} />)}</div>
       <h3>Defenses and DCs</h3>
       <div className="stats">
-        <Stat label="Armor Class" value={<ACBreakdown s={s} label={s.ac} />} note={s.armorNote} />
+        <Stat label="Armor Class" value={<span className={fxClass(s.fx.ac)}><ACBreakdown s={s} label={s.ac} /></span>} note={s.armorNote} />
         {s.shield && <Stat label="Raise shield" value={`+${s.shield.ac}`} note={`${s.shield.name} · Hardness ${s.shield.hardness}, HP ${s.shield.hp}`} />}
-        <Stat label="Class DC" value={s.classDC} note={RANK_NAMES[s.classDCRank]} />
-        {s.spell && <Stat label="Spell DC" value={s.spell.dc} note={`attack ${fmt(s.spell.attack)}`} />}
+        <Stat label="Class DC" value={<span className={fxClass(s.fx.classDC)}>{s.classDC}</span>} note={RANK_NAMES[s.classDCRank]} />
+        {s.spell && <Stat label="Spell DC" value={<span className={fxClass(s.fx.spellDC)}>{s.spell.dc}</span>} note={`attack ${fmt(s.spell.attack)}`} />}
       </div>
       {s.spell && <CastingPanel c={c} set={set} s={s} />}
       {isAlchemist(c) && <AlchemyCombat c={c} set={set} s={s} />}
@@ -1542,13 +1545,13 @@ function CombatTab({ c, set, s }: StepProps & { s: SheetData }) {
 function SkillsTab({ s }: { s: SheetData }) {
   return (
     <div className="rows">
-      <div className="row trained"><span className="rank" title={RANK_NAMES[s.perceptionRank]}>{RANK_LETTER[s.perceptionRank]}</span><span className="row-name skill-name"><PerceptionBreakdown s={s} label="Perception" /></span><span className="row-sub">WIS</span><RollCheck className="pill" label="Perception check" bonus={s.perception} /></div>
+      <div className="row trained"><span className="rank" title={RANK_NAMES[s.perceptionRank]}>{RANK_LETTER[s.perceptionRank]}</span><span className="row-name skill-name"><PerceptionBreakdown s={s} label="Perception" /></span><span className="row-sub">WIS</span><RollCheck className={`pill ${fxClass(s.fx.perception)}`} label="Perception check" bonus={s.perception} parts={toLines(s.perceptionParts)} /></div>
       {s.skills.map((x) => (
         <div key={x.name} className={`row ${x.rank ? 'trained' : ''}`}>
           <span className="rank" title={RANK_NAMES[x.rank]}>{RANK_LETTER[x.rank]}</span>
           <span className="row-name skill-name"><Breakdown label={x.name} title={`How ${x.name} adds up`} parts={x.parts} total={x.total} totalLabel={x.name} roll={`${x.name} check`} /></span>
           <span className="row-sub">{x.name in SKILL_ATTRIBUTE ? short(SKILL_ATTRIBUTE[x.name as Skill]) : 'INT'}</span>
-          <RollCheck className="pill" label={`${x.name} check`} bonus={x.total} parts={toLines(x.parts)} />
+          <RollCheck className={`pill ${fxClass(x.fx)}`} label={`${x.name} check`} bonus={x.total} parts={toLines(x.parts)} />
         </div>
       ))}
       <p className="small">Tap a skill's name to see how it's worked out, or its number to roll it. U untrained · T trained · E expert · M master · L legendary</p>
@@ -1870,8 +1873,8 @@ function InventoryTab({ c, set, s }: StepProps & { s: SheetData }) {
           return (
           <div key={item.id} className="row gear-row">
             <PackName item={item} qty={qty}>{(ws || bomb) && <DamageNotes name={item.name} b={(ws ?? bomb)!} parts={ws ? ws.damageParts : itemDamageParts(c, item)} />}</PackName>
-            <span className="c-hit">{ws ? <RollCheck label={`${item.name}: to hit`} bonus={ws.attack} parts={toLines(ws.attackParts)} /> : bomb ? <RollCheck label={`${item.name}: to hit`} bonus={bombAttack(c, item)} parts={toLines(bombAttackParts(c, item))} /> : ''}</span>
-            <span className="c-dmg">{ws ? <RollDamage label={`${item.name}: damage`} text={ws.damage} parts={ws.damageParts} /> : bomb ? <RollDamage label={`${item.name}: damage`} text={bomb.damage} parts={itemDamageParts(c, item)} /> : ''}</span>
+            <span className="c-hit">{ws ? <RollCheck className={fxClass(ws.fx?.hit)} label={`${item.name}: to hit`} bonus={ws.attack} parts={toLines(ws.attackParts)} /> : bomb ? <RollCheck label={`${item.name}: to hit`} bonus={bombAttack(c, item)} parts={toLines(bombAttackParts(c, item))} /> : ''}</span>
+            <span className="c-dmg">{ws ? <RollDamage className={fxClass(ws.fx?.dmg)} label={`${item.name}: damage`} text={ws.damage} parts={ws.damageParts} /> : bomb ? <RollDamage label={`${item.name}: damage`} text={bomb.damage} parts={itemDamageParts(c, item)} /> : ''}</span>
             <span className="g-ctrl"><GearControls c={c} set={set} item={item} /></span>
             <span className="row-sub g-bulk">{bulkText(item.bulk * qty)} Bulk</span>
           </div>
