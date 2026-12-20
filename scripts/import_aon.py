@@ -53,6 +53,12 @@ def clean(md):
     return " ".join(md.split())
 
 
+def action_variants(md):
+    """Puts each "1 action / 2 actions / 3 actions" choice (like Heal's) on its own line, starting with a
+    marker such as [[Two Actions]] that the app shows as an action heading."""
+    return re.sub(r'(?:<br\s*/?>|\n)\s*<actions string="([^"]+)"\s*/>\s*', r'\n[[\1]] ', md)
+
+
 def body(md):
     """Text after the Source line."""
     md = md.split("</column>", 1)[-1] if "</column>" in md else md.split("pg. ", 1)[1].split("\n", 1)[1]
@@ -112,6 +118,7 @@ def feat_body(md):
     md = re.split(r'<title level="2"', md)[0]
     md = re.sub(r"<details.*?</details>", "", md, flags=re.S)
     md = re.sub(r"<aside.*?</aside>", "", md, flags=re.S)
+    md = action_variants(md)
     md = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", md)
     md = re.sub(r"<[^>]+>", " ", md)
     md = md.replace("_", "")
@@ -176,6 +183,7 @@ def spell_body(md):
     md = re.split(r'<title\s+level="2"', md)[0]
     md = re.sub(r"<details.*?</details>", "", md, flags=re.S)
     md = re.sub(r"<aside.*?</aside>", "", md, flags=re.S)
+    md = action_variants(md)
     md = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", md)
     md = re.sub(r"<[^>]+>", " ", md).replace("_", "")
     lines = [" ".join(l.split()) for l in md.split("\n")]

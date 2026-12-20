@@ -947,3 +947,14 @@ button.note:hover { border-color: var(--gold-dim); }
   .campaign-intro .campaign-actions { justify-content: center; }
   .campaign-tools { grid-template-columns: 1fr; }
 }
+
+/* "Choose how many actions" list for spells like Heal: 1 action, then 2, then 3, one under the other. */
+.act-choices { margin: .6rem 0; display: flex; flex-direction: column; gap: .4rem; }
+.act-choices-title { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); opacity: .85; }
+.act-choice { border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 6px; padding: .45rem .7rem; background: rgba(var(--gold-rgb), .05); }
+.act-choice-head { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.act-choice-glyph { color: var(--gold); letter-spacing: -.05em; min-width: 2.6em; }
+.act-choice-head b { color: var(--gold-bright); font-weight: 600; }
+.act-choice-traits { font-size: .78rem; color: var(--muted); font-style: italic; }
+.act-choice-text { margin-top: .2rem; line-height: 1.45; }
+.act-choices-note { margin: 0; opacity: .7; }

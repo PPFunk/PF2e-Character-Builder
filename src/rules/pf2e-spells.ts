@@ -3711,7 +3711,7 @@ export const spells: SpellDef[] = [
 "actions": "Single Action to Three Actions",
 "range": "varies",
 "summary": "Void energy harms the living or heals the undead, either a single creature or all in a burst.",
-"text": "You channel void energy to harm the living or heal the undead. If the target is a living creature, you deal 1d8 void damage to it, and it gets a basic Fortitude save. If the target is a willing undead creature, you restore that amount of Hit Points. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.\nThe spell has a range of touch. (concentrate) The spell has a range of 30 feet. If you're healing an undead creature, increase the Hit Points restored by 8. (concentrate) You disperse void energy in a 30-foot emanation. This targets all living and undead creatures in the area.\n**Heightened (+1)** The amount of healing or damage increases by 1d8, and the extra healing for the 2-action version increases by 8.",
+"text": "You channel void energy to harm the living or heal the undead. If the target is a living creature, you deal 1d8 void damage to it, and it gets a basic Fortitude save. If the target is a willing undead creature, you restore that amount of Hit Points. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.\n[[Single Action]] The spell has a range of touch.\n[[Two Actions]] (concentrate) The spell has a range of 30 feet. If you're healing an undead creature, increase the Hit Points restored by 8.\n[[Three Actions]] (concentrate) You disperse void energy in a 30-foot emanation. This targets all living and undead creatures in the area.\n**Heightened (+1)** The amount of healing or damage increases by 1d8, and the extra healing for the 2-action version increases by 8.",
 "url": "/Spells.aspx?ID=1552"
 },
 {
@@ -3755,7 +3755,7 @@ export const spells: SpellDef[] = [
 "actions": "Single Action to Three Actions",
 "range": "varies",
 "summary": "Vital energy heals the living or harms the undead, either a single creature or all in a burst.",
-"text": "You channel vital energy to heal the living or damage the undead. If the target is a willing living creature, you restore 1d8 Hit Points. If the target is undead, you deal that amount of vitality damage to it, and it gets a basic Fortitude save. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.\nThe spell has a range of touch. (concentrate) The spell has a range of 30 feet. If you're healing a living creature, increase the Hit Points restored by 8. (concentrate) You disperse vital energy in a 30-foot emanation. This targets all living and undead creatures in the burst.\n**Heightened (+1)** The amount of healing or damage increases by 1d8, and the extra healing for the 2-action version increases by 8.",
+"text": "You channel vital energy to heal the living or damage the undead. If the target is a willing living creature, you restore 1d8 Hit Points. If the target is undead, you deal that amount of vitality damage to it, and it gets a basic Fortitude save. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.\n[[Single Action]] The spell has a range of touch.\n[[Two Actions]] (concentrate) The spell has a range of 30 feet. If you're healing a living creature, increase the Hit Points restored by 8.\n[[Three Actions]] (concentrate) You disperse vital energy in a 30-foot emanation. This targets all living and undead creatures in the burst.\n**Heightened (+1)** The amount of healing or damage increases by 1d8, and the extra healing for the 2-action version increases by 8.",
 "url": "/Spells.aspx?ID=1554"
 },
 {
@@ -3775,7 +3775,7 @@ export const spells: SpellDef[] = [
 "actions": "Single Action to Two Actions",
 "range": "touch or 30 feet (see text)",
 "summary": "You heal an animal's wounds, restoring 1d8 Hit Points to the target.",
-"text": "You heal an animal's wounds, restoring 1d8 Hit Points to the target. The number of actions spent Casting this Spell determines its effect.\nThe spell has a range of touch. (concentrate) The spell has a range of 30 feet and restores an additional 8 Hit Points to the target.\n**Heightened (+1)** The amount of healing increases by 1d8, and the additional healing for the 2-action version increases by 8.",
+"text": "You heal an animal's wounds, restoring 1d8 Hit Points to the target. The number of actions spent Casting this Spell determines its effect.\n[[Single Action]] The spell has a range of touch.\n[[Two Actions]] (concentrate) The spell has a range of 30 feet and restores an additional 8 Hit Points to the target.\n**Heightened (+1)** The amount of healing increases by 1d8, and the additional healing for the 2-action version increases by 8.",
 "url": "/Spells.aspx?ID=1855"
 },
 {
@@ -3794,7 +3794,7 @@ export const spells: SpellDef[] = [
 "actions": "Single Action or Two Actions",
 "range": "touch or 30 feet",
 "summary": "You heal your animal companion's wounds.",
-"text": "You heal your animal companion's wounds. You restore 1d10 Hit Points to your animal companion. The number of actions you spend Casting this Spell determines range and other parameters.\n(manipulate) The spell has a range of touch. (concentrate, manipulate) The spell has a range of 30 feet and restores an additional 8 Hit Points to the target.\n**Heightened (+1)** The amount of healing increases by 1d10, and the additional healing for the 2-action version increases by 8.",
+"text": "You heal your animal companion's wounds. You restore 1d10 Hit Points to your animal companion. The number of actions you spend Casting this Spell determines range and other parameters.\n[[Single Action]] (manipulate) The spell has a range of touch.\n[[Two Actions]] (concentrate, manipulate) The spell has a range of 30 feet and restores an additional 8 Hit Points to the target.\n**Heightened (+1)** The amount of healing increases by 1d10, and the additional healing for the 2-action version increases by 8.",
 "url": "/Spells.aspx?ID=1864"
 },
 {
