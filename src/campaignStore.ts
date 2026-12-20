@@ -2,6 +2,7 @@
 // Storage can be blocked (a preview window, private mode); then everything still works but nothing is kept.
 import { activeSystem } from './rules/sources';
 import type { EncounterCreature, Threat } from './engine/encounters';
+import type { CreatureState } from './engine/conditions';
 
 export interface Campaign { id: string; name: string; description: string; created: number; updated: number; encounters?: Record<string, Encounter> }
 
@@ -55,6 +56,8 @@ export interface Encounter {
   /** Difficulty the GM is aiming for (older saves: moderate). */
   threat?: Threat;
   creatures?: EncounterCreature[];
+  /** HP and conditions while running the fight, by creature ("<row id>:<number>"). */
+  tracker?: Record<string, CreatureState>;
 }
 
 /** Newest first. */

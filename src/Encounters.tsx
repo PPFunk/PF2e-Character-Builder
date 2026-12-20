@@ -8,9 +8,12 @@ import type { Encounter } from './campaignStore';
 import { budgetFor, creatureXp, creatureXpFor, encounterXp, MAX_LEVEL, MAX_PARTY, MIN_LEVEL, MIN_PARTY, threatReached, THREATS } from './engine/encounters';
 import type { EncounterCreature, Threat } from './engine/encounters';
 import type { HubInfo } from './Hub';
+import { EncounterRun } from './EncounterRun';
+import { conditionDef } from './engine/conditions';
 import { ACTION_GLYPH } from './ActionChoices';
-import { CREATURE_BOOK, creatureByUrl, searchCreatures } from './rules/creatures';
-import type { Creature } from './rules/creatures';
+import { CREATURE_BOOK, creatureByUrl, glossaryFor, searchCreatures } from './rules/creatures';
+import type { Creature, GlossaryEntry } from './rules/creatures';
+import { Popover } from './App';
 import type { SystemId } from './rules/sources';
 
 const partyLine = (e: Encounter) => `${e.partySize} ${e.partySize === 1 ? 'character' : 'characters'} · Level ${e.partyLevel}`;
@@ -99,15 +102,31 @@ function XpBar({ xp, threat, partySize }: { xp: number; threat: Threat; partySiz
 const sign = (n: number | null) => (n === null ? '–' : n >= 0 ? `+${n}` : `${n}`);
 const statLine = (c: Creature) => [c.hp !== null && `HP ${c.hp}`, c.ac !== null && `AC ${c.ac}`, `Perception ${sign(c.perception)}`, `Fort ${sign(c.fort)}`, `Ref ${sign(c.ref)}`, `Will ${sign(c.will)}`].filter(Boolean).join(' · ');
 
-/** One stat block line: **bold** labels and [[Single Action]] markers become bold text and action symbols. */
-function StatLine({ line }: { line: string }) {
+/** Text with **bold** labels, [[Single Action]] markers and, when a glossary is given, tappable {{text|address}} links. */
+function Rich({ text, glossary }: { text: string; glossary?: Record<string, GlossaryEntry> }) {
   const parts: ReactNode[] = [];
-  line.split(/(\*\*[^*]+\*\*|\[\[[^\]]+\]\])/).forEach((bit, i) => {
-    if (bit.startsWith('**')) parts.push(<b key={i}>{bit.slice(2, -2)}</b>);
+  text.split(/(\*\*(?:[^*]|\*(?!\*))+\*\*|\[\[[^\]]+\]\]|\{\{[^}]+\}\})/).forEach((bit, i) => {
+    if (bit.startsWith('**')) parts.push(<b key={i}><Rich text={bit.slice(2, -2)} glossary={glossary} /></b>);
     else if (bit.startsWith('[[')) { const a = bit.slice(2, -2); parts.push(<span key={i} className="act" title={a}>{ACTION_GLYPH[a] ?? a}</span>); }
-    else if (bit) parts.push(bit);
+    else if (bit.startsWith('{{')) {
+      const [label, url] = bit.slice(2, -2).split('|');
+      const g = glossary?.[url];
+      parts.push(g ? <GlossaryPop key={i} label={label} entry={g} /> : label);
+    } else if (bit) parts.push(bit);
   });
   return <>{parts}</>;
+}
+
+const KIND_NAME: Record<string, string> = { trait: 'Trait', spell: 'Spell', equipment: 'Item', weapon: 'Weapon', armor: 'Armor', shield: 'Shield', ammunition: 'Ammunition', action: 'Action', 'creature-ability': 'Ability', condition: 'Condition', skill: 'Skill', ritual: 'Ritual', language: 'Language', disease: 'Disease', deity: 'Deity', affliction: 'Affliction' };
+
+/** A linked word in a stat block; tap for its pop-up, like the trait pop-ups on the character sheet. */
+function GlossaryPop({ label, entry, chip }: { label: string; entry: GlossaryEntry; chip?: boolean }) {
+  return (
+    <Popover label={label} buttonClass={chip ? 'trait-chip glink-chip' : 'glink'} title={`${entry.name}${KIND_NAME[entry.kind] ? ` · ${KIND_NAME[entry.kind]}` : ''}`}>
+      {entry.text.split('\n').map((line, i) => <span key={i} className="trait-pop-line"><Rich text={line} /></span>)}
+      <a href={entry.url} target="_blank" rel="noreferrer">More on Archives of Nethys</a>
+    </Popover>
+  );
 }
 
 /** Remembers Simple or Full between stat blocks (storage may be blocked; then it resets each visit). */
@@ -115,7 +134,8 @@ const VIEW_KEY = 'statblock-view';
 const savedView = (): 'simple' | 'full' => { try { return localStorage.getItem(VIEW_KEY) === 'full' ? 'full' : 'simple'; } catch { return 'simple'; } };
 
 /** A creature's stat block, with a switch between a simple summary and the full stat block. */
-function StatBlock({ creature: c, partyLevel, onClose, onAdd }: { creature: Creature; partyLevel: number; onClose: () => void; onAdd?: () => void }) {
+function StatBlock({ creature: c, system, partyLevel, onClose, onAdd }: { creature: Creature; system: SystemId; partyLevel: number; onClose: () => void; onAdd?: () => void }) {
+  const glossary = glossaryFor(system);
   const [view, setView] = useState(savedView);
   const choose = (v: 'simple' | 'full') => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* not kept */ } };
   const xp = creatureXp(c.level, partyLevel);
@@ -136,7 +156,10 @@ function StatBlock({ creature: c, partyLevel, onClose, onAdd }: { creature: Crea
         <div className="statblock-body">
           <p className="statblock-traits">
             {c.rarity !== 'common' && <em className={`cr-rarity ${c.rarity}`}>{c.rarity}</em>}
-            {[c.size, ...c.traits].filter(Boolean).map((t) => <span key={t} className="trait-chip">{t}</span>)}
+            {[c.size, ...c.traits].filter(Boolean).map((t) => {
+              const g = glossary[c.traitLinks?.[t] ?? ''];
+              return g ? <GlossaryPop key={t} label={t} entry={g} chip /> : <span key={t} className="trait-chip">{t}</span>;
+            })}
           </p>
           {view === 'simple' ? (
             <>
@@ -153,7 +176,7 @@ function StatBlock({ creature: c, partyLevel, onClose, onAdd }: { creature: Crea
             <div className="statblock-full">
               {c.block.split('\n').map((line, i) => line === '---' ? <hr key={i} />
                 : line.startsWith('## ') ? <h3 key={i}>{line.slice(3)}</h3>
-                : <p key={i} className={line.startsWith('• ') ? 'bullet' : undefined}><StatLine line={line} /></p>)}
+                : <p key={i} className={line.startsWith('• ') ? 'bullet' : undefined}><Rich text={line} glossary={glossary} /></p>)}
             </div>
           )}
           <p className="small statblock-source"><a href={c.url} target="_blank" rel="noreferrer">See it on Archives of Nethys</a></p>
@@ -205,7 +228,7 @@ function CreaturePicker({ system, partyLevel, onAdd, onClose }: { system: System
         <p className="picker-tip">Tap a creature for its stat block, or + to add it.</p>
         <div className="confirm-foot"><button className="confirm-ok" onClick={onClose}>Done</button></div>
       </div>
-      {viewing && <StatBlock creature={viewing} partyLevel={partyLevel} onClose={() => setViewing(null)} onAdd={() => { add(viewing); setViewing(null); }} />}
+      {viewing && <StatBlock creature={viewing} system={system} partyLevel={partyLevel} onClose={() => setViewing(null)} onAdd={() => { add(viewing); setViewing(null); }} />}
     </div>
   );
 }
@@ -216,6 +239,9 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
   const [deleting, setDeleting] = useState(false);
   const [picking, setPicking] = useState(false);
   const [viewing, setViewing] = useState<Creature | null>(null);
+  // A saved encounter with creatures opens ready to run; the cogwheel switches to editing.
+  const [mode, setMode] = useState<'view' | 'edit'>(() => (getEncounter(campaignId, id)?.creatures?.length ? 'view' : 'edit'));
+  const [condInfo, setCondInfo] = useState<string | null>(null);
   if (!enc) return null;
   const edit = (patch: Partial<Encounter>) => { const next = { ...enc, ...patch }; setEnc(next); saveEncounter(campaignId, next); };
   const threat = enc.threat ?? 'moderate';
@@ -233,6 +259,28 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
     saveEncounter(campaignId, next);
     return next;
   });
+  const cond = condInfo ? conditionDef(condInfo) : undefined;
+  const popups = (
+    <>
+      {viewing && <StatBlock creature={viewing} system={info.system} partyLevel={enc.partyLevel} onClose={() => setViewing(null)} />}
+      {cond && (
+        <div className="modal-back pop-back" onClick={(e) => { e.stopPropagation(); setCondInfo(null); }}>
+          <div className="modal confirm-modal" role="dialog" aria-label={cond.name} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head"><h2>{cond.name}<small>Condition</small></h2></div>
+            <p className="confirm-text">{cond.text}</p>
+            <div className="confirm-foot"><button className="confirm-ok" onClick={() => setCondInfo(null)}>OK</button></div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+  if (mode === 'view') return (
+    <div className={`hub encounter-page sys-${info.system}`}>
+      <Header info={info} back={onBack} backLabel="Back to encounters" />
+      <EncounterRun enc={enc} system={info.system} onChange={edit} onEdit={() => setMode('edit')} openStatBlock={setViewing} condText={setCondInfo} />
+      {popups}
+    </div>
+  );
   return (
     <div className={`hub encounter-page sys-${info.system}`}>
       <Header info={info} back={onBack} backLabel="Back to encounters" />
@@ -280,6 +328,10 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
                     <input className="text creature-name" value={c.name} maxLength={60} placeholder="Custom creature name" aria-label="Creature name"
                       onChange={(e) => setCreature(c.id, { name: e.target.value })} />
                     <Stepper label="Level" value={c.level} min={-1} max={25} onChange={(level) => setCreature(c.id, { level })} />
+                    <label className="encounter-field custom-hp"><small>HP</small>
+                      <input className="text" inputMode="numeric" value={c.hp ?? ''} placeholder="–" aria-label="Maximum HP"
+                        onChange={(e) => { const v = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10); setCreature(c.id, { hp: Number.isNaN(v) ? undefined : v }); }} />
+                    </label>
                   </>
                 )}
                 <Stepper label="How many" value={c.count} min={1} max={20} onChange={(count) => setCreature(c.id, { count })} />
@@ -324,8 +376,9 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
 
       <div className="campaign-actions encounter-foot">
         <button className="danger" onClick={() => setDeleting(true)}>Delete encounter</button>
+        <button className="primary" onClick={() => { setMode('view'); window.scrollTo(0, 0); }}>Save encounter</button>
       </div>
-      {viewing && <StatBlock creature={viewing} partyLevel={enc.partyLevel} onClose={() => setViewing(null)} />}
+      {popups}
       {picking && <CreaturePicker system={info.system} partyLevel={enc.partyLevel} onAdd={addFromBook} onClose={() => setPicking(false)} />}
       {deleting && (
         <ConfirmDialog title="Delete encounter?" confirmLabel="Delete" cancelLabel="Keep" danger onClose={() => setDeleting(false)}

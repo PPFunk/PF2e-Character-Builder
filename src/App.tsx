@@ -772,7 +772,7 @@ function FeatPicker({ c, slot, onPick, onClose, onClear }: { c: Choices; slot: F
 }
 
 /** A tappable label that opens a small pop-up card. Closes on outside tap, ×, or Esc. */
-function Popover({ label, buttonClass, title, children }: { label: ReactNode; buttonClass: string; title: string; children: ReactNode }) {
+export function Popover({ label, buttonClass, title, children }: { label: ReactNode; buttonClass: string; title: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;

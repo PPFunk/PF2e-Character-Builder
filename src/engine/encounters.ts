@@ -45,7 +45,7 @@ export function creatureXp(level: number, partyLevel: number): number | undefine
 }
 
 /** A creature in an encounter. `ref` is the Archives of Nethys address of a book creature; custom creatures have none. */
-export interface EncounterCreature { id: string; name: string; level: number; count: number; ref?: string }
+export interface EncounterCreature { id: string; name: string; level: number; count: number; ref?: string; /** Custom creatures: maximum HP, for the tracker. */ hp?: number }
 
 /** Total XP of everything in the encounter (creatures outside the table count 0). */
 export function encounterXp(creatures: EncounterCreature[], partyLevel: number): number {
