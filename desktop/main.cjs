@@ -23,6 +23,11 @@ function currentDir() {
 let win;
 let pending = null;
 
+// Small settings file in the app's data folder (just fullscreen for now).
+const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
+const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsFile(), 'utf8')); } catch { return {}; } };
+const saveSettings = (patch) => { try { fs.writeFileSync(settingsFile(), JSON.stringify({ ...readSettings(), ...patch })); } catch { /* not important */ } };
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 860, minWidth: 380, minHeight: 600,
@@ -30,6 +35,14 @@ function createWindow() {
     icon: path.join(bundled, 'icon.png'),
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.cjs') },
   });
+  if (readSettings().fullscreen) win.setFullScreen(true);
+  // F11 switches fullscreen on and off (there is no menu bar to do it).
+  win.webContents.on('before-input-event', (e, input) => {
+    if (input.type === 'keyDown' && input.key === 'F11') { e.preventDefault(); win.setFullScreen(!win.isFullScreen()); }
+  });
+  const told = () => { saveSettings({ fullscreen: win.isFullScreen() }); win.webContents.send('fullscreen', win.isFullScreen()); };
+  win.on('enter-full-screen', told);
+  win.on('leave-full-screen', told);
   win.loadFile(path.join(currentDir(), 'index.html'));
   // Links (Archives of Nethys) open in the normal browser, not inside the app.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -59,6 +72,8 @@ async function checkForUpdate() {
 
 ipcMain.handle('app-version', () => readVersion(currentDir()));
 ipcMain.handle('check-update', () => checkForUpdate());
+ipcMain.handle('is-fullscreen', () => Boolean(win?.isFullScreen()));
+ipcMain.handle('set-fullscreen', (_e, on) => { win?.setFullScreen(Boolean(on)); return Boolean(on); });
 // The page asks once it has loaded, in case the check finished before it was listening.
 ipcMain.handle('pending-update', () => pending?.version ?? null);
 ipcMain.handle('install-update', async () => {

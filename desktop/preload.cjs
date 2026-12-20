@@ -6,4 +6,7 @@ contextBridge.exposeInMainWorld('desktop', {
   pending: () => ipcRenderer.invoke('pending-update'),
   installUpdate: () => ipcRenderer.invoke('install-update'),
   checkUpdate: () => ipcRenderer.invoke('check-update'),
+  isFullscreen: () => ipcRenderer.invoke('is-fullscreen'),
+  setFullscreen: (on) => ipcRenderer.invoke('set-fullscreen', on),
+  onFullscreen: (cb) => ipcRenderer.on('fullscreen', (_e, on) => cb(on)),
 });

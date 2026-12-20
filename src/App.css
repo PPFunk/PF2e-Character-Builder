@@ -772,3 +772,8 @@ select.text option { background: #15120e; color: var(--ink); }
 .section-toggle small { letter-spacing: 0; }
 .action-row.dim .feat-name { color: var(--muted); }
 .action-row .feat-name .row-sub { display: block; font-size: .78rem; margin-top: .1rem; }
+
+/* Fullscreen switch (start screen and character list) */
+.screen-options { display: flex; justify-content: center; margin: 1.2rem 0 0; }
+.fullscreen-btn { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .9rem; border: 1px solid var(--gold-dim); border-radius: 999px; color: var(--gold); font-size: .8rem; letter-spacing: .06em; }
+.fullscreen-btn:hover { color: var(--gold-bright); border-color: var(--gold); }

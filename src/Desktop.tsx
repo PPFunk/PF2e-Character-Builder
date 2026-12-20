@@ -3,7 +3,54 @@
 import { useEffect, useState } from 'react';
 
 type CheckResult = { status: 'off' | 'unreachable' | 'none' | 'available'; version?: string };
-interface DesktopBridge { version: () => Promise<string>; pending: () => Promise<string | null>; onUpdate: (cb: (v: string) => void) => void; installUpdate: () => Promise<boolean>; checkUpdate?: () => Promise<CheckResult> }
+interface DesktopBridge {
+  version: () => Promise<string>; pending: () => Promise<string | null>; onUpdate: (cb: (v: string) => void) => void; installUpdate: () => Promise<boolean>; checkUpdate?: () => Promise<CheckResult>;
+  isFullscreen?: () => Promise<boolean>; setFullscreen?: (on: boolean) => Promise<boolean>; onFullscreen?: (cb: (on: boolean) => void) => void;
+}
+
+/**
+ * Fullscreen on and off. The Windows app remembers it between starts (and F11 works there);
+ * in a browser it uses the page's own fullscreen mode.
+ */
+export function FullscreenButton() {
+  const desktop = (window as unknown as { desktop?: DesktopBridge }).desktop;
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (desktop?.isFullscreen) {
+      desktop.isFullscreen().then(setOn);
+      desktop.onFullscreen?.(setOn);
+      // F11 normally switches in the app itself; this catches it if the key reaches the page instead.
+      const f11 = (e: KeyboardEvent) => { if (e.key === 'F11') { e.preventDefault(); desktop.isFullscreen!().then((v) => desktop.setFullscreen!(!v)); } };
+      addEventListener('keydown', f11);
+      return () => removeEventListener('keydown', f11);
+    }
+    const sync = () => setOn(Boolean(document.fullscreenElement));
+    sync();
+    document.addEventListener('fullscreenchange', sync);
+    // Older copies of the Windows app have no F11 of their own.
+    const key = (e: KeyboardEvent) => {
+      if (desktop && e.key === 'F11') { e.preventDefault(); (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); }
+    };
+    addEventListener('keydown', key);
+    return () => { document.removeEventListener('fullscreenchange', sync); removeEventListener('keydown', key); };
+  }, [desktop]);
+  const toggle = async () => {
+    if (desktop?.setFullscreen) { setOn(await desktop.setFullscreen(!on)); return; }
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch { /* not allowed here (for example inside a preview frame) */ }
+  };
+  if (!desktop && !document.fullscreenEnabled) return null;
+  return (
+    <button className="fullscreen-btn" onClick={toggle} title={on ? 'Leave fullscreen (F11)' : 'Fullscreen (F11)'} aria-pressed={on}>
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {on ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
+      </svg>
+      {on ? 'Exit fullscreen' : 'Fullscreen'}
+    </button>
+  );
+}
 
 const CHECK_TEXT: Record<CheckResult['status'], string> = {
   off: 'Updates are not set up in this copy of the app.',
