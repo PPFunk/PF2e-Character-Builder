@@ -23,6 +23,7 @@ import type { FeatDef } from './rules/types';
 import type { Choices } from './engine/character';
 import type { Heritage } from './rules/types';
 import { Icon } from './icons';
+import { BioTab, NotesTab } from './Notes';
 import { traitText as pfTraitText } from './rules/pf2e-traits';
 import { traitText as sfTraitText } from './rules/sf2e-traits';
 import { senseText } from './rules/pf2e-senses';
@@ -1242,7 +1243,7 @@ function EquipmentStep({ c, set }: StepProps) {
   );
 }
 
-const SHEET_TABS = ['Combat', 'Actions', 'Skills', 'Spells', 'Alchemy', 'Feats', 'Inventory', 'Character'] as const;
+const SHEET_TABS = ['Combat', 'Actions', 'Skills', 'Spells', 'Alchemy', 'Feats', 'Inventory', 'Character', 'Bio', 'Notes'] as const;
 type SheetTab = (typeof SHEET_TABS)[number];
 const RANK_LETTER = ['U', 'T', 'E', 'M', 'L'];
 
@@ -1434,6 +1435,8 @@ function SheetStep({ c, set, problems, goTo }: StepProps & { problems: string[][
             {current === 'Actions' && <ActionsTab c={c} s={s} />}
             {current === 'Inventory' && <InventoryTab c={c} set={set} s={s} />}
             {current === 'Character' && <CharacterTab c={c} s={s} />}
+            {current === 'Bio' && <BioTab c={c} set={set} />}
+            {current === 'Notes' && <NotesTab c={c} set={set} />}
           </div>
         </>
       )}

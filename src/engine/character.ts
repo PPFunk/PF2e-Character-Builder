@@ -20,6 +20,13 @@ import { strikeBonuses, type Applied, type BonusContext, type Extra } from './bo
 export interface SpellUse { slots: Record<string, boolean>; ranks: Record<string, number>; focus: number; font: number; /** Alchemist: versatile vials used, and infused items used by item id. */ vials?: number; items?: Record<string, number> }
 export const freshUse = (): SpellUse => ({ slots: {}, ranks: {}, focus: 0, font: 0 });
 
+export interface Bio {
+  pronouns?: string; age?: string; height?: string; weight?: string;
+  appearance?: string; personality?: string; backstory?: string;
+}
+export interface Note { id: string; title: string; text: string; }
+export interface NoteFolder { id: string; name: string; notes: Note[]; }
+
 export interface Choices {
   name: string;
   ancestryId: string | null;
@@ -64,6 +71,10 @@ export interface Choices {
   prepared?: Record<string, number>;
   /** Uploaded portrait, shrunk to a small JPEG data URL. */
   portrait?: string;
+  /** Bio tab: short details plus free text for appearance, personality and backstory. */
+  bio?: Bio;
+  /** Notes tab: folders the player names, each holding notes. */
+  notes?: NoteFolder[];
   /** Extra skill some subclasses let you choose (Mastermind racket). */
   subclassSkill: Skill | null;
   /** Feat picked for each feat slot, by slot key such as "3-general". */
