@@ -49,7 +49,8 @@ import { DiceProvider, RollCheck, RollDamage } from './Dice';
 import { SourcePicker, sourceNames } from './Sources';
 import { DeityCard, DeityPicker } from './Deity';
 import { deityBackground, getDeity, needsDeity, sanctificationOf } from './engine/deity';
-import { ACTION_GLYPH, ActionText, costLabel } from './ActionChoices';
+import { ACTION_GLYPH, ActionText, actionGlyph, costLabel } from './ActionChoices';
+import { featActions, featAsAction, type FeatActionGroup } from './engine/featactions';
 import './App.css';
 
 const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
@@ -790,7 +791,7 @@ function FeatPicker({ c, slot, onPick, onClose, onClear }: { c: Choices; slot: F
             <div key={f.id} className={`feat ${open === f.id ? 'open' : ''} ${pre.status === 'unmet' ? 'locked' : ''} ${c.feats[slot.key] === f.id ? 'current' : ''}`}>
               <button className="feat-row" onClick={() => setOpen(open === f.id ? null : f.id)}>
                 <span className="feat-lvl">{f.level}</span>
-                <span className="feat-name">{f.name} {f.actions && <span className="act" title={f.actions}>{ACTION_GLYPH[f.actions] ?? ''}</span>}</span>
+                <span className="feat-name">{f.name} {f.actions && <span className="act" title={f.actions}>{actionGlyph(f.actions)}</span>}</span>
                 {f.rarity !== 'common' && <span className="flag rare-flag">{f.rarity}</span>}
                 {pre.status === 'unmet' && <span className="flag bad">Not yet</span>}
                 {pre.status === 'unknown' && <span className="flag warn-flag">Check</span>}
@@ -1544,7 +1545,7 @@ function SheetStep({ c, set, problems, goTo }: StepProps & { problems: string[][
             {current === 'Spells' && s.spell && <SpellsTab c={c} set={set} s={s} />}
             {current === 'Alchemy' && isAlchemist(c) && <AlchemyTab c={c} set={set} s={s} />}
             {current === 'Feats' && <FeatsTab c={c} s={s} />}
-            {current === 'Actions' && <ActionsTab c={c} s={s} />}
+            {current === 'Actions' && <ActionsTab c={c} set={set} s={s} />}
             {current === 'Inventory' && <InventoryTab c={c} set={set} s={s} />}
             {current === 'Character' && <CharacterTab c={c} s={s} />}
             {current === 'Bio' && <BioTab c={c} set={set} />}
@@ -1610,6 +1611,7 @@ function CombatTab({ c, set, s }: StepProps & { s: SheetData }) {
           </div>
         ))}
       </div>
+      <PinnedActions c={c} set={set} s={s} />
       <h3>Saving throws</h3>
       <div className="stats">{s.saves.map((x) => <Stat key={x.name} label={x.name} value={<RollCheck label={`${x.name} save`} bonus={x.total} className={`roll-stat ${fxClass(x.fx)}`} parts={toLines(x.parts)} />} note={RANK_NAMES[x.rank]} />)}</div>
       <h3>Defenses and DCs</h3>
@@ -1817,10 +1819,10 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
   const summary = new Map(pickSummary(c).map((x) => [x.owner, x.text]));
   const withPick = (name: string, owner: string) => (summary.get(owner) ? `${name} (${summary.get(owner)})` : name);
   const classPick = (feature: string) => activePicks(c).filter((p) => p.owner === 'class' && (p.def.label === feature || p.def.label.startsWith(`${feature}:`))).map((p) => pickLabel(c, p)).join(', ');
-  const Item = ({ id, name, sub, children }: { id: string; name: string; sub?: string; children: ReactNode }) => (
+  const Item = ({ id, name, sub, cost, children }: { id: string; name: string; sub?: string; cost?: string; children: ReactNode }) => (
     <div className={`feat ${open === id ? 'open' : ''}`}>
       <button className="feat-row" onClick={() => setOpen(open === id ? null : id)}>
-        <span className="feat-name">{name}</span>{sub && <span className="row-sub">{sub}</span>}
+        <span className="feat-name">{name}{cost && <> <span className="act" title={cost}>{actionGlyph(cost)}</span></>}</span>{sub && <span className="row-sub">{sub}</span>}
       </button>
       {open === id && <div className="feat-detail">{children}</div>}
     </div>
@@ -1835,7 +1837,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
             {list.length === 0 && <p className="small">None picked yet. Pick them in the Feats step.</p>}
             <div className="feat-list flat">
               {list.map(({ slot, feat }) => (
-                <Item key={slot.key} id={slot.key} name={withPick(feat.name, slot.key)} sub={`Level ${slot.level}`}>
+                <Item key={slot.key} id={slot.key} name={withPick(feat.name, slot.key)} cost={feat.actions} sub={`Level ${slot.level}`}>
                   <FeatDetail f={feat} pre={prereqStatus(c, feat, slot.level, slot.key)} />
                 </Item>
               ))}
@@ -1850,7 +1852,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
           const f = getFeatByName(name, c.classId, c.sources);
           const from = s.subclasses.find((o) => o.feats?.includes(name));
           return (
-            <Item key={name} id={`g-${name}`} name={name} sub={from ? `From ${from.name}` : 'Granted'}>
+            <Item key={name} id={`g-${name}`} name={name} cost={f?.actions} sub={from ? `From ${from.name}` : 'Granted'}>
               {f ? <FeatDetail f={f} pre={{ status: 'met', unmet: [], unknown: [] }} /> : <p>You gain this automatically.</p>}
             </Item>
           );
@@ -1892,11 +1894,13 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
 }
 
 
-/** Basic, specialty, class, skill, exploration and downtime actions, each with its rules text. */
-function ActionsTab({ c, s }: { c: Choices; s: SheetData }) {
+/** One action on the Actions or Combat tab: what to show, and the key it is pinned by. */
+interface ActionEntry { key: string; a: ActionDef; sub?: ReactNode; right?: ReactNode; dim?: boolean }
+interface ActionSection { id: string; title: string; note?: string; rows: ActionEntry[] }
+
+/** Basic, specialty, class, ancestry, feat, skill, exploration and downtime actions, grouped for the Actions tab. */
+function actionSections(c: Choices, s: SheetData): ActionSection[] {
   const { byName: ACTION_BY_NAME, basic: BASIC, specialty: SPECIALTY, exploration: EXPLORATION, downtime: DOWNTIME, skill: SKILL_ACTIONS } = actionLists(isSf(c.sources));
-  const [open, setOpen] = useState<string | null>(null);
-  const [shut, setShut] = useRemembered<Record<string, boolean>>('actions-closed', {});
   const skill = (name: string) => s.skills.find((x) => x.name === name);
   const lore = s.skills.find((x) => x.name.includes('Lore'));
   const best = (names: string[]) => names.map((n) => (n === 'Lore' ? lore : skill(n))).filter(Boolean)
@@ -1908,61 +1912,111 @@ function ActionsTab({ c, s }: { c: Choices; s: SheetData }) {
     ...(CLASS_ACTIONS[c.classId ?? ''] ?? []).filter((x) => !x.subclass || subIds.includes(x.subclass)).map((x) => ({ name: x.name, level: x.level })),
     ...(c.classId === 'champion' ? subIds.map((id) => CHAMPION_REACTIONS[id]).filter(Boolean).map((name) => ({ name, level: 1 })) : []),
   ];
-  const Row = ({ a, sub, right, dim }: { a: ActionDef; sub?: ReactNode; right?: ReactNode; dim?: boolean }) => {
-    const id = a.name;
-    return (
-      <div className={`feat action-row ${open === id ? 'open' : ''} ${dim ? 'dim' : ''}`}>
-        <div className="cast-line">
-          <button className="feat-row" onClick={() => setOpen(open === id ? null : id)}>
-            <span className="feat-name">{a.name} {a.actions && <span className="act" title={a.actions}>{ACTION_GLYPH[a.actions] ?? a.actions}</span>}
-              {sub && <small className="row-sub">{sub}</small>}</span>
-          </button>
-          {right && <span className="c-hit">{right}</span>}
-        </div>
-        {open === id && <div className="feat-detail">
-          {a.traits.length > 0 && <p className="traits">{a.traits.map((t) => <TraitTag key={t} name={t} />)}</p>}
-          <ActionText text={a.text} name={a.name} actions={a.actions} render={(t) => <RulesText text={t} />} />
-          <p className="small"><a href={aonUrl(a.url)} target="_blank" rel="noreferrer">More on Archives of Nethys</a></p>
-        </div>}
-      </div>
-    );
-  };
-  const Section = ({ id, title, note, children }: { id: string; title: string; note?: string; children: ReactNode }) => (
-    <>
-      <h3><button className={`section-toggle ${shut[id] ? '' : 'open'}`} aria-expanded={!shut[id]} onClick={() => setShut({ ...shut, [id]: !shut[id] })}>
-        {shut[id] ? '▸' : '▾'} {title}</button>{note && <small className="row-sub"> {note}</small>}</h3>
-      {!shut[id] && <div className="feat-list flat">{children}</div>}
-    </>
-  );
-  const list = (names: string[], filter: (n: string) => boolean = () => true) =>
-    names.filter(filter).map((n) => ACTION_BY_NAME.get(n)).filter((a): a is ActionDef => Boolean(a));
-  const skillRow = (x: (typeof SKILL_ACTIONS)[number]) => {
+  const classRows: ActionEntry[] = classActs.flatMap((x) => {
     const a = ACTION_BY_NAME.get(x.name);
-    if (!a) return null;
+    return a ? [{ key: a.name, a, dim: c.level < x.level, sub: c.level < x.level ? `Level ${x.level} · not yet` : undefined }] : [];
+  });
+  const taken = new Set(classRows.map((r) => r.key));
+  const fromFeats = featActions(c).filter((x) => !taken.has(x.feat.name));
+  const featRows = (group: FeatActionGroup): ActionEntry[] => fromFeats.filter((x) => x.group === group)
+    .map((x) => ({ key: x.feat.name, a: featAsAction(x.feat), sub: x.level > 1 ? `Feat, level ${x.level}` : 'Feat' }));
+  const list = (names: string[], filter: (n: string) => boolean = () => true): ActionEntry[] =>
+    names.filter(filter).map((n) => ACTION_BY_NAME.get(n)).filter((a): a is ActionDef => Boolean(a)).map((a) => ({ key: a.name, a }));
+  const skillRow = (x: (typeof SKILL_ACTIONS)[number]): ActionEntry[] => {
+    const a = ACTION_BY_NAME.get(x.name);
+    if (!a) return [];
     const use = best(x.skills);
     const ok = !x.trained || (use?.rank ?? 0) >= 1;
     const skills = x.skills.length > 3 ? `${use?.name ?? x.skills[0]} or another listed skill` : x.skills.join(' or ');
-    return <Row key={x.name} a={a} dim={!ok} sub={`${skills}${x.trained ? ok ? ' · trained' : ' · needs trained' : ''}`}
-      right={use && ok ? <RollCheck className="pill" label={`${x.name} (${use.name})`} bonus={use.total} parts={toLines(use.parts)} /> : undefined} />;
+    return [{ key: a.name, a, dim: !ok, sub: `${skills}${x.trained ? ok ? ' · trained' : ' · needs trained' : ''}`,
+      right: use && ok ? <RollCheck className="pill" label={`${x.name} (${use.name})`} bonus={use.total} parts={toLines(use.parts)} /> : undefined }];
   };
+  const ancestry = getAncestry(c);
+  return [
+    { id: 'class', title: `${s.cls.name} actions`, rows: [...classRows, ...featRows('class')] },
+    { id: 'ancestry', title: `${ancestry?.name ?? 'Ancestry'} actions`, note: 'from your ancestry and heritage feats', rows: featRows('ancestry') },
+    { id: 'feat', title: 'Skill and general feat actions', rows: featRows('other') },
+    { id: 'basic', title: 'Basic actions', note: 'anyone can use these', rows: list(BASIC) },
+    { id: 'specialty', title: 'Specialty basic actions', note: 'for special situations', rows: list(SPECIALTY, (n) => caster || !['Cast a Spell', 'Sustain', 'Dismiss'].includes(n)) },
+    { id: 'skill-u', title: 'Skill actions: untrained', note: 'anyone can try these', rows: SKILL_ACTIONS.filter((x) => !x.trained).flatMap(skillRow) },
+    { id: 'skill-t', title: 'Skill actions: trained only', note: 'you must be trained in the skill', rows: SKILL_ACTIONS.filter((x) => x.trained).flatMap(skillRow) },
+    { id: 'explore', title: 'Exploration activities', note: 'while travelling and exploring',
+      rows: list(EXPLORATION, (n) => (n !== 'Refocus' || focus) && (caster || !['Detect Magic', 'Repeat a Spell'].includes(n))) },
+    { id: 'downtime', title: 'Downtime activities', note: 'days of rest between adventures; Craft, Earn Income and more are under skill actions', rows: list(DOWNTIME) },
+  ].filter((x) => x.rows.length > 0);
+}
+
+/** One action: name, cost and a short note; tap for the rules. The star adds it to (or takes it off) the Combat tab. */
+function ActionRow({ e, open, onToggle, pinned, onPin }: { e: ActionEntry; open: boolean; onToggle: () => void; pinned: boolean; onPin?: () => void }) {
+  const { a, sub, right, dim } = e;
+  return (
+    <div className={`feat action-row ${open ? 'open' : ''} ${dim ? 'dim' : ''}`}>
+      <div className="cast-line">
+        <button className="feat-row" onClick={onToggle}>
+          <span className="feat-name">{a.name} {a.actions && <span className="act" title={a.actions}>{actionGlyph(a.actions)}</span>}
+            {sub && <small className="row-sub">{sub}</small>}</span>
+        </button>
+        {right && <span className="c-hit">{right}</span>}
+        {onPin && <button className={`pin-btn ${pinned ? 'on' : ''}`} onClick={onPin} aria-pressed={pinned}
+          aria-label={pinned ? `Take ${a.name} off the Combat tab` : `Add ${a.name} to the Combat tab`}
+          title={pinned ? 'On your Combat tab. Tap to remove it.' : 'Add to your Combat tab'}>{pinned ? '★' : '☆'}</button>}
+      </div>
+      {open && <div className="feat-detail">
+        {a.actions && <p className="small"><b>Cost</b> {costLabel(a.actions)}</p>}
+        {a.traits.length > 0 && <p className="traits">{a.traits.map((t) => <TraitTag key={t} name={t} />)}</p>}
+        <ActionText text={a.text} name={a.name} actions={a.actions} render={(t) => <RulesText text={t} />} />
+        <p className="small"><a href={aonUrl(a.url)} target="_blank" rel="noreferrer">More on Archives of Nethys</a></p>
+      </div>}
+    </div>
+  );
+}
+
+/** Adds or removes an action from the Combat tab. */
+function togglePin(c: Choices, set: StepProps['set'], key: string) {
+  const pins = c.pinnedActions ?? [];
+  set({ pinnedActions: pins.includes(key) ? pins.filter((k) => k !== key) : [...pins, key] });
+}
+
+/** Basic, specialty, class, skill, exploration and downtime actions, each with its rules text. */
+function ActionsTab({ c, set, s }: StepProps & { s: SheetData }) {
+  const ro = useReadOnly();
+  const [open, setOpen] = useState<string | null>(null);
+  const [shut, setShut] = useRemembered<Record<string, boolean>>('actions-closed', {});
+  const pins = c.pinnedActions ?? [];
   return (
     <>
-      <p className="small">Tap an action for its rules. Skill actions show your best modifier; tap it to roll.</p>
-      {classActs.length > 0 && <Section id="class" title={`${s.cls.name} actions`}>
-        {classActs.map((x) => { const a = ACTION_BY_NAME.get(x.name); return a && <Row key={x.name} a={a} dim={c.level < x.level} sub={c.level < x.level ? `Level ${x.level} · not yet` : undefined} />; })}
-      </Section>}
-      <Section id="basic" title="Basic actions" note="anyone can use these">{list(BASIC).map((a) => <Row key={a.name} a={a} />)}</Section>
-      <Section id="specialty" title="Specialty basic actions" note="for special situations">
-        {list(SPECIALTY, (n) => caster || !['Cast a Spell', 'Sustain', 'Dismiss'].includes(n)).map((a) => <Row key={a.name} a={a} />)}
-      </Section>
-      <Section id="skill-u" title="Skill actions: untrained" note="anyone can try these">{SKILL_ACTIONS.filter((x) => !x.trained).map(skillRow)}</Section>
-      <Section id="skill-t" title="Skill actions: trained only" note="you must be trained in the skill">{SKILL_ACTIONS.filter((x) => x.trained).map(skillRow)}</Section>
-      <Section id="explore" title="Exploration activities" note="while travelling and exploring">
-        {list(EXPLORATION, (n) => (n !== 'Refocus' || focus) && (caster || !['Detect Magic', 'Repeat a Spell'].includes(n))).map((a) => <Row key={a.name} a={a} />)}
-      </Section>
-      <Section id="downtime" title="Downtime activities" note="days of rest between adventures; Craft, Earn Income and more are under skill actions">
-        {list(DOWNTIME).map((a) => <Row key={a.name} a={a} />)}
-      </Section>
+      <p className="small">Tap an action for its rules. Skill actions show your best modifier; tap it to roll.{!ro && ' Tap ☆ to add an action to your Combat tab.'}</p>
+      {actionSections(c, s).map((sec) => (
+        <div key={sec.id}>
+          <h3><button className={`section-toggle ${shut[sec.id] ? '' : 'open'}`} aria-expanded={!shut[sec.id]} onClick={() => setShut({ ...shut, [sec.id]: !shut[sec.id] })}>
+            {shut[sec.id] ? '▸' : '▾'} {sec.title}</button>{sec.note && <small className="row-sub"> {sec.note}</small>}</h3>
+          {!shut[sec.id] && <div className="feat-list flat">{sec.rows.map((e) => (
+            <ActionRow key={e.key} e={e} open={open === `${sec.id}/${e.key}`} onToggle={() => setOpen(open === `${sec.id}/${e.key}` ? null : `${sec.id}/${e.key}`)}
+              pinned={pins.includes(e.key)} onPin={ro ? undefined : () => togglePin(c, set, e.key)} />
+          ))}</div>}
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** The actions the player added from the Actions tab, on the Combat tab. */
+function PinnedActions({ c, set, s }: StepProps & { s: SheetData }) {
+  const ro = useReadOnly();
+  const [open, setOpen] = useState<string | null>(null);
+  const pins = c.pinnedActions ?? [];
+  const all = new Map<string, ActionEntry>();
+  for (const sec of actionSections(c, s)) for (const e of sec.rows) if (!all.has(e.key)) all.set(e.key, e);
+  const rows = pins.map((k) => all.get(k)).filter((e): e is ActionEntry => Boolean(e));
+  return (
+    <>
+      <h3>Actions</h3>
+      {rows.length === 0 ? <p className="small">{ro ? 'No actions added here.' : 'Add your favorite actions here: tap ☆ next to any action on the Actions tab.'}</p> : (
+        <div className="feat-list flat">{rows.map((e) => (
+          <ActionRow key={e.key} e={e} open={open === e.key} onToggle={() => setOpen(open === e.key ? null : e.key)}
+            pinned onPin={ro ? undefined : () => togglePin(c, set, e.key)} />
+        ))}</div>
+      )}
     </>
   );
 }

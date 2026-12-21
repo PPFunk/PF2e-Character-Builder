@@ -73,6 +73,8 @@ export interface Choices {
   tempHp?: number;
   /** Effect toggles that are on (Rage, Frightened 2...): effect id → value (1 for plain on/off). */
   effects?: Record<string, number>;
+  /** Actions the player added to the Combat tab from the Actions tab, by action name. */
+  pinnedActions?: string[];
   /** Choices inside abilities and feats (dragon type, Assurance's skill...): "<owner>/<key>" → value. See engine/picks.ts. */
   picks?: Record<string, string>;
   /** Alchemist formula book: slot key → formula (base item name). */

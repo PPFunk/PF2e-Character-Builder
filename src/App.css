@@ -1314,3 +1314,8 @@ button.run-name { text-decoration: underline dotted rgba(var(--gold-rgb), .5); t
 .read-only input[readonly], .read-only textarea[readonly] { cursor: default; }
 .note.read { cursor: default; text-align: left; }
 .note-full { display: block; white-space: pre-wrap; margin-top: .3rem; color: var(--ink); }
+
+/* Star on each action: adds it to the Combat tab (filled when it is there). */
+.pin-btn { flex: none; background: none; border: 1px solid transparent; color: var(--gold); font-size: 1.15rem; line-height: 1; padding: .35rem .45rem; border-radius: 6px; cursor: pointer; opacity: .55; }
+.pin-btn:hover, .pin-btn:focus-visible { opacity: 1; border-color: var(--gold); }
+.pin-btn.on { opacity: 1; color: var(--gold-bright); }

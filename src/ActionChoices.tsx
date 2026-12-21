@@ -2,6 +2,13 @@ import type { ReactNode } from 'react';
 import { ACTION_CHOICES } from './rules/action-choices';
 
 export const ACTION_GLYPH: Record<string, string> = { 'Single Action': '◆', 'Two Actions': '◆◆', 'Three Actions': '◆◆◆', Reaction: '⟲', 'Free Action': '◇' };
+/** Action symbols for any cost text, including ranges and either-or costs ("Single Action to Two Actions" → "◆ to ◆◆"). */
+export function actionGlyph(actions: string): string {
+  if (ACTION_GLYPH[actions]) return ACTION_GLYPH[actions];
+  const parts = actions.split(/ (to|or) /);
+  if (parts.length > 1 && parts.every((x, i) => (i % 2 ? true : Boolean(ACTION_GLYPH[x])))) return parts.map((x, i) => (i % 2 ? ` ${x} ` : ACTION_GLYPH[x])).join('');
+  return actions;
+}
 const COST_LABEL: Record<string, string> = { 'Single Action': '1 action', 'Two Actions': '2 actions', 'Three Actions': '3 actions', Reaction: 'Reaction', 'Free Action': 'Free action' };
 const COSTS = ['Single Action', 'Two Actions', 'Three Actions'];
 
