@@ -2067,7 +2067,7 @@ function CharacterTab({ c, s }: { c: Choices; s: SheetData }) {
   return (
     <>
       <h3>Attributes</h3>
-      <div className="attrbar big">{ATTRIBUTES.map((k) => <div key={k}><small>{ATTRIBUTE_NAMES[k]}</small><strong>{fmt(s.attrs[k])}</strong></div>)}</div>
+      <div className="attrbar big">{ATTRIBUTES.map((k) => <div key={k}><small><span className="attr-full">{ATTRIBUTE_NAMES[k]}</span><span className="attr-short">{k}</span></small><strong>{fmt(s.attrs[k])}</strong></div>)}</div>
       <h3>About</h3>
       <div className="rows">
         {[
