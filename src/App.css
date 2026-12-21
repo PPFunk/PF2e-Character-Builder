@@ -123,6 +123,8 @@ footer .primary::after { content: " ›"; }
 .stat small { display: block; color: var(--muted); font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; }
 .stat strong { font-size: 1.5rem; color: var(--gold-bright); font-weight: 400; } .stat em { display: block; font-size: .72rem; color: var(--muted); font-style: normal; }
 .attrbar.big { grid-template-columns: repeat(6, minmax(0, 1fr)); } .attrbar.big strong { font-size: 1.3rem; }
+.attrbar .attr-short { display: none; }
+@media (max-width: 760px) { .attrbar .attr-full { display: none; } .attrbar .attr-short { display: inline; } }
 .list tr:not(.trained) td { color: var(--muted); } .list tr:not(.trained) .total { color: var(--muted); }
 .warn { border: 1px solid rgba(220, 120, 90, .45); background: rgba(120, 40, 25, .2); border-radius: 6px; padding: .6rem .9rem; margin: .8rem 0; font-size: .9rem; }
 .warn ul { margin: .3rem 0 0; padding-left: 1.2rem; }
