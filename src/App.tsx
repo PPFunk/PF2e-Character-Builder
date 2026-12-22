@@ -1,13 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
-import { ancestries, backgroundFeat, backgrounds, classes, heritagesFor, versatileHeritages } from './rules/pf2e';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
+import { ancestries, backgroundFeats, backgrounds, classes, heritagesFor, versatileHeritages } from './rules/pf2e';
 import { ATTRIBUTES, ATTRIBUTE_NAMES, RANK_NAMES, SKILL_ATTRIBUTE, skillsFor } from './rules/types';
 import type { Attribute, Rank, Skill } from './rules/types';
 import {
   ancestryFixed, ancestryFreeCount, ancestryProblems, attributes, backgroundProblems, buildSheet,
   backgroundBoostOptions, backgroundLore, backgroundSkill, classProblems, emptyChoices, extraSkillCount, extraSkillReasons, freeBoostProblems, getAncestry,
   getBackground, getClass, getHeritage, grantedSkills, skillProblems,
-  allowedKeyAttributes, getFeatByName, getSubclasses, subclassProblems,
+  allowedKeyAttributes, getFeatByName, getGrantedFeat, getSubclasses, subclassProblems,
   attributesAt, featSlots, featsForSlot, getFeat, levelProblems, prereqStatus, skillRanksAt, SLOT_NAMES,
 } from './engine/character';
 import type { FeatSlot, SpellUse } from './engine/character';
@@ -308,7 +308,7 @@ export function TileGrid<T extends { id: string; name: string; rarity?: string }
   );
 }
 
-function Detail({ title, text, features, children, uncommon }: { title?: string; text?: string; features?: { icon: string; label: string; value: string }[]; children?: ReactNode; uncommon?: boolean }) {
+function Detail({ title, text, features, children, uncommon }: { title?: string; text?: string; features?: { icon: string; label: string; value: ReactNode }[]; children?: ReactNode; uncommon?: boolean }) {
   if (!title) return <p className="empty">Choose one above to see what it gives you.</p>;
   return (
     <div className="detail">
@@ -318,7 +318,7 @@ function Detail({ title, text, features, children, uncommon }: { title?: string;
       {features && features.length > 0 && (
         <div className="features">
           {features.map((f) => (
-            <div key={f.label} className="feature" title={f.label}>
+            <div key={f.label} className="feature" title={typeof f.value === 'string' ? f.label : undefined}>
               <span className="ring small"><Icon name={f.icon} size={20} /></span>
               <span><small>{f.label}</small>{f.value}</span>
             </div>
@@ -419,7 +419,7 @@ function BackgroundStep({ c, set }: StepProps) {
       <TileGrid small items={backgrounds.filter((x) => bookOn(c.sources, x.source))} selected={c.backgroundId} onPick={(id) => id !== c.backgroundId && set({ backgroundId: id, backgroundBoost: null, backgroundFree: null, backgroundSkill: null, backgroundLore: null })} />
       <Detail title={bg?.name} text={bg?.summary} features={bg && [
         { icon: 'skill', label: 'Trained skills', value: `${skillLabel}, ${loreLabel}` },
-        { icon: 'feat', label: 'Skill feat', value: backgroundFeat(bg, backgroundSkill(c)).replace("your deity's skill", deity?.skill ?? "your deity's skill") },
+        { icon: 'feat', label: 'Skill feat', value: <GrantedFeatNames names={backgroundFeats(bg, backgroundSkill(c)).map((n) => n.replace("your deity's skill", deity?.skill ?? "your deity's skill"))} classId={c.classId} sources={c.sources} /> },
         { icon: 'boosts', label: 'Boosts', value: `${boostOpts.length > 2 ? (byDeity ? "Deity's attribute" : 'Any') : boostOpts.map(short).join(' or ')}, plus one free` },
       ]}>
         {bg && (
@@ -871,9 +871,28 @@ function FeatPicker({ c, slot, onPick, onClose, onClear }: { c: Choices; slot: F
   );
 }
 
-/** A tappable label that opens a small pop-up card. Closes on outside tap, ×, or Esc. */
-export function Popover({ label, buttonClass, title, children }: { label: ReactNode; buttonClass: string; title: string; children: ReactNode }) {
+/**
+ * A tappable label that opens a small pop-up card. Closes on outside tap, ×, or Esc.
+ * With `hover`, pointing at it with a mouse also opens it until the mouse leaves; a click keeps it open.
+ */
+export function Popover({ label, buttonClass, title, children, hover }: { label: ReactNode; buttonClass: string; title: string; children: ReactNode; hover?: boolean }) {
   const [open, setOpen] = useState(false);
+  const pinned = useRef(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => { if (!open) pinned.current = false; }, [open]);
+  // Short waits: passing over the label doesn't flash the card, and the mouse can cross the gap to reach it.
+  const hoverTo = (next: boolean) => (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => { if (next || !pinned.current) setOpen(next); }, next ? 120 : 250);
+  };
+  const click = () => {
+    window.clearTimeout(timer.current);
+    if (hover && open && !pinned.current) { pinned.current = true; return; }
+    pinned.current = !open;
+    setOpen(!open);
+  };
   useEffect(() => {
     if (!open) return;
     const close = (e: Event) => { if (!(e.target as Element).closest?.('.trait-wrap.open')) setOpen(false); };
@@ -883,10 +902,10 @@ export function Popover({ label, buttonClass, title, children }: { label: ReactN
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', esc); };
   }, [open]);
   return (
-    <span className={`trait-wrap ${open ? 'open' : ''}`}>
-      <button type="button" className={buttonClass} aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>{label}</button>
+    <span className={`trait-wrap ${open ? 'open' : ''}`} onPointerEnter={hover ? hoverTo(true) : undefined} onPointerLeave={hover ? hoverTo(false) : undefined}>
+      <button type="button" className={buttonClass} aria-expanded={open} onClick={(e) => { e.stopPropagation(); click(); }}>{label}</button>
       {open && (
-        <span className="trait-pop" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <span className={`trait-pop ${hover ? 'hover-pop' : ''}`} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
           <span className="trait-pop-head"><b>{title}</b><button type="button" className="x" aria-label="Close" onClick={() => setOpen(false)}>×</button></span>
           {children}
         </span>
@@ -940,6 +959,19 @@ function ItemName({ item, label }: { item: ItemDef | undefined; label?: ReactNod
       <a href={aonUrl(item.url)} target="_blank" rel="noreferrer">More on Archives of Nethys</a>
     </Popover>
   );
+}
+
+/** Names of feats something gives you. Point at one (or tap it) to read what it does. */
+export function GrantedFeatNames({ names, classId, sources }: { names: string[]; classId?: string | null; sources?: string[] }) {
+  return names.map((name, i) => {
+    const f = getGrantedFeat(name, classId, sources);
+    return (
+      <Fragment key={name}>
+        {i > 0 && ' or '}
+        {f ? <Popover hover label={name} buttonClass="item-name" title={name}><FeatDetail f={f} pre={{ status: 'met', unmet: [], unknown: [] }} /></Popover> : name}
+      </Fragment>
+    );
+  });
 }
 
 /** Feats that need the picked heritage. Tap one to read it. */
@@ -2008,7 +2040,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
       <div className="feat-list flat">
         {h && <Item id="heritage" name={h.name} sub="Heritage"><p>{h.summary}</p></Item>}
         {s.feats.filter((f) => !s.classFeatures.some((cf) => cf.name === f)).map((name) => {
-          const f = getFeatByName(name, c.classId, c.sources);
+          const f = getGrantedFeat(name, c.classId, c.sources);
           const from = s.subclasses.find((o) => o.feats?.includes(name));
           return (
             <Item key={name} id={`g-${name}`} name={name} cost={f?.actions} sub={from ? `From ${from.name}` : 'Granted'}>

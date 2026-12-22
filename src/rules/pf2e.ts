@@ -150,6 +150,12 @@ export const classes: ClassDef[] = [...classes1, ...classes2, ...sfClasses].sort
 
 /** The skill feat a background gives, once its skill choice is known. */
 export function backgroundFeat(bg: Background, skill: Skill | null): string {
-  if (typeof bg.skillFeat === 'string') return bg.skillFeat;
-  return (skill && bg.skillFeat[skill]) || Object.values(bg.skillFeat).join(' or ');
+  return backgroundFeats(bg, skill).join(' or ');
+}
+
+/** The same, as a list: more than one name while the skill that decides the feat isn't picked yet. */
+export function backgroundFeats(bg: Background, skill: Skill | null): string[] {
+  if (typeof bg.skillFeat === 'string') return [bg.skillFeat];
+  const picked = skill && bg.skillFeat[skill];
+  return picked ? [picked] : Object.values(bg.skillFeat);
 }

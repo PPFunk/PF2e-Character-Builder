@@ -473,6 +473,11 @@ export function getFeatByName(name: string, classId?: string | null, sources?: s
   return all.find((f) => clsName && f.traits.includes(clsName)) ?? all.find((f) => f.traits.includes('General')) ?? all[0];
 }
 
+/** A feat the character is given, whose name can carry its choice: "Assurance (Athletics)" is the Assurance feat. */
+export function getGrantedFeat(name: string, classId?: string | null, sources?: string[]): FeatDef | undefined {
+  return getFeatByName(name, classId, sources) ?? getFeatByName(name.replace(/ \([^)]*\)$/, ''), classId, sources);
+}
+
 /** Feats the character has picked in slots at or below a level. */
 export function featsAt(c: Choices, level: number): FeatDef[] {
   return featSlots(c, level).map((s) => getFeat(c.feats[s.key])).filter((f): f is FeatDef => Boolean(f));
