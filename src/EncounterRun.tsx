@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from './icons';
 import type { Encounter } from './campaignStore';
-import { budgetFor, encounterXp, THREATS } from './engine/encounters';
+import { budgetFor, encounterXp, THREATS, withoutLevel } from './engine/encounters';
 import { applyDamage, applyHeal, applyTemp, conditionDef, conditionPenalty, conditionsFor, freshState, maxHpWith } from './engine/conditions';
 import type { CreatureState, Stat } from './engine/conditions';
 import { combatants } from './engine/combatants';
@@ -23,8 +23,8 @@ export function Num({ label, base, stat, on, plus = true }: { label: string; bas
 
 type Ask = { kind: 'hp' | 'cond'; keys: string[]; name: string; from: string };
 
-export function EncounterRun({ enc, system, onChange, onEdit, openStatBlock, condText }: {
-  enc: Encounter; system: SystemId; onChange: (patch: Partial<Encounter>) => void; onEdit: () => void;
+export function EncounterRun({ enc, system, noLevel, onChange, onEdit, openStatBlock, condText }: {
+  enc: Encounter; system: SystemId; /** Proficiency without level is on in this campaign. */ noLevel?: boolean; onChange: (patch: Partial<Encounter>) => void; onEdit: () => void;
   openStatBlock: (c: Creature) => void; condText: (id: string) => void;
 }) {
   const [ask, setAsk] = useState<Ask | null>(null);
@@ -38,7 +38,7 @@ export function EncounterRun({ enc, system, onChange, onEdit, openStatBlock, con
     onChange({ tracker: next });
   };
   const threat = enc.threat ?? 'moderate';
-  const xp = encounterXp(enc.creatures ?? [], enc.partyLevel);
+  const xp = encounterXp(enc.creatures ?? [], enc.partyLevel, noLevel);
   const sameName = (name: string) => list.filter((c) => c.name === name);
   const open = (kind: Ask['kind'], c: Combatant) => setAsk({ kind, keys: [c.key], name: c.name, from: c.key });
 
@@ -56,6 +56,7 @@ export function EncounterRun({ enc, system, onChange, onEdit, openStatBlock, con
       <div className="run-grid">
         {list.map((c) => {
           const s = state(c.key);
+          const nums = c.book && (noLevel ? withoutLevel(c.book) : c.book);
           const on = s.conditions;
           const max = c.hp !== undefined ? maxHpWith(c.hp, c.level, on) : undefined;
           const cur = max !== undefined ? Math.max(0, max - s.damage) : undefined;
@@ -70,13 +71,13 @@ export function EncounterRun({ enc, system, onChange, onEdit, openStatBlock, con
                 <span className="run-level">Level {c.level}</span>
                 {down && <span className="run-down">Defeated</span>}
               </div>
-              {c.book && (
+              {nums && (
                 <p className="run-stats">
-                  <Num label="AC" base={c.book.ac} stat="ac" on={on} plus={false} />
-                  <Num label="Fort" base={c.book.fort} stat="fort" on={on} />
-                  <Num label="Ref" base={c.book.ref} stat="ref" on={on} />
-                  <Num label="Will" base={c.book.will} stat="will" on={on} />
-                  <Num label="Perc" base={c.book.perception} stat="perception" on={on} />
+                  <Num label="AC" base={nums.ac} stat="ac" on={on} plus={false} />
+                  <Num label="Fort" base={nums.fort} stat="fort" on={on} />
+                  <Num label="Ref" base={nums.ref} stat="ref" on={on} />
+                  <Num label="Will" base={nums.will} stat="will" on={on} />
+                  <Num label="Perc" base={nums.perception} stat="perception" on={on} />
                 </p>
               )}
               <button className="run-hp" onClick={() => open('hp', c)} aria-label={`Damage or heal ${c.label}`}>

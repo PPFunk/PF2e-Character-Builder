@@ -1,6 +1,6 @@
 // The "Players" part of a campaign page (invite code, who has joined, everyone's characters),
 // the "Join with an invite" window, and the page that shows another player's sheet (look only).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ConfirmDialog, BackButton } from './Common';
 import { Icon } from './icons';
 import { AccountButton } from './Account';
@@ -8,6 +8,7 @@ import { cloudEnabled, useCloud } from './cloud';
 import { getCampaign, type Campaign } from './campaignStore';
 import { listCharacters } from './roster';
 import { getAncestry, getClass, getHeritage } from './engine/character';
+import { inPlay } from './engine/optional';
 import type { Choices } from './engine/character';
 import { SharedSheet } from './App';
 import {
@@ -25,7 +26,8 @@ function useSignedIn() {
   return v.status !== 'signed-out' && Boolean(v.name);
 }
 
-const charLine = (c: Choices) => {
+const charLine = (saved: Choices) => {
+  const c = inPlay(saved);
   const what = [getHeritage(c)?.name ?? getAncestry(c)?.name, getClass(c)?.name].filter(Boolean).join(' · ') || 'Not started yet';
   return `${getClass(c) ? `Level ${c.level} · ` : ''}${what}`;
 };
@@ -45,6 +47,9 @@ export function PartySection({ campaign, system, onChanged, onLeft, openSheet }:
   const [copied, setCopied] = useState(false);
   const [adding, setAdding] = useState(false);
   const [ask, setAsk] = useState<null | { kind: 'stop' } | { kind: 'leave' } | { kind: 'remove'; uid: string; name: string }>(null);
+  // The GM changed the name, description or optional rules: show the page as it is now.
+  const news = party.info && JSON.stringify([party.info.name, party.info.description, party.info.rules]);
+  useEffect(() => { if (news && campaign.share?.role === 'player') onChanged(); }, [news]);
   if (!cloudEnabled) return null;
   const share = campaign.share;
   const gm = share?.role !== 'player';
@@ -159,7 +164,7 @@ export function PartySection({ campaign, system, onChanged, onLeft, openSheet }:
       {body}
       {(problem || party.problem) && <p className="party-problem">{problem || party.problem}</p>}
       {adding && share && (
-        <AddCharacterDialog shared={party.sheets} me={me} onClose={() => setAdding(false)}
+        <AddCharacterDialog campaignId={campaign.id} shared={party.sheets} me={me} onClose={() => setAdding(false)}
           onPick={(id, choices) => { setAdding(false); run(() => addCharacter(getCampaign(campaign.id) ?? campaign, id, choices)); }} />
       )}
       {ask?.kind === 'stop' && (
@@ -184,21 +189,24 @@ export function PartySection({ campaign, system, onChanged, onLeft, openSheet }:
   );
 }
 
+/** Name of another campaign whose rules this character follows now, if any. */
+const otherCampaign = (c: Choices, here: string) => (c.campaignId && c.campaignId !== here ? getCampaign(c.campaignId)?.name : undefined);
+
 /** Pick one of your characters (in this game) to add to the campaign. */
-function AddCharacterDialog({ shared, me, onPick, onClose }: { shared: PartySheet[]; me?: string; onPick: (id: string, c: Choices) => void; onClose: () => void }) {
+function AddCharacterDialog({ campaignId, shared, me, onPick, onClose }: { campaignId: string; shared: PartySheet[]; me?: string; onPick: (id: string, c: Choices) => void; onClose: () => void }) {
   const already = new Set(shared.filter((x) => x.player === me).map((x) => x.charId));
   const list = listCharacters().filter((x) => !already.has(x.id));
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal confirm-modal pick-char" role="dialog" aria-label="Add a character" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head"><h2>Add a character</h2><button className="x" aria-label="Close" onClick={onClose}>×</button></div>
-        <p className="confirm-text">The party will see this character's sheet, and it updates whenever you change it. Only you can change it.</p>
+        <p className="confirm-text">The party will see this character's sheet, and it updates whenever you change it. Only you can change it. It will follow this campaign's optional rules.</p>
         <div className="pick-char-list">
           {list.length === 0 && <p className="empty">{already.size ? 'All your characters are already in this campaign.' : 'You have no characters in this game yet. Make one first.'}</p>}
           {list.map((x) => (
             <button key={x.id} className="pick-char-row" onClick={() => onPick(x.id, x.choices)}>
               <CharPortrait c={x.choices} />
-              <span><b>{x.choices.name || 'Unnamed hero'}</b><small>{charLine(x.choices)}</small></span>
+              <span><b>{x.choices.name || 'Unnamed hero'}</b><small>{charLine(x.choices)}{otherCampaign(x.choices, campaignId) && ` · now follows ${otherCampaign(x.choices, campaignId)}`}</small></span>
             </button>
           ))}
         </div>

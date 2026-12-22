@@ -85,6 +85,6 @@ export function equipmentProblems(c: Choices): string[] {
   if (!c.classId) return ['Pick a class first.'];
   const left = purse(c);
   if (left < 0) return ['You spent more than you have. Remove something.'];
-  if (!owned(c).length) return ['Buy your equipment, or take your class kit.'];
+  if (!owned(c).length) return [c.level === 0 ? 'Buy your equipment.' : 'Buy your equipment, or take your class kit.'];
   return [];
 }

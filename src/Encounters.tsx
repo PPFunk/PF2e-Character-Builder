@@ -5,7 +5,7 @@ import { BackButton, ConfirmDialog } from './Common';
 import { Icon } from './icons';
 import { createEncounter, deleteEncounter, getCampaign, getEncounter, listEncounters, saveEncounter } from './campaignStore';
 import type { Encounter } from './campaignStore';
-import { budgetFor, creatureXp, creatureXpFor, encounterXp, MAX_LEVEL, MAX_PARTY, MIN_LEVEL, MIN_PARTY, threatReached, THREATS } from './engine/encounters';
+import { budgetFor, creatureXp, creatureXpFor, encounterXp, MAX_LEVEL, MAX_PARTY, MIN_LEVEL, MIN_PARTY, threatReached, THREATS, withoutLevel, xpRange } from './engine/encounters';
 import type { EncounterCreature, Threat } from './engine/encounters';
 import type { HubInfo } from './Hub';
 import { EncounterRun } from './EncounterRun';
@@ -100,7 +100,13 @@ function XpBar({ xp, threat, partySize }: { xp: number; threat: Threat; partySiz
 }
 
 const sign = (n: number | null) => (n === null ? '–' : n >= 0 ? `+${n}` : `${n}`);
-const statLine = (c: Creature) => [c.hp !== null && `HP ${c.hp}`, c.ac !== null && `AC ${c.ac}`, `Perception ${sign(c.perception)}`, `Fort ${sign(c.fort)}`, `Ref ${sign(c.ref)}`, `Will ${sign(c.will)}`].filter(Boolean).join(' · ');
+const statLine = (book: Creature, noLevel?: boolean) => {
+  const c = noLevel ? withoutLevel(book) : book;
+  return [c.hp !== null && `HP ${c.hp}`, c.ac !== null && `AC ${c.ac}`, `Perception ${sign(c.perception)}`, `Fort ${sign(c.fort)}`, `Ref ${sign(c.ref)}`, `Will ${sign(c.will)}`].filter(Boolean).join(' · ');
+};
+
+/** With proficiency without level, the full stat block keeps the book's numbers: say what to take off. */
+export const NoLevelNote = ({ level }: { level: number }) => (level > 0 ? <p className="hint">Proficiency without level: these are the book's numbers. Subtract {level} from its attack rolls, AC, saves, Perception, skills and DCs.</p> : null);
 
 /** Text with **bold** labels, [[Single Action]] markers and, when a glossary is given, tappable {{text|address}} links. */
 function Rich({ text, glossary }: { text: string; glossary?: Record<string, GlossaryEntry> }) {
@@ -168,13 +174,14 @@ const VIEW_KEY = 'statblock-view';
 const savedView = (): 'simple' | 'full' => { try { return localStorage.getItem(VIEW_KEY) === 'full' ? 'full' : 'simple'; } catch { return 'simple'; } };
 
 /** A creature's stat block, with a switch between a simple summary and the full stat block. */
-export function StatBlock({ creature: c, system, partyLevel, onClose, onAdd, addLabel = 'Add to encounter' }: {
-  creature: Creature; system: SystemId; partyLevel?: number; onClose: () => void; onAdd?: () => void; addLabel?: string;
+export function StatBlock({ creature: c, system, partyLevel, noLevel, onClose, onAdd, addLabel = 'Add to encounter' }: {
+  creature: Creature; system: SystemId; partyLevel?: number; noLevel?: boolean; onClose: () => void; onAdd?: () => void; addLabel?: string;
 }) {
   const glossary = glossaryFor(system);
   const [view, setView] = useState(savedView);
   const choose = (v: 'simple' | 'full') => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* not kept */ } };
-  const xp = partyLevel === undefined ? undefined : creatureXp(c.level, partyLevel);
+  const xp = partyLevel === undefined ? undefined : creatureXp(c.level, partyLevel, noLevel);
+  const n = noLevel ? withoutLevel(c) : c;
   return (
     <div className="modal-back statblock-back" onClick={(e) => { e.stopPropagation(); onClose(); }}>
       <div className="modal statblock" role="dialog" aria-label={`${c.name} stat block`} onClick={(e) => e.stopPropagation()}>
@@ -194,7 +201,7 @@ export function StatBlock({ creature: c, system, partyLevel, onClose, onAdd, add
           {view === 'simple' ? (
             <>
               <div className="statblock-grid">
-                {([['HP', c.hp], ['AC', c.ac], ['Perception', sign(c.perception)], ['Fort', sign(c.fort)], ['Ref', sign(c.ref)], ['Will', sign(c.will)]] as const).map(([k, v]) => (
+                {([['HP', c.hp], ['AC', n.ac], ['Perception', sign(n.perception)], ['Fort', sign(n.fort)], ['Ref', sign(n.ref)], ['Will', sign(n.will)]] as const).map(([k, v]) => (
                   <span key={k}><small>{k}</small><b>{v ?? '–'}</b></span>
                 ))}
               </div>
@@ -203,7 +210,7 @@ export function StatBlock({ creature: c, system, partyLevel, onClose, onAdd, add
               <p className="hint">Switch to Full for attacks, abilities and spells.</p>
             </>
           ) : (
-            <FullBlock c={c} glossary={glossary} />
+            <>{noLevel && <NoLevelNote level={c.level} />}<FullBlock c={c} glossary={glossary} /></>
           )}
           <p className="small statblock-source"><a href={c.url} target="_blank" rel="noreferrer">See it on Archives of Nethys</a></p>
         </div>
@@ -214,19 +221,20 @@ export function StatBlock({ creature: c, system, partyLevel, onClose, onAdd, add
 }
 
 /** Window to search the bestiary (Monster Core / Alien Core) and add creatures. */
-export function CreaturePicker({ system, partyLevel, onAdd, onClose, title = 'Add creatures', startBook, pickOne }: {
-  system: SystemId; partyLevel?: number; onAdd: (c: Creature) => void; onClose: () => void;
+export function CreaturePicker({ system, partyLevel, noLevel, onAdd, onClose, title = 'Add creatures', startBook, pickOne }: {
+  system: SystemId; partyLevel?: number; noLevel?: boolean; onAdd: (c: Creature) => void; onClose: () => void;
   title?: string; startBook?: string; pickOne?: boolean;
 }) {
   const [query, setQuery] = useState('');
   // Without a party (the NPC page) every level shows.
   const [allLevels, setAllLevels] = useState(partyLevel === undefined);
   const books = CREATURE_BOOKS[system];
+  const range = xpRange(noLevel);
   const [book, setBook] = useState<string | undefined>(startBook);
   const [added, setAdded] = useState<Record<string, number>>({});
   const [viewing, setViewing] = useState<Creature | null>(null);
   const add = (c: Creature) => { onAdd(c); if (pickOne) onClose(); else setAdded((a) => ({ ...a, [c.url]: (a[c.url] ?? 0) + 1 })); };
-  const results = useMemo(() => searchCreatures(system, query, allLevels || partyLevel === undefined ? undefined : { min: partyLevel - 4, max: partyLevel + 4 }, book), [system, query, allLevels, partyLevel, book]);
+  const results = useMemo(() => searchCreatures(system, query, allLevels || partyLevel === undefined ? undefined : { min: partyLevel - range, max: partyLevel + range }, book), [system, query, allLevels, partyLevel, range, book]);
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal creature-picker" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
@@ -241,10 +249,10 @@ export function CreaturePicker({ system, partyLevel, onAdd, onClose, title = 'Ad
             </div>
           )}
         </div>
-        <p className="picker-count">{results.length} {results.length === 1 ? 'creature' : 'creatures'}{allLevels || partyLevel === undefined ? '' : `, levels ${Math.max(-1, partyLevel - 4)} to ${partyLevel + 4}`}</p>
+        <p className="picker-count">{results.length} {results.length === 1 ? 'creature' : 'creatures'}{allLevels || partyLevel === undefined ? '' : `, levels ${Math.max(-1, partyLevel - range)} to ${partyLevel + range}`}</p>
         <div className="creature-results">
           {results.slice(0, 200).map((c) => {
-            const xp = partyLevel === undefined ? undefined : creatureXp(c.level, partyLevel);
+            const xp = partyLevel === undefined ? undefined : creatureXp(c.level, partyLevel, noLevel);
             return (
               <div key={c.url} className="creature-result">
                 <button className="cr-open" aria-label={`${c.name} stat block`} onClick={() => setViewing(c)}>
@@ -252,7 +260,7 @@ export function CreaturePicker({ system, partyLevel, onAdd, onClose, title = 'Ad
                 <span className="cr-main">
                   <span className="cr-name">{c.name}{c.rarity !== 'common' && <em className={`cr-rarity ${c.rarity}`}>{c.rarity}</em>}</span>
                   <span className="cr-traits">{[c.size, ...c.traits].filter(Boolean).join(', ')}</span>
-                  <span className="cr-stats">{statLine(c)}</span>
+                  <span className="cr-stats">{statLine(c, noLevel)}</span>
                 </span>
                 {partyLevel !== undefined && <span className="cr-xp">{xp === undefined ? <small>no XP</small> : <><b>{xp}</b><small>XP</small></>}</span>}
                 </button>
@@ -266,7 +274,7 @@ export function CreaturePicker({ system, partyLevel, onAdd, onClose, title = 'Ad
         <p className="picker-tip">Tap a creature for its stat block, or {pickOne ? '✓ to choose it' : '+ to add it'}.</p>
         {!pickOne && <div className="confirm-foot"><button className="confirm-ok" onClick={onClose}>Done</button></div>}
       </div>
-      {viewing && <StatBlock creature={viewing} system={system} partyLevel={partyLevel} addLabel={pickOne ? 'Choose' : undefined} onClose={() => setViewing(null)} onAdd={() => { add(viewing); setViewing(null); }} />}
+      {viewing && <StatBlock creature={viewing} system={system} partyLevel={partyLevel} noLevel={noLevel} addLabel={pickOne ? 'Choose' : undefined} onClose={() => setViewing(null)} onAdd={() => { add(viewing); setViewing(null); }} />}
     </div>
   );
 }
@@ -284,7 +292,8 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
   const edit = (patch: Partial<Encounter>) => { const next = { ...enc, ...patch }; setEnc(next); saveEncounter(campaignId, next); };
   const threat = enc.threat ?? 'moderate';
   const creatures = enc.creatures ?? [];
-  const total = encounterXp(creatures, enc.partyLevel);
+  const noLevel = getCampaign(campaignId)?.rules?.includes('no-level');
+  const total = encounterXp(creatures, enc.partyLevel, noLevel);
   const setCreature = (cid: string, patch: Partial<EncounterCreature>) => edit({ creatures: creatures.map((c) => (c.id === cid ? { ...c, ...patch } : c)) });
   const newCreatureId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   const addCreature = () => edit({ creatures: [...creatures, { id: newCreatureId(), name: '', level: enc.partyLevel, count: 1 }] });
@@ -300,7 +309,7 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
   const cond = condInfo ? conditionDef(condInfo) : undefined;
   const popups = (
     <>
-      {viewing && <StatBlock creature={viewing} system={info.system} partyLevel={enc.partyLevel} onClose={() => setViewing(null)} />}
+      {viewing && <StatBlock creature={viewing} system={info.system} partyLevel={enc.partyLevel} noLevel={noLevel} onClose={() => setViewing(null)} />}
       {cond && (
         <div className="modal-back pop-back" onClick={(e) => { e.stopPropagation(); setCondInfo(null); }}>
           <div className="modal confirm-modal" role="dialog" aria-label={cond.name} onClick={(e) => e.stopPropagation()}>
@@ -315,7 +324,7 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
   if (mode === 'view') return (
     <div className={`hub encounter-page sys-${info.system}`}>
       <Header info={info} back={onBack} backLabel="Back to encounters" />
-      <EncounterRun enc={enc} system={info.system} onChange={edit} onEdit={() => setMode('edit')} openStatBlock={setViewing} condText={setCondInfo} />
+      <EncounterRun enc={enc} system={info.system} noLevel={noLevel} onChange={edit} onEdit={() => setMode('edit')} openStatBlock={setViewing} condText={setCondInfo} />
       {popups}
     </div>
   );
@@ -351,14 +360,14 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
         {creatures.length === 0 && <p className="hint encounter-hint">No creatures yet. Add some from {CREATURE_BOOKS[info.system].join(' or ')}, or a custom one with its own level. Their XP fills the bar above.</p>}
         <div className="creature-list">
           {creatures.map((c) => {
-            const xp = creatureXp(c.level, enc.partyLevel);
+            const xp = creatureXp(c.level, enc.partyLevel, noLevel);
             const book = creatureByUrl(info.system, c.ref);
             return (
               <div key={c.id} className="creature-row">
                 {book ? (
                   <span className="creature-name book">
                     <span className="cr-name">{book.name}{book.rarity !== 'common' && <em className={`cr-rarity ${book.rarity}`}>{book.rarity}</em>}</span>
-                    <span className="cr-stats">Level {book.level} · {statLine(book)}</span>
+                    <span className="cr-stats">Level {book.level} · {statLine(book, noLevel)}</span>
                     <button className="link-btn" onClick={() => setViewing(book)}>Stat block</button>
                   </span>
                 ) : (
@@ -391,15 +400,15 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
 
       <section>
         <details className="creature-xp-ref">
-          <summary>Creature XP by level (party level {enc.partyLevel})</summary>
+          <summary>Creature XP by level (party level {enc.partyLevel}{noLevel && ', proficiency without level'})</summary>
           <table className="creature-xp">
-            <thead><tr><th>Creature level</th><th>XP each</th><th>Role</th></tr></thead>
+            <thead><tr><th>Creature level</th><th>XP each</th>{!noLevel && <th>Role</th>}</tr></thead>
             <tbody>
-              {creatureXpFor(enc.partyLevel).map((c) => (
+              {creatureXpFor(enc.partyLevel, noLevel).map((c) => (
                 <tr key={c.diff} className={c.diff === 0 ? 'same' : ''}>
                   <td>{c.level} <small>({c.diff === 0 ? 'party level' : c.diff > 0 ? `+${c.diff}` : c.diff})</small></td>
                   <td>{c.xp}</td>
-                  <td>{c.role}</td>
+                  {!noLevel && <td>{c.role}</td>}
                 </tr>
               ))}
             </tbody>
@@ -417,7 +426,7 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
         <button className="primary" onClick={() => { setMode('view'); window.scrollTo(0, 0); }}>Save encounter</button>
       </div>
       {popups}
-      {picking && <CreaturePicker system={info.system} partyLevel={enc.partyLevel} onAdd={addFromBook} onClose={() => setPicking(false)} />}
+      {picking && <CreaturePicker system={info.system} partyLevel={enc.partyLevel} noLevel={noLevel} onAdd={addFromBook} onClose={() => setPicking(false)} />}
       {deleting && (
         <ConfirmDialog title="Delete encounter?" confirmLabel="Delete" cancelLabel="Keep" danger onClose={() => setDeleting(false)}
           onConfirm={() => { deleteEncounter(campaignId, id); setDeleting(false); onBack(); }}>

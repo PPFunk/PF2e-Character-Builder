@@ -8,14 +8,15 @@
 import { useEffect, useState } from 'react';
 import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 import { cloudSession, onSignInChange } from './cloud';
-import { addJoinedCampaign, deleteCampaign, refreshJoined, setShare, type Campaign } from './campaignStore';
+import { addJoinedCampaign, campaignLink, deleteCampaign, getCampaign, linkCharacter, refreshJoined, setShare, type Campaign } from './campaignStore';
+import { getCharacter } from './roster';
 import { fingerprint } from './engine/sync';
 import { onLocalSave } from './storeBus';
 import type { Choices } from './engine/character';
 import type { SystemId } from './rules/sources';
 
 /** The shared copy of a campaign that every member can read. */
-export interface PartyInfo { code: string; name: string; description: string; system: SystemId; owner: string; ownerName: string; members: Record<string, string> }
+export interface PartyInfo { code: string; name: string; description: string; system: SystemId; owner: string; ownerName: string; members: Record<string, string>; /** Optional rules that are on (missing in campaigns shared by older versions). */ rules?: string[] }
 /** One character added to a campaign by its player. */
 export interface PartySheet { id: string; player: string; playerName: string; charId: string; choices: Choices; updated: number }
 
@@ -56,16 +57,16 @@ export function partyProblem(e: unknown): string {
 export async function startSharing(c: Campaign, system: SystemId): Promise<string> {
   const { db, uid, name } = session();
   const code = newCode();
-  await setDoc(doc(db, 'campaigns', code), { name: c.name, description: c.description, system, owner: uid, ownerName: name, members: {}, updated: Date.now() });
+  await setDoc(doc(db, 'campaigns', code), { name: c.name, description: c.description, rules: c.rules ?? [], system, owner: uid, ownerName: name, members: {}, updated: Date.now() });
   setShare(c.id, { code, role: 'gm', characters: [] });
   return code;
 }
 
-/** The GM changed the name or description: update the shared copy too. */
+/** The GM changed the name, description or optional rules: update the shared copy too. */
 export async function pushCampaignInfo(c: Campaign) {
   if (c.share?.role !== 'gm' || !cloudSession()) return;
   const { db } = session();
-  await updateDoc(doc(db, 'campaigns', c.share.code), { name: c.name, description: c.description, updated: Date.now() }).catch(() => { /* tried again on next edit */ });
+  await updateDoc(doc(db, 'campaigns', c.share.code), { name: c.name, description: c.description, rules: c.rules ?? [], updated: Date.now() }).catch(() => { /* tried again on next edit */ });
 }
 
 /** Take a player out of the campaign, with the characters they added. */
@@ -100,7 +101,7 @@ export async function findCampaign(code: string): Promise<PartyInfo> {
 export async function joinCampaign(info: PartyInfo) {
   const { db, uid, name } = session();
   if (info.owner !== uid) await updateDoc(doc(db, 'campaigns', info.code), { [`members.${uid}`]: name });
-  addJoinedCampaign(info.code, info.name, info.description, info.ownerName);
+  addJoinedCampaign(info.code, info.name, info.description, info.ownerName, info.rules);
 }
 
 /** Leave a campaign someone else runs (their characters stay with them). */
@@ -121,12 +122,14 @@ function sheetDoc(s: { uid: string; name: string }, charId: string, choices: Cho
   return { player: s.uid, playerName: s.name, charId, data: JSON.stringify(choices), updated: Date.now() };
 }
 
-/** Let the others in the campaign see one of this player's characters. */
-export async function addCharacter(c: Campaign, charId: string, choices: Choices) {
+/** Let the others in the campaign see one of this player's characters. It follows the campaign's optional rules from now on. */
+export async function addCharacter(c: Campaign, charId: string, before: Choices) {
   if (!c.share) return;
   const s = session();
+  const choices = { ...before, ...campaignLink(c.id) };
   await setDoc(doc(s.db, 'campaigns', c.share.code, 'sheets', sheetId(s.uid, charId)), sheetDoc(s, charId, choices));
   remember(s.uid, c.share.code, charId, choices);
+  linkCharacter(charId, c.id);
   setShare(c.id, { ...c.share, characters: [...new Set([...(c.share.characters ?? []), charId])] });
 }
 
@@ -136,6 +139,7 @@ export async function removeCharacter(c: Campaign, charId: string) {
   const s = session();
   await deleteDoc(doc(s.db, 'campaigns', c.share.code, 'sheets', sheetId(s.uid, charId)));
   setShare(c.id, { ...c.share, characters: (c.share.characters ?? []).filter((x) => x !== charId) });
+  if (getCharacter(charId)?.choices.campaignId === c.id) linkCharacter(charId, null);
 }
 
 // ---- Keeping shared characters up to date ----
@@ -210,7 +214,7 @@ export function useParty(c: Campaign | undefined, signedIn: boolean): PartyView 
       const info = { code, ...(snap.data() as Omit<PartyInfo, 'code'>) };
       const inIt = info.owner === s.uid || s.uid in (info.members ?? {});
       setView((v) => ({ ...v, info, gone: !inIt, loading: false }));
-      if (c?.share?.role === 'player' && inIt) refreshJoined(c.id, info.name, info.description, info.ownerName);
+      if (c?.share?.role === 'player' && inIt) refreshJoined(c.id, info.name, info.description, info.ownerName, info.rules);
     }, (e) => setView((v) => ({ ...v, problem: partyProblem(e), loading: false })));
     const stopSheets = onSnapshot(collection(s.db, 'campaigns', code, 'sheets'), (snap) => {
       const sheets = snap.docs.map((d) => toSheet(d.id, d.data())).filter((x): x is PartySheet => Boolean(x));
@@ -220,6 +224,21 @@ export function useParty(c: Campaign | undefined, signedIn: boolean): PartyView 
     return () => { stopInfo(); stopSheets(); };
   }, [code, signedIn]);
   return view;
+}
+
+/** While a character is open: hear when the GM changes the optional rules of the campaign it plays in. */
+export function useCampaignRules(campaignId: string | null | undefined, signedIn: boolean, onRules: () => void) {
+  useEffect(() => {
+    const c = campaignId ? getCampaign(campaignId) : undefined;
+    const s = signedIn ? cloudSession() : undefined;
+    if (!s || c?.share?.role !== 'player') return;
+    return onSnapshot(doc(s.db, 'campaigns', c.share.code), (snap) => {
+      const info = snap.data() as Omit<PartyInfo, 'code'> | undefined;
+      if (!info || !(info.owner === s.uid || s.uid in (info.members ?? {}))) return;
+      refreshJoined(c.id, info.name, info.description, info.ownerName, info.rules);
+      onRules();
+    }, () => { /* offline, or not in it any more: keep the rules as they were */ });
+  }, [campaignId, signedIn]);
 }
 
 /** One shared character, kept up to date while it's open. */

@@ -6,6 +6,7 @@ import { Icon } from './icons';
 import { deleteCampaign, getCampaign, listEncounters, listNpcs, updateCampaign } from './campaignStore';
 import type { HubInfo } from './Hub';
 import { PartySection } from './Party';
+import { CampaignRules } from './OptionalRules';
 import { pushCampaignInfo, stopSharing } from './partyCloud';
 
 /** Window to name a new campaign (or change an existing one's name and description). */
@@ -75,6 +76,8 @@ export function CampaignPage({ id, info, onBack, openEncounters, openNpcs, openS
       </section>
 
       <PartySection campaign={campaign} system={info.system} onChanged={() => setCampaign(getCampaign(id))} onLeft={onBack} openSheet={openSheet} />
+
+      <CampaignRules campaign={campaign} system={info.system} onSaved={() => { const next = getCampaign(id); setCampaign(next); if (next) pushCampaignInfo(next); }} />
 
       {!player && <div className="campaign-tools">
         <section className="campaign-tool">
