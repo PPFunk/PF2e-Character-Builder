@@ -5,7 +5,7 @@ export type Threat = 'trivial' | 'low' | 'moderate' | 'severe' | 'extreme';
 
 export const THREATS: { id: Threat; name: string; budget: number; perCharacter: number; blurb: string }[] = [
   { id: 'trivial', name: 'Trivial', budget: 40, perCharacter: 10, blurb: 'A warm-up. The party should win without spending resources.' },
-  { id: 'low', name: 'Low', budget: 60, perCharacter: 15, blurb: 'A real fight, but the party should win, using a few resources.' },
+  { id: 'low', name: 'Low', budget: 60, perCharacter: 20, blurb: 'A real fight, but the party should win, using a few resources.' },
   { id: 'moderate', name: 'Moderate', budget: 80, perCharacter: 20, blurb: 'A serious challenge. Most fights in an adventure.' },
   { id: 'severe', name: 'Severe', budget: 120, perCharacter: 30, blurb: 'Hardest fight that is still fair. A boss for a well-prepared party.' },
   { id: 'extreme', name: 'Extreme', budget: 160, perCharacter: 40, blurb: 'Could easily kill characters. A climactic fight against a far stronger foe.' },

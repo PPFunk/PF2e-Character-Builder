@@ -82,9 +82,9 @@ const bookName = (source: string | undefined) => SOURCE_BOOKS.find((b) => b.id =
 // ---------- Shared pieces ----------
 
 /** A line that opens to show its text, like the lists in the character builder. */
-interface Row { id: string; name: string; badge?: ReactNode; badgeTitle?: string; act?: string; sub?: ReactNode; right?: ReactNode; rarity?: string; body: () => ReactNode }
+export interface Row { id: string; name: string; badge?: ReactNode; badgeTitle?: string; act?: string; sub?: ReactNode; right?: ReactNode; rarity?: string; body: () => ReactNode }
 
-function Rows({ rows }: { rows: Row[] }) {
+export function Rows({ rows }: { rows: Row[] }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="feat-list flat">
@@ -127,7 +127,7 @@ const inline = (text: string) => text.split(/(\*\*[^*]+\*\*|\[\[[^\]]+\]\])/).ma
   part.startsWith('**') ? <b key={i}>{part.slice(2, -2)}</b> : part.startsWith('[[') ? <span key={i} className="act">{ACTION_GLYPH[part.slice(2, -2)] ?? part.slice(2, -2)}</span> : part);
 
 /** Text from library-data.ts: "## " headings, "• " bullets and "| " table rows. */
-function LibraryText({ text }: { text: string }) {
+export function LibraryText({ text }: { text: string }) {
   const out: ReactNode[] = [];
   const lines = text.split('\n');
   for (let i = 0; i < lines.length; i++) {
@@ -147,7 +147,7 @@ function LibraryText({ text }: { text: string }) {
   return <div className="lib-text">{out}</div>;
 }
 
-const Source = ({ url, source }: { url?: string; source?: string }) => (
+export const Source = ({ url, source }: { url?: string; source?: string }) => (
   <p className="small lib-source">{bookName(source)}{url && <> · <a href={aonUrl(url)} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></>}</p>
 );
 
@@ -276,7 +276,7 @@ function ClassPage({ cls, system }: { cls: ClassDef; system: SystemId }) {
 
 // ---------- Skills, deities, conditions ----------
 
-const actionRow = (a: ActionDef, sub?: string): Row => ({
+export const actionRow = (a: ActionDef, sub?: string): Row => ({
   id: a.name, name: a.name, act: a.actions, sub,
   body: () => <>
     <Traits traits={a.traits} rarity="common" />
@@ -392,10 +392,10 @@ function ConditionsSection({ system }: { system: SystemId }) {
 
 // ---------- Search and filters ----------
 
-const Search = ({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) => (
+export const Search = ({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) => (
   <input className="text lib-search" type="search" placeholder={label} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
 );
-const NothingFound = ({ onClear }: { onClear?: () => void }) => (
+export const NothingFound = ({ onClear }: { onClear?: () => void }) => (
   <p className="empty">Nothing matches.{onClear && <> <button className="link" onClick={onClear}>Clear search and filters</button></>}</p>
 );
 

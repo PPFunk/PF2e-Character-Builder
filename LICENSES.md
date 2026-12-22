@@ -16,9 +16,10 @@ Pathfinder and Starfinder are registered trademarks of Paizo Inc.
 
 - Pathfinder Player Core © 2023, Paizo Inc. Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter.
 - Pathfinder Player Core 2 © 2024, Paizo Inc.
-- Pathfinder GM Core © 2023, Paizo Inc. (starting wealth for characters above 1st level and encounter XP budgets, in both games).
+- Pathfinder GM Core © 2023, Paizo Inc. (starting wealth for characters above 1st level and encounter XP budgets, in both games; GM screen).
 - Pathfinder Monster Core © 2024, Paizo Inc. (creatures in the encounter builder).
 - Starfinder Player Core © 2025, Paizo Inc.
+- Starfinder GM Core © 2025, Paizo Inc. (GM screen).
 - Starfinder Alien Core © 2025, Paizo Inc. (creatures in the encounter builder).
 
 If you use our Licensed Material in your own published works, please credit us as follows: PF2E Character Builder © 2026.

@@ -17,6 +17,7 @@ import type { Campaign } from './campaignStore';
 import { CampaignForm, CampaignPage } from './Campaigns';
 import { JoinDialog, PartySheetPage } from './Party';
 import { cloudEnabled } from './cloud';
+import { GmScreen } from './GmScreen';
 import { PlayerTools } from './PlayerTools';
 import { isPlayerSection, type PlayerSection } from './playerSections';
 import { DEFAULT_SOURCES_BY_SYSTEM, setActiveSystem, type SystemId } from './rules/sources';
@@ -100,7 +101,7 @@ export function SystemApp({ onHome, info }: { onHome: () => void; info: HubInfo 
   const home = () => go({ page: 'hub' });
   if (route.page === 'characters') return <CharactersPage info={info} onBack={home} open={(id, sheet) => go({ page: 'character', id, sheet })} />;
   if (route.page === 'campaigns') return <CampaignsPage info={info} onBack={home} openCampaign={(id) => go({ page: 'campaign', id })} />;
-  if (route.page === 'gm') return <GmToolsPage info={info} onBack={home} openCampaigns={() => go({ page: 'campaigns' })} />;
+  if (route.page === 'gm') return <GmScreen key={system} info={info} onBack={home} openCampaigns={() => go({ page: 'campaigns' })} />;
   if (route.page === 'player') return <PlayerTools info={info} section={route.section} entry={route.entry} onBack={home} open={(section, entry) => go({ page: 'player', section, entry })} />;
   return <GameMenu info={info} onHome={onHome} open={(page) => go({ page })} />;
 }
@@ -122,7 +123,7 @@ const MENU = [
   { page: 'characters', name: 'Characters', icon: 'portrait', text: 'Build new heroes and open your character sheets.' },
   { page: 'campaigns', name: 'Campaigns', icon: 'compass', text: 'Run a campaign, or join one with an invite code.' },
   { page: 'player', name: 'Player Tools', icon: 'book', text: 'Look up ancestries, classes, equipment, spells and more.' },
-  { page: 'gm', name: 'GM Tools', icon: 'masks', text: 'Tools for running the game. Coming later.' },
+  { page: 'gm', name: 'GM Tools', icon: 'masks', text: 'A GM screen: DCs, conditions, combat rules, XP and treasure at a glance.' },
 ] as const;
 
 /** The first page of a game: four buttons to its parts. */
@@ -141,26 +142,6 @@ function GameMenu({ info, onHome, open }: { info: HubInfo; onHome: () => void; o
       <p className="screen-options"><FullscreenButton /></p>
       <VersionLine />
       <p className="legal-line"><LicensesLink /></p>
-    </div>
-  );
-}
-
-/** Placeholder until the GM tools are decided. */
-function GmToolsPage({ info, onBack, openCampaigns }: { info: HubInfo; onBack: () => void; openCampaigns: () => void }) {
-  return (
-    <div className={`hub sys-${info.system}`}>
-      <PageBar info={info} backLabel="Back to the menu" onBack={onBack} />
-      <section>
-        <h2 className="hub-title"><span>GM Tools</span></h2>
-        <div className="campaign-empty">
-          <span className="campaign-icon"><Icon name="masks" size={48} /></span>
-          <div>
-            <b>Coming later</b>
-            <p>Tools for Game Masters will live here. The encounter builder and NPCs are inside each campaign.</p>
-            <div className="campaign-actions"><button onClick={openCampaigns}>Go to campaigns</button></div>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }
