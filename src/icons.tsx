@@ -2,6 +2,7 @@
 // GLYPHS holds the drawings; ICON_FOR maps each option's id to a drawing.
 import type { ReactNode } from 'react';
 import { allSubclassOptions } from './rules/subclasses';
+import goblinGif from './assets/goblin.gif';
 
 const head = 'M32 14c-8 0-13 6-13 14 0 9 6 17 13 17s13-8 13-17c0-8-5-14-13-14z';
 const shoulders = 'M12 60c2-9 10-13 20-13s18 4 20 13';
@@ -226,7 +227,13 @@ for (const o of allSubclassOptions()) ICON_FOR[o.id] = o.icon;
 const glyph = (name: string) => GLYPHS[ICON_FOR[name] ?? name] ?? GLYPHS[{ rat: 'ratfolk' }[name.split('-').pop()!] ?? name.split('-').pop()!];
 export const hasIcon = (name: string) => Boolean(glyph(name));
 
+/** Icons that are full-color pictures (Will's own art) instead of line drawings, by option id. */
+const PICTURES: Record<string, string> = { goblin: goblinGif };
+
 export function Icon({ name, size = 48 }: { name: string; size?: number }) {
+  const picture = Object.hasOwn(PICTURES, name) ? PICTURES[name] : undefined;
+  // Drawn a little larger than line icons, which fill their box edge to edge.
+  if (picture) return <img className="picture-icon" src={picture} width={Math.round(size * 1.15)} height={Math.round(size * 1.15)} alt="" />;
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={2.4}
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
