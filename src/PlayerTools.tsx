@@ -2,7 +2,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ACTION_GLYPH, ActionText, actionGlyph, costLabel } from './ActionChoices';
-import { FeatDetail, RulesText, SpellDetail, TileGrid, TraitTag, itemStats } from './App';
+import { FeatDetail, GrantedFeatNames, RulesText, SpellDetail, TileGrid, TraitTag, itemStats } from './App';
 import { AccountButton } from './Account';
 import { DeityCard } from './Deity';
 import { emptyChoices } from './engine/character';
@@ -18,7 +18,7 @@ import {
   NO_FILTERS, SECTIONS, ancestriesOf, archetypesOf, backgroundsOf, classesOf, conditionsOf, domainsOf, equipmentOf, faithsOf, featSkills, featsWithTrait, filtering, generalFeats, godsOf, heritageGroups,
   matches, nameHit, spellsOf, tagsOf, typeOfSection, type Filterable, type Filters, type ItemVersion, type LibraryItem, type LibrarySpell,
 } from './rules/library';
-import { backgroundFeat, heritagesFor } from './rules/pf2e';
+import { backgroundFeat, backgroundFeats, heritagesFor } from './rules/pf2e';
 import { SOURCE_BOOKS, aonUrl, booksFor, type SystemId } from './rules/sources';
 import type { DomainDef } from './rules/deities';
 import type { ActionDef } from './rules/pf2e-actions';
@@ -233,7 +233,7 @@ function BackgroundsSection({ system }: { system: SystemId }) {
   return <>
     <Search value={q} onChange={setQ} label="Search backgrounds, skills or feats" />
     {list.length === 0 && <NothingFound />}
-    <Rows rows={list.map((b) => ({ id: b.id, name: b.name, sub: backgroundFacts(b), body: () => <><p>{b.summary}</p><p>{b.rules}</p><Source source={b.source} /></> }))} />
+    <Rows rows={list.map((b) => ({ id: b.id, name: b.name, sub: backgroundFacts(b), body: () => <><p>{b.summary}</p><p>{b.rules}</p><div className="bg-feat"><b>Skill feat</b> <GrantedFeatNames names={backgroundFeats(b, null)} sources={b.source ? [b.source] : undefined} /></div><Source source={b.source} /></> }))} />
   </>;
 }
 

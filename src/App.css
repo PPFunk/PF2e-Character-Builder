@@ -395,6 +395,10 @@ select.text option { background: #15120e; color: var(--ink); }
 /* Item name pop-ups */
 .item-name { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted var(--gold-dim); text-underline-offset: 3px; }
 .item-name:hover, .trait-wrap.open .item-name { color: var(--gold-bright); text-decoration-color: var(--gold); }
+.trait-pop.hover-pop .feat-detail { padding: 0; }
+.bg-feat { margin: .35rem 0; }
+/* Cards that open on hover stay short enough to read without the page moving under the mouse. */
+@media (min-width: 761px) { .hover-pop { max-height: min(55vh, 460px); overflow-y: auto; } }
 .trait-pop .pop-facts { color: var(--gold-bright); }
 .trait-pop .pop-stats { color: var(--muted); font-size: .8rem; }
 .trait-pop .traits { margin: 0; }
