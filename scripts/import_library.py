@@ -6,7 +6,13 @@ Writes src/rules/library-data.ts:
   gearSections     which section of the book the shop's gear belongs to, by link
   rituals          the rituals at the end of the spells chapter
   ancestryLore     each ancestry's full write-up
+  archetypes       archetypes with their feats; archetypeFeats holds the feats the builder doesn't have
+  skillText        what each skill is for
+  conditions       every condition, in full
+  moreDomains      domains printed in Starfinder Player Core (the others come from import_deities.py)
+  faiths           Starfinder faiths and philosophies that aren't gods, so the builder doesn't offer them
 """
+import html
 import json
 import re
 import sys
@@ -24,11 +30,18 @@ BOOKS = [("aon", "Player Core", "player-core", []), ("aon", "Player Core 2", "pl
 SHOP_FILES = ["src/rules/pf2e-items.ts", "src/rules/pf2e-pc2-items.ts", "src/rules/sf2e-items.ts"]
 
 
+FEAT_FILES = ["src/rules/pf2e-feats.ts", "src/rules/pf2e-pc2-feats.ts", "src/rules/sf2e-feats.ts"]
+
+
 def search(index, book, skip, category):
-    body = {"size": 3000, "query": {"bool": {
+    return fetch(index, {"bool": {
         "must": [{"term": {"category": category}}, {"term": {"source.keyword": book}}],
         "must_not": [{"term": {"source.keyword": b}} for b in skip],
-    }}}
+    }})
+
+
+def fetch(index, query):
+    body = {"size": 3000, "query": query}
     req = urllib.request.Request(f"{HOST}{index}/_search", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=60) as r:
         hits = json.load(r)["hits"]["hits"]
@@ -53,7 +66,7 @@ def text(md):
     md = re.sub(r"\[([^\[\]]+)\]\([^)]*\)", r"\1", md)
     md = re.sub(r"<[^>]+>", " ", md).replace("_", "")
     lines = [re.sub(r" ([.,;)])", r"\1", " ".join(line.split())) for line in md.split("\n")]
-    return "\n".join(line for line in lines if line and line not in ("---", "•", "##"))
+    return "\n".join(line for line in lines if line and line not in ("---", "•", "##") and not line.startswith("**PFS Note**"))
 
 
 def drop_labels(md, *labels):
@@ -82,7 +95,70 @@ def entry(s, source, actions):
     }, parts
 
 
+def feat(s, source):
+    """An archetype feat, in the same shape as the feats in rules/all.ts."""
+    sf = source.startswith("sf-")
+    number = re.search(r"/(\d+)-[^/]*$" if sf else r"ID=(\d+)", s["url"]).group(1)
+    return {
+        "id": f"{'sf-' if sf else ''}{A.slug(s['name'])}-{number}", "name": s["name"], "level": s["level"],
+        "traits": [t for t in s.get("trait", []) if t not in ("Uncommon", "Rare")], "rarity": s["rarity"], "actions": s.get("actions") or "",
+        "prerequisites": A.clean(s.get("prerequisite") or ""), "trigger": A.clean(s.get("trigger") or ""), "requirements": A.clean(s.get("requirement") or ""),
+        "frequency": A.clean(s.get("frequency") or ""), "text": html.unescape(A.feat_body(s["markdown"])),
+        "multiple": bool(re.search(r"select this feat (more than once|multiple times)", s["markdown"])), "url": (SF_SITE if sf else "") + s["url"], "source": source,
+    }
+
+
+def archetypes(index, books, app_feats):
+    """Each archetype with its feats: (feat link, level it is taken at). Feats from books the app doesn't have are left out."""
+    found, new = [], {}
+    names = {b[1]: b[2] for b in books}
+    pages = [(s, b[2]) for b in books for s in search(*b[:2], b[3], "archetype")]
+    ids = sorted({i for s, _ in pages for i in re.findall(r'<document[^>]*id="([^"]+)"', s["markdown"])})
+    feats = {s["id"]: s for s in fetch(index, {"ids": {"values": ids}})}
+    for s, source in pages:
+        sf = source.startswith("sf-")
+        list_ = []
+        for i in re.findall(r'<document[^>]*id="([^"]+)"', s["markdown"]):
+            f = feats.get(i)
+            book = next((names[b] for b in names if f and b in f["source"]), None)
+            if not book:
+                continue
+            link = (SF_SITE if sf else "") + f["url"]
+            if link not in app_feats:
+                new[link] = feat(f, book)
+            # Feats borrowed from a class say which level this archetype gives them at: "[Archer](...) (Level 4)".
+            level = re.search(r"\[" + re.escape(s["name"]) + r"\]\([^)]*\)\s*\(Level (\d+)\)", f["markdown"])
+            list_.append({"url": link, "level": int(level.group(1)) if level else f["level"]})
+        e, _ = entry(s, source, {})
+        top = re.sub(r'<title\s+level="1".*?</title>|<traits>.*?</traits>|<document[^>]*/>', "", s["markdown"], flags=re.S)
+        top = re.sub(r'<title level="3">Additional Feats</title>.*?\(/[^)]*\)\.?', "", top, flags=re.S)
+        e.update({"text": text(drop_labels(top, "Source")), "multiclass": "Multiclass" in (s.get("archetype_category") or []),
+                  "prerequisites": A.clean(s.get("prerequisite") or ""), "feats": sorted(list_, key=lambda x: x["level"])})
+        found.append(e)
+    return found, list(new.values())
+
+
+def first(x):
+    return (x[0] if x else None) if isinstance(x, list) else x
+
+
 def main():
+    app_feats = set()
+    for path in FEAT_FILES:
+        with open(path, encoding="utf-8") as f:
+            app_feats |= set(re.findall(r'"url": "([^"]+)"', f.read()))
+    arch, arch_feats = [], []
+    for index in ("aon", "aonsf"):
+        a, f = archetypes(index, [b for b in BOOKS if b[0] == index], app_feats)
+        arch += a
+        arch_feats += f
+    skills, conditions = {}, []
+    with open("src/rules/deities-data.ts", encoding="utf-8") as f:
+        gods = set(re.findall(r'"name": "([^"]+)"', f.read()))
+    sf_book = BOOKS[2]
+    more_domains = [{"name": s["name"], "summary": A.clean(s.get("summary") or ""), "spell": first(s.get("domain_spell")), "advanced": first(s.get("advanced_domain_spell")),
+                     "url": SF_SITE + s["url"]} for s in search(sf_book[0], sf_book[1], [], "domain")]
+    faiths = [entry(s, sf_book[2], {})[0] for s in search(sf_book[0], sf_book[1], [], "deity") if s["name"] not in gods]
     shop = set()
     for path in SHOP_FILES:
         with open(path, encoding="utf-8") as f:
@@ -132,6 +208,16 @@ def main():
             e["text"] = text(drop_labels(re.sub(r'<title\s+level="1".*?</title>|<traits>.*?</traits>', "", s["markdown"], flags=re.S), "Source"))
             e["summary"] = A.clean(s.get("summary") or "")
             rituals.append(e)
+        for s in search(index, book, skip, "skill"):
+            md = s["markdown"].split("pg. ", 1)[1].split("\n", 1)[1]
+            md = re.split(r'<title level="2">(?:Item Bonuses|Related Feats)', md)[0]
+            # The Starfinder pages give the Recall Knowledge topics twice; keep the second list.
+            md = re.sub(r"<br\s*/?>\s*Even if you're untrained.*?(?=<title|$)", "", md, flags=re.S) if "General Actions</title>" in md else md
+            skills[("sf-" if sf else "") + s["name"]] = {"text": text(re.sub(r"<document[^>]*/>", "", md).replace("\n- ", "\n• ")),
+                                                         "url": (SF_SITE if sf else "") + s["url"], "attribute": (s.get("attribute") or [""])[0]}
+        for s in search(index, book, skip, "condition"):
+            e, _ = entry(s, source, {})
+            conditions.append(e)
         for s in search(index, book, skip, "ancestry"):
             md = s["markdown"].split("pg. ", 1)[1].split("\n", 1)[1].replace("Alignment and Religion", "Beliefs")
             story, _, rules = md.partition(f'{s["name"]} Mechanics</title>')
@@ -142,14 +228,17 @@ def main():
                               if A.clean(t) not in ("Hit Points", "Size", "Speed", "Attribute Boosts", "Attribute Flaws", "Attribute Flaw", "Attribute Boost"))
             special = re.sub(r"(?<=## Languages\n)((?:(?!Additional |##).+\n)+)", lambda m: ", ".join(m.group(1).split("\n")).strip(", ") + ".\n", text(special))
             lore[("sf-" if sf else "") + A.slug(s["name"])] = {"story": text(story), "special": special, "url": (SF_SITE if sf else "") + s["url"]}
-    print(len(items), "items,", len(sections), "gear sections,", len(rituals), "rituals,", len(lore), "ancestries", file=sys.stderr)
+    print(len(items), "items,", len(sections), "gear sections,", len(rituals), "rituals,", len(lore), "ancestries,", len(arch), "archetypes with", len(arch_feats), "new feats,", len(skills), "skills,", len(conditions), "conditions", file=sys.stderr)
     with open(OUT, "w", encoding="utf-8") as f:
         f.write("// GENERATED by scripts/import_library.py from Archives of Nethys (Pathfinder Player Core and Player Core 2,\n"
                 "// Starfinder Player Core). Text is used under the ORC License. Do not edit by hand.\n"
-                "import type { LibraryEntry, LibraryItem } from './library';\n\n")
+                "import type { DomainDef } from './deities';\nimport type { Archetype, LibraryEntry, LibraryItem } from './library';\nimport type { FeatDef } from './types';\n\n")
         for name, kind, value in [("libraryItems", "LibraryItem[]", items), ("gearSections", "Record<string, string>", sections),
                                   ("rituals", "(LibraryEntry & { summary: string })[]", rituals),
-                                  ("ancestryLore", "Record<string, { story: string; special: string; url: string }>", lore)]:
+                                  ("ancestryLore", "Record<string, { story: string; special: string; url: string }>", lore),
+                                  ("archetypes", "Archetype[]", arch), ("archetypeFeats", "FeatDef[]", arch_feats),
+                                  ("skillText", "Record<string, { text: string; url: string; attribute: string }>", skills),
+                                  ("conditions", "LibraryEntry[]", conditions), ("moreDomains", "DomainDef[]", more_domains), ("faiths", "LibraryEntry[]", faiths)]:
             f.write(f"export const {name}: {kind} = {json.dumps(value, ensure_ascii=False, indent=0)};\n")
 
 

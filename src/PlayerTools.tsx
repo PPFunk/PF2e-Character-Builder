@@ -1,22 +1,27 @@
 // Player Tools: the core books' player content to browse, sorted like the books. Nothing here changes a character.
 import { useDeferredValue, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ACTION_GLYPH, actionGlyph } from './ActionChoices';
+import { ACTION_GLYPH, ActionText, actionGlyph, costLabel } from './ActionChoices';
 import { FeatDetail, RulesText, SpellDetail, TileGrid, TraitTag, itemStats } from './App';
 import { AccountButton } from './Account';
+import { DeityCard } from './Deity';
+import { emptyChoices } from './engine/character';
 import { BackButton } from './Common';
 import type { HubInfo } from './Hub';
 import { Icon } from './icons';
 import { PLAYER_SECTIONS, type PlayerSection } from './playerSections';
+import { actionLists } from './rules/actions';
 import { classFeatures } from './rules/all';
 import { PACK_CONTENTS, bulkText, coins } from './rules/equipment';
-import { ancestryLore } from './rules/library-data';
+import { ancestryLore, skillText } from './rules/library-data';
 import {
-  NO_FILTERS, SECTIONS, ancestriesOf, backgroundsOf, classesOf, equipmentOf, featSkills, featsWithTrait, filtering, generalFeats, heritageGroups,
+  NO_FILTERS, SECTIONS, ancestriesOf, archetypesOf, backgroundsOf, classesOf, conditionsOf, domainsOf, equipmentOf, faithsOf, featSkills, featsWithTrait, filtering, generalFeats, godsOf, heritageGroups,
   matches, nameHit, spellsOf, tagsOf, typeOfSection, type Filterable, type Filters, type ItemVersion, type LibraryItem, type LibrarySpell,
 } from './rules/library';
 import { backgroundFeat, heritagesFor } from './rules/pf2e';
 import { SOURCE_BOOKS, aonUrl, booksFor, type SystemId } from './rules/sources';
+import type { DomainDef } from './rules/deities';
+import type { ActionDef } from './rules/pf2e-actions';
 import { subclassGroups } from './rules/subclasses';
 import { ATTRIBUTE_NAMES, RANK_NAMES, skillsFor, type Ancestry, type Background, type ClassDef, type FeatDef, type Heritage } from './rules/types';
 
@@ -60,6 +65,9 @@ export function PlayerTools({ info, section, entry, onBack, open }: { info: HubI
             {section === 'heritages' && <HeritagesSection system={system} />}
             {section === 'backgrounds' && <BackgroundsSection system={system} />}
             {section === 'feats' && <FeatsSection system={system} />}
+            {section === 'skills' && <SkillsSection system={system} />}
+            {section === 'deities' && <DeitiesSection system={system} />}
+            {section === 'conditions' && <ConditionsSection system={system} />}
             {section === 'equipment' && <EquipmentSection system={system} />}
             {section === 'spells' && <SpellsSection system={system} />}
           </section>
@@ -266,6 +274,122 @@ function ClassPage({ cls, system }: { cls: ClassDef; system: SystemId }) {
   );
 }
 
+// ---------- Skills, deities, conditions ----------
+
+const actionRow = (a: ActionDef, sub?: string): Row => ({
+  id: a.name, name: a.name, act: a.actions, sub,
+  body: () => <>
+    <Traits traits={a.traits} rarity="common" />
+    {a.actions && <p><b>Cost</b> {costLabel(a.actions)}</p>}
+    <ActionText text={a.text} name={a.name} actions={a.actions} render={(t) => <RulesText text={t} />} />
+    <Source url={a.url} source={a.source ?? (a.url.startsWith('http') ? 'sf-player-core' : undefined)} />
+  </>,
+});
+
+function SkillsSection({ system }: { system: SystemId }) {
+  const [q, setQ] = useState('');
+  const { skills, actions } = useMemo(() => {
+    const lists = actionLists(system === 'sf2e');
+    const all = lists.skill.flatMap((s) => { const a = lists.byName.get(s.name); return a ? [{ ...s, a }] : []; }).sort((x, y) => x.name.localeCompare(y.name));
+    const feats = generalFeats(system).filter((f) => f.traits.includes('Skill'));
+    return {
+      actions: all,
+      skills: [...skillsFor(system === 'sf2e'), 'Lore' as const].sort((x, y) => x.localeCompare(y)).map((name) => ({
+        name, info: skillText[system === 'sf2e' ? `sf-${name}` : name], actions: all.filter((x) => x.skills.includes(name)),
+        feats: feats.filter((f) => f.prerequisites.includes(name)),
+      })),
+    };
+  }, [system]);
+  const hit = (name: string, text: string) => matches({ name, text, level: 0, rarity: '', traits: [], source: '', type: '' }, { ...NO_FILTERS, q });
+  const shownSkills = skills.filter((s) => hit(s.name, s.info.text));
+  const shownActions = actions.filter((x) => hit(x.name, `${x.skills.join(' ')} ${x.a.text}`));
+  const actionRows = (list: typeof actions, withSkills: boolean) => list.map((x) => actionRow(x.a, [x.trained ? 'Trained' : 'Untrained', withSkills && x.skills.join(', ')].filter(Boolean).join(' · ')));
+  return <>
+    <Search value={q} onChange={setQ} label="Search skills and skill actions" />
+    {shownSkills.length + shownActions.length === 0 && <NothingFound />}
+    <Folds key={String(Boolean(q))} startOpen groups={[
+      { id: 'skills', title: 'Skills', count: shownSkills.length, content: () => <Rows rows={shownSkills.map((s) => ({
+        id: s.name, name: s.name, sub: s.info.attribute,
+        body: () => <>
+          <LibraryText text={s.info.text} />
+          <Folds groups={[
+            { id: 'actions', title: `${s.name} actions`, count: s.actions.length, content: () => <Rows rows={actionRows(s.actions, false)} /> },
+            ...(s.feats.length ? [{ id: 'feats', title: `${s.name} feats`, count: s.feats.length, content: () => <Rows rows={s.feats.map(featRow)} /> }] : []),
+          ]} />
+          <Source url={s.info.url} source={system === 'sf2e' ? 'sf-player-core' : undefined} />
+        </>,
+      }))} /> },
+      { id: 'actions', title: 'All skill actions', count: shownActions.length, content: () => <Rows rows={actionRows(shownActions, true)} /> },
+    ].filter((g) => g.count)} />
+  </>;
+}
+
+const NOBODY = emptyChoices(); // the deity card is shared with the builder, which shows it for a character
+
+function DeitiesSection({ system }: { system: SystemId }) {
+  const [q, setQ] = useState('');
+  const [domain, setDomain] = useState('');
+  const [font, setFont] = useState('');
+  const [sanct, setSanct] = useState('');
+  const gods = godsOf(system);
+  const domains = domainsOf(system);
+  const hit = (name: string, text: string) => matches({ name, text, level: 0, rarity: '', traits: [], source: '', type: '' }, { ...NO_FILTERS, q });
+  const shown = gods.filter((d) => hit(d.name, [d.epithet, d.summary, d.areas, d.edicts, d.anathema, d.skill, ...d.weapons, ...d.domains, ...d.clericSpells].join(' '))
+    && (!domain || d.domains.includes(domain) || d.altDomains.includes(domain)) && (!font || d.font.includes(font)) && (!sanct || d.sanctification.includes(sanct)));
+  const shownDomains = domains.filter((d) => hit(d.name, d.summary) && (!domain || d.name === domain));
+  // Faiths have no domains or font to filter by.
+  const shownFaiths = domain || font || sanct ? [] : faithsOf(system).filter((x) => hit(x.name, x.text));
+  const on = Boolean(q || domain || font || sanct);
+  const clear = () => { setQ(''); setDomain(''); setFont(''); setSanct(''); };
+  // A god filter (font, sanctification) says nothing about domains, so they step aside.
+  const showDomains = !font && !sanct && shownDomains.length > 0;
+  return <>
+    <Search value={q} onChange={setQ} label="Search deities by name, domain, weapon or belief" />
+    <div className="lib-filters">
+      <Pick label="Domain" value={domain} options={domains.map((d) => d.name)} onChange={setDomain} />
+      <Pick label="Divine font" value={font} options={[['heal', 'Heal'], ['harm', 'Harm']]} onChange={setFont} />
+      <Pick label="Sanctification" value={sanct} options={[['holy', 'Holy'], ['unholy', 'Unholy']]} onChange={setSanct} />
+    </div>
+    <div className="lib-status"><span role="status">{shown.length} of {gods.length} deities</span><button className="reset" disabled={!on} onClick={clear}>Clear filters</button></div>
+    {shown.length === 0 && shownFaiths.length === 0 && !showDomains && <NothingFound onClear={clear} />}
+    <Folds startOpen groups={[
+      ...(shown.length ? [{ id: 'deities', title: 'Deities', count: shown.length, content: () => <Rows rows={shown.map((d) => ({ id: d.id, name: d.name, sub: [d.epithet, d.domains.join(', ')].filter(Boolean).join(' · '), body: () => <DeityCard c={NOBODY} d={d} /> }))} /> }] : []),
+      ...(shownFaiths.length ? [{ id: 'faiths', title: 'Faiths and philosophies', count: shownFaiths.length, content: () => <Rows rows={shownFaiths.map((x) => ({ id: x.id, name: x.name, body: () => <><LibraryText text={x.text} /><Source url={x.url} source={x.source} /></> }))} /> }] : []),
+      ...(showDomains ? [{ id: 'domains', title: 'Domains', count: shownDomains.length, content: () => <Rows rows={shownDomains.map((d) => domainRow(d, system))} /> }] : []),
+    ]} />
+  </>;
+}
+
+function domainRow(d: DomainDef, system: SystemId): Row {
+  const names = [d.spell, d.advanced].filter((n) => n !== null);
+  return {
+    id: d.name, name: d.name, sub: d.summary || 'From a book not in the app yet',
+    body: () => {
+      const gods = godsOf(system).filter((g) => g.domains.includes(d.name) || g.altDomains.includes(d.name));
+      // Starfinder borrows the domains' spells from Pathfinder's Player Core.
+      const found = names.flatMap((n) => { const s = [...spellsOf(system), ...spellsOf('pf2e')].find((x) => x.name === n); return s ? [s] : []; });
+      return <>
+        <p>{d.summary || "This domain is printed in another book, so its spells aren't in the app yet."}</p>
+        {names.length > 0 && <p><b>Domain spells</b> {names.join(', ')}</p>}
+        <p><b>Deities</b> {gods.map((g) => g.name).join(', ')}</p>
+        {found.length > 0 && <Rows rows={found.map(spellRow)} />}
+        {d.url && <p className="small lib-source"><a href={aonUrl(d.url)} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>}
+      </>;
+    },
+  };
+}
+
+function ConditionsSection({ system }: { system: SystemId }) {
+  const [q, setQ] = useState('');
+  const found = conditionsOf(system).filter((x) => matches({ ...x, type: '' }, { ...NO_FILTERS, q }));
+  const list = [...found.filter((x) => nameHit(x, q)), ...found.filter((x) => !nameHit(x, q))];
+  return <>
+    <Search value={q} onChange={setQ} label="Search conditions" />
+    {list.length === 0 && <NothingFound />}
+    <Rows rows={list.map((x) => ({ id: x.id, name: x.name, sub: x.text.split(/(?<=[.!?])\s/)[0], body: () => <><LibraryText text={x.text} /><Source url={x.url} source={x.source} /></> }))} />
+  </>;
+}
+
 // ---------- Search and filters ----------
 
 const Search = ({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) => (
@@ -294,7 +418,7 @@ const TRADITIONS = ['Arcane', 'Divine', 'Occult', 'Primal'];
  * order. With a search or filter on, the headings that have matches open up.
  */
 function Catalog<T extends Filterable & { id: string; group: string }>({ system, list, groupOrder, what, typeLabel, types, levelLabel, levels, traditions, row }: {
-  system: SystemId; list: T[]; groupOrder: string[]; what: string; typeLabel: string; types: string[]; levelLabel: string; levels: [number, number]; traditions?: boolean; row: (x: T) => Row;
+  system: SystemId; list: T[]; groupOrder: string[]; what: string; typeLabel: string; types: string[]; levelLabel: string; levels: [number, number]; traditions?: boolean; row: (x: T, active: Filters) => Row;
 }) {
   const [f, setF] = useState<Filters>(NO_FILTERS);
   const set = (p: Partial<Filters>) => setF({ ...f, ...p });
@@ -331,23 +455,51 @@ function Catalog<T extends Filterable & { id: string; group: string }>({ system,
       <button className="reset" disabled={!filtering(f)} onClick={() => setF(NO_FILTERS)}>Clear filters</button>
     </div>
     {shown.length === 0 && <NothingFound onClear={() => setF(NO_FILTERS)} />}
-    <Folds key={String(on)} startOpen={on} groups={groups.map((g) => ({ id: g.id, title: g.title, count: g.list.length, content: () => <Rows rows={g.list.map(row)} /> }))} />
+    <Folds key={String(on)} startOpen={on} groups={groups.map((g) => ({ id: g.id, title: g.title, count: g.list.length, content: () => <Rows rows={g.list.map((x) => row(x, active))} /> }))} />
   </>;
 }
 
 // ---------- Feats, equipment, spells ----------
 
+type ArchetypeEntry = ReturnType<typeof archetypesOf>[number];
+interface FeatEntry extends Filterable { id: string; group: string; feat?: FeatDef; archetype?: ArchetypeEntry }
+const featEntry = (f: FeatDef): Omit<FeatEntry, 'group' | 'type'> => ({
+  id: f.id, name: f.name, level: f.level, rarity: f.rarity.toLowerCase(), traits: f.traits, source: f.source ?? 'player-core', text: `${f.prerequisites} ${f.text}`, feat: f,
+});
+
 function FeatsSection({ system }: { system: SystemId }) {
-  const list = useMemo(() => generalFeats(system).flatMap((f) => {
-    const base = { id: f.id, name: f.name, level: f.level, rarity: f.rarity.toLowerCase(), traits: f.traits, source: f.source ?? 'player-core', text: `${f.prerequisites} ${f.text}`, feat: f };
-    if (!f.traits.includes('Skill')) return [{ ...base, group: 'General feats', type: 'General feats' }];
-    // A feat that works with one of several skills is listed under the first; the search finds it by any.
-    const [skill = 'Any skill'] = featSkills(f, system);
-    return [{ ...base, group: `Skill feats: ${skill}`, type: skill }];
-  }), [system]);
+  const list = useMemo((): FeatEntry[] => [
+    ...generalFeats(system).map((f): FeatEntry => {
+      if (!f.traits.includes('Skill')) return { ...featEntry(f), group: 'General feats', type: 'General feats' };
+      // A feat that works with one of several skills is listed under the first; the search finds it by any.
+      const [skill = 'Any skill'] = featSkills(f, system);
+      return { ...featEntry(f), group: `Skill feats: ${skill}`, type: skill };
+    }),
+    ...archetypesOf(system).map((a): FeatEntry => {
+      const group = a.multiclass ? 'Multiclass archetypes' : 'Archetypes';
+      // Every feat also answers to its archetype's name; the first one (the dedication) to its description too.
+      const parts = a.feats.map((f, i): Filterable => ({ ...featEntry(f), type: group, text: `${a.name} ${i === 0 ? `${a.text} ${a.prerequisites}` : ''} ${f.prerequisites} ${f.text}` }));
+      return { id: a.id, name: a.name, level: a.level, rarity: a.rarity.toLowerCase(), traits: a.feats.flatMap((f) => f.traits), source: a.source, text: a.text, group, type: group, parts, archetype: a };
+    }),
+  ], [system]);
   const skills = useMemo(() => ['Any skill', ...skillsFor(system === 'sf2e')].filter((s) => list.some((x) => x.type === s)), [list, system]);
-  const order = useMemo(() => ['General feats', ...skills.map((s) => `Skill feats: ${s}`)], [skills]);
-  return <Catalog system={system} list={list} groupOrder={order} what="feats" typeLabel="Type or skill" types={['General feats', ...skills]} levelLabel="Level" levels={[1, 20]} row={(x) => featRow(x.feat)} />;
+  const order = useMemo(() => ['General feats', ...skills.map((s) => `Skill feats: ${s}`), 'Archetypes', 'Multiclass archetypes'], [skills]);
+  return <Catalog system={system} list={list} groupOrder={order} what="feats and archetypes" typeLabel="Type or skill" types={['General feats', 'Archetypes', 'Multiclass archetypes', ...skills]}
+    levelLabel="Level" levels={[1, 20]} row={(x, active) => (x.archetype ? archetypeRow(x.archetype, filtering(active) ? x.parts!.filter((p) => matches(p, { ...active, type: '' })).map((p) => p.name) : []) : featRow(x.feat!))} />;
+}
+
+/** `found` names the feats inside that a search or filter matched. */
+function archetypeRow(a: ArchetypeEntry, found: string[]): Row {
+  return {
+    id: a.id, name: a.name, badge: `${a.level}+`, badgeTitle: `From level ${a.level}`, rarity: a.rarity.toLowerCase(),
+    sub: found.length && found.length < a.feats.length ? `Matching feats: ${found.join(', ')}` : a.prerequisites ? `Needs ${a.prerequisites}` : `${a.feats.length} feats`,
+    body: () => <>
+      {a.prerequisites && <p><b>Prerequisites</b> {a.prerequisites}</p>}
+      <LibraryText text={a.text} />
+      <Folds startOpen groups={[{ id: 'feats', title: `${a.name} feats`, count: a.feats.length, content: () => <Rows rows={a.feats.map(featRow)} /> }]} />
+      <Source url={a.url} source={a.source} />
+    </>,
+  };
 }
 
 const EQUIPMENT_ORDER = SECTIONS.map(([s]) => s);

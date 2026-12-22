@@ -2,7 +2,8 @@
 // and filters. Everything here is read-only reference; the character builder uses rules/all.ts.
 import { ancestries, backgrounds, classes, heritagesFor, versatileHeritages } from './pf2e';
 import { feats, items, spells } from './all';
-import { gearSections, libraryItems, rituals } from './library-data';
+import { deitiesFor, getDomain, type DeityDef, type DomainDef } from './deities';
+import { archetypeFeats, archetypes, conditions, faiths, gearSections, libraryItems, moreDomains, rituals } from './library-data';
 import { aonUrl, systemOf, type SystemId } from './sources';
 import { skillsFor, type FeatDef, type Heritage, type ItemDef, type SpellDef } from './types';
 
@@ -10,6 +11,9 @@ export interface LibraryEntry { id: string; name: string; url: string; source: s
 /** One version of an item (Lesser, Greater, Tactical...). `item` is set for gear the shop sells. */
 export interface ItemVersion { name: string; level: number; price: number; bulk: number; priceNote?: string; text?: string; item?: ItemDef }
 export interface LibraryItem extends LibraryEntry { section: string; price: number; bulk: number; versions?: ItemVersion[]; item?: ItemDef }
+
+/** An archetype and its feats by link, with the level the archetype gives each one at. */
+export interface Archetype extends LibraryEntry { multiclass: boolean; prerequisites: string; feats: { url: string; level: number }[] }
 
 /** A spell, focus spell or ritual, with the heading it sits under. */
 export interface LibrarySpell extends LibraryEntry { group: string; kind: 'Cantrip' | 'Spell' | 'Focus spell' | 'Ritual'; traditions: string[]; summary: string; actions: string; spell?: SpellDef }
@@ -40,8 +44,23 @@ export const featsWithTrait = (system: SystemId, trait: string): FeatDef[] =>
 /** The Feats chapter: general feats and skill feats (ancestry and class feats sit with their ancestry or class). */
 export const generalFeats = (system: SystemId): FeatDef[] =>
   featsOf(system).filter((f) => (f.traits.includes('General') || f.traits.includes('Skill')) && !f.traits.includes('Archetype')).sort(byLevel);
+const FEAT_BY_URL = new Map([...feats, ...archetypeFeats].map((f) => [f.url, f]));
+/** Archetypes with their feats filled in. Feats borrowed from a class show the archetype's level for them. */
+export const archetypesOf = (system: SystemId): (Omit<Archetype, 'feats'> & { feats: FeatDef[] })[] =>
+  archetypes.filter(inGame(system)).sort(byName).map((a) => ({ ...a, feats: a.feats.map((x) => ({ ...FEAT_BY_URL.get(x.url)!, level: x.level })) }));
 /** The skills a feat's prerequisites name. */
 export const featSkills = (f: FeatDef, system: SystemId): string[] => skillsFor(system === 'sf2e').filter((s) => f.prerequisites.includes(s));
+
+// ---------- Deities and conditions ----------
+
+export const godsOf = (system: SystemId): DeityDef[] => [...deitiesFor(system === 'sf2e')].sort(byName);
+/** Faiths and philosophies the book lists beside its gods. */
+export const faithsOf = (system: SystemId): LibraryEntry[] => faiths.filter(inGame(system)).sort(byName);
+/** The domains this game's deities grant. Some Starfinder gods use domains printed in books the app doesn't have: those come without a link. */
+export const domainsOf = (system: SystemId): DomainDef[] =>
+  [...new Set(godsOf(system).flatMap((d) => [...d.domains, ...d.altDomains]))].sort()
+    .map((name) => getDomain(name) ?? moreDomains.find((d) => d.name === name) ?? { name, summary: '', spell: null, advanced: null, url: '' });
+export const conditionsOf = (system: SystemId): LibraryEntry[] => conditions.filter(inGame(system)).sort(byName);
 
 // ---------- Equipment ----------
 
@@ -136,10 +155,11 @@ export interface Filters { q: string; type: string; min: string; max: string; tr
 export const NO_FILTERS: Filters = { q: '', type: '', min: '', max: '', tradition: '', rarity: '', book: '', tags: [] };
 export const filtering = (f: Filters) => Object.values(f).some((v) => v.length > 0);
 
-export interface Filterable { name: string; level: number; rarity: string; traits: string[]; source: string; text: string; type: string; traditions?: string[]; levels?: number[] }
+export interface Filterable { name: string; level: number; rarity: string; traits: string[]; source: string; text: string; type: string; traditions?: string[]; levels?: number[]; /** Entries inside this one (an archetype's feats): it matches when one of them does. */ parts?: Filterable[] }
 
 /** Whether an entry passes every filter that is set. An item with several versions passes if one is in the level range. */
 export function matches(x: Filterable, f: Filters): boolean {
+  if (x.parts) return (!f.type || x.type === f.type) && x.parts.some((p) => matches(p, { ...f, type: '' }));
   const lo = f.min === '' ? -Infinity : Number(f.min);
   const hi = f.max === '' ? Infinity : Number(f.max);
   const tags = f.tags.length ? x.traits.map(baseTrait) : [];
