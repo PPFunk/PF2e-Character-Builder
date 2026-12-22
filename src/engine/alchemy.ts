@@ -7,6 +7,7 @@ import { WEAPON_TRAINING } from '../rules/equipment';
 import { itemBonuses, type Bonused } from './bonuses';
 import { attributesAt, bonusContext, effectInfo, featsAt, getClass, getSubclasses, profPart, profsAt } from './character';
 import { activeMods, modsFor } from './effects';
+import { autoBonuses, profLevel } from './optional';
 import type { Part } from './character';
 import type { Choices } from './character';
 
@@ -112,12 +113,14 @@ const ITEM_BONUS: Record<string, number> = { Moderate: 1, Greater: 2, Major: 3, 
 export function bombAttackParts(c: Choices, item: Pick<ItemDef, 'name'>): Part[] {
   const a = attributesAt(c, c.level);
   const grade = item.name.match(/\((\w+)\)$/)?.[1] ?? '';
-  const bonus = ITEM_BONUS[grade] ?? 0;
+  // Automatic bonus progression replaces the item bonus. The bomb's own damage dice stay as they are.
+  const auto = autoBonuses(c);
+  const bonus = auto.on ? 0 : ITEM_BONUS[grade] ?? 0;
   // Alchemists are trained in bombs; anyone else needs martial weapon training (bombs are martial thrown weapons).
   const trained = isAlchemist(c) || (WEAPON_TRAINING[c.classId ?? ''] ?? []).includes('Martial');
   const rank = trained ? profsAt(c, c.level).weapons : archetypeAlchemy(c).book ? 1 : 0;
   const fx = modsFor(activeMods(effectInfo(c), c.effects), ['check', 'attack', 'strike', 'ranged', 'dex']);
-  return [{ label: 'Dexterity', value: a.dex }, profPart(rank, c.level, 'bombs'), ...(bonus ? [{ label: `Item bonus (${grade.toLowerCase()} bomb)`, value: bonus }] : []), ...fx.parts];
+  return [{ label: 'Dexterity', value: a.dex }, profPart(rank, profLevel(c), 'bombs'), ...(auto.attack ? [{ label: 'Potency (automatic bonus)', value: auto.attack }] : []), ...(bonus ? [{ label: `Item bonus (${grade.toLowerCase()} bomb)`, value: bonus }] : []), ...fx.parts];
 }
 export const bombAttack = (c: Choices, item: Pick<ItemDef, 'name'>) => bombAttackParts(c, item).reduce((t, p) => t + p.value, 0);
 /** How a bomb's damage adds up: the item's own damage, then bonuses. */

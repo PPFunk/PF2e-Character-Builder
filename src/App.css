@@ -1338,6 +1338,18 @@ button.run-name { text-decoration: underline dotted rgba(var(--gold-rgb), .5); t
   .menu-name { font-size: 1.1rem; }
 }
 
+/* ---------- Optional campaign rules ---------- */
+.campaign-rules { margin: 1.2rem 0; }
+.rule-list { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: .6rem; }
+.rule-list li { padding: .7rem .9rem; border: 1px solid var(--gold-dim); border-radius: 8px; background: var(--panel); font-size: .88rem; line-height: 1.45; color: var(--muted); }
+.rule-list b { display: block; margin-bottom: .15rem; font-weight: 400; font-size: 1rem; color: var(--gold-bright); }
+.rule-list a { color: var(--gold); }
+.source-text .rule-app { opacity: .8; font-style: italic; }
+.campaign-picks { padding-bottom: 1.1rem; } .campaign-picks .source-row { flex-shrink: 0; text-align: left; color: var(--ink); } .campaign-picks .source-row:not(.on) { background: none; }
+.rule-tags { margin-top: .4rem; }
+.boost-row select.text { max-width: 100%; }
+.side-head .books-btn + .books-btn { margin-left: 0; }
+
 /* ---------- Player Tools: the books to browse ---------- */
 .lib-intro { margin: 0 0 1.1rem; line-height: 1.55; max-width: 70ch; }
 .lib-head { display: flex; align-items: center; gap: 1rem; margin-bottom: .9rem; }

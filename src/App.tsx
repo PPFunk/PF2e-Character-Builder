@@ -54,6 +54,11 @@ import { featActions, featAsAction, type FeatActionGroup } from './engine/featac
 import { archetypeActions, archetypeFocusSpells, castings, archetypeNames, archetypeOffers } from './engine/archetypes';
 import { GRANTED_FEATURES, isArchetypeFeat } from './rules/archetypes';
 import { classFeatures } from './rules/all';
+import { AutoBonusPanel, CampaignPicker, RuleTags } from './OptionalRules';
+import { campaignLink, getCampaign } from './campaignStore';
+import { useCampaignRules } from './partyCloud';
+import { useCloud } from './cloud';
+import { LEVEL_0_CLASS, hasRule, inPlay } from './engine/optional';
 import './App.css';
 
 const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
@@ -64,6 +69,7 @@ const STEP_ICONS = ['human', 'ancient-elf', 'scholar', 'fighter', 'subclass', 'b
 
 /** The reset button shows only when the step has something to clear. */
 function canReset(step: number, c: Choices): boolean {
+  if (c.classId === LEVEL_0_CLASS && (STEPS[step] === 'Class' || STEPS[step] === 'Subclass')) return false;
   const patch = resetPatch(step, c);
   return Boolean(patch && Object.entries(patch).some(([k, v]) => JSON.stringify(c[k as keyof Choices]) !== JSON.stringify(v)));
 }
@@ -77,8 +83,8 @@ function resetPatch(step: number, c: Choices): Partial<Choices> | null {
     case 'Class': return { classId: null, keyAttribute: null, classSkillChoice: null, subclass: {}, subclassSkill: null, feats: {}, skillIncreases: {}, spells: {} };
     case 'Subclass': return { subclass: {}, subclassSkill: null, spells: {}, ...(c.classId === 'rogue' ? { keyAttribute: null } : {}), ...(c.deityId && needsDeity(c) ? { deityId: null, sanctification: null } : {}) };
     case 'Boosts': return { freeBoosts: [null, null, null, null] };
-    case 'Skills': return { extraSkills: [] };
-    case 'Feats': return { feats: {}, levelBoosts: {}, skillIncreases: {} };
+    case 'Skills': return { extraSkills: [], ...(c.paragonSkill ? { paragonSkill: null } : {}) };
+    case 'Feats': return { feats: {}, levelBoosts: {}, skillIncreases: {}, ...(c.potencySkills?.some(Boolean) ? { potencySkills: [] } : {}), ...(c.apex ? { apex: null } : {}) };
     case 'Spells': return { spells: {}, formulas: {} };
     case 'Equipment': return { inventory: {}, armorWorn: null, shieldId: null };
     default: return null;
@@ -96,7 +102,7 @@ const traitTextFor = () => (activeSystem() === 'sf2e' ? { ...pfTraitText, ...sfT
  * with every editing control hidden. Nothing here is ever saved.
  */
 export function SharedSheet({ choices, label, onBack, backLabel }: { choices: Choices; label: string; onBack: () => void; backLabel: string }) {
-  const c = normalize(structuredClone(choices));
+  const c = inPlay(normalize(structuredClone(choices)));
   setActiveSystem(systemOf(c.sources));
   const brand = systemOf(c.sources) === 'sf2e' ? 'SF2E' : 'PF2E';
   const nothing = () => { /* read only */ };
@@ -131,13 +137,15 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
   const BUILDER_HASH = `#${system}/c/${id}`;
   const SHEET_HASH = `${BUILDER_HASH}/sheet`;
   const isSheetHash = () => location.hash === SHEET_HASH;
-  const [c, setC] = useState<Choices>(() => getCharacter(id)?.choices ?? emptyChoices());
+  const [saved, setC] = useState<Choices>(() => getCharacter(id)?.choices ?? emptyChoices());
+  const c = inPlay(saved);
   // Money, rules text and look-ups follow this character's game.
   setActiveSystem(systemOf(c.sources));
   const brand = systemOf(c.sources) === 'sf2e' ? 'SF2E' : 'PF2E';
   const [step, setStep] = useState(0);
   const [pickingSources, setPickingSources] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [pickingCampaign, setPickingCampaign] = useState(false);
   // The character sheet is its own page (#sheet), so the browser's back button returns to the builder.
   const [onSheet, setOnSheet] = useState(() => startOnSheet ?? isSheetHash());
   useEffect(() => {
@@ -158,8 +166,15 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
     try { if (location.hash !== BUILDER_HASH) location.hash = BUILDER_HASH; } catch { /* address can't change here */ }
     window.scrollTo(0, 0);
   };
-  useEffect(() => { saveCharacter(id, c); }, [id, c]);
+  useEffect(() => { saveCharacter(id, saved); }, [id, saved]);
   const set = (patch: Partial<Choices>) => setC((prev) => ({ ...prev, ...patch }));
+  // The GM changed the campaign's optional rules while this character is open.
+  const account = useCloud();
+  useCampaignRules(c.campaignId, account.status !== 'signed-out' && Boolean(account.name), () => setC((prev) => {
+    const link = campaignLink(prev.campaignId ?? null);
+    return getCampaign(prev.campaignId ?? '') && link.rules.join() !== (prev.rules ?? []).join() ? { ...prev, ...link } : prev;
+  }));
+  const campaignName = c.campaignId ? getCampaign(c.campaignId)?.name ?? 'Another campaign' : 'None';
 
   const anc = ancestryProblems(c);
   const heritageMsg = 'Pick a heritage.';
@@ -207,6 +222,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
           <BackButton label="Back to your characters" onClick={onBack} />
           <div className="brand">{brand}<small>Character Builder · Prototype</small></div>
           <button className="books-btn" onClick={() => setPickingSources(true)} title="Change source books">Books</button>
+          <button className="books-btn" onClick={() => setPickingCampaign(true)} title="Choose a campaign">Campaign</button>
         </div>
         <nav className="steps">
           {STEPS.map((s, i) => (
@@ -219,6 +235,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
         <AttributeBar c={c} />
         <button className="open-sheet" onClick={openSheet}><Icon name="sheet" size={18} /> Character sheet</button>
         <button className="link source-link" onClick={() => setPickingSources(true)} title="Change source books">Books: {sourceNames(c.sources)}</button>
+        <button className="link source-link" onClick={() => setPickingCampaign(true)} title="Choose a campaign">Campaign: {campaignName}</button>
       </aside>
       {confirmReset && (
         <ConfirmDialog title="Reset choices?" confirmLabel="Reset" danger onClose={() => setConfirmReset(false)}
@@ -226,6 +243,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
           Clear your {stepLabel(step, c).toLowerCase()} choices?
         </ConfirmDialog>
       )}
+      {pickingCampaign && <CampaignPicker system={system} current={c.campaignId} onClose={() => setPickingCampaign(false)} onPick={(k) => { set(campaignLink(k)); setPickingCampaign(false); }} />}
       {pickingSources && <SourcePicker system={systemOf(c.sources)} initial={c.sources} confirmLabel="Save" onClose={() => setPickingSources(false)} onConfirm={(sources) => { set({ sources }); setPickingSources(false); }} />}
       <main className="panel">
         <div className="panel-inner">
@@ -237,7 +255,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
           {step === 0 && <AncestryStep c={c} set={set} />}
           {step === 1 && <HeritageStep c={c} set={set} />}
           {step === 2 && <BackgroundStep c={c} set={set} />}
-          {step === 3 && <ClassStep c={c} set={set} />}
+          {step === 3 && (c.classId === LEVEL_0_CLASS ? <LevelZeroStep c={c} set={set} /> : <ClassStep c={c} set={set} />)}
           {step === 4 && <SubclassStep c={c} set={set} />}
           {step === 5 && <FreeBoostStep c={c} set={set} />}
           {step === 6 && <SkillStep c={c} set={set} />}
@@ -447,6 +465,23 @@ function BackgroundStep({ c, set }: StepProps) {
   );
 }
 
+/** Level 0 characters (optional rule) have no class: they only choose a simple weapon. */
+function LevelZeroStep({ c, set }: StepProps) {
+  const weapons = ALL_ITEMS.filter((i) => i.kind === 'weapon' && i.category === 'Simple' && i.level === 0 && bookOn(c.sources, i.source)).map((i) => i.name).sort();
+  return (
+    <section>
+      <p className="hint">At level 0 your character has no class yet. Raise the level to 1 on the Feats step to choose one.</p>
+      <div className="boost-row">
+        <span>Simple weapon you know how to use</span>
+        <select className="text" aria-label="Simple weapon" value={c.simpleWeapon ?? ''} onChange={(e) => set({ simpleWeapon: e.target.value || null })}>
+          <option value="">Choose a weapon…</option>
+          {[...new Set(weapons)].map((n) => <option key={n}>{n}</option>)}
+        </select>
+      </div>
+    </section>
+  );
+}
+
 function ClassStep({ c, set }: StepProps) {
   const cls = getClass(c);
   const choice = cls?.trainedSkills.find(Array.isArray) as Skill[] | undefined;
@@ -533,7 +568,7 @@ function SubclassStep({ c, set }: StepProps) {
     <section>
       <p className="empty">{cls.id === 'solarian'
         ? 'Solarians have no subclass to pick: every solarian gets all three solar manifestations (solar flare, solar nimbus and solar weapon). They show on your character sheet.'
-        : `The ${cls.name} has no subclass to pick in the Player Core. Fighters choose their fighting style through their feats instead. Go on to the next step.`}</p>
+        : cls.id === LEVEL_0_CLASS ? 'Nothing to choose here at level 0.' : `The ${cls.name} has no subclass to pick in the Player Core. Fighters choose their fighting style through their feats instead. Go on to the next step.`}</p>
       {classPicks}
     </section>
   );
@@ -652,6 +687,15 @@ function SkillStep({ c, set }: StepProps) {
   return (
     <section>
       <p className="hint">You can train {n} more skill{n === 1 ? '' : 's'}: {extraSkillReasons(c).join(', ')}. Picked {picks.length} of {n}.</p>
+      {hasRule(c, 'skill-paragon') && (
+        <div className="boost-row">
+          <span>Paragon skill</span>
+          <select className="text" aria-label="Paragon skill" value={c.paragonSkill ?? ''} onChange={(e) => set({ paragonSkill: (e.target.value || null) as Skill | null })}>
+            <option value="">Choose the skill you shine in…</option>
+            {skillsFor(isSf(c.sources)).map((s) => <option key={s}>{s}</option>)}
+          </select>
+        </div>
+      )}
       <div className="skills">
         {skillsFor(isSf(c.sources)).map((s) => {
           const isGranted = granted.includes(s);
@@ -669,9 +713,10 @@ function SkillStep({ c, set }: StepProps) {
 }
 
 function LevelControl({ c, set }: StepProps) {
+  const lowest = hasRule(c, 'level-0') ? 0 : 1;
   return (
     <div className="level-control">
-      <button aria-label="Lower level" disabled={c.level <= 1} onClick={() => set({ level: c.level - 1 })}>−</button>
+      <button aria-label="Lower level" disabled={c.level <= lowest} onClick={() => set({ level: c.level - 1 })}>−</button>
       <span><small>Level</small>{c.level}</span>
       <button aria-label="Raise level" disabled={c.level >= 20} onClick={() => set({ level: c.level + 1 })}>+</button>
     </div>
@@ -690,6 +735,8 @@ function FeatsStep({ c, set }: StepProps) {
     <section>
       <p className="hint">Raise your level to unlock more feats, attribute boosts and skill increases. Pick a feat for each slot.</p>
       <LevelControl c={c} set={set} />
+      {c.level === 0 && <p className="empty">Level 0 characters have no feats to pick yet, only the one from their background.</p>}
+      <AutoBonusPanel c={c} set={set} />
       {levels.map((L) => {
         const here = slots.filter((x) => x.level === L);
         const boosts = BOOST_LEVELS.includes(L);
@@ -790,7 +837,7 @@ function FeatPicker({ c, slot, onPick, onClose, onClear }: { c: Choices; slot: F
     <div className="modal-back" onClick={onClose}>
       <div className="modal" role="dialog" aria-label={`Choose a ${slot.label}`} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <h2>{slot.of ? `${slot.of} feat` : slot.dedication ? 'Dedication feat' : SLOT_NAMES[slot.type]} <small>level {slot.level}</small></h2>
+          <h2>{slot.archetypeOnly ? 'Free archetype feat' : slot.of ? `${slot.of} feat` : slot.dedication ? 'Dedication feat' : SLOT_NAMES[slot.type]} <small>level {slot.level}</small></h2>
           <button className="x" aria-label="Close" onClick={onClose}>×</button>
         </div>
         <div className="modal-tools">
@@ -804,7 +851,7 @@ function FeatPicker({ c, slot, onPick, onClose, onClear }: { c: Choices; slot: F
           {hidden > 0 && <label className="check"><input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />Show {hidden} you can't take yet</label>}
         </div>
         <div className="feat-list">
-          {mixed && from === 'archetype' && <p className="small">Start an archetype with its dedication feat (level 2 or higher). That opens the archetype's other feats, and you need two of them before you can take another dedication.</p>}
+          {(slot.archetypeOnly || (mixed && from === 'archetype')) && <p className="small">Start an archetype with its dedication feat (level 2 or higher). That opens the archetype's other feats, and you need two of them before you can take another dedication.</p>}
           {shown.length === 0 && <p className="empty">No feats match.</p>}
           {shown.map(({ f, via, pre }) => (
             <div key={f.id} className={`feat ${open === f.id ? 'open' : ''} ${pre.status === 'unmet' ? 'locked' : ''} ${c.feats[slot.key] === f.id ? 'current' : ''}`}>
@@ -1285,21 +1332,21 @@ function EquipmentStep({ c, set }: StepProps) {
   const [open, setOpen] = useState<string | null>(null);
   const [opts, setOpts] = useState<number[]>([]);
   if (!cls) return <p className="empty">Choose a class first. It decides what gear you can use well.</p>;
-  const kit = CLASS_KITS[cls.id];
+  const kit = CLASS_KITS[cls.id] as (typeof CLASS_KITS)[string] | undefined; // none at level 0
   const wealth = startingWealth(c.level);
   const left = purse(c);
-  const kitLines: KitLine[] = [...kit.lines, ...opts.flatMap((i) => kit.options[i].lines)];
+  const kitLines: KitLine[] = kit ? [...kit.lines, ...opts.flatMap((i) => kit.options[i].lines)] : [];
   const kitPrice = linesPrice(kitLines);
   const kitOwned = kitLines.every((l) => (c.inventory[itemByName(l.name).id] ?? 0) >= l.qty);
   const trainedArmor = ['Unarmored', ...armorCategories(c)];
   const trainedWeapons = WEAPON_TRAINING[cls.id] ?? [];
-  const maxLevel = c.level === 1 ? 0 : c.level - 1;
+  const maxLevel = Math.max(0, c.level - 1);
   const list = ALL_ITEMS.filter((i) => i.kind === tab && bookOn(c.sources, i.source) && (!q || `${i.name} ${i.traits.join(' ')} ${i.summary}`.toLowerCase().includes(q.toLowerCase())))
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
   const mine = owned(c);
   const limits = bulkLimits(c);
   const bulk = totalBulk(c);
-  const untrained = (i: ItemDef) => (i.kind === 'armor' && !trainedArmor.includes(i.category ?? '')) || (i.kind === 'weapon' && !trainedWeapons.includes(i.category ?? ''));
+  const untrained = (i: ItemDef) => (i.kind === 'armor' && !trainedArmor.includes(i.category ?? '')) || (i.kind === 'weapon' && !trainedWeapons.includes(i.category ?? '') && i.name !== (c.level === 0 ? c.simpleWeapon : null));
   return (
     <section className="shop">
       <div className="purse">
@@ -1308,13 +1355,13 @@ function EquipmentStep({ c, set }: StepProps) {
         <div className={left < 0 ? 'over' : ''}><small>Left</small><b>{coins(left)}</b></div>
       </div>
       <p className="hint">
-        {isSf(c.sources)
+        {c.level === 0 ? `Level 0 characters start with ${coins(wealth)}.` : isSf(c.sources)
           ? (c.level === 1 ? 'Every new 1st-level character starts with 150 credits.' : `A level ${c.level} character starts with ${coins(wealth)} to spend on items up to level ${maxLevel}. Starfinder Player Core only gives 1st-level money, so this uses the Pathfinder GM Core lump sum (1 gold = 10 credits); check with your Game Master.`)
           : <>{c.level === 1 ? 'Every new 1st-level character starts with 15 gold pieces.' : `A level ${c.level} character starts with ${coins(wealth)} to spend on items up to level ${maxLevel} (the "lump sum" option; check with your Game Master).`}
             {' '}1 gold piece (gp) = 10 silver (sp) = 100 copper (cp).</>}
       </p>
 
-      <div className="kit">
+      {kit && <div className="kit">
         <h3>Recommended: {cls.name} kit</h3>
         <ul className="kit-lines">
           {kit.lines.map((l) => <li key={l.name}><span>{l.qty > 1 ? `${l.qty} × ` : ''}<ItemName item={itemByName(l.name)} />{itemByName(l.name).kind === 'ammo' ? ` (${l.qty * 10})` : ''}</span><span>{coins(itemByName(l.name).price * l.qty)}</span></li>)}
@@ -1338,7 +1385,7 @@ function EquipmentStep({ c, set }: StepProps) {
             ? <span className="flag warn-flag">✓ In your gear</span>
             : <button className="primary" disabled={kitPrice > left} title={kitPrice > left ? 'Not enough money left' : undefined} onClick={() => set(addLines(c, kitLines))}>Buy this kit</button>}
         </div>
-      </div>
+      </div>}
 
       <h3>Shop</h3>
       <div className="sheet-tabs shop-tabs" role="tablist">
@@ -1462,6 +1509,7 @@ function SheetHead({ c, set }: StepProps) {
         <input className="name" placeholder={ro ? 'Unnamed hero' : 'Character name'} readOnly={ro} value={c.name} onChange={(e) => set({ name: e.target.value })} />
         <div className="lvl"><span className="badge">Level {s.level}</span> {s.cls.name}{s.subclasses.length ? ` · ${s.subclasses.map((o) => o.name).join(' · ')}` : ''}{!ro && <LevelControl c={c} set={set} />}</div>
         <div className="sub">{s.heritage || s.ancestry.name} · {s.background.name}</div>
+        <RuleTags c={c} />
       </div>
       <div className="vitals">
         <Vital icon="shield-ac" label="AC" fx={s.fx.ac} value={<ACBreakdown s={s} label={s.ac} />} />
@@ -1693,7 +1741,7 @@ function CombatTab({ c, set, s }: StepProps & { s: SheetData }) {
       <div className="stats">
         <Stat label="Armor Class" value={<span className={fxClass(s.fx.ac)}><ACBreakdown s={s} label={s.ac} /></span>} note={s.armorNote} />
         {s.shield && <Stat label="Raise shield" value={`+${s.shield.ac}`} note={`${s.shield.name} · Hardness ${s.shield.hardness}, HP ${s.shield.hp}`} />}
-        <Stat label="Class DC" value={<span className={fxClass(s.fx.classDC)}>{s.classDC}</span>} note={RANK_NAMES[s.classDCRank]} />
+        {s.level > 0 && <Stat label="Class DC" value={<span className={fxClass(s.fx.classDC)}>{s.classDC}</span>} note={RANK_NAMES[s.classDCRank]} />}
         {s.otherDCs.map((x) => <Stat key={x.name} label={`${x.name} DC`} value={x.dc} note={`${RANK_NAMES[x.rank]}, archetype`} />)}
         {s.spell && <Stat label="Spell DC" value={<span className={fxClass(s.fx.spellDC)}>{s.spell.dc}</span>} note={`attack ${fmt(s.spell.attack)}`} />}
         {s.casting.map((x) => <Stat key={x.id} label={`${x.name} spell DC`} value={x.dc} note={`attack ${fmt(x.attack)}`} />)}
@@ -1800,8 +1848,8 @@ function InnateSpells({ c, s }: { c: Choices; s: SheetData }) {
   if (!list.length) return null;
   const rank = Math.max(s.level >= 12 ? 2 : 1, s.spell?.rank ?? 0) as Rank;
   const cha = s.attrs.cha;
-  const attack = cha + prof(rank, s.level);
-  const parts = [{ label: 'Charisma (innate spells)', value: cha }, profPart(rank, s.level)];
+  const attack = cha + prof(rank, s.profLevel);
+  const parts = [{ label: 'Charisma (innate spells)', value: cha }, profPart(rank, s.profLevel)];
   return (
     <div className="casting">
       <div className="casting-head"><h3>Innate spells <small className="row-sub">Spell DC {10 + attack} · attack {fmt(attack)}</small></h3></div>

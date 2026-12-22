@@ -3,6 +3,7 @@ import { FullscreenButton, VersionLine } from './Desktop';
 import { useEffect, useState } from 'react';
 import { CharacterEditor } from './App';
 import { getAncestry, getClass, getHeritage } from './engine/character';
+import { inPlay } from './engine/optional';
 import { Icon } from './icons';
 import { createCharacter, deleteCharacter, getCharacter, listCharacters } from './roster';
 import type { SavedCharacter } from './roster';
@@ -224,7 +225,7 @@ function CharactersPage({ info, onBack, open }: { info: HubInfo; onBack: () => v
             <span className="char-line">Start from scratch</span>
           </button>
           {list.map((x) => {
-            const c = x.choices;
+            const c = inPlay(x.choices);
             const what = [getHeritage(c)?.name ?? getAncestry(c)?.name, getClass(c)?.name].filter(Boolean).join(' · ') || 'Not started yet';
             return (
               <div key={x.id} className="char-card">

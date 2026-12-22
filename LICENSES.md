@@ -21,6 +21,7 @@ Pathfinder and Starfinder are registered trademarks of Paizo Inc.
 - Starfinder Player Core © 2025, Paizo Inc.
 - Starfinder GM Core © 2025, Paizo Inc. (GM screen).
 - Starfinder Alien Core © 2025, Paizo Inc. (creatures in the encounter builder).
+- Starfinder GM Core © 2025, Paizo Inc. (optional campaign rules). Pathfinder's optional rules are from Pathfinder GM Core.
 
 If you use our Licensed Material in your own published works, please credit us as follows: PF2E Character Builder © 2026.
 

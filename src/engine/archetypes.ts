@@ -15,6 +15,7 @@ import { type Attribute, type FeatDef, type Rank, type Skill, type SpellDef } fr
 import { armorCategories, attributesAt, featSlots, getAncestry, getClass, getFeat, grantedSkills, profsAt, skillRanksAt } from './character';
 import type { Choices, FeatSlot, PrereqStatus } from './character';
 import { deityFocusSpells, getDeity } from './deity';
+import { hasRule } from './optional';
 import { pickValue } from './picks';
 import { casterOf, spellByName } from './spells';
 
@@ -204,8 +205,10 @@ export const archetypeSaves = (c: Choices, upTo: number) => taken(c, upTo).map((
 export function resiliency(c: Choices): { label: string; value: number; note: string }[] {
   const all = archetypeFeatsTaken(c);
   return all.filter((x) => RESILIENCY.includes(x.feat.name)).map((x) => {
-    const n = all.filter((y) => y.archetypes.some((a) => a.id === x.archetypes[0].id)).length;
-    return { label: x.feat.name, value: 3 * n, note: `3 for each of ${n} ${x.archetypes[0].name} archetype feats` };
+    const has = all.filter((y) => y.archetypes.some((a) => a.id === x.archetypes[0].id)).length;
+    // Free archetype gives many more archetype feats, so GM Core caps how many count.
+    const n = hasRule(c, 'free-archetype') ? Math.min(has, Math.floor(c.level / 2)) : has;
+    return { label: x.feat.name, value: 3 * n, note: `3 for each of ${n} ${x.archetypes[0].name} archetype feats${n < has ? ' (at most half your level with free archetype)' : ''}` };
   });
 }
 
