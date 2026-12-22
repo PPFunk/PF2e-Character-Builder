@@ -1,0 +1,155 @@
+// What the Player Tools pages show: the core books' content, sorted the way the books sort it, with search
+// and filters. Everything here is read-only reference; the character builder uses rules/all.ts.
+import { ancestries, backgrounds, classes, heritagesFor, versatileHeritages } from './pf2e';
+import { feats, items, spells } from './all';
+import { gearSections, libraryItems, rituals } from './library-data';
+import { aonUrl, systemOf, type SystemId } from './sources';
+import { skillsFor, type FeatDef, type Heritage, type ItemDef, type SpellDef } from './types';
+
+export interface LibraryEntry { id: string; name: string; url: string; source: string; level: number; rarity: string; traits: string[]; text: string }
+/** One version of an item (Lesser, Greater, Tactical...). `item` is set for gear the shop sells. */
+export interface ItemVersion { name: string; level: number; price: number; bulk: number; priceNote?: string; text?: string; item?: ItemDef }
+export interface LibraryItem extends LibraryEntry { section: string; price: number; bulk: number; versions?: ItemVersion[]; item?: ItemDef }
+
+/** A spell, focus spell or ritual, with the heading it sits under. */
+export interface LibrarySpell extends LibraryEntry { group: string; kind: 'Cantrip' | 'Spell' | 'Focus spell' | 'Ritual'; traditions: string[]; summary: string; actions: string; spell?: SpellDef }
+
+const inGame = (system: SystemId) => (x: { source?: string }) => systemOf(x.source ? [x.source] : undefined) === system;
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+const byLevel = (a: { level: number; name: string }, b: { level: number; name: string }) => a.level - b.level || byName(a, b);
+
+// ---------- Ancestries, heritages, backgrounds, classes ----------
+
+export const ancestriesOf = (system: SystemId) => ancestries.filter(inGame(system)).sort(byName);
+export const backgroundsOf = (system: SystemId) => backgrounds.filter(inGame(system)).sort(byName);
+export const classesOf = (system: SystemId) => classes.filter(inGame(system)).sort(byName);
+const featsOf = (system: SystemId) => feats.filter(inGame(system));
+
+/** Every heritage under its ancestry, then the versatile ones any ancestry can take. */
+export function heritageGroups(system: SystemId): { id: string; title: string; list: Heritage[] }[] {
+  return [
+    ...ancestriesOf(system).map((a) => ({ id: a.id, title: `${a.name} heritages`, list: [...heritagesFor(a.id)].sort(byName) })),
+    { id: 'versatile', title: 'Versatile heritages (any ancestry)', list: versatileHeritages.filter(inGame(system)).sort(byName) },
+  ].filter((g) => g.list.length);
+}
+
+/** Feats with an ancestry's, versatile heritage's or class's own trait, by level. */
+export const featsWithTrait = (system: SystemId, trait: string): FeatDef[] =>
+  featsOf(system).filter((f) => f.traits.includes(trait) && !f.traits.includes('Archetype')).sort(byLevel);
+
+/** The Feats chapter: general feats and skill feats (ancestry and class feats sit with their ancestry or class). */
+export const generalFeats = (system: SystemId): FeatDef[] =>
+  featsOf(system).filter((f) => (f.traits.includes('General') || f.traits.includes('Skill')) && !f.traits.includes('Archetype')).sort(byLevel);
+/** The skills a feat's prerequisites name. */
+export const featSkills = (f: FeatDef, system: SystemId): string[] => skillsFor(system === 'sf2e').filter((s) => f.prerequisites.includes(s));
+
+// ---------- Equipment ----------
+
+/** The order of the equipment chapter: heading, then the broad type it filters under. */
+export const SECTIONS: [section: string, type: string][] = [
+  ['Unarmored', 'Armor'], ['Light armor', 'Armor'], ['Medium armor', 'Armor'], ['Heavy armor', 'Armor'],
+  ['Shields', 'Shields'],
+  ['Simple weapons', 'Weapons'], ['Martial weapons', 'Weapons'], ['Advanced weapons', 'Weapons'],
+  ['Ammunition', 'Ammunition'], ['Grenades', 'Grenades'],
+  ['Adventuring gear', 'Adventuring gear'], ['Assistive items', 'Adventuring gear'], ['Medical items', 'Medical items'],
+  ['Alchemical bombs', 'Alchemical items'], ['Alchemical elixirs', 'Alchemical items'], ['Alchemical poisons', 'Alchemical items'], ['Alchemical tools', 'Alchemical items'],
+  ['Armor upgrades', 'Upgrades'], ['Environmental protection upgrades', 'Upgrades'], ['Weapon upgrades', 'Upgrades'],
+  ['Solarian crystals', 'Solarian crystals'], ['Precious materials', 'Precious materials'],
+  ['Magical ammunition', 'Magical consumables'], ['Oils', 'Magical consumables'], ['Potions', 'Magical consumables'], ['Talismans', 'Magical consumables'], ['Other consumables', 'Magical consumables'],
+  ['Snares', 'Snares'],
+  ['Special armor', 'Magic items'], ['Special shields', 'Magic items'], ['Special weapons', 'Magic items'], ['Staves', 'Magic items'], ['Wands', 'Magic items'], ['Held items', 'Magic items'], ['Worn items', 'Magic items'], ['Magic items', 'Magic items'],
+  ['Augmentations', 'Augmentations'], ['Services', 'Services'], ['Other', 'Other'],
+];
+/** Archives of Nethys' names for sections that are called something else here. */
+const RENAMED: Record<string, string> = { Armor: 'Special armor', Shields: 'Special shields', Weapons: 'Special weapons', Materials: 'Precious materials' };
+const sectionName = (aon: string) => {
+  const name = RENAMED[aon] ?? aon.charAt(0) + aon.slice(1).toLowerCase();
+  return SECTIONS.some(([s]) => s === name) ? name : 'Other';
+};
+export const typeOfSection = (section: string) => SECTIONS.find(([s]) => s === section)![1];
+
+function shopSection(i: ItemDef): string {
+  if (i.kind === 'weapon') return `${i.category} weapons`;
+  if (i.kind === 'armor') return i.category === 'Unarmored' ? 'Unarmored' : `${i.category} armor`;
+  if (i.kind === 'shield') return 'Shields';
+  if (i.kind === 'ammo') return 'Ammunition';
+  return sectionName(gearSections[aonUrl(i.url)] ?? gearSections[i.url] ?? 'Adventuring gear');
+}
+
+/** What a version adds to the shared description, if its summary says more than the start of that description. */
+const versionNote = (i: ItemDef) => (i.summary && !i.text.replace(/\s+/g, ' ').startsWith(i.summary.replace(/…$/, '').trim()) ? i.summary : '');
+
+const itemCache = new Map<SystemId, LibraryItem[]>();
+/** All equipment of a game. Versions of one item (Lesser, Moderate, Greater) are one entry. */
+export function equipmentOf(system: SystemId): LibraryItem[] {
+  const cached = itemCache.get(system);
+  if (cached) return cached;
+  const groups = new Map<string, ItemDef[]>();
+  for (const i of items.filter(inGame(system))) groups.set(i.url, [...(groups.get(i.url) ?? []), i]);
+  const shop = [...groups.values()].map((group): LibraryItem => {
+    const list = [...group].sort((a, b) => a.level - b.level || a.price - b.price);
+    const [i] = list;
+    return {
+      id: i.id, name: list.length > 1 ? i.name.replace(/ \([^)]*\)$/, '') : i.name, url: i.url, source: i.source ?? 'player-core', level: i.level, rarity: i.rarity.toLowerCase(),
+      traits: [...new Set(list.flatMap((x) => x.traits))].filter((t) => t.toLowerCase() !== i.rarity.toLowerCase()), text: i.text || (list.length > 1 ? '' : i.summary), section: shopSection(i), price: i.price, bulk: i.bulk, item: i,
+      ...(list.length > 1 && { versions: list.map((x) => ({ name: x.name, level: x.level, price: x.price, bulk: x.bulk, text: x.kind === 'gear' ? versionNote(x) : '', item: x })) }),
+    };
+  });
+  const more = libraryItems.filter(inGame(system)).map((i) => ({ ...i, section: sectionName(i.section) }));
+  const all = [...shop, ...more].sort(byName);
+  itemCache.set(system, all);
+  return all;
+}
+
+// ---------- Spells ----------
+
+const RANKS = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th'];
+const spellCache = new Map<SystemId, LibrarySpell[]>();
+/** Cantrips, then spells by rank, then each class's focus spells, then rituals. */
+export function spellsOf(system: SystemId): LibrarySpell[] {
+  const cached = spellCache.get(system);
+  if (cached) return cached;
+  const classNames = classesOf(system).map((c) => c.name);
+  const list = spells.filter(inGame(system)).map((s): LibrarySpell => {
+    // Composition cantrips, hexes and the like are on no tradition's list: they belong to a class.
+    const focus = s.type === 'Focus' || !s.traditions.length;
+    const cls = s.traits.find((t) => classNames.includes(t));
+    return {
+      id: s.id, name: s.name, url: s.url, source: s.source ?? 'player-core', level: s.rank, rarity: s.rarity.toLowerCase(), traits: s.traits, text: s.text, traditions: s.traditions, summary: s.summary, actions: s.actions, spell: s,
+      kind: focus ? 'Focus spell' : s.type === 'Cantrip' ? 'Cantrip' : 'Spell',
+      group: focus ? (cls ? `${cls} focus spells` : 'Other focus spells') : s.type === 'Cantrip' ? 'Cantrips' : `${RANKS[s.rank]}-rank spells`,
+    };
+  });
+  const rites = rituals.filter(inGame(system)).map((r): LibrarySpell => ({ ...r, group: 'Rituals', kind: 'Ritual', traditions: [], actions: '' }));
+  const order = ['Cantrips', ...RANKS.slice(1).map((r) => `${r}-rank spells`), ...classNames.map((c) => `${c} focus spells`), 'Other focus spells', 'Rituals'];
+  const all = [...list, ...rites].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || (a.kind === 'Focus spell' || a.kind === 'Ritual' ? byLevel(a, b) : byName(a, b)));
+  spellCache.set(system, all);
+  return all;
+}
+
+// ---------- Search and filters ----------
+
+/** "Deadly d10", "Thrown 20 ft." and "Versatile P" all filter as their base tag. */
+export const baseTrait = (t: string) => (t.charAt(0).toUpperCase() + t.slice(1)).replace(/ (?:\d*d\d+|\+?\d.*|[A-Z](?:\/[A-Z])*)$/, '');
+
+export interface Filters { q: string; type: string; min: string; max: string; tradition: string; rarity: string; book: string; tags: string[] }
+export const NO_FILTERS: Filters = { q: '', type: '', min: '', max: '', tradition: '', rarity: '', book: '', tags: [] };
+export const filtering = (f: Filters) => Object.values(f).some((v) => v.length > 0);
+
+export interface Filterable { name: string; level: number; rarity: string; traits: string[]; source: string; text: string; type: string; traditions?: string[]; levels?: number[] }
+
+/** Whether an entry passes every filter that is set. An item with several versions passes if one is in the level range. */
+export function matches(x: Filterable, f: Filters): boolean {
+  const lo = f.min === '' ? -Infinity : Number(f.min);
+  const hi = f.max === '' ? Infinity : Number(f.max);
+  const tags = f.tags.length ? x.traits.map(baseTrait) : [];
+  const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = words.length ? `${x.name} ${x.traits.join(' ')} ${x.text}`.toLowerCase() : '';
+  return (!f.type || x.type === f.type) && (x.levels ?? [x.level]).some((l) => l >= lo && l <= hi)
+    && (!f.tradition || Boolean(x.traditions?.includes(f.tradition))) && (!f.rarity || x.rarity === f.rarity) && (!f.book || x.source === f.book)
+    && f.tags.every((t) => tags.includes(t)) && words.every((w) => hay.includes(w));
+}
+
+/** With a search, entries whose name matches come before ones that only mention it. */
+export const nameHit = (x: { name: string }, q: string) => q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => x.name.toLowerCase().includes(w));
+export const tagsOf = (list: { traits: string[] }[]) => [...new Set(list.flatMap((x) => x.traits.map(baseTrait)))].sort((a, b) => a.localeCompare(b));

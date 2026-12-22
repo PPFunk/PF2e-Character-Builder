@@ -54,7 +54,7 @@ export function CampaignPage({ id, info, onBack, openEncounters, openNpcs, openS
   return (
     <div className={`hub campaign-page sys-${info.system}`}>
       <header className="hub-bar">
-        <BackButton label={`Back to ${info.title}`} onClick={onBack} />
+        <BackButton label="Back to campaigns" onClick={onBack} />
         <div className="brand">{info.title}<small>{info.subtitle}</small></div>
       </header>
 

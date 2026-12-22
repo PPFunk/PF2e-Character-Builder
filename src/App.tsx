@@ -273,7 +273,7 @@ function AttributeBar({ c }: { c: Choices }) {
   );
 }
 
-function TileGrid<T extends { id: string; name: string; rarity?: string }>({ items, selected, onPick, small }: { items: T[]; selected: string | null; onPick: (id: string) => void; small?: boolean }) {
+export function TileGrid<T extends { id: string; name: string; rarity?: string }>({ items, selected, onPick, small }: { items: T[]; selected: string | null; onPick: (id: string) => void; small?: boolean }) {
   return (
     <div className={`tiles ${small ? 'compact' : ''}`}>
       {items.map((it) => (
@@ -494,7 +494,7 @@ function ClassStep({ c, set }: StepProps) {
     </section>
   );
 }
-function RulesText({ text }: { text: string }) {
+export function RulesText({ text }: { text: string }) {
   // "- **Cantrip** Shield" stays one bullet line; a label alone on a line ("**Tradition**") joins the value under it.
   const lines = text.replace(/(^|\n)- /g, '$1• ').replace(/([^•\n]) (\*\*[^*]+\*\*)/g, '$1\n$2').split('\n')
     .filter((l) => l.trim() && !l.startsWith('**PFS Note**'));
@@ -830,7 +830,7 @@ export function Popover({ label, buttonClass, title, children }: { label: ReactN
 }
 
 /** A trait tag. Tap it for a small pop-up with what the trait means. */
-function TraitTag({ name, rare }: { name: string; rare?: boolean }) {
+export function TraitTag({ name, rare }: { name: string; rare?: boolean }) {
   const key = name.charAt(0).toUpperCase() + name.slice(1);
   // Traits like "Deadly d10" or "Thrown 10 ft." are described under their base name.
   const traitText = traitTextFor();
@@ -916,7 +916,7 @@ function PackName({ item, qty, children }: { item: ItemDef; qty: number; childre
   );
 }
 
-function FeatDetail({ f, pre, onPick, current, onClear }: { f: FeatDef; pre: ReturnType<typeof prereqStatus>; onPick?: () => void; current?: boolean; onClear?: () => void }) {
+export function FeatDetail({ f, pre, onPick, current, onClear }: { f: FeatDef; pre: ReturnType<typeof prereqStatus>; onPick?: () => void; current?: boolean; onClear?: () => void }) {
   return (
     <div className="feat-detail">
       <div className="traits">{f.rarity !== 'common' && <TraitTag name={f.rarity} rare />}{f.traits.map((t) => <TraitTag key={t} name={t} />)}</div>
@@ -1056,7 +1056,7 @@ function SpellPicker({ c, slot, onPick, onClose, onClear }: { c: Choices; slot: 
   );
 }
 
-function SpellDetail({ s }: { s: SpellDef }) {
+export function SpellDetail({ s }: { s: SpellDef }) {
   const stats: [string, string | undefined][] = [['Cast', s.actions ? costLabel(s.actions) : s.cast], ['Range', s.range], ['Area', s.area], ['Targets', s.targets],
     ['Defense', s.defense], ['Duration', s.duration], ['Trigger', s.trigger], ['Requirements', s.requirements]];
   return (
@@ -1075,7 +1075,7 @@ function SpellDetail({ s }: { s: SpellDef }) {
 
 const SHOP_TABS = [['weapon', 'Weapons'], ['ammo', 'Ammunition'], ['armor', 'Armor'], ['shield', 'Shields'], ['gear', 'Gear']] as const;
 
-function itemStats(i: ItemDef): string {
+export function itemStats(i: ItemDef): string {
   if (i.kind === 'weapon') return [i.damage, i.category, i.ranged ? `range ${i.range} ft.` : 'melee', i.hands && `${i.hands} hand${i.hands === '1' ? '' : 's'}`].filter(Boolean).join(' · ');
   if (i.kind === 'armor') return [`${i.category}`, `AC +${i.ac}`, i.category !== 'Unarmored' && `Dex cap +${i.dexCap}`, i.strength ? `Str +${i.strength}` : '', i.speedPenalty ? `${i.speedPenalty} ft. speed` : ''].filter(Boolean).join(' · ');
   if (i.kind === 'shield') return [`+${i.ac} AC when raised`, `Hardness ${i.hardness}`, `HP ${i.hp}`].join(' · ');
