@@ -34,6 +34,7 @@ export function Licenses({ onClose }: { onClose: () => void }) {
             <ul className="credit-list">{s.credits().map((c) => <li key={c}>{c}</li>)}</ul>
           </div>
         ))}
+        <p>The optional campaign rules are based on Pathfinder GM Core © 2023 and Starfinder GM Core © 2025, Paizo Inc.</p>
         <p>If you use our Licensed Material in your own published works, please credit us as follows: {APP_NAME} © 2026.</p>
         <p><b>Reserved Material.</b> Reserved Material elements in this product include all elements designated as Reserved Material under the ORC License,
           including the app's own artwork and icons.</p>

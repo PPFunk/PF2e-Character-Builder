@@ -5,7 +5,8 @@ import { Icon } from './icons';
 import { createNpc, deleteNpc, getCampaign, getNpc, listNpcs, saveNpc } from './campaignStore';
 import type { Npc } from './campaignStore';
 import type { HubInfo } from './Hub';
-import { CreaturePicker, StatBlock, StatBlockBody } from './Encounters';
+import { CreaturePicker, NoLevelNote, StatBlock, StatBlockBody } from './Encounters';
+import { withoutLevel } from './engine/encounters';
 import { ConditionControls, HpControls, Num } from './EncounterRun';
 import { applyDamage, applyHeal, applyTemp, conditionDef, freshState, maxHpWith } from './engine/conditions';
 import type { CreatureState } from './engine/conditions';
@@ -76,6 +77,8 @@ export function NpcPage({ campaignId, id, info, onBack }: { campaignId: string; 
   if (!npc) return null;
   const edit = (patch: Partial<Npc>) => { const next = { ...npc, ...patch }; setNpc(next); saveNpc(campaignId, next); };
   const book = creatureByUrl(info.system, npc.ref);
+  const noLevel = getCampaign(campaignId)?.rules?.includes('no-level');
+  const nums = book && (noLevel ? withoutLevel(book) : book);
   const s: CreatureState = npc.state ?? freshState();
   const on = s.conditions;
   const level = book?.level ?? npc.level ?? 0;
@@ -98,7 +101,7 @@ export function NpcPage({ campaignId, id, info, onBack }: { campaignId: string; 
           </div>
         </div>
       )}
-      {viewing && <StatBlock creature={viewing} system={info.system} onClose={() => setViewing(null)} />}
+      {viewing && <StatBlock creature={viewing} system={info.system} noLevel={noLevel} onClose={() => setViewing(null)} />}
     </>
   );
 
@@ -115,13 +118,13 @@ export function NpcPage({ campaignId, id, info, onBack }: { campaignId: string; 
       </section>
 
       <div className={`run-card npc-tracker ${cur !== undefined && cur <= 0 ? 'down' : ''}`}>
-        {book && (
+        {nums && (
           <p className="run-stats">
-            <Num label="AC" base={book.ac} stat="ac" on={on} plus={false} />
-            <Num label="Fort" base={book.fort} stat="fort" on={on} />
-            <Num label="Ref" base={book.ref} stat="ref" on={on} />
-            <Num label="Will" base={book.will} stat="will" on={on} />
-            <Num label="Perception" base={book.perception} stat="perception" on={on} />
+            <Num label="AC" base={nums.ac} stat="ac" on={on} plus={false} />
+            <Num label="Fort" base={nums.fort} stat="fort" on={on} />
+            <Num label="Ref" base={nums.ref} stat="ref" on={on} />
+            <Num label="Will" base={nums.will} stat="will" on={on} />
+            <Num label="Perception" base={nums.perception} stat="perception" on={on} />
           </p>
         )}
         <button className="run-hp" onClick={() => setAsk('hp')} aria-label="Damage or heal">
@@ -150,7 +153,7 @@ export function NpcPage({ campaignId, id, info, onBack }: { campaignId: string; 
       {book && (
         <section>
           <h2 className="hub-title"><span>Stat block</span></h2>
-          <div className="npc-statblock"><StatBlockBody creature={book} system={info.system} /></div>
+          <div className="npc-statblock">{noLevel && <NoLevelNote level={book.level} />}<StatBlockBody creature={book} system={info.system} /></div>
         </section>
       )}
 

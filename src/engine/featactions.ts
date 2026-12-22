@@ -1,13 +1,14 @@
 // Feats that are actions themselves (Sudden Charge ◆◆, Terrifying Croak ◆, Shield Block ⟲...), sorted into the
-// Actions tab's groups: class feats under the class, ancestry and heritage feats under the ancestry, the rest apart.
+// Actions tab's groups: class feats under the class, archetype feats under the archetypes, ancestry and heritage feats under the ancestry, the rest apart.
 import type { FeatDef } from '../rules/types';
 import type { ActionDef } from '../rules/pf2e-actions';
 import { backgroundFeat } from '../rules/pf2e';
 import type { Choices } from './character';
-import { backgroundSkill, featSlots, getBackground, getFeat, getFeatByName, getHeritage, grantedFeatNames } from './character';
+import { backgroundSkill, featSlots, getBackground, getClass, getFeat, getFeatByName, getHeritage, grantedFeatNames } from './character';
 import { getDeity } from './deity';
+import { archetypeFeatsTaken, archetypeGrantedFeats } from './archetypes';
 
-export type FeatActionGroup = 'class' | 'ancestry' | 'other';
+export type FeatActionGroup = 'class' | 'archetype' | 'ancestry' | 'other';
 export interface FeatAction { feat: FeatDef; group: FeatActionGroup; level: number }
 
 /** The feat's cost ("Two Actions", "Reaction"...), or '' when it is not something you spend actions on. */
@@ -22,16 +23,21 @@ export function featActions(c: Choices): FeatAction[] {
     seen.add(feat.name);
     out.push({ feat, group, level });
   };
+  // Archetype feats, class feats an archetype lists, and class feats taken through one (Basic Maneuver).
+  const viaArchetype = new Set(archetypeFeatsTaken(c).map((x) => x.slot.key));
+  const own = getClass(c)?.name ?? '';
   for (const slot of featSlots(c)) {
-    const id = c.feats[slot.key];
-    if (!id) continue;
-    add(getFeat(id), slot.type === 'ancestry' ? 'ancestry' : slot.type === 'class' ? 'class' : 'other', slot.level);
+    const feat = getFeat(c.feats[slot.key]);
+    if (!feat) continue;
+    const archetype = Boolean(slot.of) || (viaArchetype.has(slot.key) && !feat.traits.includes(own));
+    add(feat, archetype ? 'archetype' : slot.type === 'ancestry' ? 'ancestry' : slot.type === 'class' ? 'class' : 'other', slot.level);
   }
+  const fromArchetype = new Set(archetypeGrantedFeats(c));
   const heritage = new Set(getHeritage(c)?.feats ?? []);
   const bg = getBackground(c);
   const bgFeat = bg ? backgroundFeat(bg, backgroundSkill(c)).replace("your deity's skill", getDeity(c)?.skill ?? "your deity's skill") : '';
   for (const name of grantedFeatNames(c)) {
-    const group: FeatActionGroup = heritage.has(name) ? 'ancestry' : name === bgFeat ? 'other' : 'class';
+    const group: FeatActionGroup = fromArchetype.has(name) ? 'archetype' : heritage.has(name) ? 'ancestry' : name === bgFeat ? 'other' : 'class';
     add(getFeatByName(name, c.classId, c.sources), group, 1);
   }
   return out;

@@ -2,7 +2,7 @@
 import { getItem, itemByName, startingWealth } from '../rules/equipment';
 import type { KitLine } from '../rules/equipment';
 import type { ItemDef } from '../rules/types';
-import { attributesAt, handOptions, handsUsed, wieldedWeapons } from './character';
+import { attributesAt, featsAt, handOptions, handsUsed, wieldedWeapons } from './character';
 import type { Choices } from './character';
 
 export function owned(c: Choices): { item: ItemDef; qty: number }[] {
@@ -21,7 +21,7 @@ export function totalBulk(c: Choices): number {
   return whole + Math.floor(light / 10) + (light % 10) / 10;
 }
 export function bulkLimits(c: Choices) {
-  const str = attributesAt(c, c.level).str;
+  const str = attributesAt(c, c.level).str + (featsAt(c, c.level).some((f) => f.name === 'Soldier Dedication') ? 2 : 0);
   return { encumbered: 5 + str, max: 10 + str };
 }
 
@@ -85,6 +85,6 @@ export function equipmentProblems(c: Choices): string[] {
   if (!c.classId) return ['Pick a class first.'];
   const left = purse(c);
   if (left < 0) return ['You spent more than you have. Remove something.'];
-  if (!owned(c).length) return ['Buy your equipment, or take your class kit.'];
+  if (!owned(c).length) return [c.level === 0 ? 'Buy your equipment.' : 'Buy your equipment, or take your class kit.'];
   return [];
 }

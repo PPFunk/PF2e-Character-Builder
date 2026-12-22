@@ -6,6 +6,7 @@ import { activeSystem, bookOn } from '../rules/sources';
 import { featsAt, getClass, getSubclasses } from './character';
 import { pickRepertoireSpells } from './picks';
 import { deityClericSpells, deityFocusSpells, fontOptions, getDeity } from './deity';
+import { archetypeFocusSpells, castings, firstFocusSpell, fromArchetype } from './archetypes';
 import type { Choices } from './character';
 
 const BY_ID = new Map(ALL_SPELLS.map((s) => [s.id, s]));
@@ -34,6 +35,8 @@ export interface SpellSlot {
   label: string;
   /** When set, only spells with these names fit (curriculum, fixed choices). */
   only?: string[];
+  /** The archetype this slot comes from (Casting id). Missing for the class's own slots. */
+  casting?: string;
 }
 
 export interface Caster {
@@ -106,8 +109,34 @@ export function spellSlots(c: Choices, level = c.level): SpellSlot[] {
   return out;
 }
 
+/** Spell choices from spellcasting archetypes: cantrips, then one or two spells for each rank with slots. */
+export function archetypeSpellSlots(c: Choices): SpellSlot[] {
+  return castings(c).filter((x) => x.tradition).flatMap((x) => {
+    const slot = (key: string, rank: number, label: string): SpellSlot => ({ key: `${x.id}/${key}`, rank, kind: rank ? 'slot' : 'cantrip', label, casting: x.id });
+    return [
+      ...Array.from({ length: x.cantrips }, (_, i) => slot(`c-${i}`, 0, x.spontaneous ? 'Cantrip' : 'Prepared cantrip')),
+      ...Object.entries(x.slots).flatMap(([r, n]) => Array.from({ length: n }, (_, i) => slot(`${r}-${i}`, Number(r), x.spontaneous ? 'Repertoire spell' : 'Prepared spell'))),
+    ];
+  });
+}
+
+/** Spells that fit an archetype's slot: its tradition, plus the deity's spells for clerics. */
+function spellsForArchetype(c: Choices, slot: SpellSlot): SpellDef[] {
+  const x = castings(c).find((y) => y.id === slot.casting);
+  if (!x?.tradition) return [];
+  const same = archetypeSpellSlots(c).filter((y) => y.casting === slot.casting && y.rank === slot.rank && y.key !== slot.key).map((y) => c.spells[y.key]);
+  const taken = new Set(x.spontaneous || slot.rank === 0 ? same : []);
+  const deity = new Set(x.name === 'Cleric' ? deityClericSpells(c).map((s) => s.id) : []);
+  return ALL_SPELLS.filter((s) => bookOn(c.sources, s.source) && s.type === (slot.rank ? 'Spell' : 'Cantrip') && (s.traditions.includes(x.tradition!) || deity.has(s.id))
+    && s.rank <= Math.max(1, slot.rank) && !taken.has(s.id)
+    // An eldritch archer's cantrip has to be one that needs a spell attack roll.
+    && (x.name !== 'Eldritch Archer' || slot.rank > 0 || s.traits.includes('Attack')))
+    .sort((a, b) => b.rank - a.rank || (a.rarity === 'common' ? 0 : 1) - (b.rarity === 'common' ? 0 : 1) || a.name.localeCompare(b.name));
+}
+
 /** Spells that fit a slot, best match first. */
 export function spellsForSlot(c: Choices, slot: SpellSlot): SpellDef[] {
+  if (slot.casting) return spellsForArchetype(c, slot);
   const caster = casterOf(c);
   if (!caster) return [];
   if (slot.only) return slot.only.map(spellByName).filter((s): s is SpellDef => Boolean(s));
@@ -142,8 +171,7 @@ export function grantedSpells(c: Choices): GrantedSpell[] {
     if (font) add(font, 'Divine font', `${FONT_SLOTS(c.level)} extra slots at ${RANK_LABEL(highestRank(c.level)).toLowerCase()}, only for ${font.toLowerCase()}`);
   }
   if (cls.id === 'druid') {
-    const ORDER: Record<string, string> = { 'druidic-order-animal': 'Heal Animal', 'druidic-order-leaf': 'Cornucopia', 'druidic-order-storm': 'Tempest Surge', 'druidic-order-untamed': 'Untamed Shift' };
-    for (const o of subs) if (ORDER[o.id]) add(ORDER[o.id], `${o.name} order spell`);
+    for (const o of subs) if (firstFocusSpell(o)) add(firstFocusSpell(o)!, `${o.name} order spell`);
   }
   if (cls.id === 'witch') {
     for (const o of subs) {
@@ -177,7 +205,7 @@ export function grantedSpells(c: Choices): GrantedSpell[] {
     }
   }
   // Domain spells, advanced domain spells, the champion's devotion spell.
-  for (const f of deityFocusSpells(c)) add(f.name, f.why);
+  for (const f of deityFocusSpells(c)) if (!fromArchetype(c, f.owner)) add(f.name, f.why);
   // Xenodruid Bond and similar: spells a pick adds to the repertoire.
   for (const x of pickRepertoireSpells(c, highestRank(c.level))) add(x.name, x.why, 'Signature spell in your repertoire');
   // Starfinder Divine Bond: the deity's cleric spells are signature spells in the repertoire.
@@ -189,6 +217,16 @@ export function grantedSpells(c: Choices): GrantedSpell[] {
 }
 
 export function spellProblems(c: Choices): string[] {
+  return [...classSpellProblems(c), ...archetypeSpellProblems(c)];
+}
+/** Archetype spell slots without a spell, by archetype. */
+function archetypeSpellProblems(c: Choices): string[] {
+  return castings(c).flatMap((x) => {
+    const empty = archetypeSpellSlots(c).filter((s) => s.casting === x.id && !getSpell(c.spells[s.key])).length;
+    return empty ? [`${x.name} archetype: ${empty} spell${empty > 1 ? 's' : ''} still to pick.`] : [];
+  });
+}
+function classSpellProblems(c: Choices): string[] {
   const caster = casterOf(c);
   if (!caster) return [];
   if (!caster.tradition) return [`Pick your ${({ sorcerer: 'bloodline', mystic: 'connection', witchwarper: 'paradox' } as Record<string, string>)[getClass(c)!.id] ?? 'patron'} first. It sets your spell list.`];
@@ -234,9 +272,20 @@ export function castingRanks(c: Choices): CastRank[] {
   });
 }
 
+/** An archetype's slots per rank and what is in them. Spontaneous ones count uses under the archetype's id. */
+export function archetypeCastingRanks(c: Choices, id: string): CastRank[] {
+  const x = castings(c).find((y) => y.id === id);
+  if (!x) return [];
+  const slots = archetypeSpellSlots(c).filter((s) => s.casting === id);
+  return Object.entries(x.slots).map(([r, total]) => {
+    const spells = slots.filter((s) => s.rank === Number(r)).map((s) => ({ key: s.key, spell: getSpell(c.spells[s.key]), used: !x.spontaneous && Boolean(c.used?.slots[s.key]), curriculum: false }));
+    return { rank: Number(r), total, spells, used: x.spontaneous ? Math.min(total, c.used?.ranks[`${id}/${r}`] ?? 0) : spells.filter((s) => s.used).length };
+  });
+}
+
 /** Focus spells you know (not cantrips): each adds a Focus Point, up to 3. */
 export function focusPool(c: Choices): number {
-  return Math.min(3, grantedSpells(c).filter((g) => g.spell?.type === 'Focus').length);
+  return Math.min(3, new Set([...grantedSpells(c), ...archetypeFocusSpells(c)].filter((g) => g.spell?.type === 'Focus').map((g) => g.name)).size);
 }
 
 /** Cleric divine font: extra heal or harm slots at the highest rank. */

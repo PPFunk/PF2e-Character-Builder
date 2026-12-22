@@ -17,7 +17,9 @@ export const getItem = (id: string | null | undefined) => (id ? BY_ID.get(id) : 
 
 /** Starting money. Level 1 is 15 gp (Player Core). Higher levels use the "lump sum" column of the GM Core Character Wealth table. */
 const LUMP_SUM_GP = [15, 30, 75, 140, 270, 450, 720, 1100, 1600, 2300, 3200, 4500, 6400, 9300, 13500, 20000, 30000, 45000, 69000, 112000];
-export const startingWealth = (level: number) => LUMP_SUM_GP[Math.min(20, Math.max(1, level)) - 1] * 100;
+/** Level 0 characters (optional rule): 5 gp, or 50 credits in Starfinder. */
+const LEVEL_0_WEALTH = 500;
+export const startingWealth = (level: number) => (level < 1 ? LEVEL_0_WEALTH : LUMP_SUM_GP[Math.min(20, level) - 1] * 100);
 
 /** Money as text: gold, silver and copper in Pathfinder, credits in Starfinder (1 credit = 10 copper). */
 export function coins(cp: number): string {

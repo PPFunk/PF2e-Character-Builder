@@ -4,9 +4,12 @@ import { activeSystem } from './rules/sources';
 import { localSaved, registerCache } from './storeBus';
 import type { EncounterCreature, Threat } from './engine/encounters';
 import type { CreatureState } from './engine/conditions';
+import { getCharacter, listCharacters, saveCharacter } from './roster';
 
 export interface Campaign {
   id: string; name: string; description: string; created: number; updated: number; encounters?: Record<string, Encounter>; npcs?: Record<string, Npc>;
+  /** Optional rules the GM switched on (rules/optional.ts). */
+  rules?: string[];
   /** Shared with other players (see partyCloud.ts). Absent for a campaign only this player sees. */
   share?: CampaignShare;
 }
@@ -72,23 +75,63 @@ export function setShare(id: string, share: CampaignShare | undefined) {
 }
 
 /** A campaign someone else runs, joined with an invite. Kept under its invite code. */
-export function addJoinedCampaign(code: string, name: string, description: string, gmName: string) {
+export function addJoinedCampaign(code: string, name: string, description: string, gmName: string, rules: string[] = []) {
   const now = Date.now();
   const old = all()[code];
-  all()[code] = { ...old, id: code, name, description, created: old?.created ?? now, updated: now, share: { code, role: 'player', gmName, characters: old?.share?.characters ?? [] } };
+  all()[code] = { ...old, id: code, name, description, rules, created: old?.created ?? now, updated: now, share: { code, role: 'player', gmName, characters: old?.share?.characters ?? [] } };
   write(all());
 }
 
-/** Keep a joined campaign's name and description the same as the one its GM keeps (no write when nothing changed). */
-export function refreshJoined(id: string, name: string, description: string, gmName: string) {
+const sameRules = (a: string[] = [], b: string[] = []) => a.length === b.length && a.every((x) => b.includes(x));
+
+/** Keep a joined campaign's name, description and optional rules the same as the one its GM keeps (no write when nothing changed). */
+export function refreshJoined(id: string, name: string, description: string, gmName: string, rules: string[] = []) {
   const c = all()[id];
   if (!c?.share || c.share.role !== 'player') return;
-  if (c.name === name && c.description === description && c.share.gmName === gmName) return;
-  all()[id] = { ...c, name, description, share: { ...c.share, gmName }, updated: Date.now() };
+  if (c.name === name && c.description === description && c.share.gmName === gmName && sameRules(c.rules, rules)) return;
+  all()[id] = { ...c, name, description, rules, share: { ...c.share, gmName }, updated: Date.now() };
   write(all());
+  sendRulesToCharacters(id);
+}
+
+// ---- Optional rules ----
+// A character follows the rules of the campaign it plays in (Choices.campaignId). It keeps its own copy of the list, so its
+// sheet comes out right on every device and for everyone who looks at it.
+
+/** The GM switches optional rules on or off: every one of this player's characters in the campaign follows along. */
+export function setCampaignRules(id: string, rules: string[]) {
+  const c = all()[id];
+  if (!c) return;
+  all()[id] = { ...c, rules, updated: Date.now() };
+  write(all());
+  sendRulesToCharacters(id);
+}
+
+/** This player's characters in a campaign: ones linked to it, and ones shared in it that were never linked anywhere. */
+export function campaignCharacters(id: string) {
+  const shared = all()[id]?.share?.characters ?? [];
+  return listCharacters().filter((x) => x.choices.campaignId === id || (x.choices.campaignId === undefined && shared.includes(x.id)));
+}
+
+function sendRulesToCharacters(id: string) {
+  const rules = all()[id]?.rules ?? [];
+  for (const x of campaignCharacters(id)) {
+    if (x.choices.campaignId === id && sameRules(x.choices.rules, rules)) continue;
+    saveCharacter(x.id, { ...x.choices, campaignId: id, rules });
+  }
+}
+
+/** What to save on a character that plays in this campaign (or in none). */
+export const campaignLink = (id: string | null) => ({ campaignId: id, rules: (id && all()[id]?.rules) || [] });
+
+/** Put a character in a campaign, or take it out (null), so it follows that campaign's optional rules. */
+export function linkCharacter(charId: string, id: string | null) {
+  const x = getCharacter(charId);
+  if (x) saveCharacter(charId, { ...x.choices, ...campaignLink(id) });
 }
 
 export function deleteCampaign(id: string) {
+  for (const x of listCharacters()) if (x.choices.campaignId === id) linkCharacter(x.id, null);
   delete all()[id];
   write(all());
 }

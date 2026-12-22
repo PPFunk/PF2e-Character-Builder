@@ -8,6 +8,7 @@ describe('encounter budgets', () => {
   it('adjusts for bigger and smaller parties', () => {
     expect(budgetFor('moderate', 5)).toBe(100);
     expect(budgetFor('severe', 3)).toBe(90);
+    expect(budgetFor('low', 5)).toBe(80);
     expect(budgetFor('extreme', 6)).toBe(240);
     expect(budgetFor('trivial', 1)).toBe(10);
   });

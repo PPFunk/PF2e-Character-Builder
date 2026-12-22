@@ -5,11 +5,13 @@ import { CLASS_PICKS, SUBCLASS_PICKS, picksForFeat, type PickDef, type PickOptio
 import { items as ALL_ITEMS, spells as ALL_SPELLS } from '../rules/all';
 import { ancestries } from '../rules/pf2e';
 import { bookOn, isSf } from '../rules/sources';
-import { skillsFor, type Rank, type Skill, type SpellDef } from '../rules/types';
-import type { Choices } from './character';
-import { featSlots, getClass, getFeat, getSubclasses, skillRanksAt } from './character';
+import { skillsFor, type FeatDef, type Rank, type Skill, type SpellDef } from '../rules/types';
+import type { Choices, FeatSlot } from './character';
+import { featSlots, getClass, getFeat, getSubclasses, profsAt, skillRanksAt } from './character';
 import { casterOf } from './spells';
 import { deityPickOptions, deityInnateSpells } from './deity';
+import { archetypeInnateSpells, characterPicks } from './archetypes';
+import { subclassGroups } from '../rules/subclasses';
 
 export interface PickSource { owner: string; ownerName: string; level: number; defs: PickDef[] }
 export interface ActivePick { owner: string; ownerName: string; def: PickDef; level: number; value: string }
@@ -17,8 +19,8 @@ export interface ActivePick { owner: string; ownerName: string; def: PickDef; le
 export const pickKey = (owner: string, key: string) => `${owner}/${key}`;
 export const pickValue = (c: Choices, owner: string, key: string): string | undefined => c.picks?.[pickKey(owner, key)] || undefined;
 
-/** Feat picks for a feat (Pathfinder and Starfinder versions share the name). */
-export const featPicks = (f: { name: string; source?: string } | undefined): PickDef[] => picksForFeat(f);
+/** Everything a feat in a slot asks for: its listed picks, plus ones that depend on the character (a skill to replace one already trained). */
+export const featPicks = (c: Choices, slot: FeatSlot, f: FeatDef | undefined): PickDef[] => (f ? [...picksForFeat(f), ...characterPicks(c, slot, f)] : []);
 
 /** Everything on this character that asks for a choice, up to a level. Class feature picks unlock at their level. */
 export function pickSources(c: Choices, upTo = c.level): PickSource[] {
@@ -28,7 +30,7 @@ export function pickSources(c: Choices, upTo = c.level): PickSource[] {
   if (cls && CLASS_PICKS[cls.id]) out.push({ owner: 'class', ownerName: cls.name, level: 1, defs: CLASS_PICKS[cls.id] });
   for (const slot of featSlots(c, upTo)) {
     const f = getFeat(c.feats[slot.key]);
-    const defs = picksForFeat(f);
+    const defs = featPicks(c, slot, f);
     if (f && defs.length) out.push({ owner: slot.key, ownerName: f.name, level: slot.level, defs });
   }
   return out.map((s) => ({ ...s, defs: s.defs.filter((d) => (d.level ?? s.level) <= upTo) })).filter((s) => s.defs.length);
@@ -146,6 +148,7 @@ export function pickLabel(c: Choices, p: ActivePick): string {
     case 'spell': return ALL_SPELLS.find((s) => s.id === p.value)?.name ?? p.value;
     case 'save': return p.value[0].toUpperCase() + p.value.slice(1);
     case 'feat': return getFeat(c.feats[p.value])?.name ?? '';
+    case 'subclass': return subclassOptions(p.def).find((o) => o.id === p.value)?.name ?? p.value;
     default: return p.value;
   }
 }
@@ -164,6 +167,12 @@ export function pickSummary(c: Choices): { owner: string; ownerName: string; tex
 
 // ---------- Options for each picker ----------
 
+/** Options of the class a dedication feat belongs to (muses, bloodlines, instincts...). */
+const subclassOptions = (def: PickDef) => {
+  const pk = def.pick;
+  return pk.kind === 'subclass' ? subclassGroups(pk.classId).find((g) => g.id === pk.group)?.options ?? [] : [];
+};
+
 const TRADITIONS = ['Arcane', 'Divine', 'Occult', 'Primal'];
 
 /** Options for a picker. Skills are limited to what makes sense (Assurance: skills you're trained in). */
@@ -175,8 +184,8 @@ export function pickOptions(c: Choices, owner: string, def: PickDef): { id: stri
       const list = pk.only ?? skillsFor(isSf(c.sources));
       const own = pickValue(c, owner, def.key);
       return list.map((s) => {
-        const blocked = pk.need === 'trained' ? ranks[s] < 1 : pk.trains ? ranks[s] >= 1 && s !== own : false;
-        return { id: s, name: s, note: pk.need === 'trained' ? (ranks[s] ? undefined : 'not trained') : ranks[s] && s !== own ? 'already trained' : undefined, disabled: blocked };
+        const blocked = pk.need ? ranks[s] < (pk.need === 'expert' ? 2 : 1) : pk.trains ? ranks[s] >= 1 && s !== own : false;
+        return { id: s, name: s, note: pk.need ? (blocked ? `not ${pk.need}` : undefined) : pk.trains && ranks[s] && s !== own ? 'already trained' : undefined, disabled: blocked && !(pk.need && s === own) };
       });
     }
     case 'save': {
@@ -184,9 +193,12 @@ export function pickOptions(c: Choices, owner: string, def: PickDef): { id: stri
       const all = ['fortitude', 'reflex', 'will', ...(pk.perception ? ['perception'] : [])];
       const from = pk.from ? prev(pk.from) : null;
       const not = prev(pk.notFrom);
-      return all.map((s) => ({ id: s, name: s[0].toUpperCase() + s.slice(1), disabled: (from ? !from.includes(s) : false) || not.includes(s) }));
+      const now = profsAt(c, c.level);
+      const low = (s: string) => Boolean(pk.need && now[s as 'will'] < pk.need);
+      return all.map((s) => ({ id: s, name: s[0].toUpperCase() + s.slice(1), disabled: (from ? !from.includes(s) : false) || not.includes(s) || low(s) }));
     }
     case 'list': return pk.options;
+    case 'subclass': return subclassOptions(def).map((o) => ({ id: o.id, name: o.name, note: o.tradition ?? undefined }));
     case 'group': {
       const groups = [...new Set(ALL_ITEMS.filter((i) => i.kind === 'weapon' && i.group && bookOn(c.sources, i.source)).map((i) => i.group!))];
       if (!groups.includes('Brawling')) groups.push('Brawling');
@@ -214,7 +226,7 @@ export function spellOptions(c: Choices, owner: string, def: PickDef): SpellDef[
 
 /** Spells from picks: innate spells from ancestry feats and cantrips from Adapted Cantrip. */
 export function pickedSpells(c: Choices): { spell: SpellDef; why: string; innate: boolean; perDay?: number; tradition: string; castRank?: number }[] {
-  const out: { spell: SpellDef; why: string; innate: boolean; perDay?: number; tradition: string; castRank?: number }[] = [...deityInnateSpells(c)];
+  const out: { spell: SpellDef; why: string; innate: boolean; perDay?: number; tradition: string; castRank?: number }[] = [...deityInnateSpells(c), ...archetypeInnateSpells(c)];
   for (const p of activePicks(c)) {
     if (p.def.pick.kind !== 'spell') continue;
     const spell = ALL_SPELLS.find((s) => s.id === p.value);

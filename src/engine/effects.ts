@@ -27,6 +27,12 @@ export interface EffectInfo {
   con: number; shieldAc?: number; shieldName?: string;
   /** Starfinder character: ally help comes from Starfinder options (Get 'Em instead of Courageous Anthem). */
   sf?: boolean;
+  /** Feats taken, for archetypes that give another class's ability (Rage from Barbarian Dedication). */
+  feats?: Set<string>;
+  /** Instinct ability gained by an archetype barbarian, as an option id. */
+  archetypeInstinct?: string;
+  /** No armor worn (Monk Moves). */
+  unarmored?: boolean;
 }
 
 export const GROUP_NAMES: Record<EffectGroup, string> = {
@@ -39,8 +45,9 @@ const checkOrDc = has('check', 'dc');
 
 /** Rage's extra damage on melee Strikes, by instinct and level (Player Core 2). */
 export function rageText(info: EffectInfo): string {
-  const inst = instinct(info.subclassIds);
-  const spec = info.level >= 7, greater = info.level >= 15;
+  const own = info.classId === 'barbarian';
+  const inst = instinct(own ? info.subclassIds : [info.archetypeInstinct ?? '']);
+  const spec = own && info.level >= 7, greater = own && info.level >= 15;
   const n = inst === 'fury' || inst === 'spirit' || inst === 'superstition' ? (greater ? 13 : spec ? 7 : 3) : inst === 'dragon' ? (greater ? 16 : spec ? 8 : 4) : 2;
   return `+${n} damage on melee Strikes (half with agile weapons). Gain ${Math.max(0, info.level + info.con)} temporary HP when you turn it on. You can't use concentrate actions unless they have the rage trait.${inst === 'superstition' ? ' +2 status bonus to saves against magic.' : ''}`;
 }
@@ -58,7 +65,15 @@ export function availableEffects(info: EffectInfo): EffectDef[] {
   const L = info.level;
   const sub = info.subclassIds;
   // Class abilities. Their extra damage is worked out with the weapon in bonuses.ts (it depends on the weapon).
+  const has1 = (name: string) => Boolean(info.feats?.has(name));
   if (info.classId === 'barbarian') out.push({ id: 'rage', name: 'Rage', group: 'class', text: rageText(info), mods: () => [] });
+  else if (has1('Barbarian Dedication')) out.push({ id: 'rage', name: 'Rage', group: 'class', text: `${rageText(info)} From an archetype, Rage also gives you -1 AC.`,
+    mods: () => [{ label: 'Rage (archetype)', type: 'untyped', value: -1, when: has('ac') }] });
+  if (info.classId !== 'swashbuckler' && has1('Swashbuckler Dedication')) {
+    const speed = has1("Swashbuckler's Speed") ? 10 : 5;
+    out.push({ id: 'panache', name: 'Panache', group: 'class', text: `+${speed} ft. status bonus to your Speed and you can use finishers. You lose it when you use a finisher or the encounter ends.`,
+      mods: () => [{ label: 'Panache', type: 'status', value: speed, when: has('speed') }] });
+  }
   if (info.classId === 'swashbuckler') {
     out.push({ id: 'panache', name: 'Panache', group: 'class', text: `+${panacheSpeed(L)} ft. status bonus to your Speed and you can use finishers. You lose it when you use a finisher or the encounter ends.`,
       mods: () => [{ label: 'Panache', type: 'status', value: panacheSpeed(L), when: has('speed') }] });
@@ -72,13 +87,22 @@ export function availableEffects(info: EffectInfo): EffectDef[] {
         { label: 'Outwit (vs prey)', type: 'circumstance', value: 1, when: has('ac') },
       ] : [] });
   }
+  if (info.classId !== 'ranger' && (has1('Ranger Dedication') || has1('Bounty Hunter Dedication'))) out.push({ id: 'hunt-prey', name: 'Hunting prey', group: 'class',
+    text: '+2 circumstance bonus to Seek and Track your prey, and no penalty for shooting into the second range increment.', mods: () => [] });
+  if (info.classId !== 'rogue' && (has1('Sneak Attacker') || has1('Assassin Dedication'))) out.push({ id: 'off-guard-target', name: has1('Sneak Attacker') ? 'Target off-guard' : 'Your mark is off-guard', group: 'class',
+    text: 'Your agile, finesse and ranged Strikes add the smaller sneak attack damage of your archetype.', mods: () => [] });
+  if (info.classId !== 'operative' && has1('Sharpshooter')) out.push({ id: 'aim', name: 'Aim', group: 'class', text: 'You Aimed at this target: your ranged Strikes add precision damage.', mods: () => [] });
+  if (has1('Dread Marshal Stance')) out.push({ id: 'dread-marshal', name: 'Dread Marshal Stance', group: 'class', text: '+1 status bonus to damage rolls for you and allies in your aura.',
+    mods: () => [{ label: 'Dread Marshal Stance', type: 'status', value: 1, when: has('damage') }] });
+  if (has1('Inspiring Marshal Stance')) out.push({ id: 'inspiring-marshal', name: 'Inspiring Marshal Stance', group: 'class', text: '+1 status bonus to attack rolls, and to saves against mental effects (not added below), for you and allies in your aura.',
+    mods: () => [{ label: 'Inspiring Marshal Stance', type: 'status', value: 1, when: has('attack') }] });
   if (info.classId === 'rogue') out.push({ id: 'off-guard-target', name: 'Target off-guard', group: 'class', text: `Your target is off-guard (flanked, hidden from it, and so on): your agile, finesse and ranged Strikes add Sneak Attack damage.`, mods: () => [] });
   if (info.classId === 'investigator') out.push({ id: 'stratagem', name: 'Devise a Stratagem', group: 'class', text: 'Your agile, finesse and ranged Strikes against the chosen creature add Strategic Strike damage.', mods: () => [] });
   if (info.classId === 'operative') out.push({ id: 'aim', name: 'Aim', group: 'class', text: 'You Aimed at this target: your ranged Strikes add precision damage.', mods: () => [] });
   if (info.classId === 'solarian') out.push({ id: 'photon', name: 'Photon attuned', group: 'class', text: 'Your solar weapon deals extra fire damage equal to half your level.', mods: () => [] });
 
   // Help from allies. An envoy's Get 'Em is their own ability; anyone else in Starfinder gets it from an envoy ally.
-  if (info.sf) out.push({ id: 'get-em', name: "Get 'Em", group: info.classId === 'envoy' ? 'class' : 'help',
+  if (info.sf) out.push({ id: 'get-em', name: "Get 'Em", group: info.classId === 'envoy' || info.feats?.has('Envoy Dedication') ? 'class' : 'help',
     text: "+1 status bonus to attack rolls against the enemy an envoy singled out (Lead by Example also adds +1 status to later Strike damage against it).",
     mods: () => [{ label: "Get 'Em", type: 'status', value: 1, when: has('attack') }] });
   if (!info.sf) out.push({ id: 'courageous-anthem', name: 'Courageous Anthem', group: 'help', text: '+1 status bonus to attack rolls, damage rolls, and saves against fear.',
@@ -164,11 +188,17 @@ export function availableEffects(info: EffectInfo): EffectDef[] {
 
 /** Effects that always count, whether or not anything is turned on (half of panache's speed after 3rd level). */
 function passiveMods(info: EffectInfo): Mod[] {
+  const speed = (label: string, value: number): Mod => ({ label, type: 'status', value, when: has('speed') });
+  const f = info.feats;
+  const out: Mod[] = [];
+  if (f?.has('Monk Moves') && info.unarmored) out.push(speed('Monk Moves (no armor)', 10));
+  if (f?.has("Scout's Speed")) out.push(speed("Scout's Speed", 10));
+  if (f?.has("Swashbuckler's Speed")) out.push(speed("Swashbuckler's Speed", 5));
   if (info.classId === 'swashbuckler' && info.level >= 3) {
     const half = Math.floor(panacheSpeed(info.level) / 2 / 5) * 5;
-    return [{ label: 'Vivacious speed (without panache)', type: 'status', value: half, when: has('speed') }];
+    out.push(speed('Vivacious speed (without panache)', half));
   }
-  return [];
+  return out;
 }
 
 /** Turned-on effects that this character still has (a removed shield drops "Shield raised"). */
