@@ -5,12 +5,30 @@ import { bookOn } from '../rules/sources';
 import type { ItemDef } from '../rules/types';
 import { WEAPON_TRAINING } from '../rules/equipment';
 import { itemBonuses, type Bonused } from './bonuses';
-import { attributesAt, bonusContext, effectInfo, getClass, getSubclasses, profPart, profsAt } from './character';
+import { attributesAt, bonusContext, effectInfo, featsAt, getClass, getSubclasses, profPart, profsAt } from './character';
 import { activeMods, modsFor } from './effects';
 import type { Part } from './character';
 import type { Choices } from './character';
 
 export const isAlchemist = (c: Choices) => getClass(c)?.id === 'alchemist';
+
+/** Alchemy from archetypes. With several sources you use the highest number, but can make items any of them allows. */
+interface ArchetypeAlchemy { /** Versatile vials a day (Alchemist Dedication). */ vials: number; /** Free items a day. */ daily: number;
+  /** Makes items from a formula book (Alchemist archetype). */ book: boolean;
+  /** Kinds of items made without a formula: Healing (herbalist) and Poison (poisoner). */ kinds: string[] }
+export function archetypeAlchemy(c: Choices): ArchetypeAlchemy {
+  const names = featsAt(c, c.level).map((f) => f.name);
+  const count = (n: string) => names.filter((x) => x === n).length;
+  const kit = (dedication: string, more: string) => (count(dedication) ? 4 + 2 * Math.min(2, count(more)) : 0);
+  const herbs = kit('Herbalist Dedication', 'Advanced Herbalism'), poisons = kit('Poisoner Dedication', 'Advanced Poisoncraft');
+  return {
+    vials: count('Alchemist Dedication') ? 4 + Math.min(3, count('Voluminous Vials')) : 0,
+    daily: Math.max(count('Advanced Alchemy') ? 4 : 0, herbs, poisons),
+    book: count('Alchemist Dedication') > 0, kinds: [...(herbs ? ['Healing'] : []), ...(poisons ? ['Poison'] : [])],
+  };
+}
+/** Does this character make alchemical items, as an alchemist or through an archetype? */
+export const hasAlchemy = (c: Choices) => { const a = archetypeAlchemy(c); return isAlchemist(c) || a.vials > 0 || a.daily > 0; };
 
 /** "Alchemist's Fire (Lesser)" → "Alchemist's Fire". One formula covers every version of an item. */
 export const formulaBase = (name: string) => name.replace(/ \((Minor|Lesser|Moderate|Greater|Major|True)\)$/, '');
@@ -41,9 +59,14 @@ const FIELD: Record<string, { label: string; fits: (f: Formula) => boolean }> = 
 
 /** Every formula the alchemist chooses, up to their level. */
 export function formulaSlots(c: Choices, upTo = c.level): FormulaSlot[] {
-  if (!isAlchemist(c)) return [];
   const out: FormulaSlot[] = [];
+  const archetype = archetypeAlchemy(c).book;
+  if (!isAlchemist(c) && !archetype) return [];
   for (let i = 0; i < 4; i++) out.push({ key: `ac-${i}`, level: 1, label: '1st-level formula', why: 'Alchemical Crafting', fits: firstLevel });
+  if (!isAlchemist(c)) {
+    for (let i = 0; i < 4; i++) out.push({ key: `ad-${i}`, level: 1, label: `Formula up to level ${upTo}`, why: 'Alchemist Dedication', fits: (f) => f.level <= upTo });
+    return out;
+  }
   for (let i = 0; i < 2; i++) out.push({ key: `fb-${i}`, level: 1, label: '1st-level formula', why: 'Formula book', fits: firstLevel });
   const field = getSubclasses(c).map((o) => FIELD[o.id]).find(Boolean);
   if (field) for (let i = 0; i < 2; i++) out.push({ key: `rf-${i}`, level: 1, label: `1st-level ${field.label.toLowerCase()}`, why: 'Research field', fits: (f) => firstLevel(f) && field.fits(f) });
@@ -62,6 +85,13 @@ export function formulasForSlot(c: Choices, slot: FormulaSlot): Formula[] {
 export function formulaBook(c: Choices): Formula[] {
   return formulaSlots(c).map((s) => getFormula(c.formulas?.[s.key])).filter((f): f is Formula => Boolean(f));
 }
+/** What can be made with today's free items: the formula book, plus every healing item or poison for herbalists and poisoners. */
+export function dailyFormulas(c: Choices): Formula[] {
+  const a = archetypeAlchemy(c);
+  const kinds = FORMULAS.filter((f) => f.level <= c.level && f.traits.some((t) => a.kinds.includes(t)) && f.variants.some((v) => bookOn(c.sources, v.source)));
+  const book = isAlchemist(c) || featsAt(c, c.level).some((f) => f.name === 'Advanced Alchemy') ? formulaBook(c) : [];
+  return [...new Set([...book, ...kinds])];
+}
 
 export function formulaProblems(c: Choices): string[] {
   const empty = formulaSlots(c).filter((s) => !getFormula(c.formulas?.[s.key])).length;
@@ -73,9 +103,9 @@ export const bestVariant = (c: Choices, f: Formula) => [...f.variants].reverse()
 
 const int = (c: Choices) => attributesAt(c, c.level).int;
 /** Advanced alchemy: infused items made during daily preparations. */
-export const dailyItems = (c: Choices) => Math.max(0, 4 + int(c));
+export const dailyItems = (c: Choices) => Math.max(isAlchemist(c) ? 4 + int(c) : 0, archetypeAlchemy(c).daily);
 /** Versatile vials made during daily preparations (also the most you can hold). */
-export const vialMax = (c: Choices) => Math.max(0, 2 + int(c));
+export const vialMax = (c: Choices) => Math.max(isAlchemist(c) ? 2 + int(c) : 0, archetypeAlchemy(c).vials);
 
 /** Bombs: attack with Dexterity, alchemical bomb proficiency (it follows the weapon progression) and the item bonus of stronger bombs. */
 const ITEM_BONUS: Record<string, number> = { Moderate: 1, Greater: 2, Major: 3, True: 4 };
@@ -85,7 +115,7 @@ export function bombAttackParts(c: Choices, item: Pick<ItemDef, 'name'>): Part[]
   const bonus = ITEM_BONUS[grade] ?? 0;
   // Alchemists are trained in bombs; anyone else needs martial weapon training (bombs are martial thrown weapons).
   const trained = isAlchemist(c) || (WEAPON_TRAINING[c.classId ?? ''] ?? []).includes('Martial');
-  const rank = trained ? profsAt(c, c.level).weapons : 0;
+  const rank = trained ? profsAt(c, c.level).weapons : archetypeAlchemy(c).book ? 1 : 0;
   const fx = modsFor(activeMods(effectInfo(c), c.effects), ['check', 'attack', 'strike', 'ranged', 'dex']);
   return [{ label: 'Dexterity', value: a.dex }, profPart(rank, c.level, 'bombs'), ...(bonus ? [{ label: `Item bonus (${grade.toLowerCase()} bomb)`, value: bonus }] : []), ...fx.parts];
 }

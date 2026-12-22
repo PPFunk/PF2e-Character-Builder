@@ -22,6 +22,11 @@ import { deityBackground, deityFeatProblems, deityProblems, deitySkillGrants, ge
 import { deityAttributes } from '../rules/deities';
 import { solarWeapon } from './picks';
 import { adoptedAncestries, assuranceSkills, pickProblems, dragonDamageType, pickedGroups, pickLores, pickMovement, pickSaveRanks, pickSpeed, pickStrikes, pickTrainedSkills } from './picks';
+import {
+  archetypeArmor, archetypeClassDCs, archetypeGrantedFeats, archetypeInstinct, archetypeLores, archetypeOffers, archetypePrereq, archetypeProblems, archetypeSaves, archetypeSkillRanks,
+  archetypeSkills, archetypeSolarWeapon, hasSolarFlare, resiliency, spellSources, weaponTraining, type Casting,
+} from './archetypes';
+import { STRONG_FISTS, isArchetypeFeat } from '../rules/archetypes';
 
 export interface SpellUse { slots: Record<string, boolean>; ranks: Record<string, number>; focus: number; font: number; /** Alchemist: versatile vials used, and infused items used by item id. */ vials?: number; items?: Record<string, number> }
 export const freshUse = (): SpellUse => ({ slots: {}, ranks: {}, focus: 0, font: 0 });
@@ -359,13 +364,16 @@ export function attributesAt(c: Choices, level: number): Record<Attribute, numbe
 
 /** Skill proficiency ranks at a level. */
 export function skillRanksAt(c: Choices, level: number): Record<Skill, Rank> {
-  const trained = new Set<Skill>([...grantedSkills(c), ...c.extraSkills, ...pickTrainedSkills(c, level)]);
+  const trained = new Set<Skill>([...grantedSkills(c), ...c.extraSkills, ...pickTrainedSkills(c, level), ...archetypeSkills(c, level)]);
   const ranks = Object.fromEntries(SKILLS.map((s) => [s, trained.has(s) ? 1 : 0])) as Record<Skill, Rank>;
   const cls = getClass(c);
   if (!cls) return ranks;
-  for (const L of skillIncreaseLevels(cls.id)) {
-    if (L > level) break;
-    const s = c.skillIncreases[L];
+  const raised = archetypeSkillRanks(c, level);
+  const increases = skillIncreaseLevels(cls.id);
+  for (let L = 1; L <= level; L++) {
+    // Archetype feats that make you an expert or better come before that level's skill increase.
+    for (const r of raised) if (r.level === L) ranks[r.skill] = Math.max(ranks[r.skill], r.rank === 'up' ? (ranks[r.skill] ? 2 : 1) : r.rank) as Rank;
+    const s = increases.includes(L) ? c.skillIncreases[L] : null;
     if (s && ranks[s] < maxSkillRank(L)) ranks[s] = (ranks[s] + 1) as Rank;
   }
   return ranks;
@@ -383,13 +391,15 @@ export function profsAt(c: Choices, level: number): Record<ProfStat, Rank> {
   for (const [L, stat, rank] of steps) if (L <= level && rank > r[stat]) r[stat] = rank;
   // Canny Acumen, monk paths to perfection.
   for (const [stat, rank] of Object.entries(pickSaveRanks(c, level))) if (rank > r[stat as ProfStat]) r[stat as ProfStat] = rank;
+  for (const stat of archetypeSaves(c, level)) if (r[stat] < 3) r[stat] = 3;
   return r;
 }
 
 export type SlotType = 'ancestry' | 'class' | 'skill' | 'general';
 export interface FeatSlot { key: string; level: number; type: SlotType; label: string; /** Only feats with this trait fit. */ trait?: string;
   /** Highest feat level that fits, when lower than the slot's level (Natural Ambition gives a 1st-level class feat). */ maxLevel?: number;
-  /** Set for a slot that comes from another feat (Natural Ambition, General Training): that feat's slot key. */ parent?: string }
+  /** Set for a slot that comes from another feat (Natural Ambition, General Training): that feat's slot key. */ parent?: string;
+  /** Takes feats of this class instead of the character's own (Basic Maneuver). */ of?: string; /** Takes another archetype's dedication feat (Social Purview, Multitalented). */ dedication?: 'any' | 'multiclass' }
 export const SLOT_NAMES: Record<SlotType, string> = { ancestry: 'Ancestry feat', class: 'Class feat', skill: 'Skill feat', general: 'General feat' };
 
 /** Every feat slot from level 1 up to the character's level. */
@@ -412,7 +422,9 @@ export function featSlots(c: Choices, upTo = c.level): FeatSlot[] {
     const f = getFeat(c.feats[out[i].key]);
     for (const d of picksForFeat(f)) {
       if (d.pick.kind !== 'feat') continue;
-      out.splice(i + 1, 0, { key: `${out[i].key}>${d.key}`, level: out[i].level, type: d.pick.type, maxLevel: d.pick.level, trait: d.pick.trait, parent: out[i].key, label: `${SLOT_NAMES[d.pick.type]} (${f!.name})` });
+      const maxLevel = d.pick.level === 'slot' ? out[i].level : d.pick.level === 'half' ? Math.floor(out[i].level / 2) : d.pick.level;
+      const what = d.pick.of ? `${d.pick.of} feat` : d.pick.dedication ? (d.pick.dedication === 'multiclass' ? 'Multiclass dedication' : 'Dedication feat') : SLOT_NAMES[d.pick.type];
+      out.splice(i + 1, 0, { key: `${out[i].key}>${d.key}`, level: out[i].level, type: d.pick.type, maxLevel, trait: d.pick.trait, of: d.pick.of, dedication: d.pick.dedication, parent: out[i].key, label: `${what} (${f!.name})` });
     }
   }
   return out;
@@ -449,6 +461,7 @@ export function grantedFeatNames(c: Choices): string[] {
   for (const o of getSubclasses(c)) out.push(...(o.feats ?? []));
   // Warpriest: Deadly Simplicity when the deity's favored weapon is simple or an unarmed attack.
   if (doctrineOf(c) === 'warpriest' && favoredWeaponItems(c).some((w) => w.category === 'Simple' || w.category === 'Unarmed')) out.push('Deadly Simplicity');
+  out.push(...archetypeGrantedFeats(c));
   return [...new Set(out)];
 }
 
@@ -463,7 +476,8 @@ export function favoredWeaponItems(c: Choices): { name: string; category?: strin
 export function effectInfo(c: Choices): EffectInfo {
   const shield = c.shieldId && c.inventory?.[c.shieldId] ? getItem(c.shieldId) : undefined;
   return { level: c.level, classId: c.classId ?? null, subclassIds: getSubclasses(c).map((o) => o.id),
-    con: attributesAt(c, c.level).con, shieldAc: shield?.ac, shieldName: shield?.name, sf: isSf(c.sources) };
+    con: attributesAt(c, c.level).con, shieldAc: shield?.ac, shieldName: shield?.name, sf: isSf(c.sources),
+    feats: new Set(featsAt(c, c.level).map((f) => f.name)), archetypeInstinct: archetypeInstinct(c), unarmored: !wornArmor(c) };
 }
 
 /** What the damage bonus rules need to know about a character. */
@@ -475,7 +489,7 @@ export function bonusContext(c: Choices): BonusContext {
     weaponRank: profsAt(c, c.level).weapons,
     active: new Set(activeEffects(info, c.effects).map((e) => e.def.id)),
     mods: [...activeMods(info, c.effects), ...pickSpeed(c).map((x): Mod => ({ label: x.label, type: 'status', value: x.value, when: (t) => t.has('speed') }))],
-    rageType: dragonDamageType(c),
+    rageType: dragonDamageType(c), archetypeInstinct: info.archetypeInstinct,
   };
 }
 
@@ -497,13 +511,21 @@ export function ancestryTraits(c: Choices): string[] {
   return t;
 }
 
+/** Armor being worn, unless it counts as unarmored (explorer's clothing). */
+function wornArmor(c: Choices): ItemDef | undefined {
+  const worn = c.armorWorn && c.inventory?.[c.armorWorn] ? getItem(c.armorWorn) : undefined;
+  return worn?.category === 'Unarmored' ? undefined : worn;
+}
+
 export function featFitsSlot(c: Choices, f: FeatDef, slot: FeatSlot): boolean {
+  if (archetypeOffers(c, f, slot).some((x) => x.level <= (slot.maxLevel ?? slot.level))) return true;
+  if (isArchetypeFeat(f) || slot.dedication) return false;
   if (f.level > (slot.maxLevel ?? slot.level)) return false;
   if (slot.trait && !f.traits.includes(slot.trait)) return false;
   const cls = getClass(c);
   switch (slot.type) {
     case 'ancestry': return ancestryTraits(c).some((t) => f.traits.includes(t));
-    case 'class': return Boolean(cls && f.traits.includes(cls.name));
+    case 'class': return f.traits.includes(slot.of ?? cls?.name ?? '-');
     case 'skill': return f.traits.includes('Skill');
     case 'general': return f.traits.includes('General');
   }
@@ -516,7 +538,8 @@ const norm = (s: string) => s.toLowerCase().replace(/\s*\([^)]*\)\s*/g, ' ').rep
 
 /** Checks a feat's prerequisites at a level. Things the app cannot check yet come back as 'unknown'. */
 export function prereqStatus(c: Choices, f: FeatDef, level: number, excludeKey?: string): { status: PrereqStatus; unmet: string[]; unknown: string[] } {
-  const res = { status: 'met' as PrereqStatus, unmet: [] as string[], unknown: [] as string[] };
+  const rules = archetypeProblems(c, f, level, excludeKey);
+  const res = { status: (rules.unmet.length ? 'unmet' : rules.unknown.length ? 'unknown' : 'met') as PrereqStatus, ...rules };
   if (!f.prerequisites) return res;
   const ranks = skillRanksAt(c, level);
   const profs = profsAt(c, level);
@@ -555,14 +578,19 @@ export function prereqStatus(c: Choices, f: FeatDef, level: number, excludeKey?:
   const combine = (xs: PrereqStatus[], any: boolean): PrereqStatus =>
     any ? (xs.includes('met') ? 'met' : xs.includes('unknown') ? 'unknown' : 'unmet')
       : (xs.includes('unmet') ? 'unmet' : xs.includes('unknown') ? 'unknown' : 'met');
-  const groups = f.prerequisites.split(/;\s*/).map((g) => {
+  const groups = f.prerequisites.replace(/(Spellcasting), (?=master|leg)/, '$1; ').split(/;\s*/).map((g) => {
+    const special = archetypePrereq(c, g, level, f);
+    if (special) {
+      if (special !== 'met') res[special].push(g);
+      return special;
+    }
     const isOr = /\bor\b/i.test(g);
     const parts = isOr ? g.split(/,\s*(?:or\s+)?|\s+or\s+/i) : g.split(/,\s*/);
     const st = combine(parts.map(atom), isOr);
     if (st === 'unmet') res.unmet.push(g); else if (st === 'unknown') res.unknown.push(g);
     return st;
   });
-  res.status = combine(groups, false);
+  res.status = combine([res.status, ...groups], false);
   return res;
 }
 
@@ -577,6 +605,11 @@ export function heritageFeats(c: Choices, h: Heritage): FeatDef[] {
 export function featsForSlot(c: Choices, slot: FeatSlot): FeatDef[] {
   const takenElsewhere = new Set(Object.entries(c.feats).filter(([k]) => k !== slot.key && featSlots(c).some((s) => s.key === k)).map(([, v]) => v));
   return ALL_FEATS.filter((f) => bookOn(c.sources, f.source) && featFitsSlot(c, f, slot) && (f.multiple || !takenElsewhere.has(f.id)))
+    // Feats borrowed by an archetype show the level it offers them at, unless they are this class's own.
+    .map((f) => {
+      const offers = f.level > 0 && !f.traits.includes(slot.of ?? getClass(c)?.name ?? '-') ? archetypeOffers(c, f, slot) : [];
+      return offers.length ? { ...f, level: Math.min(...offers.map((x) => x.level)) } : f;
+    })
     .sort((a, b) => b.level - a.level || a.name.localeCompare(b.name));
 }
 
@@ -614,7 +647,11 @@ export interface Sheet {
   perception: number; perceptionRank: Rank;
   saves: { name: string; rank: Rank; total: number; parts: Part[]; fx?: number }[];
   classDC: number; classDCRank: Rank;
+  /** Class DCs of other classes, from dedication feats. */
+  otherDCs: { name: string; dc: number; rank: Rank }[];
   spell?: { tradition: string; attack: number; dc: number; rank: Rank; parts: Part[] };
+  /** Spells from archetypes, each with its own attribute, spell attack and DC. */
+  casting: (Casting & { attack: number; dc: number; parts: Part[] })[];
   subclasses: SubclassOption[];
   skills: { name: string; rank: Rank; total: number; parts: Part[]; fx?: number; /** Assurance result (10 + proficiency). */ assurance?: number }[];
   hpParts: Part[]; speedParts: Part[]; perceptionParts: Part[];
@@ -671,6 +708,9 @@ const solarStrikes = (c: Choices) => [
   { name: 'Solar flare (photon)', damage: '1d6 F', traits: ['Attuned', 'Solarian'], category: 'Martial', ranged: true, range: 30, group: 'Brawling' },
 ];
 
+/** What decides how well a character uses a weapon. `rank` sets a lowest proficiency rank. */
+type ArmedWith = { name?: string; category?: string; ranged?: boolean; group?: string; hands?: string; traits?: string[]; rank?: Rank };
+
 /** Weapons in hand. Older saves without this list wield weapons in order until both hands are full. */
 export type Strike = { name: string; attack: number; damage: string; traits: string[]; range?: string; map: string; trained: boolean;
   /** What is already added to the damage, and situational extras to roll instead. */
@@ -699,6 +739,10 @@ export function handsUsed(c: Choices): number {
 
 /** Armor categories the character is trained in, including ones a subclass adds. */
 export function armorCategories(c: Choices): string[] {
+  const own = armorCategoriesOf(c);
+  return [...new Set([...own, ...Object.keys(archetypeArmor(c, own, 1))])];
+}
+function armorCategoriesOf(c: Choices): string[] {
   const cls = getClass(c);
   if (!cls) return [];
   const out = [...(ARMOR_TRAINING[cls.id] ?? [])];
@@ -708,6 +752,12 @@ export function armorCategories(c: Choices): string[] {
   if (ids.includes('leadership-style-from-the-front')) out.push('Medium');
   return [...new Set(out)];
 }
+/** Proficiency rank in a category of armor (or none), given the rank in the class's own armor. */
+export function armorRank(c: Choices, category: string | undefined, own: Rank): Rank {
+  if (!category || category === 'Unarmored') return own;
+  const byClass = armorCategoriesOf(c);
+  return byClass.includes(category) ? own : archetypeArmor(c, byClass, own)[category] ?? 0;
+}
 
 function armorText(c: Choices, cls: ClassDef): string {
   const ids = getSubclasses(c).map((o) => o.id);
@@ -715,7 +765,8 @@ function armorText(c: Choices, cls: ClassDef): string {
   if (ids.includes('doctrine-warpriest')) return 'Trained: light armor, medium armor (Warpriest) and unarmored.';
   if (ids.includes('leadership-style-from-the-front')) return 'Trained: light armor, medium armor (From the Front) and unarmored.';
   if (cls.id === 'cleric') return 'Untrained in armor. Trained: unarmored.';
-  return cls.armor;
+  const extra = Object.keys(archetypeArmor(c, armorCategoriesOf(c), 1)).map((x) => x.toLowerCase());
+  return cls.armor + (extra.length ? ` From your archetype: ${extra.join(' and ')} armor.` : '');
 }
 
 export function buildSheet(c: Choices): Sheet | null {
@@ -731,7 +782,7 @@ export function buildSheet(c: Choices): Sheet | null {
   const skillParts = (attr: Attribute, rank: Rank): Part[] => [{ label: ATTR_NAME[attr], value: a[attr] }, profPart(rank, L)];
   const skills: Sheet['skills'] = skillsFor(isSf(c.sources)).map((s) => ({ name: s, rank: ranks[s], total: a[SKILL_ATTRIBUTE[s]] + P(ranks[s]), parts: skillParts(SKILL_ATTRIBUTE[s], ranks[s]) }));
   skills.push({ name: backgroundLore(c) ?? 'Lore (not named yet)', rank: 1, total: a.int + P(1), parts: skillParts('int', 1) });
-  for (const lore of pickLores(c, L)) if (!skills.some((x) => x.name.toLowerCase() === lore.name.toLowerCase()))
+  for (const lore of [...pickLores(c, L), ...archetypeLores(c, L, ranks.Society)]) if (!skills.some((x) => x.name.toLowerCase() === lore.name.toLowerCase()))
     skills.push({ name: lore.name, rank: lore.rank, total: a.int + P(lore.rank), parts: [...skillParts('int', lore.rank).slice(0, 1), { ...profPart(lore.rank, L), note: `from ${lore.why}` }] });
   const assured = new Set([...assuranceSkills(c), ...grantedFeatNames(c).map((f) => f.match(/^Assurance \((.+)\)$/)?.[1]).filter((x): x is string => Boolean(x))]);
   for (const sk of skills) if (assured.has(sk.name)) sk.assurance = 10 + P(sk.rank);
@@ -750,8 +801,8 @@ export function buildSheet(c: Choices): Sheet | null {
   const worn = c.armorWorn && c.inventory?.[c.armorWorn] ? getItem(c.armorWorn) : undefined;
   const shield = c.shieldId && c.inventory?.[c.shieldId] ? getItem(c.shieldId) : undefined;
   const trainedArmor = armorCategories(c);
-  const trainedArmorOrUnarmored = (w?: ItemDef) => !w || w.category === 'Unarmored' || trainedArmor.includes(w.category ?? '');
-  const armorProf = trainedArmorOrUnarmored(worn) ? P(pr.unarmored) : 0;
+  const acRank = armorRank(c, worn?.category, pr.unarmored);
+  const armorProf = P(acRank);
   const strongEnough = !worn?.strength || a.str >= worn.strength;
   const armorSpeed = Math.min(0, (worn?.speedPenalty ?? 0) + (strongEnough && worn?.speedPenalty ? 5 : 0)) + (shield?.speedPenalty ?? 0);
   const checkPenalty = !strongEnough ? worn?.checkPenalty ?? 0 : 0;
@@ -768,7 +819,10 @@ export function buildSheet(c: Choices): Sheet | null {
   // Strikes: fist plus every weapon bought.
   const weaponCats = WEAPON_TRAINING[cls.id] ?? ['Simple'];
   const groups = pickedGroups(c);
-  const weaponRank = (w: { name?: string; category?: string; ranged?: boolean; group?: string }): Rank => {
+  // Archetypes can make weapons count as an easier category (Archer, Mauler) or set a lowest rank (Fighter Dedication).
+  const training = weaponTraining(c);
+  const weaponRank = (w: ArmedWith): Rank => Math.max(w.rank ?? 0, classWeaponRank({ ...w, category: training.category(w) }), training.least({ ...w, category: training.category(w) })) as Rank;
+  const classWeaponRank = (w: ArmedWith): Rank => {
     // Fighter weapon mastery and weapon legend: better ranks in the picked weapon groups.
     if (cls.id === 'fighter' && L >= 5 && groups.mastery) {
       const adv = w.category === 'Advanced';
@@ -796,11 +850,11 @@ export function buildSheet(c: Choices): Sheet | null {
   const mods: Mod[] = bctx.mods ?? [];
   const info = effectInfo(c);
   const flurry = cls.id === 'ranger' && info.subclassIds.includes('hunters-edge-flurry') && bctx.active?.has('hunt-prey');
-  const strike = (w: { name: string; damage?: string; traits: string[]; ranged?: boolean; range?: number; category?: string; group?: string; rage?: boolean }, hands = 1) => {
+  const strike = (w: ArmedWith & { name: string; damage?: string; traits: string[]; range?: number; rage?: boolean }, hands = 1) => {
     const base = w.traits.map((t) => t.split(' ')[0]);
     const rank = weaponRank(w);
     const attr = w.ranged ? a.dex : base.includes('Finesse') ? Math.max(a.str, a.dex) : a.str;
-    const flare = w.name.startsWith('Solar flare'); // adds Strength to damage, like a thrown weapon
+    const flare = w.name.startsWith('Solar flare') && cls.id === 'solarian'; // adds Strength to damage, like a thrown weapon
     const strDmg = !w.ranged || base.includes('Thrown') || flare ? a.str : base.includes('Propulsive') ? (a.str > 0 ? Math.floor(a.str / 2) : a.str) : 0;
     const specDmg = specFor(rank);
     const bonus = strDmg + specDmg;
@@ -839,23 +893,30 @@ export function buildSheet(c: Choices): Sheet | null {
       fx: { hit: hitFx.total, dmg: effectDmg } };
   };
   const held = wieldedWeapons(c);
+  const strongFist = cls.id === 'monk' || STRONG_FISTS.some(has);
+  const tough = resiliency(c);
+  const casting = spellSources(c).map((x) => {
+    const rank = Math.max(x.rank, pr.spell) as Rank;
+    return { ...x, rank, attack: a[x.attr] + P(rank), dc: 10 + a[x.attr] + P(rank), parts: [{ label: ATTR_NAME[x.attr], value: a[x.attr] }, profPart(rank, L)] };
+  });
   const sheet: Sheet = {
     effects: activeEffects(info, c.effects), fx: {},
     name: c.name || 'Unnamed hero', level: L, ancestry, heritage: heritage?.name ?? '', background, cls,
     attrs: a,
-    hp: (heritage?.hp ?? ancestry.hp) + (cls.hp + a.con) * L + (has('Toughness') ? L : 0),
+    hp: (heritage?.hp ?? ancestry.hp) + (cls.hp + a.con) * L + (has('Toughness') ? L : 0) + tough.reduce((t, x) => t + x.value, 0),
     hpParts: [
       { label: heritage?.hp ? `${heritage.name} heritage` : `${ancestry.name} ancestry`, value: heritage?.hp ?? ancestry.hp, note: 'once, at 1st level' },
       { label: `${cls.name} class`, value: cls.hp * L, note: `${cls.hp} per level × ${L}` },
       { label: 'Constitution', value: a.con * L, note: `${fmt(a.con)} per level × ${L}` },
       ...(has('Toughness') ? [{ label: 'Toughness feat', value: L, note: `+1 per level × ${L}` }] : []),
+      ...tough,
     ],
     ac: 10 + Math.min(a.dex, worn?.dexCap ?? 99) + armorProf + (worn?.ac ?? 0),
     acParts: [
       { label: 'Base', value: 10 },
       { label: 'Dexterity', value: Math.min(a.dex, worn?.dexCap ?? 99), note: worn && a.dex > (worn.dexCap ?? 99) ? `your +${a.dex} is capped at +${worn.dexCap} by ${worn.name}` : undefined },
-      { label: `Proficiency (${['untrained', 'trained', 'expert', 'master', 'legendary'][trainedArmorOrUnarmored(worn) ? pr.unarmored : 0]} in ${worn ? (worn.category ?? '').toLowerCase() + ' armor' : 'unarmored defense'})`, value: armorProf,
-        note: armorProf ? `${pr.unarmored * 2} for rank + ${L} for level` : 'not trained, so no bonus' },
+      { label: `Proficiency (${['untrained', 'trained', 'expert', 'master', 'legendary'][acRank]} in ${worn ? (worn.category ?? '').toLowerCase() + ' armor' : 'unarmored defense'})`, value: armorProf,
+        note: armorProf ? `${acRank * 2} for rank + ${L} for level` : 'not trained, so no bonus' },
       ...(worn ? [{ label: `Armor: ${worn.name}`, value: worn.ac ?? 0 }] : [{ label: 'Armor: none worn', value: 0 }]),
     ],
     armorWorn: worn, shield, armorNote,
@@ -869,7 +930,7 @@ export function buildSheet(c: Choices): Sheet | null {
       ...(shield?.speedPenalty ? [{ label: `Shield: ${shield.name}`, value: shield.speedPenalty }] : []),
     ],
     senseList: [vision(ancestry, heritage), ...(heritage?.extraSenses ?? '').split(/,\s*/).filter((x) => x && !/speed|breathe/i.test(x))],
-    movement: [...(heritage?.extraSenses ?? '').split(/,\s*/).filter((x) => /speed|breathe/i.test(x)), ...pickMovement(c)],
+    movement: [...(heritage?.extraSenses ?? '').split(/,\s*/).filter((x) => /speed|breathe/i.test(x)), ...pickMovement(c), ...(has('Rope Runner') ? ['Climb Speed 15 feet (ropes only)'] : [])],
     senses: buildSheetBasics(c).senses,
     languages: [...ancestry.languages, ...intLang],
     perception: a.wis + P(pr.perception), perceptionRank: pr.perception,
@@ -880,14 +941,21 @@ export function buildSheet(c: Choices): Sheet | null {
       { name: 'Will', rank: pr.will, total: a.wis + P(pr.will), parts: [{ label: 'Wisdom', value: a.wis }, profPart(pr.will, L)] },
     ],
     classDC: 10 + key + P(pr.classDC), classDCRank: pr.classDC,
+    otherDCs: archetypeClassDCs(c).map((x) => {
+      const k = classes.find((y) => y.id === x.classId)!;
+      return { name: k.name, rank: x.rank, dc: 10 + Math.max(...k.keyAttribute.map((y) => a[y])) + P(x.rank) };
+    }),
+    casting,
     spell: cls.spellcasting ? { tradition: getSubclasses(c).find((o) => o.tradition)?.tradition ?? cls.spellcasting.tradition, attack: spellKey + P(pr.spell), dc: 10 + spellKey + P(pr.spell), rank: pr.spell,
       parts: [{ label: ATTR_NAME[cls.spellcasting.attribute ?? c.keyAttribute], value: spellKey }, profPart(pr.spell, L)] } : undefined,
     skills,
     gearStrikes: Object.fromEntries(Object.entries(c.inventory ?? {}).filter(([, n]) => n > 0).map(([id]) => getItem(id))
       .filter((i): i is ItemDef => i?.kind === 'weapon').map((i) => [i.id, strike(i, handOptions(i)[0])])),
-    strikes: [strike({ name: 'Fist', damage: cls.id === 'monk' ? '1d6 B' : '1d4 B', traits: ['Agile', 'Finesse', 'Nonlethal', 'Unarmed'], category: 'Unarmed', group: 'Brawling' }),
-      ...pickStrikes(c).map((x) => strike({ name: x.rage ? `${x.name} (while raging)` : x.name, damage: x.rage && L >= 7 ? stepDie(x.damage) : x.damage, traits: x.traits, category: 'Unarmed', group: 'Brawling', rage: x.rage })),
+    strikes: [strike({ name: 'Fist', damage: strongFist ? '1d6 B' : '1d4 B', traits: ['Agile', 'Finesse', 'Nonlethal', 'Unarmed'], category: 'Unarmed', group: 'Brawling' }),
+      ...pickStrikes(c).map((x) => strike({ name: x.rage ? `${x.name} (while raging)` : x.name, damage: x.rage && L >= 7 && cls.id === 'barbarian' ? stepDie(x.damage) : x.damage, traits: x.traits, category: 'Unarmed', group: 'Brawling', rage: x.rage })),
       ...(cls.id === 'solarian' ? solarStrikes(c).flatMap((w) => w.traits.includes('Two-Hand d10') ? [strike(w, 1), strike(w, 2)] : [strike(w)]) : []),
+      ...(cls.id === 'solarian' ? [] : [...archetypeSolarWeapon(c), ...(hasSolarFlare(c) ? solarStrikes(c).slice(1).map((w) => ({ ...w, rank: archetypeSolarWeapon(c)[0]?.rank })) : [])]
+        .flatMap((w) => (w.traits.includes('Two-Hand d10') ? [strike(w, 1), strike(w, 2)] : [strike(w)]))),
       ...held.map(({ item, hands }) => strike(item, hands))],
     feats: grantedFeatNames(c),
     chosenFeats: chosen,
@@ -924,5 +992,9 @@ function applyEffects(s: Sheet, mods: Mod[], keyAttr: Attribute, castAttr: Attri
     const sp = s.spell;
     add(['check', 'attack', 'spell', castAttr], 'spellAttack', (t, p) => { sp.attack += t; sp.parts = [...sp.parts, ...p]; });
     add(['dc', 'spell', castAttr], 'spellDC', (t) => { sp.dc += t; });
+  }
+  for (const sp of s.casting) {
+    add(['check', 'attack', 'spell', sp.attr], null, (t, p) => { sp.attack += t; sp.parts = [...sp.parts, ...p]; });
+    add(['dc', 'spell', sp.attr], null, (t) => { sp.dc += t; });
   }
 }

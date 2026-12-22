@@ -3,7 +3,7 @@
 import { ancestries, backgrounds, classes, heritagesFor, versatileHeritages } from './pf2e';
 import { feats, items, spells } from './all';
 import { deitiesFor, getDomain, type DeityDef, type DomainDef } from './deities';
-import { archetypeFeats, archetypes, conditions, faiths, gearSections, libraryItems, moreDomains, rituals } from './library-data';
+import { archetypes, conditions, faiths, gearSections, libraryItems, moreDomains, rituals } from './library-data';
 import { aonUrl, systemOf, type SystemId } from './sources';
 import { skillsFor, type FeatDef, type Heritage, type ItemDef, type SpellDef } from './types';
 
@@ -44,7 +44,7 @@ export const featsWithTrait = (system: SystemId, trait: string): FeatDef[] =>
 /** The Feats chapter: general feats and skill feats (ancestry and class feats sit with their ancestry or class). */
 export const generalFeats = (system: SystemId): FeatDef[] =>
   featsOf(system).filter((f) => (f.traits.includes('General') || f.traits.includes('Skill')) && !f.traits.includes('Archetype')).sort(byLevel);
-const FEAT_BY_URL = new Map([...feats, ...archetypeFeats].map((f) => [f.url, f]));
+const FEAT_BY_URL = new Map(feats.map((f) => [f.url, f]));
 /** Archetypes with their feats filled in. Feats borrowed from a class show the archetype's level for them. */
 export const archetypesOf = (system: SystemId): (Omit<Archetype, 'feats'> & { feats: FeatDef[] })[] =>
   archetypes.filter(inGame(system)).sort(byName).map((a) => ({ ...a, feats: a.feats.map((x) => ({ ...FEAT_BY_URL.get(x.url)!, level: x.level })) }));

@@ -90,14 +90,14 @@ export const domainsPicked = (c: Choices): string[] =>
   activePicks(c).filter((p) => p.def.pick.kind === 'deity' && p.def.pick.what === 'domain').map((p) => p.value);
 
 /** Focus spells from the deity: domain spells, advanced domain spells and the champion's devotion spell. */
-export function deityFocusSpells(c: Choices): { name: string; why: string }[] {
-  const out: { name: string; why: string }[] = [];
+export function deityFocusSpells(c: Choices): { name: string; why: string; /** Slot or feature the pick belongs to. */ owner: string }[] {
+  const out: ReturnType<typeof deityFocusSpells> = [];
   for (const p of activePicks(c)) {
     if (p.def.pick.kind !== 'deity') continue;
     const dom = getDomain(p.value);
-    if (p.def.pick.what === 'domain' && dom?.spell) out.push({ name: dom.spell, why: `${p.value} domain spell` });
-    if (p.def.pick.what === 'advanced' && dom?.advanced) out.push({ name: dom.advanced, why: `${p.value} advanced domain spell` });
-    if (p.def.pick.what === 'devotion') out.push({ name: p.value, why: 'Devotion spell' });
+    if (p.def.pick.what === 'domain' && dom?.spell) out.push({ name: dom.spell, why: `${p.value} domain spell`, owner: p.owner });
+    if (p.def.pick.what === 'advanced' && dom?.advanced) out.push({ name: dom.advanced, why: `${p.value} advanced domain spell`, owner: p.owner });
+    if (p.def.pick.what === 'devotion') out.push({ name: p.value, why: 'Devotion spell', owner: p.owner });
   }
   return out;
 }
@@ -118,7 +118,7 @@ export function deityInnateSpells(c: Choices): { spell: SpellDef; why: string; i
 
 
 /** Feats that need a deity to work. */
-export const DEITY_FEATS = ['Divine Bond', 'Deific Obedience', 'Deadly Simplicity', 'Domain Initiate', "Deity's Domain", 'Religious Talisman'];
+export const DEITY_FEATS = ['Divine Bond', 'Deific Obedience', 'Deadly Simplicity', 'Domain Initiate', "Deity's Domain", 'Religious Talisman', 'Cleric Dedication', 'Champion Dedication'];
 
 /** Feats taken that need a deity, when none is picked. */
 export function deityFeatProblems(c: Choices): string[] {

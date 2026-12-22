@@ -66,9 +66,10 @@ describe('player tools library', () => {
     // Borrowed from the ranger, where it is level 1.
     expect(archetypesOf('pf2e').find((a) => a.name === 'Archer')!.feats.find((f) => f.name === 'Crossbow Ace')!.level).toBe(4);
   });
-  it('keeps archetype feats out of the character builder', () => {
+  it('offers archetype feats in the character builder, without clashing ids', () => {
     const ids = new Set(feats.map((f) => f.id));
-    expect(archetypeFeats.filter((f) => ids.has(f.id))).toEqual([]);
+    expect(ids.size).toBe(feats.length);
+    expect(archetypeFeats.filter((f) => !ids.has(f.id))).toEqual([]);
   });
   it('matches an archetype only when one single feat passes every filter', () => {
     const part = (level: number, trait: string): Filterable => ({ name: trait, level, rarity: 'common', traits: [trait], source: '', text: '', type: '' });

@@ -6,7 +6,7 @@ Writes src/rules/library-data.ts:
   gearSections     which section of the book the shop's gear belongs to, by link
   rituals          the rituals at the end of the spells chapter
   ancestryLore     each ancestry's full write-up
-  archetypes       archetypes with their feats; archetypeFeats holds the feats the builder doesn't have
+  archetypes       archetypes with their feats; archetypeFeats holds the archetypes' own feats
   skillText        what each skill is for
   conditions       every condition, in full
   moreDomains      domains printed in Starfinder Player Core (the others come from import_deities.py)
@@ -104,7 +104,7 @@ def feat(s, source):
         "traits": [t for t in s.get("trait", []) if t not in ("Uncommon", "Rare")], "rarity": s["rarity"], "actions": s.get("actions") or "",
         "prerequisites": A.clean(s.get("prerequisite") or ""), "trigger": A.clean(s.get("trigger") or ""), "requirements": A.clean(s.get("requirement") or ""),
         "frequency": A.clean(s.get("frequency") or ""), "text": html.unescape(A.feat_body(s["markdown"])),
-        "multiple": bool(re.search(r"select this feat (more than once|multiple times)", s["markdown"])), "url": (SF_SITE if sf else "") + s["url"], "source": source,
+        "multiple": bool(re.search(r"(select|take) this feat (more than once|multiple times|up to|a second time)", s["markdown"])), "url": (SF_SITE if sf else "") + s["url"], "source": source,
     }
 
 

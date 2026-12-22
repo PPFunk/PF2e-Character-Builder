@@ -4,6 +4,7 @@
 // Hand-written from the Player Core, Player Core 2 and Starfinder Player Core text on Archives of Nethys.
 import type { Attribute, Skill } from './types';
 import type { SlotType } from '../engine/character';
+import { ARCHETYPE_PICKS } from './archetypes';
 
 /** One option in a list. The optional fields are what picking it does. */
 export interface PickOption {
@@ -26,11 +27,11 @@ export interface PickOption {
 
 export type PickKind =
   /** A skill. `trains`: you become trained in it. `need`: only skills you're already trained in (Assurance). */
-  | { kind: 'skill'; trains?: boolean; need?: 'trained' | 'untrained'; only?: Skill[] }
+  | { kind: 'skill'; trains?: boolean; need?: 'trained' | 'expert'; only?: Skill[] }
   /** A Lore skill you name; you become trained. `increases`: levels with a free extra increase to it (Additional Lore). */
   | { kind: 'lore'; increases?: number[] }
   /** A save (or Perception) that goes up: Canny Acumen, monk paths. */
-  | { kind: 'save'; perception?: boolean; rank: number; at?: { level: number; rank: number }[]; /** Only saves picked here before. */ from?: string[]; /** Not a save picked here. */ notFrom?: string[] }
+  | { kind: 'save'; perception?: boolean; rank: number; at?: { level: number; rank: number }[]; /** Only saves picked here before. */ from?: string[]; /** Not a save picked here. */ notFrom?: string[]; /** Only saves that already have this rank. */ need?: number }
   | { kind: 'list'; options: PickOption[] }
   /** A weapon group (fighter weapon mastery, Advanced Weapon Training). */
   | { kind: 'group' }
@@ -39,7 +40,10 @@ export type PickKind =
   /** A spell you can cast as an innate spell. `traditions`: lists to pick from; 'other' = not your class's own. */
   | { kind: 'spell'; traditions: string[] | 'other'; ranks: number[]; perDay?: number; innate?: boolean; /** Take the tradition from another pick of this feat. */ traditionFrom?: string; /** Only these spells (by name). */ only?: string[] }
   /** A feat of a type and level (Natural Ambition, General Training, Ancestral Paragon). */
-  | { kind: 'feat'; type: SlotType; level: number; trait?: string }
+  | { kind: 'feat'; type: SlotType; /** 'slot': the level of the slot this feat is in; 'half': half of that. */ level: number | 'slot' | 'half'; trait?: string;
+      /** A feat of this class, whatever class the character is (Basic Maneuver). */ of?: string; /** An archetype's dedication feat (Social Purview), or only a multiclass one (Multitalented). */ dedication?: 'any' | 'multiclass' }
+  /** An option of another class's subclass, picked with its dedication feat (a muse, a bloodline...). */
+  | { kind: 'subclass'; classId: string; group: string }
   /** Something from the character's deity: a domain (initial domain spell), an advanced domain spell from a
    *  domain already picked, or a champion's devotion spell. */
   | { kind: 'deity'; what: 'domain' | 'advanced' | 'devotion' }
@@ -129,6 +133,7 @@ export const CLASS_PICKS: Record<string, PickDef[]> = {
 
 /** Choices inside feats, by feat name (Pathfinder and Starfinder feats with the same name share them). */
 export const FEAT_PICKS: Record<string, PickDef[]> = {
+  'Multitalented': [{ key: 'feat', label: 'Multiclass dedication feat', pick: { kind: 'feat', type: 'class', level: 2, dedication: 'multiclass' } }],
   'Skill Training': [skillTraining()],
   'Natural Skill': [skillTraining('First skill'), { key: 'skill2', label: 'Second skill', pick: { kind: 'skill', trains: true } }],
   'Arcane Evolution': [skillTraining()],
@@ -225,6 +230,15 @@ export const SF_FEAT_PICKS: Record<string, PickDef[]> = {
   'Augmented Body': [{ key: 'item', label: 'Augmentation', pick: { kind: 'text', placeholder: 'an augmentation up to your level' } }],
   'Multiverse Magic': [{ key: 'spell', label: 'Spell from another tradition', pick: { kind: 'text', placeholder: 'spell name' } }],
 };
+
+// Archetype feats. Devout Blessing offers the champion's blessings.
+Object.assign(FEAT_PICKS, ARCHETYPE_PICKS, {
+  'Devout Blessing': [{ ...CLASS_PICKS.champion[1], level: undefined }],
+  'Solar Weapon Customization': [
+    { key: 'solar-trait-1', label: 'Solar weapon trait', pick: { kind: 'list', options: SOLAR_TRAITS.filter((t) => !t.note) } },
+    { key: 'solar-trait-2', label: 'Second trait (reach and two-hand replace both)', level: 6, optional: true, pick: { kind: 'list', options: SOLAR_TRAITS } },
+  ],
+} satisfies Record<string, PickDef[]>);
 
 /** The picks for a feat: the Starfinder version when it is a Starfinder feat. */
 export const picksForFeat = (f: { name: string; source?: string } | undefined): PickDef[] =>

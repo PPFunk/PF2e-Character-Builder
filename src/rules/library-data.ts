@@ -10868,7 +10868,7 @@ export const archetypeFeats: FeatDef[] = [
 "requirements": "",
 "frequency": "",
 "text": "Increase your proficiency rank in one of your skills from expert to master and in another of your skills from trained to expert. You gain a skill feat associated with one of the skills you chose; you must meet all its prerequisites.\n**Special** You can select this feat up to five times.",
-"multiple": false,
+"multiple": true,
 "url": "/Feats.aspx?ID=5096",
 "source": "player-core"
 },
@@ -11383,7 +11383,7 @@ export const archetypeFeats: FeatDef[] = [
 "requirements": "",
 "frequency": "",
 "text": "Your number of versatile vials per day increases to 5.\n**Special** At 12th level or higher, you can select this feat a second time to increase your number of versatile vials per day to 6. At 18th level or higher, you can select this feat a third time to increase your number of versatile vials per day to 7.",
-"multiple": false,
+"multiple": true,
 "url": "/Feats.aspx?ID=6188",
 "source": "player-core-2"
 },
@@ -11457,7 +11457,7 @@ export const archetypeFeats: FeatDef[] = [
 "requirements": "",
 "frequency": "",
 "text": "Your studies open up new horizons. Choose a specific settlement. You gain the Additional Lore skill feat in the Lore skill for that settlement and learn a single common or uncommon language of your choice that's prevalent in that settlement.\n**Special** You can take this feat multiple times. When you take this feat again, choose a different settlement.",
-"multiple": false,
+"multiple": true,
 "url": "/Feats.aspx?ID=6248",
 "source": "player-core-2"
 },
@@ -12460,7 +12460,7 @@ export const archetypeFeats: FeatDef[] = [
 "requirements": "",
 "frequency": "",
 "text": "You’ve trained your mount to perform in unusual or even extreme circumstances, granting it abilities far beyond others of its kind. Your mount gains one specialization of your choice.\n**Special** You can select this feat up to three times. Each time, add a different specialization to your mount. Your mount can’t have more than three specializations.",
-"multiple": false,
+"multiple": true,
 "url": "/Feats.aspx?ID=6296",
 "source": "player-core-2"
 },
@@ -13470,7 +13470,7 @@ export const archetypeFeats: FeatDef[] = [
 "requirements": "",
 "frequency": "",
 "text": "Your herbalist talents continue to grow with use and you have become potent at making even more remedies from less. You can create up to 6 herbal items per day with advanced alchemy.\n**Special** At 10th level or higher, you can select this feat a second time to increase the number to 8.",
-"multiple": false,
+"multiple": true,
 "url": "/Feats.aspx?ID=6342",
 "source": "player-core-2"
 },
@@ -13599,7 +13599,7 @@ export const archetypeFeats: FeatDef[] = [
 "requirements": "",
 "frequency": "",
 "text": "Increase your proficiency rank in one of your skills from expert to master and in another of your skills from trained to expert. You gain a skill feat associated with one of the skills you chose.\n**Special** You can select this feat up to five times.",
-"multiple": false,
+"multiple": true,
 "url": "/Feats.aspx?ID=6208",
 "source": "player-core-2"
 },
@@ -14672,7 +14672,7 @@ export const archetypeFeats: FeatDef[] = [
 "requirements": "",
 "frequency": "",
 "text": "You can create up to 6 poisons per day with advanced alchemy.\n**Special** At 10th level or higher, you can select this feat a second time to increase the number to 8.",
-"multiple": false,
+"multiple": true,
 "url": "/Feats.aspx?ID=6384",
 "source": "player-core-2"
 },
@@ -15648,7 +15648,7 @@ export const archetypeFeats: FeatDef[] = [
 "requirements": "",
 "frequency": "",
 "text": "With some streamlining to your process and a deeper collection of talisman materials, you make a greater number of talismans every day. You can create two additional talismans during your daily preparations.\n**Special** You can select this feat a second time if you are 14th level or higher.",
-"multiple": false,
+"multiple": true,
 "url": "/Feats.aspx?ID=6422",
 "source": "player-core-2"
 },

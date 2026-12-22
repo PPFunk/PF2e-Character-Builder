@@ -22,6 +22,8 @@ export interface BonusContext {
   active?: Set<string>; mods?: Mod[];
   /** Dragon instinct: the picked dragon's breath damage type. */
   rageType?: string;
+  /** Instinct ability gained by an archetype barbarian, as an option id. */
+  archetypeInstinct?: string;
 }
 
 const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
@@ -52,8 +54,10 @@ const diceCount = (damage: string) => Number(damage.match(/^(\d+)d/)?.[1] ?? 1);
 
 /** Barbarian rage damage for this character and weapon, with the instinct's increases. */
 function rageDamage(ctx: BonusContext): { value: number; label: string; also?: { value: number; label: string } } {
-  const spec = ctx.level >= 7, greater = ctx.level >= 15;
-  const inst = ctx.subclassIds.map((id) => id.replace(/^instinct-/, '')).find((id) => ['animal', 'dragon', 'fury', 'giant', 'spirit', 'superstition'].includes(id));
+  // An archetype barbarian never gets the bigger rage damage of weapon specialization.
+  const own = ctx.classId === 'barbarian';
+  const spec = own && ctx.level >= 7, greater = own && ctx.level >= 15;
+  const inst = (own ? ctx.subclassIds : [ctx.archetypeInstinct ?? '']).map((id) => id.replace(/^instinct-/, '')).find((id) => ['animal', 'dragon', 'fury', 'giant', 'spirit', 'superstition'].includes(id));
   switch (inst) {
     case 'fury': return { value: greater ? 13 : spec ? 7 : 3, label: 'Rage (fury instinct)' };
     case 'spirit': return { value: greater ? 13 : spec ? 7 : 3, label: 'Rage (spirit damage)' };
@@ -88,7 +92,7 @@ export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?:
     applied.push({ label: 'Precise Strike', value: `+${2 + steps} precision` });
     extras.push({ label: 'Finisher', when: 'when the Strike is a finisher (replaces the +' + (2 + steps) + ')', damage: addDice(damage, `${2 + steps}d6 precision`) });
   }
-  if (ctx.classId === 'barbarian' && (melee || (thrown && ctx.feats.has('Raging Thrower')))) {
+  if ((ctx.classId === 'barbarian' || ctx.feats.has('Barbarian Dedication')) && (melee || (thrown && ctx.feats.has('Raging Thrower')))) {
     let r = rageDamage(ctx);
     // Animal instinct attacks use the bigger "with animal attacks" rage damage, and need no separate chip.
     if (w.rage && r.also) r = { value: r.also.value, label: 'Rage' };
@@ -105,6 +109,24 @@ export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?:
     const n = 1 + [5, 11, 17].filter((x) => L >= x).length;
     situational('off-guard-target', 'Sneak Attack', 'target is off-guard', (d) => addDice(d, `${n}d6 precision`), `+${n}d6`);
   }
+  // Archetype sneak attack stays at one die: 1d4, or 1d6 from 6th level.
+  else if ((agileOrFinesse || w.ranged) && (ctx.feats.has('Sneak Attacker') || ctx.feats.has('Assassin Dedication'))) {
+    const die = L >= 6 ? '1d6' : '1d4';
+    const any = ctx.feats.has('Sneak Attacker');
+    situational('off-guard-target', any ? 'Sneak Attack' : 'Sneak Attack (your mark)', any ? 'target is off-guard' : 'against your mark while it is off-guard', (d) => addDice(d, `${die} precision`), `+${die}`);
+  }
+  if (ctx.classId === 'rogue' && ctx.feats.has('Assassin Dedication') && (agileOrFinesse || w.ranged)) {
+    const n = L >= 6 ? 2 : 1;
+    extras.push({ label: `Assassin's mark +${n}`, when: 'on sneak attacks against your mark', damage: addDice(out, `${n} precision`) });
+  }
+  if (ctx.classId !== 'swashbuckler' && ctx.feats.has('Finishing Precision') && melee && agileOrFinesse) {
+    extras.push({ label: 'Precise Strike +1', when: 'while you have panache', damage: addFlat(out, 1) }, { label: 'Finisher +1d6', when: 'when the Strike is a finisher', damage: addDice(out, '1d6 precision') });
+  }
+  if (ctx.classId !== 'operative' && ctx.feats.has('Sharpshooter') && w.ranged) {
+    const n = L >= 6 ? 2 : 1;
+    situational('aim', 'Aim', 'after you Aim at this target', (d) => addDice(d, `${n}d4 precision`), `+${n}d4`);
+  }
+  if (ctx.feats.has('Expert Backstabber') && base.includes('Backstabber')) extras.push({ label: 'Backstabber +2', when: 'target is off-guard', damage: addDice(out, '2 precision') });
   if (ctx.classId === 'ranger' && ctx.subclassIds.includes('hunters-edge-precision')) {
     const n = L >= 19 ? 3 : L >= 11 ? 2 : 1;
     situational('hunt-prey', 'Precision edge', 'first hit on your hunted prey each round', (d) => addDice(d, `${n}d8 precision`), `+${n}d8`);
@@ -124,6 +146,7 @@ export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?:
     situational('photon', 'Photon', 'while photon-attuned', (d) => `${d} + ${n} fire`, `+${n} fire`);
   }
   const dice = diceCount(damage);
+  if (ctx.feats.has("Duelist's Challenge") && melee) extras.push({ label: `Duelist's Challenge +${dice}`, when: 'against your dueling opponent, with one one-handed weapon and a free hand', damage: addFlat(out, dice) });
   if (ctx.feats.has('Mountain Strategy')) extras.push({ label: `Mountain Strategy +${dice}`, when: 'against giants, goblins, hryngars and orcs', damage: addFlat(out, dice) });
   if (ctx.feats.has('Undead Slayer')) extras.push({ label: `Undead Slayer +${dice}`, when: `against undead (+${dice * 2} against vampires)`, damage: addFlat(out, dice) });
   if (ctx.feats.has('Telluric Power') && melee) extras.push({ label: `Telluric Power +${dice}`, when: 'target stands on the same earth or stone as you', damage: addFlat(out, dice) });
