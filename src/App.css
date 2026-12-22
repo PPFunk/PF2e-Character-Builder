@@ -1448,3 +1448,7 @@ button.gm-roll { padding: 0; margin: 0; color: var(--gold-bright); text-decorati
 .gm-actions h2 { margin: 1.2rem 0 .3rem; font-weight: 400; font-size: 1rem; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-bright); }
 @media (max-width: 760px) { .gm-top .lib-search { flex-basis: 100%; } .gm-party { width: 100%; justify-content: space-between; gap: .6rem; } .gm-stepper .stepper { gap: .3rem; } }
 .gm-panel .lib-table table.wide { font-size: .8rem; } .gm-panel .lib-table table.wide :is(th, td) { padding: .28rem .22rem; }
+
+/* ---------- Picture icons (Will's own art): faded until hovered or picked ---------- */
+.picture-icon { filter: saturate(.35) brightness(.8); opacity: .6; transition: filter .2s, opacity .2s; }
+.picture-icon:hover, .tile:hover .picture-icon, .tile:focus-visible .picture-icon, .tile.selected .picture-icon, .char-card:hover .picture-icon { filter: none; opacity: 1; }
