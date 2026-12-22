@@ -20,7 +20,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # Intel machines: free for public repositories, and macos-latest (Apple Silicon) kept running out of free ones.
+    # The app is universal either way, so it still runs on both kinds of Mac.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
