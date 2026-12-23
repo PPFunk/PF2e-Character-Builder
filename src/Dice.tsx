@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { rollCheck, rollCustom, rollDamage } from './engine/dice';
-import type { BreakdownLine, RollResult } from './engine/dice';
+import { rollCheck, rollCustom, rollDamage, rollTerms } from './engine/dice';
+import type { BreakdownLine, DiceTerm, RollResult } from './engine/dice';
 import { Icon } from './icons';
 
 type Roller = (r: RollResult | null) => void;
@@ -16,7 +16,7 @@ const LAND_MS = 750; // how long the dice tumble before the result shows
 const STAY_MS = 4000; // how long a result stays before it fades
 const FADE_MS = 450;
 
-/** Wraps the character sheet: rolls dice on screen, stacks the results, and holds the custom dice button. */
+/** Wraps a page with things to roll (character sheet, encounters, NPCs): rolls dice on screen, stacks the results, and holds the custom dice button. */
 export function DiceProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<Shown[]>([]);
   const [tumble, setTumble] = useState<Tumble | null>(null);
@@ -143,12 +143,19 @@ export function RollDamage({ label, text, className = '', children, title, parts
   return <button className={`roll roll-dmg ${className}`} title={title ?? `Roll ${label}`} onClick={() => { const r = rollDamage(label, text); if (r) roll({ ...r, breakdown: parts }); }}>{children ?? text}</button>;
 }
 
+/** Dice from a stat block. Dice that aren't damage ("1d4 rounds") roll without the critical hit note. */
+export function RollTerms({ label, terms, damage, className = '', children, parts }: { label: string; terms: DiceTerm[]; damage: boolean; className?: string; children: ReactNode; parts?: BreakdownLine[] }) {
+  const roll = useContext(DiceCtx);
+  if (!roll) return <>{children}</>;
+  return <button className={`roll roll-dmg ${className}`} title={`Roll ${label}`} onClick={() => roll({ ...rollTerms(label, terms, damage ? 'damage' : 'custom'), breakdown: parts })}>{children}</button>;
+}
+
 function Dice({ r }: { r: RollResult }) {
   return (
     <span className="roll-dice">
       {r.parts.map((p, i) => (
         <span key={i} className="roll-part">
-          {i > 0 && <span className="roll-op">+</span>}
+          {i > 0 && p.dice.length > 0 && <span className="roll-op">+</span>}
           {p.dice.flatMap((g) => g.rolls.map((v, k) => (
             <span key={`${g.sides}-${k}`} className={`die d${g.sides} ${v === g.sides ? 'max' : ''} ${v === 1 ? 'min' : ''}`} title={`d${g.sides}`}>{v}</span>
           )))}

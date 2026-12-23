@@ -1448,3 +1448,17 @@ button.gm-roll { padding: 0; margin: 0; color: var(--gold-bright); text-decorati
 .gm-actions h2 { margin: 1.2rem 0 .3rem; font-weight: 400; font-size: 1rem; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-bright); }
 @media (max-width: 760px) { .gm-top .lib-search { flex-basis: 100%; } .gm-party { width: 100%; justify-content: space-between; gap: .6rem; } .gm-stepper .stepper { gap: .3rem; } }
 .gm-panel .lib-table table.wide { font-size: .8rem; } .gm-panel .lib-table table.wide :is(th, td) { padding: .28rem .22rem; }
+
+/* Tap to roll in stat blocks */
+.roll-line { display: inline; padding: 0 .15rem; text-align: inherit; border-bottom: 1px dashed var(--gold-dim); border-radius: 3px 3px 0 0; }
+.statblock-full .roll-line { padding: .1rem .1rem 0; }
+.statblock-grid .roll-line { padding: 0 .35rem; }
+.statblock-body .lowered { color: #f0907a; }
+.run-stats { gap: .4rem .8rem; }
+/* Keep the round dice button off the page's last buttons, and out of the way of open windows. */
+.encounter-page, .npcs-page, .npc-page { padding-bottom: 5.5rem; }
+.hub:has(.modal-back) ~ .dice-fab { display: none; }
+@media (max-width: 760px) {
+  .statblock-full p { line-height: 1.75; }
+  .run-stats .roll-line { padding: .2rem .25rem; }
+}

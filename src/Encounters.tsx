@@ -9,7 +9,12 @@ import { budgetFor, creatureXp, creatureXpFor, encounterXp, MAX_LEVEL, MAX_PARTY
 import type { EncounterCreature, Threat } from './engine/encounters';
 import type { HubInfo } from './Hub';
 import { EncounterRun } from './EncounterRun';
-import { conditionDef } from './engine/conditions';
+import { conditionDef, conditionPenalty } from './engine/conditions';
+import type { Combatant } from './engine/combatants';
+import type { Stat } from './engine/conditions';
+import { toLines } from './engine/dice';
+import { isAbility, rollBits } from './engine/statblock';
+import { DiceProvider, RollCheck, RollTerms } from './Dice';
 import { ACTION_GLYPH } from './ActionChoices';
 import { CREATURE_BOOKS, creatureByUrl, glossaryFor, searchCreatures } from './rules/creatures';
 import type { Creature, GlossaryEntry } from './rules/creatures';
@@ -106,7 +111,7 @@ const statLine = (book: Creature, noLevel?: boolean) => {
 };
 
 /** With proficiency without level, the full stat block keeps the book's numbers: say what to take off. */
-export const NoLevelNote = ({ level }: { level: number }) => (level > 0 ? <p className="hint">Proficiency without level: these are the book's numbers. Subtract {level} from its attack rolls, AC, saves, Perception, skills and DCs.</p> : null);
+export const NoLevelNote = ({ level }: { level: number }) => (level > 0 ? <p className="hint">Proficiency without level: the numbers you can tap to roll already have {level} taken off. Subtract {level} from its AC and DCs yourself.</p> : null);
 
 /** Text with **bold** labels, [[Single Action]] markers and, when a glossary is given, tappable {{text|address}} links. */
 function Rich({ text, glossary }: { text: string; glossary?: Record<string, GlossaryEntry> }) {
@@ -147,23 +152,49 @@ function TraitChips({ c, glossary }: { c: Creature; glossary: Record<string, Glo
   );
 }
 
-function FullBlock({ c, glossary }: { c: Creature; glossary: Record<string, GlossaryEntry> }) {
+/** Whose stat block is open: its name on roll results, its conditions, and whether level is left out of its numbers. */
+interface Roller { name: string; on: Record<string, number>; levelOff: number }
+const rollerFor = (c: Creature, name = c.name, on: Record<string, number> = {}, noLevel?: boolean): Roller => ({ name, on, levelOff: noLevel ? Math.max(0, c.level) : 0 });
+
+/** A bonus in a stat block: tap to roll it. Shows the number after conditions, red when they lower it. */
+function StatRoll({ who, name, bonus, stat, before }: { who: Roller; name: string; bonus: number; stat: Stat; before?: ReactNode }) {
+  const less = isAbility(stat) ? 0 : who.levelOff;
+  const pen = conditionPenalty(stat, who.on);
+  const parts = less || pen ? toLines([{ label: 'Stat block', value: bonus }, ...(less ? [{ label: 'Without level', value: -less }] : []), ...(pen ? [{ label: 'Conditions', value: pen }] : [])]) : undefined;
+  return <RollCheck label={`${who.name}: ${name}`} bonus={bonus - less + pen} className={`roll-line ${pen ? 'lowered' : ''}`} parts={parts}>{before}{sign(bonus - less + pen)}</RollCheck>;
+}
+
+/** One stat block line, with its bonuses and dice as things to tap. */
+function RollLine({ line, who, system, glossary }: { line: string; who: Roller; system: SystemId; glossary: Record<string, GlossaryEntry> }) {
+  // The Starfinder data doesn't list attack traits, so agile attacks can't be told apart there.
+  return <>{rollBits(line, system === 'pf2e').map((b, i) => {
+    if (typeof b === 'string') return <Rich key={i} text={b} glossary={glossary} />;
+    if (b.type === 'check') return <StatRoll key={i} who={who} name={b.name} bonus={b.bonus} stat={b.stat} before={b.before && <Rich text={b.before} />} />;
+    const weak = b.melee ? who.on.enfeebled ?? 0 : 0;
+    const terms = weak ? b.terms.map((t, k) => (k ? t : { ...t, mod: t.mod - weak })) : b.terms;
+    return <RollTerms key={i} label={`${who.name}: ${b.name}`} terms={terms} damage={b.damage} className="roll-line" parts={weak ? toLines([{ label: 'Enfeebled', value: -weak }]) : undefined}>{b.text}</RollTerms>;
+  })}</>;
+}
+
+function FullBlock({ c, system, who, glossary }: { c: Creature; system: SystemId; who: Roller; glossary: Record<string, GlossaryEntry> }) {
+  const acPenalty = conditionPenalty('ac', who.on);
   return (
     <div className="statblock-full">
+      {acPenalty !== 0 && c.ac !== null && <p className="hint">Red numbers already count this creature's conditions. Its AC is <b className="lowered">{c.ac - who.levelOff + acPenalty}</b> right now.</p>}
       {c.block.split('\n').map((line, i) => line === '---' ? <hr key={i} />
         : line.startsWith('## ') ? <h3 key={i}>{line.slice(3)}</h3>
-        : <p key={i} className={line.startsWith('• ') ? 'bullet' : undefined}><Rich text={line} glossary={glossary} /></p>)}
+        : <p key={i} className={line.startsWith('• ') ? 'bullet' : undefined}><RollLine line={line} who={who} system={system} glossary={glossary} /></p>)}
     </div>
   );
 }
 
 /** The whole stat block on a page (NPCs): traits, every line with tap-for-info links, and the Archives of Nethys link. */
-export function StatBlockBody({ creature: c, system }: { creature: Creature; system: SystemId }) {
+export function StatBlockBody({ creature: c, system, name, on, noLevel }: { creature: Creature; system: SystemId; name?: string; on?: Record<string, number>; noLevel?: boolean }) {
   const glossary = glossaryFor(system);
   return (
     <div className="statblock-body inline">
       <TraitChips c={c} glossary={glossary} />
-      <FullBlock c={c} glossary={glossary} />
+      <FullBlock c={c} system={system} who={rollerFor(c, name, on, noLevel)} glossary={glossary} />
       <p className="small statblock-source"><a href={c.url} target="_blank" rel="noreferrer">See it on Archives of Nethys</a></p>
     </div>
   );
@@ -174,19 +205,22 @@ const VIEW_KEY = 'statblock-view';
 const savedView = (): 'simple' | 'full' => { try { return localStorage.getItem(VIEW_KEY) === 'full' ? 'full' : 'simple'; } catch { return 'simple'; } };
 
 /** A creature's stat block, with a switch between a simple summary and the full stat block. */
-export function StatBlock({ creature: c, system, partyLevel, noLevel, onClose, onAdd, addLabel = 'Add to encounter' }: {
-  creature: Creature; system: SystemId; partyLevel?: number; noLevel?: boolean; onClose: () => void; onAdd?: () => void; addLabel?: string;
+export function StatBlock({ creature: c, name, on, system, partyLevel, noLevel, onClose, onAdd, addLabel = 'Add to encounter' }: {
+  creature: Creature; /** This one's own name ("Goblin 2") and conditions, in a running encounter. */ name?: string; on?: Record<string, number>;
+  system: SystemId; partyLevel?: number; noLevel?: boolean; onClose: () => void; onAdd?: () => void; addLabel?: string;
 }) {
   const glossary = glossaryFor(system);
   const [view, setView] = useState(savedView);
   const choose = (v: 'simple' | 'full') => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* not kept */ } };
   const xp = partyLevel === undefined ? undefined : creatureXp(c.level, partyLevel, noLevel);
   const n = noLevel ? withoutLevel(c) : c;
+  const who = rollerFor(c, name, on, noLevel);
+  const acPenalty = conditionPenalty('ac', who.on);
   return (
     <div className="modal-back statblock-back" onClick={(e) => { e.stopPropagation(); onClose(); }}>
       <div className="modal statblock" role="dialog" aria-label={`${c.name} stat block`} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <h2>{c.name}<small>Creature {c.level}</small></h2>
+          <h2>{who.name}<small>Creature {c.level}</small></h2>
           <button className="icon-btn" aria-label="Close" onClick={onClose}>×</button>
         </div>
         <div className="modal-tools statblock-tools">
@@ -201,8 +235,10 @@ export function StatBlock({ creature: c, system, partyLevel, noLevel, onClose, o
           {view === 'simple' ? (
             <>
               <div className="statblock-grid">
-                {([['HP', c.hp], ['AC', n.ac], ['Perception', sign(n.perception)], ['Fort', sign(n.fort)], ['Ref', sign(n.ref)], ['Will', sign(n.will)]] as const).map(([k, v]) => (
-                  <span key={k}><small>{k}</small><b>{v ?? '–'}</b></span>
+                <span><small>HP</small><b>{c.hp ?? '–'}</b></span>
+                <span><small>AC</small><b className={acPenalty ? 'lowered' : ''}>{n.ac === null ? '–' : n.ac + acPenalty}</b></span>
+                {([['Perception', 'Perception', c.perception, 'perception'], ['Fort', 'Fortitude save', c.fort, 'fort'], ['Ref', 'Reflex save', c.ref, 'ref'], ['Will', 'Will save', c.will, 'will']] as const).map(([k, roll, v, stat]) => (
+                  <span key={k}><small>{k}</small><b>{v === null ? '–' : <StatRoll who={who} name={roll} bonus={v} stat={stat} />}</b></span>
                 ))}
               </div>
               {c.speed && <p><b>Speed</b> {c.speed}</p>}
@@ -210,7 +246,7 @@ export function StatBlock({ creature: c, system, partyLevel, noLevel, onClose, o
               <p className="hint">Switch to Full for attacks, abilities and spells.</p>
             </>
           ) : (
-            <>{noLevel && <NoLevelNote level={c.level} />}<FullBlock c={c} glossary={glossary} /></>
+            <>{noLevel && <NoLevelNote level={c.level} />}<FullBlock c={c} system={system} who={who} glossary={glossary} /></>
           )}
           <p className="small statblock-source"><a href={c.url} target="_blank" rel="noreferrer">See it on Archives of Nethys</a></p>
         </div>
@@ -280,11 +316,15 @@ export function CreaturePicker({ system, partyLevel, noLevel, onAdd, onClose, ti
 }
 
 /** One encounter: party size and level, and the XP budget for each threat level. Saves as you change it. */
-export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: string; id: string; info: HubInfo; onBack: () => void }) {
+export function EncounterPage(props: { campaignId: string; id: string; info: HubInfo; onBack: () => void }) {
+  return <DiceProvider><EncounterPageContent {...props} /></DiceProvider>;
+}
+
+function EncounterPageContent({ campaignId, id, info, onBack }: Parameters<typeof EncounterPage>[0]) {
   const [enc, setEnc] = useState(() => getEncounter(campaignId, id));
   const [deleting, setDeleting] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [viewing, setViewing] = useState<Creature | null>(null);
+  const [viewing, setViewing] = useState<{ creature: Creature; name?: string; on?: Record<string, number> } | null>(null);
   // A saved encounter with creatures opens ready to run; the cogwheel switches to editing.
   const [mode, setMode] = useState<'view' | 'edit'>(() => (getEncounter(campaignId, id)?.creatures?.length ? 'view' : 'edit'));
   const [condInfo, setCondInfo] = useState<string | null>(null);
@@ -306,10 +346,11 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
     saveEncounter(campaignId, next);
     return next;
   });
+  const openFrom = (c: Combatant) => { if (c.book) setViewing({ creature: c.book, name: c.label, on: enc.tracker?.[c.key]?.conditions }); };
   const cond = condInfo ? conditionDef(condInfo) : undefined;
   const popups = (
     <>
-      {viewing && <StatBlock creature={viewing} system={info.system} partyLevel={enc.partyLevel} noLevel={noLevel} onClose={() => setViewing(null)} />}
+      {viewing && <StatBlock {...viewing} system={info.system} partyLevel={enc.partyLevel} noLevel={noLevel} onClose={() => setViewing(null)} />}
       {cond && (
         <div className="modal-back pop-back" onClick={(e) => { e.stopPropagation(); setCondInfo(null); }}>
           <div className="modal confirm-modal" role="dialog" aria-label={cond.name} onClick={(e) => e.stopPropagation()}>
@@ -324,7 +365,7 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
   if (mode === 'view') return (
     <div className={`hub encounter-page sys-${info.system}`}>
       <Header info={info} back={onBack} backLabel="Back to encounters" />
-      <EncounterRun enc={enc} system={info.system} noLevel={noLevel} onChange={edit} onEdit={() => setMode('edit')} openStatBlock={setViewing} condText={setCondInfo} />
+      <EncounterRun enc={enc} system={info.system} noLevel={noLevel} onChange={edit} onEdit={() => setMode('edit')} openStatBlock={openFrom} condText={setCondInfo} />
       {popups}
     </div>
   );
@@ -368,7 +409,7 @@ export function EncounterPage({ campaignId, id, info, onBack }: { campaignId: st
                   <span className="creature-name book">
                     <span className="cr-name">{book.name}{book.rarity !== 'common' && <em className={`cr-rarity ${book.rarity}`}>{book.rarity}</em>}</span>
                     <span className="cr-stats">Level {book.level} · {statLine(book, noLevel)}</span>
-                    <button className="link-btn" onClick={() => setViewing(book)}>Stat block</button>
+                    <button className="link-btn" onClick={() => setViewing({ creature: book })}>Stat block</button>
                   </span>
                 ) : (
                   <>
