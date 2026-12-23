@@ -1462,7 +1462,7 @@ function EquipmentStep({ c, set }: StepProps) {
       {mine.length === 0 && <p className="small">Nothing yet. Buy the kit or pick items from the shop.</p>}
       <div className="rows">
         {mine.map(({ item, qty }) => (
-          <div key={item.id} className="row gear-row">
+          <div key={item.id} className="row gear-row shop-gear">
             <PackName item={item} qty={qty} />
             <GearControls c={c} set={set} item={item} />
             <span className="row-sub">{coins(item.price * qty)}</span>

@@ -18,4 +18,14 @@ export const classFeatures = { ...pcFeatures, ...pc2Features, ...sfFeatures };
 export const spells: SpellDef[] = [...pcSpells, ...pc2Spells.map((s) => ({ ...s, source: PC2 })), ...sfSpells.map((s) => ({ ...s, source: SF }))];
 // Starfinder prices are in credits. The app counts money in copper pieces, and 1 credit is worth 1 silver
 // piece (a new character has 150 credits, a Pathfinder one 15 gold), so credits are stored ×10.
-export const items: ItemDef[] = [...pcItems, ...pc2Items.map((i) => ({ ...i, source: PC2 })), ...sfItems.map((i) => ({ ...i, price: i.price * 10, source: SF }))];
+/** Every item, including old printings: saved characters may own one. */
+export const allPrintings: ItemDef[] = [...pcItems, ...pc2Items.map((i) => ({ ...i, source: PC2 })), ...sfItems.map((i) => ({ ...i, price: i.price * 10, source: SF }))];
+// Archives of Nethys lists some weapons twice, as first printed and as reprinted (Bola, Khopesh...). Offer only the newest, which has the highest number.
+const printing = (i: ItemDef) => Number(i.id.match(/\d+$/)?.[0] ?? 0);
+const newest = new Map<string, ItemDef>();
+for (const i of allPrintings) {
+  const key = `${i.source ?? ''}|${i.kind}|${i.name}`;
+  const other = newest.get(key);
+  if (!other || printing(i) > printing(other)) newest.set(key, i);
+}
+export const items: ItemDef[] = [...newest.values()];
