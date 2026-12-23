@@ -1,5 +1,5 @@
 import { LicensesLink } from './Licenses';
-import { FullscreenButton, VersionLine } from './Desktop';
+import { VersionLine } from './Desktop';
 import { useEffect, useState } from 'react';
 import { CharacterEditor } from './App';
 import { getAncestry, getClass, getHeritage } from './engine/character';
@@ -140,7 +140,6 @@ function GameMenu({ info, onHome, open }: { info: HubInfo; onHome: () => void; o
           </button>
         ))}
       </nav>
-      <p className="screen-options"><FullscreenButton /></p>
       <VersionLine />
       <p className="legal-line"><LicensesLink /></p>
     </div>

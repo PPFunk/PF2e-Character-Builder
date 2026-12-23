@@ -817,11 +817,6 @@ select.text option { background: #15120e; color: var(--ink); }
 .action-row.dim .feat-name { color: var(--muted); }
 .action-row .feat-name .row-sub { display: block; font-size: .78rem; margin-top: .1rem; }
 
-/* Fullscreen switch (start screen and character list) */
-.screen-options { display: flex; justify-content: center; margin: 1.2rem 0 0; }
-.fullscreen-btn { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .9rem; border: 1px solid var(--gold-dim); border-radius: 999px; color: var(--gold); font-size: .8rem; letter-spacing: .06em; }
-.fullscreen-btn:hover { color: var(--gold-bright); border-color: var(--gold); }
-
 /* Website: how to add the app to a phone or computer */
 .install-hint { margin-top: 1.4rem; text-align: center; color: var(--muted); font-size: .85rem; }
 .install-hint b { color: var(--ink); font-weight: 600; }
@@ -1462,3 +1457,31 @@ button.gm-roll { padding: 0; margin: 0; color: var(--gold-bright); text-decorati
 .gm-actions h2 { margin: 1.2rem 0 .3rem; font-weight: 400; font-size: 1rem; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-bright); }
 @media (max-width: 760px) { .gm-top .lib-search { flex-basis: 100%; } .gm-party { width: 100%; justify-content: space-between; gap: .6rem; } .gm-stepper .stepper { gap: .3rem; } }
 .gm-panel .lib-table table.wide { font-size: .8rem; } .gm-panel .lib-table table.wide :is(th, td) { padding: .28rem .22rem; }
+
+/* ---------- Fullscreen button: fixed in the top right corner of every page ---------- */
+:root { --fs-size: 2.8rem; --fs-top: 1.2rem; --fs-right: .7rem; }
+@media (max-width: 760px) { :root { --fs-size: 2.3rem; --fs-top: .8rem; --fs-right: .8rem; } }
+.fullscreen-btn { position: fixed; z-index: 95; top: calc(var(--fs-top) + env(safe-area-inset-top, 0px)); right: calc(var(--fs-right) + env(safe-area-inset-right, 0px)); width: var(--fs-size); height: var(--fs-size);
+  display: grid; place-items: center; border: 1.5px solid var(--gold-dim); border-radius: 50%; color: var(--gold); background: #0f0e0c; }
+.fullscreen-btn:hover { color: var(--gold-bright); border-color: var(--gold); }
+/* An open window goes on top of it, so its close button is never covered. */
+body:has(.modal-back) .fullscreen-btn { z-index: 19; }
+/* Browsers without fullscreen (iPhone) show no button, so space is only kept free when it is there.
+   --fs-room is the strip along the right edge that the button needs. Wide windows already have it as empty margin beside the page (--page-w is the page's widest). */
+body:has(.fullscreen-btn) { --fs-room: calc(var(--fs-size) + var(--fs-right) + .6rem); }
+.gm-screen { --page-w: 1400px; }
+body:has(.fullscreen-btn) :is(.hub-bar, .sheet-bar, .gm-tabs) { margin-right: max(0px, var(--fs-room) - .8rem - max(0px, (100vw - 12px - var(--page-w, 1000px)) / 2)); }
+/* On the start screen the account button sits right beside it. */
+body:has(.fullscreen-btn) .home { position: static; }
+body:has(.fullscreen-btn) .home-account { top: calc(var(--fs-top) + var(--fs-size) / 2); right: var(--fs-room); transform: translateY(-50%); }
+/* With a mouse-sized window whole pages keep clear of it, so nothing scrolls underneath. */
+@media (min-width: 761px) {
+  body:has(.fullscreen-btn) .hub { padding-right: max(1.2rem, var(--fs-room) - max(0px, (100vw - 12px - var(--page-w, 1000px)) / 2)); }
+  body:has(.fullscreen-btn) :is(.hub > .hub-bar, .gm-tabs) { margin-right: 0; }
+  body:has(.fullscreen-btn) .app { padding-right: max(1.2rem, var(--fs-room) - max(0px, (100vw - 12px - 1180px) / 2)); }
+}
+@media (max-width: 760px) {
+  body:has(.fullscreen-btn) .sidebar > :first-child { margin-right: calc(var(--fs-room) - .8rem); }
+  body:has(.fullscreen-btn) .update-notice { top: calc(var(--fs-top) + var(--fs-size) + .5rem + env(safe-area-inset-top, 0px)); }
+}
+@media (max-width: 480px) { body:has(.fullscreen-btn) .sheet-bar .brand { visibility: hidden; width: 0; } }

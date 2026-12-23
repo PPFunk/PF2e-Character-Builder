@@ -23,10 +23,11 @@ export default function Root() {
   };
 
   if (!system) setActiveSystem('pf2e'); // the start screen keeps the gold look
-  if (system) return <><system.App key={system.id} onHome={() => go(undefined)} /><UpdateNotice /></>;
+  if (system) return <><system.App key={system.id} onHome={() => go(undefined)} /><UpdateNotice /><FullscreenButton /></>;
   return (
     <div className="home">
       <UpdateNotice />
+      <FullscreenButton />
       <div className="home-account"><AccountButton /></div>
       <header className="home-head">
         <div className="home-crest"><Icon name="emblemPf2e" size={44} /></div>
@@ -43,7 +44,6 @@ export default function Root() {
         ))}
       </div>
       <p className="home-note">More game systems may appear here later.</p>
-      <p className="screen-options"><FullscreenButton /></p>
       <InstallHint />
       <VersionLine />
       <p className="legal-line">Unofficial fan app. Uses Paizo material under the Community Use Policy and the ORC License. <LicensesLink /></p>
