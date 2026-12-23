@@ -287,6 +287,15 @@ select.text option { background: #15120e; color: var(--ink); }
 .bad { color: #f0a58c; } .warn-text { color: #e8cf8a; }
 .feat-actions { margin-top: .6rem; }
 .feat-actions button { border: 1px solid var(--gold-dim); border-radius: 4px; padding: .5rem 1rem; letter-spacing: .08em; text-transform: uppercase; font-size: .78rem; }
+.feat-actions button:disabled { opacity: .35; cursor: not-allowed; }
+.spell-line { display: flex; align-items: center; gap: .4rem; padding-right: .4rem; }
+.spell-line .feat-row { flex: 1; min-width: 0; }
+.quick-add { flex: none; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border: 1px solid var(--gold-dim); border-radius: 50%; color: var(--gold-bright); font-size: 1.15rem; line-height: 1; }
+.quick-add:hover:not(:disabled) { border-color: var(--gold-bright); background: rgba(var(--gold-rgb), .15); }
+.quick-add.on { background: rgba(var(--gold-rgb), .25); border-color: var(--gold-bright); }
+.quick-add:disabled { opacity: .3; cursor: not-allowed; }
+.quick-count { min-width: 1rem; text-align: center; font-weight: 400; color: var(--gold-bright); }
+.spell-count { color: var(--muted); font-size: .85rem; } .spell-count b { color: var(--gold-bright); font-weight: 400; }
 .feat-actions .primary { background: linear-gradient(var(--btn-a), var(--btn-b)); color: #1a140b; border-color: var(--gold-bright); }
 @media (max-width: 760px) { .modal-back { padding: 0; } .modal { max-height: 100vh; height: 100%; border-radius: 0; } .feat-detail { padding-left: .6rem; } }
 
