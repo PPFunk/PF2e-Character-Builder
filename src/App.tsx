@@ -1182,11 +1182,10 @@ function GrantedSpells({ list }: { list: GrantedSpell[] }) {
 function SpellPicker({ c, set, slot, onClose }: StepProps & { slot: SpellSlot; onClose: () => void }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<string | null>(c.spells[slot.key] ?? null);
-  // Opened on a slot that already has a spell: picking another one swaps it.
-  const [swapping] = useState(() => Boolean(getSpell(c.spells[slot.key])));
   const group = slotGroup(c, slot);
   const repeat = canRepeat(c, slot);
-  const target = nextSlot(c, slot) ?? (swapping ? slot : undefined);
+  // No empty slot left: nothing more can be added until a spell is taken off.
+  const target = nextSlot(c, slot);
   const count = (id: string) => group.filter((s) => c.spells[s.key] === id).length;
   const filled = group.filter((s) => getSpell(c.spells[s.key])).length;
   const put = (key: string, id: string) => set({ spells: { ...c.spells, [key]: id } });
@@ -1201,8 +1200,6 @@ function SpellPicker({ c, set, slot, onClose }: StepProps & { slot: SpellSlot; o
   const others = Object.fromEntries(Object.entries(c.spells).filter(([k]) => !group.some((s) => s.key === k)));
   const list = spellsForSlot({ ...c, spells: others }, slot);
   const shown = list.filter((s) => !q || `${s.name} ${s.traits.join(' ')} ${s.summary}`.toLowerCase().includes(q.toLowerCase()));
-  const full = filled === group.length;
-  const swapped = full && target ? getSpell(c.spells[target.key]) : undefined;
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal" role="dialog" aria-label={`Choose a ${slot.label}`} onClick={(e) => e.stopPropagation()}>
@@ -1212,13 +1209,13 @@ function SpellPicker({ c, set, slot, onClose }: StepProps & { slot: SpellSlot; o
         </div>
         <div className="modal-tools">
           <input className="text" placeholder="Search spells" value={q} onChange={(e) => setQ(e.target.value)} />
-          <span className="spell-count" role="status"><b>{filled} of {group.length}</b> chosen{swapped ? `. Adding another replaces ${swapped.name}.` : full ? '. Take one off to add another.' : ''}</span>
+          <span className="spell-count" role="status"><b>{filled} of {group.length}</b> chosen{target ? '' : '. Remove one to add another.'}</span>
         </div>
         <div className="feat-list">
           {shown.length === 0 && <p className="empty">No spells match.</p>}
           {shown.map((s) => {
             const n = count(s.id);
-            const add = <button className="quick-add" aria-label={`Add ${s.name}`} title={target ? `Add ${s.name}` : 'Every slot is full'} disabled={!target || swapped?.id === s.id} onClick={() => target && put(target.key, s.id)}>+</button>;
+            const add = <button className="quick-add" aria-label={`Add ${s.name}`} title={target ? `Add ${s.name}` : 'All chosen. Remove a spell first.'} disabled={!target} onClick={() => target && put(target.key, s.id)}>+</button>;
             return (
               <div key={s.id} className={`feat ${open === s.id ? 'open' : ''} ${n ? 'current' : ''}`}>
                 <div className="spell-line">
@@ -1236,8 +1233,8 @@ function SpellPicker({ c, set, slot, onClose }: StepProps & { slot: SpellSlot; o
                   <div className="feat-detail">
                     <SpellDetail s={s} />
                     <div className="feat-actions">
-                      {(repeat ? c.spells[slot.key] === s.id : n > 0) ? <button onClick={() => { remove(s.id); onClose(); }}>Remove this spell</button>
-                        : <button className="primary" disabled={!swapping && !target} onClick={() => { put(swapping ? slot.key : target!.key, s.id); onClose(); }}>Take {s.name}</button>}
+                      {n > 0 && (!repeat || !target || c.spells[slot.key] === s.id) ? <button onClick={() => remove(s.id)}>Remove this spell</button>
+                        : <button className="primary" disabled={!target} title={target ? undefined : 'All chosen. Remove a spell first.'} onClick={() => { if (target) put(target.key, s.id); onClose(); }}>Take {s.name}</button>}
                     </div>
                   </div>
                 )}
