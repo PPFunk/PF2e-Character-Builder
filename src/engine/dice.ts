@@ -35,8 +35,11 @@ export function rollCheck(label: string, bonus: number): RollResult {
   return { label, kind: 'check', parts: [{ ...part, total: partTotal(part) }], total: partTotal(part), natural: d.rolls[0] };
 }
 
+/** Dice (or, with a count of 0, just a flat amount) of one damage type. */
+export interface DiceTerm { count: number; sides: number; mod: number; type: string }
+
 /** Splits "2d6+4 slashing + 1d6 fire" into its pieces; null if there are no dice in it. */
-export function parseDamage(text: string): { count: number; sides: number; mod: number; type: string }[] | null {
+export function parseDamage(text: string): DiceTerm[] | null {
   const pieces = text.split(/\s+\+\s+(?=\d+d\d+)/);
   const out = [];
   for (const piece of pieces) {
@@ -50,9 +53,15 @@ export function parseDamage(text: string): { count: number; sides: number; mod: 
 /** Rolls a damage (or healing) expression like "1d8+4 slashing". */
 export function rollDamage(label: string, text: string): RollResult | null {
   const spec = parseDamage(text);
-  if (!spec) return null;
-  const parts = spec.map((s) => { const p = { dice: [group(s.count, s.sides)], mod: s.mod, type: s.type }; return { ...p, total: partTotal(p) }; });
-  return { label, kind: 'damage', parts, total: parts.reduce((t, p) => t + p.total, 0) };
+  return spec && rollTerms(label, spec);
+}
+
+/** Rolls dice that are already split into terms. */
+export function rollTerms(label: string, terms: DiceTerm[], kind: RollResult['kind'] = 'damage'): RollResult {
+  const parts = terms.map((s) => { const p = { dice: s.count ? [group(s.count, s.sides)] : [], mod: s.mod, type: s.type }; return { ...p, total: partTotal(p) }; });
+  const total = parts.reduce((t, p) => t + p.total, 0);
+  // Penalties can't take damage below 1.
+  return { label, kind, parts, total: kind === 'damage' ? Math.max(1, total) : total };
 }
 
 /** Any number of one kind of die, plus a modifier. */

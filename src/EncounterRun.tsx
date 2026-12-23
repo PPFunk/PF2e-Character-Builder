@@ -2,22 +2,24 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from './icons';
+import { RollCheck } from './Dice';
 import type { Encounter } from './campaignStore';
 import { budgetFor, encounterXp, THREATS, withoutLevel } from './engine/encounters';
 import { applyDamage, applyHeal, applyTemp, conditionDef, conditionPenalty, conditionsFor, freshState, maxHpWith } from './engine/conditions';
 import type { CreatureState, Stat } from './engine/conditions';
 import { combatants } from './engine/combatants';
 import type { Combatant } from './engine/combatants';
-import type { Creature } from './rules/creatures';
+import { toLines } from './engine/dice';
 import type { SystemId } from './rules/sources';
 
 const sign = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
-/** A number with its condition penalty applied; shown red when lowered. */
-export function Num({ label, base, stat, on, plus = true }: { label: string; base: number | null; stat: Stat; on: Record<string, number>; plus?: boolean }) {
+/** A number with its condition penalty applied; shown red when lowered. With `roll` (what to call the roll), tapping it rolls. */
+export function Num({ label, base, stat, on, plus = true, roll }: { label: string; base: number | null; stat: Stat; on: Record<string, number>; plus?: boolean; roll?: string }) {
   if (base === null) return null;
   const pen = conditionPenalty(stat, on);
   const v = base + pen;
+  if (roll) return <RollCheck label={roll} bonus={v} className={`roll-line ${pen ? 'lowered' : ''}`} parts={pen ? toLines([{ label: 'Stat block', value: base }, { label: 'Conditions', value: pen }]) : undefined}>{label} {sign(v)}</RollCheck>;
   return <span className={pen ? 'lowered' : ''} title={pen ? `${label} ${plus ? sign(base) : base} ${pen} from conditions` : undefined}>{label} {plus ? sign(v) : v}</span>;
 }
 
@@ -25,7 +27,7 @@ type Ask = { kind: 'hp' | 'cond'; keys: string[]; name: string; from: string };
 
 export function EncounterRun({ enc, system, noLevel, onChange, onEdit, openStatBlock, condText }: {
   enc: Encounter; system: SystemId; /** Proficiency without level is on in this campaign. */ noLevel?: boolean; onChange: (patch: Partial<Encounter>) => void; onEdit: () => void;
-  openStatBlock: (c: Creature) => void; condText: (id: string) => void;
+  openStatBlock: (c: Combatant) => void; condText: (id: string) => void;
 }) {
   const [ask, setAsk] = useState<Ask | null>(null);
   const [resetting, setResetting] = useState(false);
@@ -66,7 +68,7 @@ export function EncounterRun({ enc, system, noLevel, onChange, onEdit, openStatB
             <div key={c.key} className={`run-card ${down ? 'down' : ''}`}>
               <div className="run-card-head">
                 {c.book
-                  ? <button className="run-name" onClick={() => openStatBlock(c.book!)} title="Open stat block">{c.label}</button>
+                  ? <button className="run-name" onClick={() => openStatBlock(c)} title="Open stat block">{c.label}</button>
                   : <span className="run-name">{c.label}</span>}
                 <span className="run-level">Level {c.level}</span>
                 {down && <span className="run-down">Defeated</span>}
@@ -74,10 +76,10 @@ export function EncounterRun({ enc, system, noLevel, onChange, onEdit, openStatB
               {nums && (
                 <p className="run-stats">
                   <Num label="AC" base={nums.ac} stat="ac" on={on} plus={false} />
-                  <Num label="Fort" base={nums.fort} stat="fort" on={on} />
-                  <Num label="Ref" base={nums.ref} stat="ref" on={on} />
-                  <Num label="Will" base={nums.will} stat="will" on={on} />
-                  <Num label="Perc" base={nums.perception} stat="perception" on={on} />
+                  <Num label="Fort" base={nums.fort} stat="fort" on={on} roll={`${c.label}: Fortitude save`} />
+                  <Num label="Ref" base={nums.ref} stat="ref" on={on} roll={`${c.label}: Reflex save`} />
+                  <Num label="Will" base={nums.will} stat="will" on={on} roll={`${c.label}: Will save`} />
+                  <Num label="Perc" base={nums.perception} stat="perception" on={on} roll={`${c.label}: Perception`} />
                 </p>
               )}
               <button className="run-hp" onClick={() => open('hp', c)} aria-label={`Damage or heal ${c.label}`}>

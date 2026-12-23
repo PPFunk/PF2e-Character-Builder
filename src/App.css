@@ -1178,6 +1178,20 @@ button.run-name { text-decoration: underline dotted rgba(var(--gold-rgb), .5); t
 .glink-chip:hover, .trait-wrap.open .glink-chip { border-color: var(--gold); color: var(--gold-bright); }
 .statblock .trait-pop b { color: var(--gold-bright); }
 
+/* Tap to roll in stat blocks */
+.roll-line { display: inline; padding: 0 .15rem; text-align: inherit; border-bottom: 1px dashed var(--gold-dim); border-radius: 3px 3px 0 0; }
+.statblock-full .roll-line { padding: .1rem .1rem 0; }
+.statblock-grid .roll-line { padding: 0 .35rem; }
+.statblock-body .lowered { color: #f0907a; }
+.run-stats { gap: .4rem .8rem; }
+/* Keep the round dice button off the page's last buttons, and out of the way of open windows. */
+.encounter-page, .npcs-page, .npc-page { padding-bottom: 5.5rem; }
+.hub:has(.modal-back) ~ .dice-fab { display: none; }
+@media (max-width: 760px) {
+  .statblock-full p { line-height: 1.75; }
+  .run-stats .roll-line { padding: .2rem .25rem; }
+}
+
 /* NPCs */
 .npc-new { margin-bottom: .9rem; }
 .npc-card .campaign-card-icon { overflow: hidden; }

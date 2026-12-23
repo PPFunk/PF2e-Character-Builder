@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { BackButton, ConfirmDialog } from './Common';
 import { Icon } from './icons';
+import { DiceProvider } from './Dice';
 import { createNpc, deleteNpc, getCampaign, getNpc, listNpcs, saveNpc } from './campaignStore';
 import type { Npc } from './campaignStore';
 import type { HubInfo } from './Hub';
@@ -26,7 +27,11 @@ function Header({ info, back, backLabel }: { info: HubInfo; back: () => void; ba
 const npcBook = (system: HubInfo['system']) => (CREATURE_BOOKS[system].includes('NPC Core') ? 'NPC Core' : undefined);
 
 /** Every NPC in a campaign: open one, or make a new one from a book stat block or from scratch. */
-export function NpcList({ campaignId, info, onBack, open }: { campaignId: string; info: HubInfo; onBack: () => void; open: (id: string) => void }) {
+export function NpcList(props: { campaignId: string; info: HubInfo; onBack: () => void; open: (id: string) => void }) {
+  return <DiceProvider><NpcListContent {...props} /></DiceProvider>;
+}
+
+function NpcListContent({ campaignId, info, onBack, open }: Parameters<typeof NpcList>[0]) {
   const campaign = getCampaign(campaignId);
   const [list] = useState(() => listNpcs(campaignId));
   const [picking, setPicking] = useState(false);
@@ -64,7 +69,11 @@ export function NpcList({ campaignId, info, onBack, open }: { campaignId: string
 }
 
 /** One NPC. Opens in the simple view; the cogwheel switches to editing. */
-export function NpcPage({ campaignId, id, info, onBack }: { campaignId: string; id: string; info: HubInfo; onBack: () => void }) {
+export function NpcPage(props: { campaignId: string; id: string; info: HubInfo; onBack: () => void }) {
+  return <DiceProvider><NpcPageContent {...props} /></DiceProvider>;
+}
+
+function NpcPageContent({ campaignId, id, info, onBack }: Parameters<typeof NpcPage>[0]) {
   const [npc, setNpc] = useState(() => getNpc(campaignId, id));
   // A brand-new NPC (no name yet) opens in the editor.
   const [mode, setMode] = useState<'view' | 'edit'>(() => (getNpc(campaignId, id)?.name ? 'view' : 'edit'));
@@ -81,6 +90,7 @@ export function NpcPage({ campaignId, id, info, onBack }: { campaignId: string; 
   const nums = book && (noLevel ? withoutLevel(book) : book);
   const s: CreatureState = npc.state ?? freshState();
   const on = s.conditions;
+  const who = npc.name || book?.name || 'NPC';
   const level = book?.level ?? npc.level ?? 0;
   const baseHp = book?.hp ?? npc.hp;
   const max = baseHp !== undefined && baseHp !== null ? maxHpWith(baseHp, level, on) : undefined;
@@ -121,10 +131,10 @@ export function NpcPage({ campaignId, id, info, onBack }: { campaignId: string; 
         {nums && (
           <p className="run-stats">
             <Num label="AC" base={nums.ac} stat="ac" on={on} plus={false} />
-            <Num label="Fort" base={nums.fort} stat="fort" on={on} />
-            <Num label="Ref" base={nums.ref} stat="ref" on={on} />
-            <Num label="Will" base={nums.will} stat="will" on={on} />
-            <Num label="Perception" base={nums.perception} stat="perception" on={on} />
+            <Num label="Fort" base={nums.fort} stat="fort" on={on} roll={`${who}: Fortitude save`} />
+            <Num label="Ref" base={nums.ref} stat="ref" on={on} roll={`${who}: Reflex save`} />
+            <Num label="Will" base={nums.will} stat="will" on={on} roll={`${who}: Will save`} />
+            <Num label="Perception" base={nums.perception} stat="perception" on={on} roll={`${who}: Perception`} />
           </p>
         )}
         <button className="run-hp" onClick={() => setAsk('hp')} aria-label="Damage or heal">
@@ -153,7 +163,7 @@ export function NpcPage({ campaignId, id, info, onBack }: { campaignId: string; 
       {book && (
         <section>
           <h2 className="hub-title"><span>Stat block</span></h2>
-          <div className="npc-statblock">{noLevel && <NoLevelNote level={book.level} />}<StatBlockBody creature={book} system={info.system} /></div>
+          <div className="npc-statblock">{noLevel && <NoLevelNote level={book.level} />}<StatBlockBody creature={book} system={info.system} name={who} on={on} noLevel={noLevel} /></div>
         </section>
       )}
 

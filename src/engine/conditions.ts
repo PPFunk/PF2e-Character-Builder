@@ -47,7 +47,10 @@ export const CONDITIONS: ConditionDef[] = [
 export const conditionsFor = (system: SystemId) => CONDITIONS.filter((c) => !c.system || c.system === system);
 export const conditionDef = (id: string) => CONDITIONS.find((c) => c.id === id);
 
-export type Stat = 'ac' | 'fort' | 'ref' | 'will' | 'perception' | 'attack';
+export type Stat = 'ac' | 'fort' | 'ref' | 'will' | 'perception'
+  | 'attack' | 'melee' | 'ranged' | 'spell'
+  | 'skill-str' | 'skill-dex' | 'skill-mental'
+  | 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
 
 /** How the conditions change one of a creature's numbers. Status penalties don't stack (biggest counts), nor do circumstance ones. */
 export function conditionPenalty(stat: Stat, on: Record<string, number>): number {
@@ -63,7 +66,12 @@ export function conditionPenalty(stat: Stat, on: Record<string, number>): number
   if (stat === 'fort') status.push(v('drained'), v('fatigued') ? 1 : 0);
   if (stat === 'will') status.push(v('stupefied'), v('fatigued') ? 1 : 0);
   if (stat === 'perception') status.push(v('stupefied'), v('unconscious') ? 4 : 0, v('blinded') ? 4 : 0, v('fascinated') ? 2 : 0);
-  if (stat === 'attack') {
+  if (['melee', 'str', 'skill-str'].includes(stat)) status.push(v('enfeebled'));
+  if (['ranged', 'dex', 'skill-dex'].includes(stat)) status.push(v('clumsy'));
+  if (stat === 'con') status.push(v('drained'));
+  if (['spell', 'int', 'wis', 'cha', 'skill-mental'].includes(stat)) status.push(v('stupefied'));
+  if (stat.startsWith('skill-')) status.push(v('fascinated') ? 2 : 0);
+  if (['attack', 'melee', 'ranged', 'spell'].includes(stat)) {
     if (v('prone')) circ.push(2);
     if (v('suppressed')) circ.push(1);
   }
