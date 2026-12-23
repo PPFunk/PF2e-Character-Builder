@@ -1224,7 +1224,7 @@ function SpellPicker({ c, set, slot, onClose }: StepProps & { slot: SpellSlot; o
                 <div className="spell-line">
                   <button className="feat-row" onClick={() => setOpen(open === s.id ? null : s.id)}>
                     <span className="feat-lvl" title={s.type === 'Cantrip' ? 'Cantrip' : RANK_LABEL(s.rank)}>{s.type === 'Cantrip' ? 'C' : s.rank}</span>
-                    <span className="feat-name">{s.name} {s.actions && <span className="act" title={s.actions}>{ACTION_GLYPH[s.actions] ?? ''}</span>}<small className="row-sub"> {s.summary}</small></span>
+                    <AreaZone className="feat-name" areas={spellAreas(s)}>{s.name} {s.actions && <span className="act" title={s.actions}>{ACTION_GLYPH[s.actions] ?? ''}</span>}<AreaMark areas={spellAreas(s)} /><small className="row-sub"> {s.summary}</small></AreaZone>
                     {s.rarity !== 'common' && <span className="flag rare-flag">{s.rarity}</span>}
                   </button>
                   {repeat ? <>
