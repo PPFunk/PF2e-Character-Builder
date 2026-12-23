@@ -151,6 +151,20 @@ export function spellsForSlot(c: Choices, slot: SpellSlot): SpellDef[] {
     .sort((a, b) => b.rank - a.rank || (a.rarity === 'common' ? 0 : 1) - (b.rarity === 'common' ? 0 : 1) || a.name.localeCompare(b.name));
 }
 
+/** All the slots a slot's spell window fills: same rank and kind, from the same class or archetype. */
+export const slotGroup = (c: Choices, slot: SpellSlot): SpellSlot[] =>
+  (slot.casting ? archetypeSpellSlots(c) : spellSlots(c)).filter((s) => s.casting === slot.casting && s.rank === slot.rank && s.kind === slot.kind);
+
+/** Whether the same spell can fill several of these slots: prepared spells can, cantrips and repertoires can't. */
+export const canRepeat = (c: Choices, slot: SpellSlot): boolean => {
+  const spontaneous = slot.casting ? castings(c).find((x) => x.id === slot.casting)?.spontaneous : casterOf(c)?.spontaneous;
+  return slot.rank > 0 && slot.kind === 'slot' && !spontaneous;
+};
+
+/** Where the next spell added from a slot's window goes: the slot itself, else the next empty one. */
+export const nextSlot = (c: Choices, slot: SpellSlot): SpellSlot | undefined =>
+  [slot, ...slotGroup(c, slot)].find((s) => !getSpell(c.spells[s.key]));
+
 export interface GrantedSpell { name: string; why: string; spell?: SpellDef; note?: string }
 
 /** Spells you get without choosing: composition and hex cantrips, focus spells, the divine font. */

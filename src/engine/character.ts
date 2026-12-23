@@ -26,7 +26,7 @@ import {
   archetypeArmor, archetypeClassDCs, archetypeGrantedFeats, archetypeInstinct, archetypeLores, archetypeOffers, archetypePrereq, archetypeProblems, archetypeSaves, archetypeSkillRanks,
   archetypeSkills, archetypeSolarWeapon, hasSolarFlare, resiliency, spellSources, weaponTraining, type Casting,
 } from './archetypes';
-import { STRONG_FISTS, isArchetypeFeat } from '../rules/archetypes';
+import { GRANTED_FEATS, STRONG_FISTS, isArchetypeFeat } from '../rules/archetypes';
 import { APEX_LEVEL, LEVEL_0_CLASS, armorAc, autoBonuses, hasRule, levelZeroClass, profLevel, skillPotency } from './optional';
 
 export interface SpellUse { slots: Record<string, boolean>; ranks: Record<string, number>; focus: number; font: number; /** Alchemist: versatile vials used, and infused items used by item id. */ vials?: number; items?: Record<string, number> }
@@ -476,6 +476,36 @@ export function getFeatByName(name: string, classId?: string | null, sources?: s
 /** A feat the character is given, whose name can carry its choice: "Assurance (Athletics)" is the Assurance feat. */
 export function getGrantedFeat(name: string, classId?: string | null, sources?: string[]): FeatDef | undefined {
   return getFeatByName(name, classId, sources) ?? getFeatByName(name.replace(/ \([^)]*\)$/, ''), classId, sources);
+}
+
+const FEAT_NAMES = [...new Set(ALL_FEATS.map((f) => f.name))].sort((a, b) => b.length - a.length);
+/** Feats given in wording the reader below can't follow. */
+const FEATS_GIVEN: Record<string, string[]> = { 'Raging Intimidation': ['Intimidating Glare', 'Scare to Death'] };
+
+/** Feats that taking this feat also gives you, read from its rules: "You gain the Steady Balance skill feat". */
+export function featsGivenBy(f: FeatDef): FeatDef[] {
+  const names = new Set([...(FEATS_GIVEN[f.name] ?? []), ...(isArchetypeFeat(f) ? GRANTED_FEATS[f.name] ?? [] : [])]);
+  const text = f.text.replace(/’/g, "'");
+  for (const m of text.matchAll(/\bgain (?:the benefits of )?(?:your choice of )?(?:the )?/g)) {
+    // One or more names in a row: "the Pet general feat or the Train Animal skill feat".
+    let rest = text.slice(m.index + m[0].length);
+    const found: string[] = [];
+    let isFeat = false;
+    for (;;) {
+      const name = FEAT_NAMES.find((n) => rest.startsWith(n) && !/^[\w'-]/.test(rest.slice(n.length)));
+      if (!name) break;
+      found.push(name);
+      rest = rest.slice(name.length);
+      const word = rest.match(/^ (?:(?:general|skill|class|ancestry) )?feats?\b/);
+      if (word) { isFeat = true; rest = rest.slice(word[0].length); }
+      const next = rest.match(/^(?:,? (?:and|or)|,) (?:the )?/);
+      if (!next) break;
+      rest = rest.slice(next[0].length);
+    }
+    if (isFeat) found.forEach((n) => names.add(n));
+  }
+  names.delete(f.name);
+  return [...names].map((n) => getFeatByName(n, null, f.source ? [f.source] : undefined)).filter((x): x is FeatDef => Boolean(x));
 }
 
 /** Feats the character has picked in slots at or below a level. */

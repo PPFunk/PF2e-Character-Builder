@@ -6,13 +6,13 @@ import type { Attribute, Rank, Skill } from './rules/types';
 import {
   ancestryFixed, ancestryFreeCount, ancestryProblems, attributes, backgroundProblems, buildSheet,
   backgroundBoostOptions, backgroundLore, backgroundSkill, classProblems, emptyChoices, extraSkillCount, extraSkillReasons, freeBoostProblems, getAncestry,
-  getBackground, getClass, getHeritage, grantedSkills, skillProblems,
+  featsGivenBy, getBackground, getClass, getHeritage, grantedSkills, skillProblems,
   allowedKeyAttributes, getFeatByName, getGrantedFeat, getSubclasses, subclassProblems,
   attributesAt, featSlots, featsForSlot, getFeat, levelProblems, prereqStatus, skillRanksAt, SLOT_NAMES,
 } from './engine/character';
 import type { FeatSlot, SpellUse } from './engine/character';
 import { armorCategories, bonusContext, heritageFeats, freshUse, handOptions, handsUsed, prof, profPart, wieldedWeapons } from './engine/character';
-import { archetypeCastingRanks, archetypeSpellSlots, spellRoll, casterOf, castingRanks, focusPool, fontPool, getSpell, grantedSpells, RANK_LABEL, spellProblems, spellSlots, spellsForSlot } from './engine/spells';
+import { archetypeCastingRanks, archetypeSpellSlots, spellRoll, casterOf, castingRanks, focusPool, fontPool, getSpell, grantedSpells, RANK_LABEL, spellProblems, spellSlots, spellsForSlot, canRepeat, nextSlot, slotGroup } from './engine/spells';
 import type { GrantedSpell, SpellSlot } from './engine/spells';
 import type { SpellDef } from './rules/types';
 import { BOOST_LEVELS, maxSkillRank, skillIncreaseLevels } from './rules/progression';
@@ -1014,7 +1014,8 @@ function PackName({ item, qty, children }: { item: ItemDef; qty: number; childre
   );
 }
 
-export function FeatDetail({ f, pre, onPick, current, onClear }: { f: FeatDef; pre: ReturnType<typeof prereqStatus>; onPick?: () => void; current?: boolean; onClear?: () => void }) {
+/** A feat's rules, with the rules of any feat it gives you below. `given`: this is one of those, so go no deeper. */
+export function FeatDetail({ f, pre, onPick, current, onClear, given }: { f: FeatDef; pre: ReturnType<typeof prereqStatus>; onPick?: () => void; current?: boolean; onClear?: () => void; given?: boolean }) {
   return (
     <div className="feat-detail">
       <div className="traits">{f.rarity !== 'common' && <TraitTag name={f.rarity} rare />}{f.traits.map((t) => <TraitTag key={t} name={t} />)}</div>
@@ -1026,6 +1027,12 @@ export function FeatDetail({ f, pre, onPick, current, onClear }: { f: FeatDef; p
       {f.requirements && <p><b>Requirements</b> {f.requirements}</p>}
       <ActionText text={f.text} name={f.name} actions={f.actions} render={(t) => t.split('\n').map((line, i) => <p key={i}>{line.replace(/\*\*/g, '')}</p>)} />
       {isArchetypeFeat(f) && <GrantedFeatures feat={f.name} />}
+      {!given && featsGivenBy(f).map((g) => (
+        <div key={g.id} className="granted-feat">
+          <h3>{g.name} <span className="row-sub">Feat you get from {f.name}{g.actions ? ` · ${g.actions}` : ''}</span></h3>
+          <FeatDetail f={g} pre={{ status: 'met', unmet: [], unknown: [] }} given />
+        </div>
+      ))}
       {onPick && (
         <div className="feat-actions">
           {current ? <button onClick={onClear}>Remove this feat</button> : <button className="primary" onClick={onPick}>Take {f.name}</button>}
@@ -1057,9 +1064,7 @@ function SpellsStep({ c, set }: StepProps) {
   const caster = casterOf(c);
   if (!cls) return <p className="empty">Choose a class first. It decides whether you cast spells.</p>;
   const extra = <ArchetypeSpells c={c} onPick={setPicking} />;
-  const picker = picking && <SpellPicker c={c} slot={picking} onClose={() => setPicking(null)}
-    onPick={(id) => { set({ spells: { ...c.spells, [picking.key]: id } }); setPicking(null); }}
-    onClear={() => { const next = { ...c.spells }; delete next[picking.key]; set({ spells: next }); setPicking(null); }} />;
+  const picker = picking && <SpellPicker c={c} set={set} slot={picking} onClose={() => setPicking(null)} />;
   if (!caster && (archetypeSpellSlots(c).length || archetypeFocusSpells(c).length)) return <section>{!isAlchemist(c) && <LevelControl c={c} set={set} />}{extra}{picker}</section>;
   if (!caster) return <p className="empty">The {cls.name} doesn't cast spells. Go on to your character sheet.</p>;
   if (!caster.tradition) return <p className="empty">Pick your {cls.id === 'sorcerer' ? 'bloodline' : 'patron'} on the Subclass step first. It decides which spell list you use.</p>;
@@ -1170,11 +1175,31 @@ function GrantedSpells({ list }: { list: GrantedSpell[] }) {
   );
 }
 
-function SpellPicker({ c, slot, onPick, onClose, onClear }: { c: Choices; slot: SpellSlot; onPick: (id: string) => void; onClose: () => void; onClear: () => void }) {
+/** Pick spells for a slot. The + on each spell adds it and keeps the window open, filling the other empty slots of that rank too. */
+function SpellPicker({ c, set, slot, onClose }: StepProps & { slot: SpellSlot; onClose: () => void }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<string | null>(c.spells[slot.key] ?? null);
-  const list = spellsForSlot(c, slot);
+  // Opened on a slot that already has a spell: picking another one swaps it.
+  const [swapping] = useState(() => Boolean(getSpell(c.spells[slot.key])));
+  const group = slotGroup(c, slot);
+  const repeat = canRepeat(c, slot);
+  const target = nextSlot(c, slot) ?? (swapping ? slot : undefined);
+  const count = (id: string) => group.filter((s) => c.spells[s.key] === id).length;
+  const filled = group.filter((s) => getSpell(c.spells[s.key])).length;
+  const put = (key: string, id: string) => set({ spells: { ...c.spells, [key]: id } });
+  const remove = (id: string) => {
+    const key = c.spells[slot.key] === id ? slot.key : group.findLast((s) => c.spells[s.key] === id)?.key;
+    if (!key) return;
+    const next = { ...c.spells };
+    delete next[key];
+    set({ spells: next });
+  };
+  // Spells picked in this window stay on the list, so it doesn't jump and they can be taken off again.
+  const others = Object.fromEntries(Object.entries(c.spells).filter(([k]) => !group.some((s) => s.key === k)));
+  const list = spellsForSlot({ ...c, spells: others }, slot);
   const shown = list.filter((s) => !q || `${s.name} ${s.traits.join(' ')} ${s.summary}`.toLowerCase().includes(q.toLowerCase()));
+  const full = filled === group.length;
+  const swapped = full && target ? getSpell(c.spells[target.key]) : undefined;
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal" role="dialog" aria-label={`Choose a ${slot.label}`} onClick={(e) => e.stopPropagation()}>
@@ -1184,26 +1209,38 @@ function SpellPicker({ c, slot, onPick, onClose, onClear }: { c: Choices; slot: 
         </div>
         <div className="modal-tools">
           <input className="text" placeholder="Search spells" value={q} onChange={(e) => setQ(e.target.value)} />
+          <span className="spell-count" role="status"><b>{filled} of {group.length}</b> chosen{swapped ? `. Adding another replaces ${swapped.name}.` : full ? '. Take one off to add another.' : ''}</span>
         </div>
         <div className="feat-list">
           {shown.length === 0 && <p className="empty">No spells match.</p>}
-          {shown.map((s) => (
-            <div key={s.id} className={`feat ${open === s.id ? 'open' : ''} ${c.spells[slot.key] === s.id ? 'current' : ''}`}>
-              <button className="feat-row" onClick={() => setOpen(open === s.id ? null : s.id)}>
-                <span className="feat-lvl" title={s.type === 'Cantrip' ? 'Cantrip' : RANK_LABEL(s.rank)}>{s.type === 'Cantrip' ? 'C' : s.rank}</span>
-                <span className="feat-name">{s.name} {s.actions && <span className="act" title={s.actions}>{ACTION_GLYPH[s.actions] ?? ''}</span>}<small className="row-sub"> {s.summary}</small></span>
-                {s.rarity !== 'common' && <span className="flag rare-flag">{s.rarity}</span>}
-              </button>
-              {open === s.id && (
-                <div className="feat-detail">
-                  <SpellDetail s={s} />
-                  <div className="feat-actions">
-                    {c.spells[slot.key] === s.id ? <button onClick={onClear}>Remove this spell</button> : <button className="primary" onClick={() => onPick(s.id)}>Take {s.name}</button>}
-                  </div>
+          {shown.map((s) => {
+            const n = count(s.id);
+            const add = <button className="quick-add" aria-label={`Add ${s.name}`} title={target ? `Add ${s.name}` : 'Every slot is full'} disabled={!target || swapped?.id === s.id} onClick={() => target && put(target.key, s.id)}>+</button>;
+            return (
+              <div key={s.id} className={`feat ${open === s.id ? 'open' : ''} ${n ? 'current' : ''}`}>
+                <div className="spell-line">
+                  <button className="feat-row" onClick={() => setOpen(open === s.id ? null : s.id)}>
+                    <span className="feat-lvl" title={s.type === 'Cantrip' ? 'Cantrip' : RANK_LABEL(s.rank)}>{s.type === 'Cantrip' ? 'C' : s.rank}</span>
+                    <span className="feat-name">{s.name} {s.actions && <span className="act" title={s.actions}>{ACTION_GLYPH[s.actions] ?? ''}</span>}<small className="row-sub"> {s.summary}</small></span>
+                    {s.rarity !== 'common' && <span className="flag rare-flag">{s.rarity}</span>}
+                  </button>
+                  {repeat ? <>
+                    {n > 0 && <><button className="quick-add" aria-label={`Remove ${s.name}`} title={`Remove ${s.name}`} onClick={() => remove(s.id)}>−</button><b className="quick-count">{n}</b></>}
+                    {add}
+                  </> : n ? <button className="quick-add on" aria-label={`Remove ${s.name}`} title={`Added. Tap to remove ${s.name}`} onClick={() => remove(s.id)}>✓</button> : add}
                 </div>
-              )}
-            </div>
-          ))}
+                {open === s.id && (
+                  <div className="feat-detail">
+                    <SpellDetail s={s} />
+                    <div className="feat-actions">
+                      {(repeat ? c.spells[slot.key] === s.id : n > 0) ? <button onClick={() => { remove(s.id); onClose(); }}>Remove this spell</button>
+                        : <button className="primary" disabled={!swapping && !target} onClick={() => { put(swapping ? slot.key : target!.key, s.id); onClose(); }}>Take {s.name}</button>}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

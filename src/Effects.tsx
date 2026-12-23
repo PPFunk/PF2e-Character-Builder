@@ -31,9 +31,8 @@ const OTHER_GROUPS: EffectGroup[] = ['class', 'help', 'position'];
 const CLOSE_AT = 110;
 
 /**
- * Lets a window be pulled down to close it: swipe down on a phone (from its top bar, or from a list that's
- * already scrolled to the top), or keep scrolling up with the mouse wheel once the list is at the top.
- * Scrolling the dimmed area around the window closes it too.
+ * Lets a window be pulled down with a finger to close it: from its top bar, or from a list that's already
+ * scrolled to the top. Touch only: the mouse wheel just scrolls, it never closes a window.
  */
 function useSwipeClose(onClose: () => void) {
   const sheet = useRef<HTMLDivElement>(null);
@@ -78,49 +77,21 @@ function useSwipeClose(onClose: () => void) {
     };
     const onEnd = () => { if (dragging) finish(dist); start = null; dragging = false; };
 
-    // Mouse wheel: count only once the list has sat at the top for a moment, so a fast scroll up doesn't close it.
-    let topSince = atTop() ? 0 : Infinity, wheelPull = 0, idle = 0;
-    const onScroll = () => { topSince = atTop() ? (topSince === Infinity ? performance.now() : topSince) : Infinity; };
-    const onWheel = (e: WheelEvent) => {
-      if (closing) return;
-      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
-      if (dy >= 0 || !atTop() || performance.now() - topSince < 350) {
-        if (wheelPull) { wheelPull = 0; pull(0, true); }
-        return;
-      }
-      e.preventDefault();
-      wheelPull += -dy * 0.45;
-      window.clearTimeout(idle);
-      if (wheelPull >= CLOSE_AT) { finish(wheelPull); return; }
-      pull(wheelPull, false);
-      idle = window.setTimeout(() => { wheelPull = 0; pull(0, true); }, 260);
-    };
-    const back = el.parentElement;
-    const onBackWheel = (e: WheelEvent) => { if (e.target === back && !closing) { closing = true; closeRef.current(); } };
-
-    const l = list.current;
     el.addEventListener('touchstart', onStart, { passive: true });
     el.addEventListener('touchmove', onMove, { passive: false });
     el.addEventListener('touchend', onEnd);
     el.addEventListener('touchcancel', onEnd);
-    el.addEventListener('wheel', onWheel, { passive: false });
-    l?.addEventListener('scroll', onScroll, { passive: true });
-    back?.addEventListener('wheel', onBackWheel, { passive: true });
     return () => {
-      window.clearTimeout(idle);
       el.removeEventListener('touchstart', onStart);
       el.removeEventListener('touchmove', onMove);
       el.removeEventListener('touchend', onEnd);
       el.removeEventListener('touchcancel', onEnd);
-      el.removeEventListener('wheel', onWheel);
-      l?.removeEventListener('scroll', onScroll);
-      back?.removeEventListener('wheel', onBackWheel);
     };
   }, []);
   return { sheet, list };
 }
 
-/** A window that slides up from the bottom on phones and can be pulled down (or scrolled away) to close. */
+/** A window that slides up from the bottom on phones and can be swiped down to close. */
 function SwipeSheet({ className, label: name, onClose, children }: {
   className: string; label: string; onClose: () => void;
   /** The window's content. Put `listRef` on its scrolling list, if it has one. */
