@@ -398,10 +398,11 @@ select.text option { background: #15120e; color: var(--ink); }
 .kit-buy .primary:disabled { opacity: .4; }
 .shop-tabs { margin-bottom: .5rem; border-bottom: 1px solid var(--gold-dim); }
 .shop-search { width: 100%; margin-bottom: .4rem; }
-.shop-list { max-height: 460px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 0 .4rem; }
+.feat-list.shop-list { max-height: 460px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 0 .4rem; }
 .price { margin-left: auto; text-align: right; white-space: nowrap; color: var(--gold-bright); font-size: .9rem; }
 .price small { display: block; color: var(--muted); font-size: .72rem; }
 .qty { display: flex; align-items: center; gap: .35rem; flex-shrink: 0; }
+.shop-list .feat-name { min-width: 0; overflow-wrap: anywhere; }
 .qty button { width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 1px solid var(--gold); color: var(--gold-bright); padding: 0; font-size: 1.05rem; }
 .qty button:disabled { opacity: .3; }
 .qty b { min-width: 1.2rem; text-align: center; font-weight: 400; }
@@ -415,7 +416,7 @@ select.text option { background: #15120e; color: var(--ink); }
 .row.strike .traits { margin: 0; align-items: center; }
 .row.strike .flag { align-self: flex-start; }
 .row.strike .map { font-variant-numeric: tabular-nums; }
-@media (max-width: 760px) { .purse b { font-size: .95rem; } .shop-list { max-height: none; } }
+@media (max-width: 760px) { .purse b { font-size: .95rem; } .feat-list.shop-list { max-height: none; overflow: visible; } }
 
 /* Item name pop-ups */
 .item-name { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted var(--gold-dim); text-underline-offset: 3px; }
@@ -561,6 +562,9 @@ select.text option { background: #15120e; color: var(--ink); }
 .gear-row .c-dmg { grid-area: dmg; }
 .gear-row .g-ctrl { grid-area: ctrl; display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
 .gear-row .g-bulk { grid-area: bulk; text-align: right; align-self: center; }
+/* The Equipment step's rows have no To hit / Damage columns: name, controls, price and × in one line, wrapping on phones. */
+.row.shop-gear { display: flex; flex-wrap: wrap; }
+.shop-gear > .row-sub { min-width: 4.5rem; margin-left: auto; text-align: right; }
 @media (max-width: 760px) {
   .c-hit { width: 4.4rem; }
   .c-dmg { width: 6.2rem; font-size: .78rem; }
