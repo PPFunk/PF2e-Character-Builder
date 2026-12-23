@@ -59,6 +59,8 @@ import { campaignLink, getCampaign } from './campaignStore';
 import { useCampaignRules } from './partyCloud';
 import { useCloud } from './cloud';
 import { LEVEL_0_CLASS, hasRule, inPlay } from './engine/optional';
+import { AreaList, AreaMark, AreaText, AreaZone } from './AreaShapes';
+import { areasIn, itemAreas, spellAreas, weaponAreas } from './engine/areas';
 import './App.css';
 
 const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
@@ -548,7 +550,7 @@ export function RulesText({ text }: { text: string }) {
     const bullet = line.startsWith('• ');
     const body = bullet ? line.slice(2) : line;
     const m = body.match(/^\*\*(.+?)\*\*\s*(.*)$/);
-    return <p key={i} className={bullet ? 'bullet' : undefined}>{bullet && '• '}{m ? <><b>{m[1]}</b> {m[2].replace(/\*\*/g, '')}</> : body.replace(/\*\*/g, '')}</p>;
+    return <p key={i} className={bullet ? 'bullet' : undefined}>{bullet && '• '}{m ? <><b>{m[1]}</b> <AreaText text={m[2].replace(/\*\*/g, '')} /></> : <AreaText text={body.replace(/\*\*/g, '')} />}</p>;
   })}</div>;
 }
 
@@ -857,7 +859,7 @@ function FeatPicker({ c, slot, onPick, onClose, onClear }: { c: Choices; slot: F
             <div key={f.id} className={`feat ${open === f.id ? 'open' : ''} ${pre.status === 'unmet' ? 'locked' : ''} ${c.feats[slot.key] === f.id ? 'current' : ''}`}>
               <button className="feat-row" onClick={() => setOpen(open === f.id ? null : f.id)}>
                 <span className="feat-lvl">{f.level}</span>
-                <span className="feat-name">{f.name} {f.actions && <span className="act" title={f.actions}>{actionGlyph(f.actions)}</span>}{via.length > 0 && <small className="row-sub"> {via.join(', ')} archetype</small>}</span>
+                <AreaZone className="feat-name" areas={areasIn(f.text)}>{f.name} {f.actions && <span className="act" title={f.actions}>{actionGlyph(f.actions)}</span>}<AreaMark areas={areasIn(f.text)} />{via.length > 0 && <small className="row-sub"> {via.join(', ')} archetype</small>}</AreaZone>
                 {f.rarity !== 'common' && <span className="flag rare-flag">{f.rarity}</span>}
                 {pre.status === 'unmet' && <span className="flag bad">Not yet</span>}
                 {pre.status === 'unknown' && <span className="flag warn-flag">Check</span>}
@@ -922,7 +924,7 @@ export function TraitTag({ name, rare }: { name: string; rare?: boolean }) {
   const info = traitText[key] ?? traitText[key.replace(/ (d\d+|\d+.*|[A-Z]|[a-z]+)$/, '')] ?? traitText[key.split(' ')[0]];
   return (
     <Popover label={name} buttonClass={`trait ${rare ? 'rare-trait' : ''}`} title={key}>
-      {(info?.text ?? 'No description for this trait yet.').split('\n').map((line, i) => <span key={i} className="trait-pop-line">{line.replace(/\*\*/g, '')}</span>)}
+      {(info?.text ?? 'No description for this trait yet.').split('\n').map((line, i) => <span key={i} className="trait-pop-line"><AreaText text={line.replace(/\*\*/g, '')} /></span>)}
       {info && <a href={aonUrl(info.url)} target="_blank" rel="noreferrer">More on Archives of Nethys</a>}
     </Popover>
   );
@@ -940,7 +942,7 @@ function SenseTag({ name }: { name: string }) {
   if (info) lines.push(...info.text.split('\n'));
   return (
     <Popover label={name.charAt(0).toUpperCase() + name.slice(1)} buttonClass="trait sense-tag" title={name.charAt(0).toUpperCase() + name.slice(1)}>
-      {lines.map((line, i) => <span key={i} className="trait-pop-line">{line.replace(/\*\*/g, '')}</span>)}
+      {lines.map((line, i) => <span key={i} className="trait-pop-line"><AreaText text={line.replace(/\*\*/g, '')} /></span>)}
       {info && <a href={aonUrl(info.url)} target="_blank" rel="noreferrer">More on Archives of Nethys</a>}
     </Popover>
   );
@@ -951,13 +953,14 @@ function ItemName({ item, label }: { item: ItemDef | undefined; label?: ReactNod
   if (!item) return <>{label}</>;
   const facts = [`${coins(item.price)}${item.kind === 'ammo' ? ' for 10' : ''}`, `${bulkText(item.bulk)} Bulk`, item.level ? `level ${item.level}` : ''].filter(Boolean).join(' · ');
   return (
-    <Popover label={label ?? item.name} buttonClass="item-name" title={item.name}>
+    <AreaZone areas={itemAreas(item)}><Popover label={label ?? item.name} buttonClass="item-name" title={item.name}>
       <span className="trait-pop-line pop-facts">{facts}</span>
       {item.kind !== 'gear' && <span className="trait-pop-line pop-stats">{itemStats(item)}{item.group ? ` · ${item.group} group` : ''}</span>}
+      {weaponAreas(item).length > 0 && <span className="trait-pop-line"><b>Area</b> <AreaList areas={weaponAreas(item)} /></span>}
       {item.traits.length > 0 && <span className="traits">{item.traits.map((t) => <TraitTag key={t} name={t} />)}</span>}
-      {(item.text || item.summary).split('\n').map((line, i) => <span key={i} className="trait-pop-line">{line.replace(/\*\*/g, '')}</span>)}
+      {(item.text || item.summary).split('\n').map((line, i) => <span key={i} className="trait-pop-line"><AreaText text={line.replace(/\*\*/g, '')} /></span>)}
       <a href={aonUrl(item.url)} target="_blank" rel="noreferrer">More on Archives of Nethys</a>
-    </Popover>
+    </Popover><AreaMark areas={itemAreas(item)} /></AreaZone>
   );
 }
 
@@ -1024,7 +1027,7 @@ export function FeatDetail({ f, pre, onPick, current, onClear }: { f: FeatDef; p
       {f.frequency && <p><b>Frequency</b> {f.frequency}</p>}
       {f.trigger && <p><b>Trigger</b> {f.trigger}</p>}
       {f.requirements && <p><b>Requirements</b> {f.requirements}</p>}
-      <ActionText text={f.text} name={f.name} actions={f.actions} render={(t) => t.split('\n').map((line, i) => <p key={i}>{line.replace(/\*\*/g, '')}</p>)} />
+      <ActionText text={f.text} name={f.name} actions={f.actions} render={(t) => t.split('\n').map((line, i) => <p key={i}><AreaText text={line.replace(/\*\*/g, '')} /></p>)} />
       {isArchetypeFeat(f) && <GrantedFeatures feat={f.name} />}
       {onPick && (
         <div className="feat-actions">
@@ -1046,7 +1049,7 @@ function GrantedFeatures({ feat }: { feat: string }) {
     <div key={x.name} className="granted-feature">
       <button className="link" aria-expanded={open === x.name} onClick={() => setOpen(open === x.name ? null : x.name)}>{open === x.name ? '▾' : '▸'} {x.cls} class feature: {x.name}</button>
       {open === x.name && <><p className="small">This is the full {x.cls.toLowerCase()} version. Where the feat above says something different, the feat wins.</p>
-        {x.text.split('\n').map((line, i) => <p key={i}>{line.replace(/\*\*/g, '')}</p>)}</>}
+        {x.text.split('\n').map((line, i) => <p key={i}><AreaText text={line.replace(/\*\*/g, '')} /></p>)}</>}
     </div>
   ));
 }
@@ -1218,10 +1221,10 @@ export function SpellDetail({ s }: { s: SpellDef }) {
       <div className="traits">{s.rarity !== 'common' && <TraitTag name={s.rarity} rare />}{s.traits.map((t) => <TraitTag key={t} name={t} />)}</div>
       {s.rarity !== 'common' && <p className="uncommon">Uncommon: ask your Game Master before picking this.</p>}
       {s.traditions.length > 0 && <p><b>Traditions</b> {s.traditions.join(', ')}</p>}
-      <p className="spell-stats">{stats.filter(([, v]) => v).map(([k, v]) => <span key={k}><b>{k}</b> {v}</span>)}</p>
+      <p className="spell-stats">{stats.filter(([, v]) => v).map(([k, v]) => <span key={k}><b>{k}</b> {k === 'Area' ? <AreaText text={v!} field /> : v}</span>)}</p>
       <ActionText text={s.text} name={s.name} actions={s.actions} render={(t) => t.split('\n').map((line, i) => {
         const m = line.match(/^\*\*(.+?)\*\*\s*(.*)$/);
-        return m ? <p key={i}><b>{m[1]}</b> {m[2].replace(/\*\*/g, '')}</p> : <p key={i}>{line.replace(/\*\*/g, '')}</p>;
+        return m ? <p key={i}><b>{m[1]}</b> <AreaText text={m[2].replace(/\*\*/g, '')} /></p> : <p key={i}><AreaText text={line.replace(/\*\*/g, '')} /></p>;
       })} />
     </>
   );
@@ -1431,11 +1434,11 @@ function EquipmentStep({ c, set }: StepProps) {
             <div key={i.id} className={`feat ${open === i.id ? 'open' : ''}`}>
               <div className="cast-line">
                 <button className="feat-row" onClick={() => setOpen(open === i.id ? null : i.id)}>
-                  <span className="feat-name">{i.name}
+                  <AreaZone className="feat-name" areas={itemAreas(i)}>{i.name}<AreaMark areas={itemAreas(i)} />
                     {i.level > 0 && <span className={`flag ${i.level > maxLevel ? 'bad' : 'warn-flag'}`}>level {i.level}</span>}
                     {untrained(i) && <span className="flag bad">untrained</span>}
                     {i.rarity !== 'common' && <span className="flag rare-flag">{i.rarity}</span>}
-                    <small className="row-sub">{itemStats(i)}</small></span>
+                    <small className="row-sub">{itemStats(i)}</small></AreaZone>
                   <span className="price">{coins(i.price)}<small>{bulkText(i.bulk)} Bulk</small></span>
                 </button>
                 <div className="qty">
@@ -1447,7 +1450,8 @@ function EquipmentStep({ c, set }: StepProps) {
               {open === i.id && (
                 <div className="feat-detail">
                   <div className="traits">{i.traits.map((t) => <TraitTag key={t} name={t} />)}</div>
-                  <p>{i.summary}</p>
+                  {weaponAreas(i).length > 0 && <p><b>Area</b> <AreaList areas={weaponAreas(i)} /></p>}
+                  <p><AreaText text={i.summary} /></p>
                   {PACK_CONTENTS[i.name] && <><b>Contains</b><ul className="pack-contents">{PACK_CONTENTS[i.name].map((p) => <li key={p.label}>{p.item && findItem(p.item) ? <ItemName item={findItem(p.item)} label={p.label} /> : p.label}</li>)}</ul></>}
                   {untrained(i) && <p className="warn-text">Your class isn't trained with this, so you won't add your proficiency bonus.</p>}
                   <p className="small"><a href={aonUrl(i.url)} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>
@@ -1860,8 +1864,8 @@ function CastRow({ c, fromSlot = false, id, spell, sub, action, open, onToggle, 
     <div className={`feat cast-row ${open === id ? 'open' : ''}`}>
       <div className="cast-line">
         <button className="feat-row" onClick={() => onToggle(open === id ? null : id)}>
-          <span className="feat-name">{spell.name} {spell.actions && <span className="act" title={spell.actions}>{ACTION_GLYPH[spell.actions] ?? ''}</span>}
-            <small className="row-sub">{[sub, spell.range].filter(Boolean).join(' · ')}</small></span>
+          <AreaZone className="feat-name" areas={spellAreas(spell)}>{spell.name} {spell.actions && <span className="act" title={spell.actions}>{ACTION_GLYPH[spell.actions] ?? ''}</span>}<AreaMark areas={spellAreas(spell)} />
+            <small className="row-sub">{[sub, spell.range].filter(Boolean).join(' · ')}</small></AreaZone>
         </button>
         <span className="c-hit">{/^[+-]\d+$/.test(roll.hit) ? <RollCheck label={`${spell.name}: spell attack`} bonus={Number(roll.hit)} parts={attackParts && toLines(attackParts)} /> : roll.hit}</span>
         <span className="c-dmg"><RollDamage label={`${spell.name}: ${/healing/.test(roll.damage) ? 'healing' : 'damage'}`} text={roll.damage} parts={bonus.applied.length ? dmgParts : undefined} /></span>
@@ -2010,10 +2014,10 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
   const summary = new Map(pickSummary(c).map((x) => [x.owner, x.text]));
   const withPick = (name: string, owner: string) => (summary.get(owner) ? `${name} (${summary.get(owner)})` : name);
   const classPick = (feature: string) => activePicks(c).filter((p) => p.owner === 'class' && (p.def.label === feature || p.def.label.startsWith(`${feature}:`))).map((p) => pickLabel(c, p)).join(', ');
-  const Item = ({ id, name, sub, cost, children }: { id: string; name: string; sub?: string; cost?: string; children: ReactNode }) => (
+  const Item = ({ id, name, sub, cost, text, children }: { id: string; name: string; sub?: string; cost?: string; /** Rules text, to find areas in. */ text?: string; children: ReactNode }) => (
     <div className={`feat ${open === id ? 'open' : ''}`}>
       <button className="feat-row" onClick={() => setOpen(open === id ? null : id)}>
-        <span className="feat-name">{name}{cost && <> <span className="act" title={cost}>{actionGlyph(cost)}</span></>}</span>{sub && <span className="row-sub">{sub}</span>}
+        <AreaZone className="feat-name" areas={areasIn(text)}>{name}{cost && <> <span className="act" title={cost}>{actionGlyph(cost)}</span></>}<AreaMark areas={areasIn(text)} /></AreaZone>{sub && <span className="row-sub">{sub}</span>}
       </button>
       {open === id && <div className="feat-detail">{children}</div>}
     </div>
@@ -2028,7 +2032,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
             {list.length === 0 && <p className="small">None picked yet. Pick them in the Feats step.</p>}
             <div className="feat-list flat">
               {list.map(({ slot, feat }) => (
-                <Item key={slot.key} id={slot.key} name={withPick(feat.name, slot.key)} cost={feat.actions} sub={`Level ${slot.level}`}>
+                <Item key={slot.key} id={slot.key} name={withPick(feat.name, slot.key)} cost={feat.actions} text={feat.text} sub={`Level ${slot.level}`}>
                   <FeatDetail f={feat} pre={prereqStatus(c, feat, slot.level, slot.key)} />
                 </Item>
               ))}
@@ -2043,7 +2047,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
           const f = getGrantedFeat(name, c.classId, c.sources);
           const from = s.subclasses.find((o) => o.feats?.includes(name));
           return (
-            <Item key={name} id={`g-${name}`} name={name} cost={f?.actions} sub={from ? `From ${from.name}` : 'Granted'}>
+            <Item key={name} id={`g-${name}`} name={name} cost={f?.actions} text={f?.text} sub={from ? `From ${from.name}` : 'Granted'}>
               {f ? <FeatDetail f={f} pre={{ status: 'met', unmet: [], unknown: [] }} /> : <p>You gain this automatically.</p>}
             </Item>
           );
@@ -2056,7 +2060,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
           const text = o && annotateUpgrades(c.classId, o.text, c.level);
           const ups = text ? [...new Set([...text.matchAll(/\(level (\d+)/g)].map((m) => Number(m[1])))].sort((a, b) => a - b) : [];
           return o && (
-            <Item key={g.id} id={`sc-${g.id}`} name={withPick(`${g.label}: ${o.name}`, `sub:${o.id}`)} sub={`Level 1${ups.length ? ` · upgrades at ${ups.join(', ')}` : ''}`}>
+            <Item key={g.id} id={`sc-${g.id}`} text={text} name={withPick(`${g.label}: ${o.name}`, `sub:${o.id}`)} sub={`Level 1${ups.length ? ` · upgrades at ${ups.join(', ')}` : ''}`}>
               <p className="small">{o.summary}</p>
               <RulesText text={text!} />
               <p className="small"><a href={aonUrl(o.url)} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>
@@ -2064,8 +2068,8 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
           );
         })}
         {s.classFeatures.map((f) => (
-          <Item key={f.name} id={`cf-${f.name}`} name={classPick(f.name) ? `${f.name} (${classPick(f.name)})` : f.name} sub={`Level ${f.level}`}>
-            {f.text.split('\n').map((line, i) => <p key={i}>{line.replace(/\*\*/g, '')}</p>)}
+          <Item key={f.name} id={`cf-${f.name}`} text={f.text} name={classPick(f.name) ? `${f.name} (${classPick(f.name)})` : f.name} sub={`Level ${f.level}`}>
+            {f.text.split('\n').map((line, i) => <p key={i}><AreaText text={line.replace(/\*\*/g, '')} /></p>)}
           </Item>
         ))}
       </div>
@@ -2074,8 +2078,8 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
           {showUpcoming ? '▾' : '▸'} Coming at higher levels <small className="row-sub">{s.upcomingFeatures.length}</small></button></h3>
         {showUpcoming && <div className="feat-list flat upcoming">
           {s.upcomingFeatures.map((f) => (
-            <Item key={f.name} id={`up-${f.name}`} name={f.name} sub={`Level ${f.level} · not yet`}>
-              {f.text.split('\n').map((line, i) => <p key={i}>{line.replace(/\*\*/g, '')}</p>)}
+            <Item key={f.name} id={`up-${f.name}`} text={f.text} name={f.name} sub={`Level ${f.level} · not yet`}>
+              {f.text.split('\n').map((line, i) => <p key={i}><AreaText text={line.replace(/\*\*/g, '')} /></p>)}
             </Item>
           ))}
         </div>}
@@ -2151,8 +2155,8 @@ function ActionRow({ e, open, onToggle, pinned, onPin }: { e: ActionEntry; open:
     <div className={`feat action-row ${open ? 'open' : ''} ${dim ? 'dim' : ''}`}>
       <div className="cast-line">
         <button className="feat-row" onClick={onToggle}>
-          <span className="feat-name">{a.name} {a.actions && <span className="act" title={a.actions}>{actionGlyph(a.actions)}</span>}
-            {sub && <small className="row-sub">{sub}</small>}</span>
+          <AreaZone className="feat-name" areas={areasIn(a.text)}>{a.name} {a.actions && <span className="act" title={a.actions}>{actionGlyph(a.actions)}</span>}<AreaMark areas={areasIn(a.text)} />
+            {sub && <small className="row-sub">{sub}</small>}</AreaZone>
         </button>
         {right && <span className="c-hit">{right}</span>}
         {onPin && <button className={`pin-btn ${pinned ? 'on' : ''}`} onClick={onPin} aria-pressed={pinned}

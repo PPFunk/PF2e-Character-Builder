@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ACTION_CHOICES } from './rules/action-choices';
+import { AreaText } from './AreaShapes';
 
 export const ACTION_GLYPH: Record<string, string> = { 'Single Action': '◆', 'Two Actions': '◆◆', 'Three Actions': '◆◆◆', Reaction: '⟲', 'Free Action': '◇' };
 /** Action symbols for any cost text, including ranges and either-or costs ("Single Action to Two Actions" → "◆ to ◆◆"). */
@@ -88,7 +89,7 @@ export function ActionChoiceList({ choices, note }: { choices: ActionChoice[]; n
             <b>{COST_LABEL[ch.cost] ?? ch.cost}</b>
             {ch.traits && <span className="act-choice-traits">{ch.traits === 'Lead by Example' ? ch.traits : `adds the ${ch.traits} trait${ch.traits.includes(',') ? 's' : ''}`}</span>}
           </div>
-          <div className="act-choice-text">{ch.text.replace(/\*\*/g, '')}</div>
+          <div className="act-choice-text"><AreaText text={ch.text.replace(/\*\*/g, '')} /></div>
         </div>
       ))}
       {note && <p className="small act-choices-note">{note}</p>}
