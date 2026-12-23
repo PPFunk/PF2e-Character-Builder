@@ -12,7 +12,7 @@ interface DesktopBridge {
 }
 
 /**
- * Fullscreen on and off. The Windows app remembers it between starts (and F11 works there);
+ * Fullscreen on and off, always in the top right corner of every page (rendered once, in Root). The Windows app remembers it between starts (and F11 works there);
  * in a browser it uses the page's own fullscreen mode.
  */
 export function FullscreenButton() {
@@ -46,11 +46,10 @@ export function FullscreenButton() {
   };
   if (!desktop && !document.fullscreenEnabled) return null;
   return (
-    <button className="fullscreen-btn" onClick={toggle} title={on ? 'Leave fullscreen (F11)' : 'Fullscreen (F11)'} aria-pressed={on}>
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <button className="fullscreen-btn" onClick={toggle} title={on ? 'Leave fullscreen (F11)' : 'Fullscreen (F11)'} aria-label={on ? 'Leave fullscreen' : 'Fullscreen'}>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {on ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
       </svg>
-      {on ? 'Exit fullscreen' : 'Fullscreen'}
     </button>
   );
 }
