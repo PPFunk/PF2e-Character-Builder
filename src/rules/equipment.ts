@@ -1,5 +1,5 @@
 // Starting money, class kits and the armor and weapon training each class starts with.
-import { items } from './all';
+import { allPrintings, items } from './all';
 import type { ItemDef } from './types';
 import { activeSystem } from './sources';
 
@@ -12,7 +12,7 @@ export const itemByName = (name: string): ItemDef => {
   if (!i) throw new Error(`No item called ${name}`);
   return i;
 };
-const BY_ID = new Map(items.map((i) => [i.id, i]));
+const BY_ID = new Map(allPrintings.map((i) => [i.id, i]));
 export const getItem = (id: string | null | undefined) => (id ? BY_ID.get(id) : undefined);
 
 /** Starting money. Level 1 is 15 gp (Player Core). Higher levels use the "lump sum" column of the GM Core Character Wealth table. */

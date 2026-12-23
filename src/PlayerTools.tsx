@@ -24,6 +24,9 @@ import type { DomainDef } from './rules/deities';
 import type { ActionDef } from './rules/pf2e-actions';
 import { subclassGroups } from './rules/subclasses';
 import { ATTRIBUTE_NAMES, RANK_NAMES, skillsFor, type Ancestry, type Background, type ClassDef, type FeatDef, type Heritage } from './rules/types';
+import { AreaList, AreaMark, AreaText, AreaZone } from './AreaShapes';
+import { areasIn, itemAreas, spellAreas, weaponAreas } from './engine/areas';
+import type { Area } from './engine/areas';
 
 type Open = (section?: PlayerSection, entry?: string) => void;
 
@@ -82,7 +85,7 @@ const bookName = (source: string | undefined) => SOURCE_BOOKS.find((b) => b.id =
 // ---------- Shared pieces ----------
 
 /** A line that opens to show its text, like the lists in the character builder. */
-export interface Row { id: string; name: string; badge?: ReactNode; badgeTitle?: string; act?: string; sub?: ReactNode; right?: ReactNode; rarity?: string; body: () => ReactNode }
+export interface Row { id: string; name: string; badge?: ReactNode; badgeTitle?: string; act?: string; sub?: ReactNode; right?: ReactNode; rarity?: string; /** Shown on a grid when the row is pointed at. */ areas?: Area[]; body: () => ReactNode }
 
 export function Rows({ rows }: { rows: Row[] }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -92,7 +95,7 @@ export function Rows({ rows }: { rows: Row[] }) {
         <div key={r.id} className={`feat ${open === r.id ? 'open' : ''}`}>
           <button className="feat-row" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
             {r.badge !== undefined && <span className="feat-lvl" title={r.badgeTitle}>{r.badge}</span>}
-            <span className="feat-name">{r.name}{r.act && <span className="act" title={r.act}>{actionGlyph(r.act)}</span>}{r.sub && <small className="row-sub lib-sub">{r.sub}</small>}</span>
+            <AreaZone className="feat-name" areas={r.areas ?? []}>{r.name}{r.act && <span className="act" title={r.act}>{actionGlyph(r.act)}</span>}<AreaMark areas={r.areas ?? []} />{r.sub && <small className="row-sub lib-sub">{r.sub}</small>}</AreaZone>
             {r.rarity && r.rarity !== 'common' && <span className="flag rare-flag">{r.rarity}</span>}
             {r.right}
           </button>
@@ -124,7 +127,7 @@ function Folds({ groups, startOpen = false }: { groups: { id: string; title: str
 }
 
 const inline = (text: string) => text.split(/(\*\*[^*]+\*\*|\[\[[^\]]+\]\])/).map((part, i) =>
-  part.startsWith('**') ? <b key={i}>{part.slice(2, -2)}</b> : part.startsWith('[[') ? <span key={i} className="act">{ACTION_GLYPH[part.slice(2, -2)] ?? part.slice(2, -2)}</span> : part);
+  part.startsWith('**') ? <b key={i}>{part.slice(2, -2)}</b> : part.startsWith('[[') ? <span key={i} className="act">{ACTION_GLYPH[part.slice(2, -2)] ?? part.slice(2, -2)}</span> : <AreaText key={i} text={part} />);
 
 /** Text from library-data.ts: "## " headings, "• " bullets and "| " table rows. */
 export function LibraryText({ text }: { text: string }) {
@@ -167,6 +170,7 @@ function Facts({ facts }: { facts: [icon: string, label: string, value: string][
 
 const featRow = (f: FeatDef): Row => ({
   id: f.id, name: f.name, badge: f.level, badgeTitle: `Level ${f.level}`, act: f.actions, rarity: f.rarity.toLowerCase(), sub: f.prerequisites && `Needs ${f.prerequisites}`,
+  areas: areasIn(f.text),
   body: () => <><FeatDetail f={f} pre={{ status: 'met', unmet: [], unknown: [] }} /><Source url={f.url} source={f.source} /></>,
 });
 
@@ -262,10 +266,10 @@ function ClassPage({ cls, system }: { cls: ClassDef; system: SystemId }) {
         <div><span className="ring small"><Icon name="social" size={20} /></span><h4>During social encounters</h4><p>{cls.social}</p></div>
       </div>
       <Folds startOpen groups={[
-        { id: 'features', title: 'Class features by level', count: features.length, content: () => <Rows rows={features.map((f, i) => ({ id: `${i}`, name: f.name, badge: f.level, badgeTitle: `Level ${f.level}`, body: () => <RulesText text={f.text} /> }))} /> },
+        { id: 'features', title: 'Class features by level', count: features.length, content: () => <Rows rows={features.map((f, i) => ({ id: `${i}`, name: f.name, badge: f.level, badgeTitle: `Level ${f.level}`, areas: areasIn(f.text), body: () => <RulesText text={f.text} /> }))} /> },
         ...subclassGroups(cls.id).map((g) => ({
           id: g.id, title: g.label, count: g.options.length,
-          content: () => <Rows rows={g.options.map((o) => ({ id: o.id, name: o.name, sub: o.summary, body: () => <><RulesText text={o.text} /><Source url={o.url} source={cls.source} /></> }))} />,
+          content: () => <Rows rows={g.options.map((o) => ({ id: o.id, name: o.name, sub: o.summary, areas: areasIn(o.text), body: () => <><RulesText text={o.text} /><Source url={o.url} source={cls.source} /></> }))} />,
         })),
         { id: 'feats', title: 'Class feats', count: feats.length, content: () => <Rows rows={feats.map(featRow)} /> },
       ]} />
@@ -278,6 +282,7 @@ function ClassPage({ cls, system }: { cls: ClassDef; system: SystemId }) {
 
 export const actionRow = (a: ActionDef, sub?: string): Row => ({
   id: a.name, name: a.name, act: a.actions, sub,
+  areas: areasIn(a.text),
   body: () => <>
     <Traits traits={a.traits} rarity="common" />
     {a.actions && <p><b>Cost</b> {costLabel(a.actions)}</p>}
@@ -524,6 +529,7 @@ function itemRow(i: LibraryItem): Row {
     id: i.id, name: i.name, badge: levels[0] === levels[1] ? levels[0] : `${levels[0]}+`, badgeTitle: levels[0] === levels[1] ? `Level ${levels[0]}` : `Levels ${levels[0]} to ${levels[1]}`,
     sub: stats || i.traits.join(', '), rarity: i.rarity,
     right: <span className="price">{from ? `${prices.length > 1 ? 'from ' : ''}${coins(from)}` : '—'}<small>{bulkText(i.bulk)} Bulk</small></span>,
+    areas: i.item ? itemAreas(i.item) : areasIn([i.text, ...(i.versions ?? []).map((v) => v.text ?? '')].join('\n')),
     body: () => <ItemBody i={i} />,
   };
 }
@@ -535,6 +541,7 @@ function ItemBody({ i }: { i: LibraryItem }) {
   return <>
     <Traits traits={i.traits} rarity={i.rarity} />
     {line && <p className="small">{line}</p>}
+    {i.item && weaponAreas(i.item).length > 0 && <p><b>Area</b> <AreaList areas={weaponAreas(i.item)} /></p>}
     <LibraryText text={i.text} />
     {pack && <><b>Contains</b><ul className="pack-contents">{pack.map((p) => <li key={p.label}>{p.label}</li>)}</ul></>}
     {i.versions && <div className="lib-versions">{i.versions.map((v) => <Version key={v.name} v={v} />)}</div>}
@@ -562,6 +569,7 @@ function spellRow(s: LibrarySpell): Row {
   return {
     id: s.id, name: s.name, badge: s.spell?.type === 'Cantrip' ? 'C' : s.level, badgeTitle: s.spell?.type === 'Cantrip' ? 'Cantrip' : `Rank ${s.level}`, act: ACTION_GLYPH[s.actions] ? s.actions : undefined, rarity: s.rarity,
     sub: [s.traditions.join(', '), s.summary].filter(Boolean).join(' · '),
+    areas: spellAreas(s.spell ?? s),
     body: () => <>{s.spell ? <SpellDetail s={s.spell} /> : <><Traits traits={s.traits} rarity={s.rarity} /><LibraryText text={s.text} /></>}<Source url={s.url} source={s.source} /></>,
   };
 }

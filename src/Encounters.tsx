@@ -1,5 +1,5 @@
 // Encounter builder: a campaign's list of encounters, and one encounter's XP budget.
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { BackButton, ConfirmDialog } from './Common';
 import { Icon } from './icons';
@@ -20,6 +20,9 @@ import { CREATURE_BOOKS, creatureByUrl, glossaryFor, searchCreatures } from './r
 import type { Creature, GlossaryEntry } from './rules/creatures';
 import { Popover } from './App';
 import type { SystemId } from './rules/sources';
+import { AreaMark, AreaZone, CasterSpace, MarkedText } from './AreaShapes';
+import { abilityAreas, markAreas, spaceOf, spellAreas } from './engine/areas';
+import type { Area } from './engine/areas';
 
 const partyLine = (e: Encounter) => `${e.partySize} ${e.partySize === 1 ? 'character' : 'characters'} · Level ${e.partyLevel}`;
 
@@ -113,17 +116,24 @@ const statLine = (book: Creature, noLevel?: boolean) => {
 /** With proficiency without level, the full stat block keeps the book's numbers: say what to take off. */
 export const NoLevelNote = ({ level }: { level: number }) => (level > 0 ? <p className="hint">Proficiency without level: the numbers you can tap to roll already have {level} taken off. Subtract {level} from its AC and DCs yourself.</p> : null);
 
-/** Text with **bold** labels, [[Single Action]] markers and, when a glossary is given, tappable {{text|address}} links. */
-function Rich({ text, glossary }: { text: string; glossary?: Record<string, GlossaryEntry> }) {
+/** The area of a linked spell or ability (traits, conditions and gear only mention areas in passing). */
+const glossaryAreas = (g: GlossaryEntry) => (['spell', 'action', 'creature-ability'].includes(g.kind) ? spellAreas({ area: g.text.match(/\*\*Area\*\* ([^\n]*)/)?.[1], text: g.text }) : []);
+
+/** Text with **bold** labels, [[Single Action]] markers, areas marked by markAreas() and, when a glossary is given, tappable {{text|address}} links. */
+function Rich({ text, glossary, areas }: { text: string; glossary?: Record<string, GlossaryEntry>; /** Areas of the abilities named in bold here. */ areas?: Map<string, Area[]> }) {
   const parts: ReactNode[] = [];
   text.split(/(\*\*(?:[^*]|\*(?!\*))+\*\*|\[\[[^\]]+\]\]|\{\{[^}]+\}\})/).forEach((bit, i) => {
-    if (bit.startsWith('**')) parts.push(<b key={i}><Rich text={bit.slice(2, -2)} glossary={glossary} /></b>);
+    if (bit.startsWith('**')) {
+      const name = bit.slice(2, -2), own = areas?.get(name) ?? [];
+      const bold = <b><Rich text={name} glossary={glossary} /></b>;
+      parts.push(own.length ? <AreaZone key={i} className="area-name" areas={own}>{bold}<AreaMark areas={own} /></AreaZone> : <Fragment key={i}>{bold}</Fragment>);
+    }
     else if (bit.startsWith('[[')) { const a = bit.slice(2, -2); parts.push(<span key={i} className="act" title={a}>{ACTION_GLYPH[a] ?? a}</span>); }
     else if (bit.startsWith('{{')) {
       const [label, url] = bit.slice(2, -2).split('|');
       const g = glossary?.[url];
-      parts.push(g ? <GlossaryPop key={i} label={label} entry={g} /> : label);
-    } else if (bit) parts.push(bit);
+      parts.push(g ? <AreaZone key={i} areas={glossaryAreas(g)}><GlossaryPop label={label} entry={g} /><AreaMark areas={glossaryAreas(g)} /></AreaZone> : label);
+    } else if (bit) parts.push(<MarkedText key={i} text={bit} />);
   });
   return <>{parts}</>;
 }
@@ -134,7 +144,7 @@ const KIND_NAME: Record<string, string> = { trait: 'Trait', spell: 'Spell', equi
 function GlossaryPop({ label, entry, chip }: { label: string; entry: GlossaryEntry; chip?: boolean }) {
   return (
     <Popover label={label} buttonClass={chip ? 'trait-chip glink-chip' : 'glink'} title={`${entry.name}${KIND_NAME[entry.kind] ? ` · ${KIND_NAME[entry.kind]}` : ''}`}>
-      {entry.text.split('\n').map((line, i) => <span key={i} className="trait-pop-line"><Rich text={line} /></span>)}
+      {entry.text.split('\n').map((line, i) => <span key={i} className="trait-pop-line"><Rich text={markAreas(line, line.startsWith('**Area**'))} /></span>)}
       <a href={entry.url} target="_blank" rel="noreferrer">More on Archives of Nethys</a>
     </Popover>
   );
@@ -167,8 +177,9 @@ function StatRoll({ who, name, bonus, stat, before }: { who: Roller; name: strin
 /** One stat block line, with its bonuses and dice as things to tap. */
 function RollLine({ line, who, system, glossary }: { line: string; who: Roller; system: SystemId; glossary: Record<string, GlossaryEntry> }) {
   // The Starfinder data doesn't list attack traits, so agile attacks can't be told apart there.
-  return <>{rollBits(line, system === 'pf2e').map((b, i) => {
-    if (typeof b === 'string') return <Rich key={i} text={b} glossary={glossary} />;
+  const areas = abilityAreas(line);
+  return <>{rollBits(markAreas(line), system === 'pf2e').map((b, i) => {
+    if (typeof b === 'string') return <Rich key={i} text={b} glossary={glossary} areas={areas} />;
     if (b.type === 'check') return <StatRoll key={i} who={who} name={b.name} bonus={b.bonus} stat={b.stat} before={b.before && <Rich text={b.before} />} />;
     const weak = b.melee ? who.on.enfeebled ?? 0 : 0;
     const terms = weak ? b.terms.map((t, k) => (k ? t : { ...t, mod: t.mod - weak })) : b.terms;
@@ -179,12 +190,12 @@ function RollLine({ line, who, system, glossary }: { line: string; who: Roller; 
 function FullBlock({ c, system, who, glossary }: { c: Creature; system: SystemId; who: Roller; glossary: Record<string, GlossaryEntry> }) {
   const acPenalty = conditionPenalty('ac', who.on);
   return (
-    <div className="statblock-full">
+    <CasterSpace value={spaceOf(c.size)}><div className="statblock-full">
       {acPenalty !== 0 && c.ac !== null && <p className="hint">Red numbers already count this creature's conditions. Its AC is <b className="lowered">{c.ac - who.levelOff + acPenalty}</b> right now.</p>}
       {c.block.split('\n').map((line, i) => line === '---' ? <hr key={i} />
         : line.startsWith('## ') ? <h3 key={i}>{line.slice(3)}</h3>
         : <p key={i} className={line.startsWith('• ') ? 'bullet' : undefined}><RollLine line={line} who={who} system={system} glossary={glossary} /></p>)}
-    </div>
+    </div></CasterSpace>
   );
 }
 

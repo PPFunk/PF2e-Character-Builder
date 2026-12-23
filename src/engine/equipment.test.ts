@@ -2,7 +2,8 @@ import { setActiveSystem } from '../rules/sources';
 import { describe, expect, it } from 'vitest';
 import { buildSheet, emptyChoices } from './character';
 import type { Choices } from './character';
-import { CLASS_KITS, linesPrice, itemByName } from '../rules/equipment';
+import { CLASS_KITS, getItem, linesPrice, itemByName } from '../rules/equipment';
+import { items } from '../rules/all';
 import { addLines, equipmentProblems, purse, totalBulk } from './equipment';
 
 const fighter = (): Choices => ({
@@ -12,6 +13,12 @@ const fighter = (): Choices => ({
 });
 
 describe('equipment', () => {
+  it('lists each item once per book, and still knows old printings a saved character owns', () => {
+    const keys = items.map((i) => `${i.source ?? ''}|${i.kind}|${i.name}`);
+    expect(keys.filter((k, n) => keys.indexOf(k) !== n)).toEqual([]);
+    expect(items.find((i) => i.name === 'Bola')?.id).toBe('weapon-bola-433');
+    expect(getItem('weapon-bola-331')?.name).toBe('Bola');
+  });
   // Kit totals match Player Core except the rogue kit, which Archives of Nethys lists at 6 gp 2 sp; its items add up to 5 gp 7 sp.
   it('prices the class kits like Player Core', () => {
     const want: Record<string, number> = { bard: 752, cleric: 170, druid: 400, fighter: 580, ranger: 370, rogue: 570, witch: 182, wizard: 260,

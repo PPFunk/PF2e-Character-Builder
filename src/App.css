@@ -287,6 +287,15 @@ select.text option { background: #15120e; color: var(--ink); }
 .bad { color: #f0a58c; } .warn-text { color: #e8cf8a; }
 .feat-actions { margin-top: .6rem; }
 .feat-actions button { border: 1px solid var(--gold-dim); border-radius: 4px; padding: .5rem 1rem; letter-spacing: .08em; text-transform: uppercase; font-size: .78rem; }
+.feat-actions button:disabled { opacity: .35; cursor: not-allowed; }
+.spell-line { display: flex; align-items: center; gap: .4rem; padding-right: .4rem; }
+.spell-line .feat-row { flex: 1; min-width: 0; }
+.quick-add { flex: none; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border: 1px solid var(--gold-dim); border-radius: 50%; color: var(--gold-bright); font-size: 1.15rem; line-height: 1; }
+.quick-add:hover:not(:disabled) { border-color: var(--gold-bright); background: rgba(var(--gold-rgb), .15); }
+.quick-add.on { background: rgba(var(--gold-rgb), .25); border-color: var(--gold-bright); }
+.quick-add:disabled { opacity: .3; cursor: not-allowed; }
+.quick-count { min-width: 1rem; text-align: center; font-weight: 400; color: var(--gold-bright); }
+.spell-count { color: var(--muted); font-size: .85rem; } .spell-count b { color: var(--gold-bright); font-weight: 400; }
 .feat-actions .primary { background: linear-gradient(var(--btn-a), var(--btn-b)); color: #1a140b; border-color: var(--gold-bright); }
 @media (max-width: 760px) { .modal-back { padding: 0; } .modal { max-height: 100vh; height: 100%; border-radius: 0; } .feat-detail { padding-left: .6rem; } }
 
@@ -389,10 +398,11 @@ select.text option { background: #15120e; color: var(--ink); }
 .kit-buy .primary:disabled { opacity: .4; }
 .shop-tabs { margin-bottom: .5rem; border-bottom: 1px solid var(--gold-dim); }
 .shop-search { width: 100%; margin-bottom: .4rem; }
-.shop-list { max-height: 460px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 0 .4rem; }
+.feat-list.shop-list { max-height: 460px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 0 .4rem; }
 .price { margin-left: auto; text-align: right; white-space: nowrap; color: var(--gold-bright); font-size: .9rem; }
 .price small { display: block; color: var(--muted); font-size: .72rem; }
 .qty { display: flex; align-items: center; gap: .35rem; flex-shrink: 0; }
+.shop-list .feat-name { min-width: 0; overflow-wrap: anywhere; }
 .qty button { width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 1px solid var(--gold); color: var(--gold-bright); padding: 0; font-size: 1.05rem; }
 .qty button:disabled { opacity: .3; }
 .qty b { min-width: 1.2rem; text-align: center; font-weight: 400; }
@@ -406,7 +416,7 @@ select.text option { background: #15120e; color: var(--ink); }
 .row.strike .traits { margin: 0; align-items: center; }
 .row.strike .flag { align-self: flex-start; }
 .row.strike .map { font-variant-numeric: tabular-nums; }
-@media (max-width: 760px) { .purse b { font-size: .95rem; } .shop-list { max-height: none; } }
+@media (max-width: 760px) { .purse b { font-size: .95rem; } .feat-list.shop-list { max-height: none; overflow: visible; } }
 
 /* Item name pop-ups */
 .item-name { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted var(--gold-dim); text-underline-offset: 3px; }
@@ -552,6 +562,9 @@ select.text option { background: #15120e; color: var(--ink); }
 .gear-row .c-dmg { grid-area: dmg; }
 .gear-row .g-ctrl { grid-area: ctrl; display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
 .gear-row .g-bulk { grid-area: bulk; text-align: right; align-self: center; }
+/* The Equipment step's rows have no To hit / Damage columns: name, controls, price and × in one line, wrapping on phones. */
+.row.shop-gear { display: flex; flex-wrap: wrap; }
+.shop-gear > .row-sub { min-width: 4.5rem; margin-left: auto; text-align: right; }
 @media (max-width: 760px) {
   .c-hit { width: 4.4rem; }
   .c-dmg { width: 6.2rem; font-size: .78rem; }
@@ -1485,3 +1498,27 @@ body:has(.fullscreen-btn) .home-account { top: calc(var(--fs-top) + var(--fs-siz
   body:has(.fullscreen-btn) .update-notice { top: calc(var(--fs-top) + var(--fs-size) + .5rem + env(safe-area-inset-top, 0px)); }
 }
 @media (max-width: 480px) { body:has(.fullscreen-btn) .sheet-bar .brand { visibility: hidden; width: 0; } }
+
+/* ---------- Areas (cone, burst, line, emanation) on a grid ---------- */
+.area-card { position: fixed; z-index: 100; pointer-events: none; display: flex; flex-wrap: wrap; gap: .6rem .9rem; width: max-content; max-width: min(340px, calc(100vw - 16px)); padding: .6rem .75rem .65rem;
+  background: #17120c; border: 1px solid var(--gold); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .7); color: var(--ink); font-family: var(--serif); font-size: .84rem; line-height: 1.35; }
+.sys-sf2e .area-card { background: #0b1220; }
+.area-one { display: flex; flex-direction: column; gap: .4rem; }
+.area-one > b { color: var(--gold-bright); font-weight: 400; letter-spacing: .04em; }
+.area-figs { display: flex; gap: .7rem; align-items: flex-end; }
+.area-fig { display: flex; flex-direction: column; align-items: center; gap: .25rem; }
+.area-fig svg { display: block; background: rgba(0, 0, 0, .45); border-radius: 3px; }
+.area-fig small, .area-key { color: var(--muted); font-size: .74rem; }
+.area-card path { fill: none; vector-effect: non-scaling-stroke; }
+.area-card .area-fill { fill: rgba(var(--bright-rgb), .42); }
+.area-grid { stroke: rgba(255, 255, 255, .17); stroke-width: 1px; }
+.area-edge { stroke: var(--gold-bright); stroke-width: 1.5px; stroke-linecap: square; }
+.area-space { fill: rgba(255, 255, 255, .16); stroke: rgba(255, 255, 255, .6); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.area-caster { fill: #fff; }
+.area-point { fill: #ff5a48; }
+.area-key { flex-basis: 100%; width: 0; display: flex; flex-wrap: wrap; gap: .1rem .8rem; }
+.area-key i { display: inline-block; width: .6rem; height: .6rem; margin-right: .3rem; border-radius: 50%; vertical-align: -.02rem; }
+.key-caster { background: #fff; }
+.key-point { background: #ff5a48; }
+.area-mark { width: .95em; height: .95em; margin: 0 .3em; vertical-align: -.12em; fill: none; stroke: var(--gold); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+.area-link { display: inline; padding: 0; text-align: inherit; font: inherit; letter-spacing: inherit; color: var(--gold-bright); text-decoration: underline dotted rgba(var(--gold-rgb), .7); text-underline-offset: 3px; cursor: help; }
