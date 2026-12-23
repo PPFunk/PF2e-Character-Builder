@@ -85,7 +85,7 @@ const bookName = (source: string | undefined) => SOURCE_BOOKS.find((b) => b.id =
 // ---------- Shared pieces ----------
 
 /** A line that opens to show its text, like the lists in the character builder. */
-export interface Row { id: string; name: string; badge?: ReactNode; badgeTitle?: string; act?: string; sub?: ReactNode; right?: ReactNode; rarity?: string; /** Shown on a grid when the row is pointed at. */ areas?: Area[]; body: () => ReactNode }
+export interface Row { id: string; name: string; badge?: ReactNode; badgeTitle?: string; act?: string; sub?: ReactNode; right?: ReactNode; rarity?: string; /** Shown on a grid when the row is pointed at. */ areas?: Area[]; /** Only show the sign that there is an area, not the shape itself (spells: that is on the Area line inside). */ markOnly?: boolean; body: () => ReactNode }
 
 export function Rows({ rows }: { rows: Row[] }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -95,7 +95,7 @@ export function Rows({ rows }: { rows: Row[] }) {
         <div key={r.id} className={`feat ${open === r.id ? 'open' : ''}`}>
           <button className="feat-row" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
             {r.badge !== undefined && <span className="feat-lvl" title={r.badgeTitle}>{r.badge}</span>}
-            <AreaZone className="feat-name" areas={r.areas ?? []}>{r.name}{r.act && <span className="act" title={r.act}>{actionGlyph(r.act)}</span>}<AreaMark areas={r.areas ?? []} />{r.sub && <small className="row-sub lib-sub">{r.sub}</small>}</AreaZone>
+            <AreaZone className="feat-name" areas={r.markOnly ? [] : r.areas ?? []}>{r.name}{r.act && <span className="act" title={r.act}>{actionGlyph(r.act)}</span>}<AreaMark areas={r.areas ?? []} />{r.sub && <small className="row-sub lib-sub">{r.sub}</small>}</AreaZone>
             {r.rarity && r.rarity !== 'common' && <span className="flag rare-flag">{r.rarity}</span>}
             {r.right}
           </button>
@@ -569,7 +569,7 @@ function spellRow(s: LibrarySpell): Row {
   return {
     id: s.id, name: s.name, badge: s.spell?.type === 'Cantrip' ? 'C' : s.level, badgeTitle: s.spell?.type === 'Cantrip' ? 'Cantrip' : `Rank ${s.level}`, act: ACTION_GLYPH[s.actions] ? s.actions : undefined, rarity: s.rarity,
     sub: [s.traditions.join(', '), s.summary].filter(Boolean).join(' · '),
-    areas: spellAreas(s.spell ?? s),
+    areas: spellAreas(s.spell ?? s), markOnly: true,
     body: () => <>{s.spell ? <SpellDetail s={s.spell} /> : <><Traits traits={s.traits} rarity={s.rarity} /><LibraryText text={s.text} /></>}<Source url={s.url} source={s.source} /></>,
   };
 }
