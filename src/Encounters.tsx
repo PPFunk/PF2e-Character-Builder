@@ -132,7 +132,7 @@ function Rich({ text, glossary, areas }: { text: string; glossary?: Record<strin
     else if (bit.startsWith('{{')) {
       const [label, url] = bit.slice(2, -2).split('|');
       const g = glossary?.[url];
-      parts.push(g ? <AreaZone key={i} areas={glossaryAreas(g)}><GlossaryPop label={label} entry={g} /><AreaMark areas={glossaryAreas(g)} /></AreaZone> : label);
+      parts.push(g ? <AreaZone key={i} areas={g.kind === 'spell' ? [] : glossaryAreas(g)}><GlossaryPop label={label} entry={g} /><AreaMark areas={glossaryAreas(g)} /></AreaZone> : label);
     } else if (bit) parts.push(<MarkedText key={i} text={bit} />);
   });
   return <>{parts}</>;

@@ -1224,7 +1224,7 @@ function SpellPicker({ c, set, slot, onClose }: StepProps & { slot: SpellSlot; o
                 <div className="spell-line">
                   <button className="feat-row" onClick={() => setOpen(open === s.id ? null : s.id)}>
                     <span className="feat-lvl" title={s.type === 'Cantrip' ? 'Cantrip' : RANK_LABEL(s.rank)}>{s.type === 'Cantrip' ? 'C' : s.rank}</span>
-                    <AreaZone className="feat-name" areas={spellAreas(s)}>{s.name} {s.actions && <span className="act" title={s.actions}>{ACTION_GLYPH[s.actions] ?? ''}</span>}<AreaMark areas={spellAreas(s)} /><small className="row-sub"> {s.summary}</small></AreaZone>
+                    <span className="feat-name">{s.name} {s.actions && <span className="act" title={s.actions}>{ACTION_GLYPH[s.actions] ?? ''}</span>}<AreaMark areas={spellAreas(s)} /><small className="row-sub"> {s.summary}</small></span>
                     {s.rarity !== 'common' && <span className="flag rare-flag">{s.rarity}</span>}
                   </button>
                   {repeat ? <>
@@ -1901,8 +1901,8 @@ function CastRow({ c, fromSlot = false, id, spell, sub, action, open, onToggle, 
     <div className={`feat cast-row ${open === id ? 'open' : ''}`}>
       <div className="cast-line">
         <button className="feat-row" onClick={() => onToggle(open === id ? null : id)}>
-          <AreaZone className="feat-name" areas={spellAreas(spell)}>{spell.name} {spell.actions && <span className="act" title={spell.actions}>{ACTION_GLYPH[spell.actions] ?? ''}</span>}<AreaMark areas={spellAreas(spell)} />
-            <small className="row-sub">{[sub, spell.range].filter(Boolean).join(' · ')}</small></AreaZone>
+          <span className="feat-name">{spell.name} {spell.actions && <span className="act" title={spell.actions}>{ACTION_GLYPH[spell.actions] ?? ''}</span>}<AreaMark areas={spellAreas(spell)} />
+            <small className="row-sub">{[sub, spell.range].filter(Boolean).join(' · ')}</small></span>
         </button>
         <span className="c-hit">{/^[+-]\d+$/.test(roll.hit) ? <RollCheck label={`${spell.name}: spell attack`} bonus={Number(roll.hit)} parts={attackParts && toLines(attackParts)} /> : roll.hit}</span>
         <span className="c-dmg"><RollDamage label={`${spell.name}: ${/healing/.test(roll.damage) ? 'healing' : 'damage'}`} text={roll.damage} parts={bonus.applied.length ? dmgParts : undefined} /></span>
