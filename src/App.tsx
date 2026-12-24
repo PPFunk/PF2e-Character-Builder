@@ -40,8 +40,9 @@ import { useRemembered } from './remember';
 import { spellBonuses, type Bonused } from './engine/bonuses';
 import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
 import { clearOwner, PickControls } from './Picks';
-import { APPRENTICE_SOLAR_PICKS, CLASS_PICKS, SUBCLASS_PICKS } from './rules/picks';
-import { activePicks, featPicks, pickedSpells, pickLabel, pickSummary } from './engine/picks';
+import { APPRENTICE_SOLAR_PICKS, CLASS_PICKS, HERITAGE_PICKS, SUBCLASS_PICKS } from './rules/picks';
+import { resistances, type Resistance } from './engine/resistances';
+import { activePicks, featPicks, pickedSpells, pickLabel, pickProblems, pickSummary } from './engine/picks';
 import { toLines, type BreakdownLine } from './engine/dice';
 import { archetypeAlchemy, bestVariant, bombAttack, bombAttackParts, itemDamageParts, itemDamageFor, dailyFormulas, dailyItems, formulaBook, formulaProblems, formulaSlots, formulasForSlot, getFormula, hasAlchemy, isAlchemist, isApprenticeAlchemist, itemHealing, preparedCount, preparedItems, vialMax } from './engine/alchemy';
 import type { Formula, FormulaSlot } from './engine/alchemy';
@@ -189,7 +190,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
   const anc = ancestryProblems(c);
   const heritageMsg = 'Pick a heritage.';
   const problems = [
-    anc.filter((p) => p !== heritageMsg), getAncestry(c) && !c.heritageId ? [heritageMsg] : (getAncestry(c) ? [] : ['Pick an ancestry first.']),
+    anc.filter((p) => p !== heritageMsg), getAncestry(c) && !c.heritageId ? [heritageMsg] : (getAncestry(c) ? pickProblems(c, 'heritage') : ['Pick an ancestry first.']),
     backgroundProblems(c), classProblems(c), getClass(c) ? subclassProblems(c) : ['Pick a class first.'], freeBoostProblems(c), skillProblems(c), levelProblems(c), [...formulaProblems(c), ...spellProblems(c)], equipmentProblems(c),
   ];
   const done = problems.map((p) => p.length === 0);
@@ -414,6 +415,7 @@ function HeritageStep({ c, set }: StepProps) {
       <h3 className="group">Versatile heritages <small>(any ancestry, in place of the ones above)</small></h3>
       <TileGrid items={versatileHeritages.filter((x) => bookOn(c.sources, x.source))} selected={c.heritageId} onPick={pick} />
       <Detail title={h?.name} text={h?.summary.replace(/\s*Feats that require [^.]*\.\.\..*$/s, '')} uncommon={h?.rarity === 'uncommon'}>
+        {h && HERITAGE_PICKS[h.id] && <PickControls c={c} set={set} owner={`heritage:${h.id}`} defs={HERITAGE_PICKS[h.id]} title={`Your ${h.name} choices`} />}
         {h && <HeritageFeats c={c} h={h} />}
       </Detail>
     </section>
@@ -1403,6 +1405,24 @@ function ACBreakdown({ s, label }: { s: SheetData; label: ReactNode }) {
   );
 }
 
+/** The character's damage resistances, inside the Hit Points pop-up. */
+function Resistances({ c }: { c: Choices }) {
+  const list = resistances(c);
+  const row = (r: Resistance, i: number) => (
+    <span key={`${r.type}-${r.from}-${i}`} className="ac-part"><span>{r.type}<small>{r.when ? `${r.when} · ` : ''}{r.from}</small></span><b>{r.value}</b></span>
+  );
+  const always = list.filter((r) => !r.when), sometimes = list.filter((r) => r.when);
+  return (
+    <span className="hp-resist">
+      <b className="pop-sub">Resistances</b>
+      {list.length === 0 && <span>None from your choices so far.</span>}
+      {always.length > 0 && <span className="ac-parts">{always.map(row)}</span>}
+      {sometimes.length > 0 && <><span className="hp-resist-when">Only sometimes</span><span className="ac-parts">{sometimes.map(row)}</span></>}
+      {list.length > 0 && <small className="hp-hint">Take this much off damage of that type before you enter it. If more than one fits the same damage, use only the highest.</small>}
+    </span>
+  );
+}
+
 /** Hit Points: tap to take damage, heal, or gain temporary Hit Points. */
 function HPTracker({ c, set, s }: StepProps & { s: SheetData }) {
   const [amount, setAmount] = useState('');
@@ -1432,6 +1452,7 @@ function HPTracker({ c, set, s }: StepProps & { s: SheetData }) {
           <button className="hp-tmp" disabled={!n} onClick={() => act(gainTemp(c, n))}>+ Temp HP</button>
         </span>
         </>}
+        <Resistances c={c} />
         <span className="hp-links">
           {!ro && <button className="link" disabled={cur >= s.hp} onClick={() => act({ damage: 0 })}>Heal to full</button>}
           {!ro && temp > 0 && <button className="link" onClick={() => act({ tempHp: 0 })}>Clear temp HP</button>}
@@ -2148,7 +2169,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
       })}
       <h3>Granted by ancestry, background and class</h3>
       <div className="feat-list flat">
-        {h && <Item id="heritage" name={h.name} sub="Heritage"><p>{h.summary}</p></Item>}
+        {h && <Item id="heritage" name={withPick(h.name, `heritage:${h.id}`)} sub="Heritage"><p>{h.summary}</p></Item>}
         {s.feats.filter((f) => !s.classFeatures.some((cf) => cf.name === f)).map((name) => {
           const f = getGrantedFeat(name, c.classId, c.sources);
           const from = s.subclasses.find((o) => o.feats?.includes(name));
