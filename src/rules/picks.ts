@@ -100,8 +100,20 @@ export const SUBCLASS_PICKS: Record<string, PickDef[]> = {
     { id: 'arcane-occult', name: 'Arcane and occult' }, { id: 'arcane-primal', name: 'Arcane and primal' },
     { id: 'divine-occult', name: 'Divine and occult' }, { id: 'divine-primal', name: 'Divine and primal' }] } }],
   'bloodline-elemental': [{ key: 'element', label: 'Element', pick: { kind: 'list', options: ['Air', 'Earth', 'Fire', 'Metal', 'Water', 'Wood'].map((e) => ({ id: e.toLowerCase(), name: e })) } }],
+  // Starfinder mystic: Perfect Harmony's element, chosen again each day.
+  'connection-elemental': [{ key: 'element', label: 'Perfect Harmony element (can change daily)', level: 19, pick: { kind: 'list', options: [
+    { id: 'air', name: 'Air', note: 'resist electricity and sonic' }, { id: 'earth', name: 'Earth', note: 'resist bludgeoning and piercing' },
+    { id: 'fire', name: 'Fire', note: 'resist fire and cold' }, { id: 'metal', name: 'Metal', note: 'resist acid and slashing' },
+    { id: 'water', name: 'Water', note: 'resist bludgeoning and cold' }, { id: 'wood', name: 'Wood', note: 'resist piercing and poison' }] } }],
   'mystery-lore': [{ key: 'lore', label: 'Lore skill', pick: { kind: 'lore' } }],
   'fighting-style-erudite-warrior': [{ key: 'lore', label: 'Lore skill', pick: { kind: 'lore' } }],
+};
+
+/** Choices inside heritages, by heritage id. */
+export const HERITAGE_PICKS: Record<string, PickDef[]> = {
+  'elementheart-kobold': [{ key: 'element', label: 'Elemental benefactor', pick: { kind: 'list', options:
+    ([['Air', 'cold'], ['Earth', 'electricity'], ['Fire', 'fire'], ['Metal', 'sonic'], ['Water', 'acid'], ['Wood', 'poison']] as const)
+      .map(([name, type]) => ({ id: name.toLowerCase(), name, note: `${type} resistance`, damageType: type })) } }],
 };
 
 /** Choices that come with class features at a level, by class id. */
@@ -131,9 +143,19 @@ export const CLASS_PICKS: Record<string, PickDef[]> = {
     { id: 'swiftness', name: 'Blessed Swiftness', note: '+5 ft. status bonus to Speed', speed: 5 }] } }],
 };
 
+/** A damage type to resist (see engine/resistances.ts). */
+const resistPick = (types: (string | [string, string])[], label = 'Resistance to', optional = false): PickDef => ({ key: 'resist', label, optional, pick: { kind: 'list',
+  options: types.map((t) => (Array.isArray(t) ? { id: t[0].toLowerCase(), name: t[0], note: t[1] } : { id: t.toLowerCase(), name: t })) } });
+
 /** Choices inside feats, by feat name (Pathfinder and Starfinder feats with the same name share them). */
 export const FEAT_PICKS: Record<string, PickDef[]> = {
   'Multitalented': [{ key: 'feat', label: 'Multiclass dedication feat', pick: { kind: 'feat', type: 'class', level: 2, dedication: 'multiclass' } }],
+  'Nephilim Resistance': [resistPick(['Acid', 'Cold', 'Electricity', 'Fire', 'Sonic'])],
+  // Set by the dragon; an adamantine dragon's bludgeoning lets you pick an energy type instead.
+  'Draconic Resistance': [resistPick([['Fire', 'diabolic or adamantine dragon'], ['Force', 'fortune dragon'], ['Mental', 'mirage or omen dragon'], ['Poison', 'conspirator or horned dragon'], ['Spirit', 'empyreal dragon'],
+    ['Acid', 'adamantine dragon'], ['Cold', 'adamantine dragon'], ['Electricity', 'adamantine dragon'], ['Sonic', 'adamantine dragon']], "Your dragon's damage type")],
+  'Molecular Modification': [resistPick(['Acid', 'Bludgeoning', 'Cold', 'Electricity', 'Fire', 'Piercing', 'Poison', 'Slashing', 'Sonic'])],
+  'Bloodline Mutation': [resistPick(['Acid', 'Cold', 'Electricity', 'Fire', 'Sonic', 'Void'], 'Resistance 20 (if you chose that)', true)],
   'Skill Training': [skillTraining()],
   'Natural Skill': [skillTraining('First skill'), { key: 'skill2', label: 'Second skill', pick: { kind: 'skill', trains: true } }],
   'Arcane Evolution': [skillTraining()],

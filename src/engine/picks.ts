@@ -1,13 +1,13 @@
 // Choices inside abilities and feats (see rules/picks.ts): which ones a character has, what was picked,
 // and what the picks do to the rest of the character. Picks are saved in Choices.picks as
-// "<owner>/<key>" → value, where the owner is a feat slot key, "sub:<option id>" or "class".
-import { CLASS_PICKS, SUBCLASS_PICKS, picksForFeat, type PickDef, type PickOption } from '../rules/picks';
+// "<owner>/<key>" → value, where the owner is a feat slot key, "sub:<option id>", "heritage:<id>" or "class".
+import { CLASS_PICKS, HERITAGE_PICKS, SUBCLASS_PICKS, picksForFeat, type PickDef, type PickOption } from '../rules/picks';
 import { items as ALL_ITEMS, spells as ALL_SPELLS } from '../rules/all';
 import { ancestries } from '../rules/pf2e';
 import { bookOn, isSf } from '../rules/sources';
 import { skillsFor, type FeatDef, type Rank, type Skill, type SpellDef } from '../rules/types';
 import type { Choices, FeatSlot } from './character';
-import { featSlots, getClass, getFeat, getSubclasses, profsAt, skillRanksAt } from './character';
+import { featSlots, getClass, getFeat, getHeritage, getSubclasses, profsAt, skillRanksAt } from './character';
 import { casterOf } from './spells';
 import { deityPickOptions, deityInnateSpells } from './deity';
 import { archetypeInnateSpells, characterPicks } from './archetypes';
@@ -25,6 +25,8 @@ export const featPicks = (c: Choices, slot: FeatSlot, f: FeatDef | undefined): P
 /** Everything on this character that asks for a choice, up to a level. Class feature picks unlock at their level. */
 export function pickSources(c: Choices, upTo = c.level): PickSource[] {
   const out: PickSource[] = [];
+  const h = getHeritage(c);
+  if (h && HERITAGE_PICKS[h.id]) out.push({ owner: `heritage:${h.id}`, ownerName: h.name, level: 1, defs: HERITAGE_PICKS[h.id] });
   for (const o of getSubclasses(c)) if (SUBCLASS_PICKS[o.id]) out.push({ owner: `sub:${o.id}`, ownerName: o.name, level: 1, defs: SUBCLASS_PICKS[o.id] });
   const cls = getClass(c);
   if (cls && CLASS_PICKS[cls.id]) out.push({ owner: 'class', ownerName: cls.name, level: 1, defs: CLASS_PICKS[cls.id] });
@@ -46,13 +48,14 @@ export function listOption(def: PickDef, value: string | undefined): PickOption 
   return def.pick.kind === 'list' ? def.pick.options.find((o) => o.id === value) : undefined;
 }
 
-/** What still needs choosing, for the "Not finished yet" list: subclass picks, or the rest (feats and class features). */
-export function pickProblems(c: Choices, which: 'subclass' | 'other'): string[] {
+/** What still needs choosing, for the "Not finished yet" list: subclass picks, or heritage picks, or the rest (feats and class features). */
+export function pickProblems(c: Choices, which: 'heritage' | 'subclass' | 'other'): string[] {
   const out: string[] = [];
   for (const s of pickSources(c)) for (const d of s.defs) {
+    if (s.owner.startsWith('heritage:') !== (which === 'heritage')) continue;
     // Subclass step: subclass picks and 1st-level class picks (devotion spell, solar weapon).
     const onSubclassStep = s.owner.startsWith('sub:') || (s.owner === 'class' && (d.level ?? 1) === 1);
-    if (onSubclassStep !== (which === 'subclass')) continue;
+    if (which !== 'heritage' && onSubclassStep !== (which === 'subclass')) continue;
     if (d.pick.kind === 'feat') continue; // nested feat slots are counted with the other feats
     if (d.optional) continue;
     if (!pickValue(c, s.owner, d.key)) out.push(`${s.ownerName}: choose ${d.label.replace(/^[^:]*: /, '').toLowerCase()}.`);

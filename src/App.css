@@ -705,6 +705,8 @@ select.text option { background: #15120e; color: var(--ink); }
 .hp-dmg { border-color: #8a3b2c !important; color: #f0a58c; background: rgba(140, 50, 35, .25); }
 .hp-heal { border-color: #4f7a45 !important; color: #a9dc9c; background: rgba(70, 120, 60, .22); }
 .hp-tmp { border-color: #3f6a87 !important; color: #9fcdec; background: rgba(60, 110, 150, .22); }
+.hp-resist { display: flex; flex-direction: column; gap: .25rem; padding-top: .5rem; border-top: 1px solid var(--line); font-size: .84rem; }
+.hp-resist-when { margin-top: .3rem; color: var(--muted); font-size: .78rem; }
 .hp-links { display: flex; gap: .8rem; flex-wrap: wrap; font-size: .8rem; }
 .hp-links .link:disabled { opacity: .4; }
 .hp-hint { color: var(--muted); font-size: .74rem; line-height: 1.35; }
