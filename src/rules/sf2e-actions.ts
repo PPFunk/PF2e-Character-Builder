@@ -28,7 +28,7 @@ export const actions: ActionDef[] = [
 "Secret"
 ],
 "url": "https://2e.aonsrd.com/actions/72-access-infosphere",
-"text": "You attempt to access a local network, known as an infosphere, to come up with information on a topic. This typically takes 10 minutes of research to find information, with results like Recalling Knowledge on a topic. Larger investigations or topics could require several hours, while single-word answers of information common to that settlement's infosphere may only take a minute, based on the GM's discretion. Significant and longer investigations should use the research subsystem (GM Core). The GM determines the DC based on the topic you're researching. This can be further influenced by the quality of the local infosphere and what information it might possess on the topic, and how well organized it is.\n**Critical Success** You find the information you were searching for. If this was used on a topic you could have used Recall Knowledge on, you instead find this information in 1 minute.\n**Success** You find the information you were looking for.\n**Critical Failure** You find misleading information thanks to incorrect data or online pranksters. The GM provides you false information on your topic of investigation (or decides to give you no information, as on a failure)."
+"text": "**Requirements** You are using a device with infosphere access.\nYou attempt to access a local network, known as an infosphere, to come up with information on a topic. This typically takes 10 minutes of research to find information, with results like Recalling Knowledge on a topic. Larger investigations or topics could require several hours, while single-word answers of information common to that settlement's infosphere may only take a minute, based on the GM's discretion. Significant and longer investigations should use the research subsystem (GM Core). The GM determines the DC based on the topic you're researching. This can be further influenced by the quality of the local infosphere and what information it might possess on the topic, and how well organized it is.\n**Critical Success** You find the information you were searching for. If this was used on a topic you could have used Recall Knowledge on, you instead find this information in 1 minute.\n**Success** You find the information you were looking for.\n**Critical Failure** You find misleading information thanks to incorrect data or online pranksters. The GM provides you false information on your topic of investigation (or decides to give you no information, as on a failure)."
 },
 {
 "name": "Adapt",
@@ -44,7 +44,7 @@ export const actions: ActionDef[] = [
 "Morph"
 ],
 "url": "https://2e.aonsrd.com/actions/113-adaptive-locomotion",
-"text": "You transform your limbs into either flippers or hooked pseudopods, to better traverse the surrounding environment. If you select flippers, you gain a swim Speed of 20 feet. If you select hooked pseudopods, you gain a climb Speed of 20 feet. This transformation lasts for 10 minutes."
+"text": "**Frequency** once per hour\nYou transform your limbs into either flippers or hooked pseudopods, to better traverse the surrounding environment. If you select flippers, you gain a swim Speed of 20 feet. If you select hooked pseudopods, you gain a climb Speed of 20 feet. This transformation lasts for 10 minutes."
 },
 {
 "name": "Adjust Sight",
@@ -62,14 +62,14 @@ export const actions: ActionDef[] = [
 "Manipulate"
 ],
 "url": "https://2e.aonsrd.com/actions/86-administer-first-aid",
-"text": "You perform first aid on an adjacent creature that is dying or bleeding. If a creature is both dying and bleeding, choose which ailment you're trying to treat before you roll. You can Administer First Aid again to attempt to remedy the other effect.\n**Stabilize** Attempt a Medicine check on a creature that has 0 Hit Points and the dying condition. The DC is equal to 5 + that creature's recovery roll DC (typically 15 + its dying value). **Stop Bleeding** Attempt a Medicine check on a creature that is taking persistent bleed damage (page 438). The DC is usually the DC of the effect that caused the bleed.\n**Success** If you're trying to stabilize, the target loses the dying condition (but remains unconscious). If you're trying to stop bleeding, the target benefits from an assisted recovery (in the sidebar) with the lowered DC for particularly appropriate help.\n**Critical Failure** If you were trying to stabilize, the target's dying value increases by 1. If you were trying to stop bleeding, the target immediately takes an amount of damage equal to its persistent bleed damage."
+"text": "**Requirements** You’re wearing or holding a medkit.\nYou perform first aid on an adjacent creature that is dying or bleeding. If a creature is both dying and bleeding, choose which ailment you're trying to treat before you roll. You can Administer First Aid again to attempt to remedy the other effect.\n**Stabilize** Attempt a Medicine check on a creature that has 0 Hit Points and the dying condition. The DC is equal to 5 + that creature's recovery roll DC (typically 15 + its dying value). **Stop Bleeding** Attempt a Medicine check on a creature that is taking persistent bleed damage (page 438). The DC is usually the DC of the effect that caused the bleed.\n**Success** If you're trying to stabilize, the target loses the dying condition (but remains unconscious). If you're trying to stop bleeding, the target benefits from an assisted recovery (in the sidebar) with the lowered DC for particularly appropriate help.\n**Critical Failure** If you were trying to stabilize, the target's dying value increases by 1. If you were trying to stop bleeding, the target immediately takes an amount of damage equal to its persistent bleed damage."
 },
 {
 "name": "Aid",
 "actions": "Reaction",
 "traits": [],
 "url": "https://2e.aonsrd.com/actions/1-aid",
-"text": "You try to help your ally with a task. To use this reaction, you must first prepare to help, usually by using an action during your turn. You must explain to the GM exactly how you're trying to help, and they determine whether you can Aid your ally. When you use your Aid reaction, attempt a skill check or attack roll of a type decided by the GM. The typical DC is 15, but the GM might adjust this DC for particularly hard or easy tasks. The GM can add any relevant traits to your preparatory action or to your Aid reaction depending on the situation, or even allow you to Aid checks other than skill checks and attack rolls.\n**Critical Success** You grant your ally a +2 circumstance bonus to the triggering check. If you're a master with the check you attempted, the bonus is +3, and if you're legendary, it's +4.\n**Success** You grant your ally a +1 circumstance bonus to the triggering check.\n**Critical Failure** Your ally takes a –1 circumstance penalty to the triggering check."
+"text": "**Trigger** An ally is about to use an action that requires a skill check or attack roll\n**Requirements** The ally is willing to accept your aid, and you've prepared to help (see below)\nYou try to help your ally with a task. To use this reaction, you must first prepare to help, usually by using an action during your turn. You must explain to the GM exactly how you're trying to help, and they determine whether you can Aid your ally. When you use your Aid reaction, attempt a skill check or attack roll of a type decided by the GM. The typical DC is 15, but the GM might adjust this DC for particularly hard or easy tasks. The GM can add any relevant traits to your preparatory action or to your Aid reaction depending on the situation, or even allow you to Aid checks other than skill checks and attack rolls.\n**Critical Success** You grant your ally a +2 circumstance bonus to the triggering check. If you're a master with the check you attempted, the bonus is +3, and if you're legendary, it's +4.\n**Success** You grant your ally a +1 circumstance bonus to the triggering check.\n**Critical Failure** Your ally takes a –1 circumstance penalty to the triggering check."
 },
 {
 "name": "Aim",
@@ -79,7 +79,7 @@ export const actions: ActionDef[] = [
 "Operative"
 ],
 "url": "https://2e.aonsrd.com/actions/136-aim",
-"text": "You take careful aim at a single creature that you're aware of, designating it as your mark until your next turn. Your ranged Strikes against your mark using the required ranged weapon deal an additional 1d4 precision damage and reduce the circumstance bonus to AC your mark gains from cover by 1. These benefits only apply if your mark is within your weapon's first range increment. You can only have one mark at a time.\nAs your operative level increases, so does your ability to Aim. Increase the number of dice for the precision damage by one at 5th, 11th, and 17th levels. At 11th level, you reduce the circumstance bonus to AC your mark gains from cover by 2 rather than 1. At 17th level, you reduce the circumstance bonus to AC your mark gains from cover by 4 rather than 2."
+"text": "**Requirements** You're wielding a ranged weapon that doesn't have the area trait.\nYou take careful aim at a single creature that you're aware of, designating it as your mark until your next turn. Your ranged Strikes against your mark using the required ranged weapon deal an additional 1d4 precision damage and reduce the circumstance bonus to AC your mark gains from cover by 1. These benefits only apply if your mark is within your weapon's first range increment. You can only have one mark at a time.\nAs your operative level increases, so does your ability to Aim. Increase the number of dice for the precision damage by one at 5th, 11th, and 17th levels. At 11th level, you reduce the circumstance bonus to AC your mark gains from cover by 2 rather than 1. At 17th level, you reduce the circumstance bonus to AC your mark gains from cover by 4 rather than 2."
 },
 {
 "name": "Analyze Environment",
@@ -89,7 +89,7 @@ export const actions: ActionDef[] = [
 "Exploration"
 ],
 "url": "https://2e.aonsrd.com/actions/31-analyze-environment",
-"text": "You analyze your environment to determine whether it's safe by checking the gauges and sensors on your armor or a field scientist's kit you're holding. You move at half your travel speed or slower. You automatically detect any environmental hazard that your armor protects against, including the severity of the environmental condition (such as the temperature, radiation level, the presence or lack of air, and so on)."
+"text": "**Requirements** You have environmental protection on your armor or a field scientist's kit.\nYou analyze your environment to determine whether it's safe by checking the gauges and sensors on your armor or a field scientist's kit you're holding. You move at half your travel speed or slower. You automatically detect any environmental hazard that your armor protects against, including the severity of the environmental condition (such as the temperature, radiation level, the presence or lack of air, and so on)."
 },
 {
 "name": "Area Fire",
@@ -99,14 +99,14 @@ export const actions: ActionDef[] = [
 "Attack"
 ],
 "url": "https://2e.aonsrd.com/actions/17-area-fire",
-"text": "You attempt to hit each creature in a designated area, which has a range equal to the weapon's range increment (for cone or line) or a designated radius of the explosion (for burst). For burst, you can position the center point anywhere within your first range increment. Any creatures in the area must succeed at a basic Reflex save against your class DC plus the tracking value of the weapon (you don't roll an attack roll). This damage is area damage. Creatures who critically fail this save are subject to effects that occur on a critical hit with this weapon, including the weapon's critical specialization effect. Area Fire has an expend equal to the value listed on the weapon."
+"text": "**Requirements** You’re wielding a weapon with the area trait.\nYou attempt to hit each creature in a designated area, which has a range equal to the weapon's range increment (for cone or line) or a designated radius of the explosion (for burst). For burst, you can position the center point anywhere within your first range increment. Any creatures in the area must succeed at a basic Reflex save against your class DC plus the tracking value of the weapon (you don't roll an attack roll). This damage is area damage. Creatures who critically fail this save are subject to effects that occur on a critical hit with this weapon, including the weapon's critical specialization effect. Area Fire has an expend equal to the value listed on the weapon."
 },
 {
 "name": "Arrest a Fall",
 "actions": "Reaction",
 "traits": [],
 "url": "https://2e.aonsrd.com/actions/18-arrest-a-fall",
-"text": "You attempt your choice of an Acrobatics check or Reflex save to slow your fall. The DC is typically 15, but it might be higher due to air turbulence or other circumstances.\n**Success** You take no damage from the fall."
+"text": "**Trigger** You fall.\n**Requirements** You have a fly Speed.\nYou attempt your choice of an Acrobatics check or Reflex save to slow your fall. The DC is typically 15, but it might be higher due to air turbulence or other circumstances.\n**Success** You take no damage from the fall."
 },
 {
 "name": "Attune",
@@ -116,7 +116,7 @@ export const actions: ActionDef[] = [
 "Solarian"
 ],
 "url": "https://2e.aonsrd.com/actions/141-attune",
-"text": "You steady your body and mind and attune yourself to the stellar aspect of your choice. You become attuned to photon or graviton. You can also manifest any of your solar manifestations if they're currently dormant and if you have the free hands to use them.\n**Special** In addition to the above usage, you can also Attune as a free action when you roll initiative."
+"text": "**Frequency** once per round\nYou steady your body and mind and attune yourself to the stellar aspect of your choice. You become attuned to photon or graviton. You can also manifest any of your solar manifestations if they're currently dormant and if you have the free hands to use them.\n**Special** In addition to the above usage, you can also Attune as a free action when you roll initiative."
 },
 {
 "name": "Auto-Fire",
@@ -126,7 +126,7 @@ export const actions: ActionDef[] = [
 "Attack"
 ],
 "url": "https://2e.aonsrd.com/actions/19-auto-fire",
-"text": "You attempt to hit each creature in a cone with a range equal to half the weapon's range increment without making an attack roll. Any creature in the area takes weapon damage (basic Reflex save against your class DC plus the tracking value of the weapon). This damage is area damage. Creatures that critically fail this save are subject to effects that occur on a critical hit with this weapon, including the weapon's critical specialization effect. Auto-Fire has an expend equal to the number of targets in the area × 2."
+"text": "**Requirements** You're wielding a weapon with the automatic trait.\nYou attempt to hit each creature in a cone with a range equal to half the weapon's range increment without making an attack roll. Any creature in the area takes weapon damage (basic Reflex save against your class DC plus the tracking value of the weapon). This damage is area damage. Creatures that critically fail this save are subject to effects that occur on a critical hit with this weapon, including the weapon's critical specialization effect. Auto-Fire has an expend equal to the number of targets in the area × 2."
 },
 {
 "name": "Autoattack",
@@ -161,7 +161,7 @@ export const actions: ActionDef[] = [
 "Move"
 ],
 "url": "https://2e.aonsrd.com/actions/57-balance",
-"text": "You move across a narrow surface or uneven ground, attempting an Acrobatics check against its Balance DC. You are off-guard while on a narrow surface or uneven ground.\n**Critical Success** You move up to your Speed.\n**Success** You move up to your Speed, treating it as difficult terrain (every 5 feet costs 10 feet of movement).\n**Failure** You must remain stationary to keep your balance (wasting the action) or you fall. If you fall, your turn ends.\n**Critical Failure** You fall and your turn ends."
+"text": "**Requirements** You are in a square that contains a narrow surface, uneven ground, or another similar feature.\nYou move across a narrow surface or uneven ground, attempting an Acrobatics check against its Balance DC. You are off-guard while on a narrow surface or uneven ground.\n**Critical Success** You move up to your Speed.\n**Success** You move up to your Speed, treating it as difficult terrain (every 5 feet costs 10 feet of movement).\n**Failure** You must remain stationary to keep your balance (wasting the action) or you fall. If you fall, your turn ends.\n**Critical Failure** You fall and your turn ends."
 },
 {
 "name": "Beginner’s Luck",
@@ -194,7 +194,7 @@ export const actions: ActionDef[] = [
 "Move"
 ],
 "url": "https://2e.aonsrd.com/actions/21-burrow",
-"text": "You dig your way through dirt, sand, or a similar loose material at a rate up to your burrow Speed. You can't burrow through rock or other substances denser than dirt unless you have an ability that allows you to do so."
+"text": "**Requirements** You have a burrow Speed.\nYou dig your way through dirt, sand, or a similar loose material at a rate up to your burrow Speed. You can't burrow through rock or other substances denser than dirt unless you have an ability that allows you to do so."
 },
 {
 "name": "Cast a Spell",
@@ -210,7 +210,7 @@ export const actions: ActionDef[] = [
 "Move"
 ],
 "url": "https://2e.aonsrd.com/actions/62-climb",
-"text": "You attempt an Athletics check to move a maximum distance of 5 feet up, down, or across an incline. You're off-guard while climbing unless you have a climb Speed. The GM determines the DC based on the nature of the incline and environmental circumstances; you might get an automatic critical success on an incline that's trivial to climb. If your land Speed is 40 feet or higher, increase the maximum distance by 5 feet for every 20 feet of Speed above 20 feet.\n**Critical Success** You move along the incline, increasing the maximum distance by 5 feet.\n**Success** You move along the incline.\n**Critical Failure** You fall. If you began the climb on stable ground, you fall and land prone."
+"text": "**Requirements** You have two hands free.\nYou attempt an Athletics check to move a maximum distance of 5 feet up, down, or across an incline. You're off-guard while climbing unless you have a climb Speed. The GM determines the DC based on the nature of the incline and environmental circumstances; you might get an automatic critical success on an incline that's trivial to climb. If your land Speed is 40 feet or higher, increase the maximum distance by 5 feet for every 20 feet of Speed above 20 feet.\n**Critical Success** You move along the incline, increasing the maximum distance by 5 feet.\n**Success** You move along the incline.\n**Critical Failure** You fall. If you began the climb on stable ground, you fall and land prone."
 },
 {
 "name": "Cloak",
@@ -275,7 +275,7 @@ export const actions: ActionDef[] = [
 "Manipulate"
 ],
 "url": "https://2e.aonsrd.com/actions/121-cosmic-blast",
-"text": "You fire a powerful laser blast in a 120-foot line, dealing 7d12 fire damage (basic Reflex save using your class DC or spell DC, whichever is higher)."
+"text": "**Frequency** once per day\nYou fire a powerful laser blast in a 120-foot line, dealing 7d12 fire damage (basic Reflex save using your class DC or spell DC, whichever is higher)."
 },
 {
 "name": "Cosmic Luck",
@@ -315,7 +315,7 @@ export const actions: ActionDef[] = [
 "Move"
 ],
 "url": "https://2e.aonsrd.com/actions/2-crawl",
-"text": "You move 5 feet by crawling and continue to stay prone."
+"text": "**Requirements** You're prone, and your Speed is at least 10 feet.\nYou move 5 feet by crawling and continue to stay prone."
 },
 {
 "name": "Create Forgery",
@@ -325,7 +325,7 @@ export const actions: ActionDef[] = [
 "Secret"
 ],
 "url": "https://2e.aonsrd.com/actions/99-create-forgery",
-"text": "You create a forged document, usually over the course of a day or a week. The GM rolls a secret DC 20 Society check. If you need to forge a specific person's writing, you need a sample of that person's writing. Otherwise, you need only to have seen a similar document, and you gain up to a +4 circumstance bonus to the check (the GM determines the bonus).\n**Success** The forgery is of good enough quality that passive observers can't notice the fake (but see Examining Forgeries).\n**Failure** The forgery has some obvious signs of being a fake, potentially allowing passive observers to detect it. Each time a passive observer sees the document, the GM compares your check result to the observer's Perception DC or Society DC, whichever is higher. If your result doesn't exceed a passive observer's DC, that observer knows the document is a forgery."
+"text": "**Requirements** You provide the proper writing materials for your forgery.\nYou create a forged document, usually over the course of a day or a week. The GM rolls a secret DC 20 Society check. If you need to forge a specific person's writing, you need a sample of that person's writing. Otherwise, you need only to have seen a similar document, and you gain up to a +4 circumstance bonus to the check (the GM determines the bonus).\n**Success** The forgery is of good enough quality that passive observers can't notice the fake (but see Examining Forgeries).\n**Failure** The forgery has some obvious signs of being a fake, potentially allowing passive observers to detect it. Each time a passive observer sees the document, the GM compares your check result to the observer's Perception DC or Society DC, whichever is higher. If your result doesn't exceed a passive observer's DC, that observer knows the document is a forgery."
 },
 {
 "name": "Create a Diversion",
@@ -390,7 +390,7 @@ export const actions: ActionDef[] = [
 "actions": "Free Action",
 "traits": [],
 "url": "https://2e.aonsrd.com/actions/3-delay",
-"text": "You wait for the right moment to act. The rest of your turn doesn't happen yet. Instead, you're removed from the initiative order. You can return to the initiative order as a free action triggered by the end of any other creature's turn. This permanently changes your initiative to the new position. You can't use reactions until you return to the initiative order. If you Delay an entire round without returning to the initiative order, the actions from the Delayed turn are lost, your initiative doesn't change, and your next turn occurs at your original position in the initiative order. When you Delay, any persistent damage or other negative effects that normally occur at the start or end of your turn occur immediately when you use the Delay action. Any beneficial effects that would end at any point during your turn also end. The GM might determine that other effects end when you Delay as well. Essentially, you can't Delay to avoid negative consequences that would happen on your turn or to extend beneficial effects that would end on your turn."
+"text": "**Trigger** Your turn begins\nYou wait for the right moment to act. The rest of your turn doesn't happen yet. Instead, you're removed from the initiative order. You can return to the initiative order as a free action triggered by the end of any other creature's turn. This permanently changes your initiative to the new position. You can't use reactions until you return to the initiative order. If you Delay an entire round without returning to the initiative order, the actions from the Delayed turn are lost, your initiative doesn't change, and your next turn occurs at your original position in the initiative order. When you Delay, any persistent damage or other negative effects that normally occur at the start or end of your turn occur immediately when you use the Delay action. Any beneficial effects that would end at any point during your turn also end. The GM might determine that other effects end when you Delay as well. Essentially, you can't Delay to avoid negative consequences that would happen on your turn or to extend beneficial effects that would end on your turn."
 },
 {
 "name": "Demoralize",
@@ -412,7 +412,7 @@ export const actions: ActionDef[] = [
 "Fortune"
 ],
 "url": "https://2e.aonsrd.com/actions/119-deny-failure",
-"text": "You refuse to accept your failure! Reroll the triggering saving throw. If your result is a critical failure, this use of Deny Failure doesn’t count toward its frequency."
+"text": "**Frequency** once per day\n**Trigger** You fail or critically fail a saving throw\nYou refuse to accept your failure! Reroll the triggering saving throw. If your result is a critical failure, this use of Deny Failure doesn’t count toward its frequency."
 },
 {
 "name": "Detect Magic",
@@ -450,7 +450,7 @@ export const actions: ActionDef[] = [
 "Attack"
 ],
 "url": "https://2e.aonsrd.com/actions/71-disarm",
-"text": "You try to knock an item out of a creature's grasp. Attempt an Athletics check against the target's Reflex DC.\n**Critical Success** You knock the item out of the target's grasp. It falls to the ground in the target's space.\n**Success** You weaken your target's grasp on the item. Further attempts to Disarm the target of that item gain a +2 circumstance bonus, and the target takes a –2 circumstance penalty to attacks with the item or other checks requiring a firm grasp on the item. The creature can end the effect by Interacting to change its grip on the item; otherwise, it lasts as long as the creature holds the item.\n**Critical Failure** You lose your balance and become off-guard until the start of your next turn."
+"text": "**Requirements** You have at least one hand free. The target can’t be more than one size larger than you.\nYou try to knock an item out of a creature's grasp. Attempt an Athletics check against the target's Reflex DC.\n**Critical Success** You knock the item out of the target's grasp. It falls to the ground in the target's space.\n**Success** You weaken your target's grasp on the item. Further attempts to Disarm the target of that item gain a +2 circumstance bonus, and the target takes a –2 circumstance penalty to attacks with the item or other checks requiring a firm grasp on the item. The creature can end the effect by Interacting to change its grip on the item; otherwise, it lasts as long as the creature holds the item.\n**Critical Failure** You lose your balance and become off-guard until the start of your next turn."
 },
 {
 "name": "Dismiss",
@@ -522,7 +522,7 @@ export const actions: ActionDef[] = [
 "Mental"
 ],
 "url": "https://2e.aonsrd.com/actions/80-feint",
-"text": "With a misleading flourish, you leave an opponent unprepared for your real attack. Attempt a Deception check against your target's Perception DC.\n**Critical Success** You throw your enemy's defenses against you entirely off. The target is off-guard against melee attacks that you attempt against it until the end of your next turn.\n**Success** Your foe is fooled, but only momentarily. The target is off-guard against the next melee attack that you attempt against it before the end of your current turn.\n**Critical Failure** Your feint backfires. You are off-guard against melee attacks the target attempts against you until the end of your next turn."
+"text": "**Requirements** You are within melee reach of the target you attempt to Feint.\nWith a misleading flourish, you leave an opponent unprepared for your real attack. Attempt a Deception check against your target's Perception DC.\n**Critical Success** You throw your enemy's defenses against you entirely off. The target is off-guard against melee attacks that you attempt against it until the end of your next turn.\n**Success** Your foe is fooled, but only momentarily. The target is off-guard against the next melee attack that you attempt against it before the end of your current turn.\n**Critical Failure** Your feint backfires. You are off-guard against melee attacks the target attempts against you until the end of your next turn."
 },
 {
 "name": "Fireburst Mode",
@@ -540,7 +540,7 @@ export const actions: ActionDef[] = [
 "Move"
 ],
 "url": "https://2e.aonsrd.com/actions/23-fly",
-"text": "You move through the air up to your fly Speed. Moving upward (straight up or diagonally) uses the rules for moving through difficult terrain. You can move straight down 10 feet for every 5 feet of movement you spend. If you Fly to the ground, you don't take falling damage. You can use an action to Fly 0 feet to hover in place. If you're airborne at the end of your turn and didn't use a Fly action this round, you fall."
+"text": "**Requirements** You have a fly Speed.\nYou move through the air up to your fly Speed. Moving upward (straight up or diagonally) uses the rules for moving through difficult terrain. You can move straight down 10 feet for every 5 feet of movement you spend. If you Fly to the ground, you don't take falling damage. You can use an action to Fly 0 feet to hover in place. If you're airborne at the end of your turn and didn't use a Fly action this round, you fall."
 },
 {
 "name": "Fly",
@@ -639,7 +639,7 @@ export const actions: ActionDef[] = [
 "Operative"
 ],
 "url": "https://2e.aonsrd.com/actions/137-ghost-tap",
-"text": "You throw an object, activate a hidden flare, or take some other action while your target is still disoriented from your attack. Attempt a Deception check against the Will DC of the target of your last Strike; on a success, you're hidden from the target or undetected on a critical success."
+"text": "**Requirements** Your last action this round was a successful Strike against a target you were hidden from or undetected by.\nYou throw an object, activate a hidden flare, or take some other action while your target is still disoriented from your attack. Attempt a Deception check against the Will DC of the target of your last Strike; on a success, you're hidden from the target or undetected on a critical success."
 },
 {
 "name": "Glamerize!",
@@ -657,7 +657,7 @@ export const actions: ActionDef[] = [
 "Manipulate"
 ],
 "url": "https://2e.aonsrd.com/actions/24-grab-an-edge",
-"text": "When you fall off or past an edge or other handhold, you can try to grab it, potentially stopping your fall. You must succeed at your choice of an Acrobatics check or a Reflex save, usually at the Climb DC. If you grab the edge or handhold, you can then Climb up using Athletics.\n**Critical Success** You grab the edge or handhold, whether or not you have a hand free, typically by using a suitable held item to catch yourself (catching a doshko on a ledge, for example). You still take damage from the distance fallen so far, but you treat the fall as though it were 30 feet shorter.\n**Success** If you have at least one hand free, you grab the edge or handhold, stopping your fall. You still take damage from the distance fallen so far, but you treat the fall as though it were 20 feet shorter. If you have no hands free, you continue to fall as if you had failed the check.\n**Critical Failure** You continue to fall, and if you've fallen 20 feet or more before you use this reaction, you take 10 bludgeoning damage from the impact for every 20 feet fallen."
+"text": "**Trigger** You fall from or past an edge or handhold.\n**Requirements** Your hands are not tied behind your back or otherwise restrained.\nWhen you fall off or past an edge or other handhold, you can try to grab it, potentially stopping your fall. You must succeed at your choice of an Acrobatics check or a Reflex save, usually at the Climb DC. If you grab the edge or handhold, you can then Climb up using Athletics.\n**Critical Success** You grab the edge or handhold, whether or not you have a hand free, typically by using a suitable held item to catch yourself (catching a doshko on a ledge, for example). You still take damage from the distance fallen so far, but you treat the fall as though it were 30 feet shorter.\n**Success** If you have at least one hand free, you grab the edge or handhold, stopping your fall. You still take damage from the distance fallen so far, but you treat the fall as though it were 20 feet shorter. If you have no hands free, you continue to fall as if you had failed the check.\n**Critical Failure** You continue to fall, and if you've fallen 20 feet or more before you use this reaction, you take 10 bludgeoning damage from the impact for every 20 feet fallen."
 },
 {
 "name": "Grand Finale",
@@ -675,7 +675,7 @@ export const actions: ActionDef[] = [
 "Attack"
 ],
 "url": "https://2e.aonsrd.com/actions/64-grapple",
-"text": "You attempt to grab a creature or object with your free hand. Attempt an Athletics check against the target's Fortitude DC. You can Grapple a target you already have grabbed or restrained without having a hand free.\n**Critical Success** Your target is restrained until the end of your next turn unless you move or your target Escapes.\n**Success** Your target is grabbed until the end of your next turn unless you move or your target Escapes.\n**Failure** You fail to grab your target. If you already had the target grabbed or restrained using a Grapple, those conditions on the target end.\n**Critical Failure** If you already had the target grabbed or restrained, it breaks free. Your target can either grab you, as if it succeeded at using the Grapple action against you, or force you to fall and land prone."
+"text": "**Requirements** You have at least one free hand and your target is no more than one size larger than you.\nYou attempt to grab a creature or object with your free hand. Attempt an Athletics check against the target's Fortitude DC. You can Grapple a target you already have grabbed or restrained without having a hand free.\n**Critical Success** Your target is restrained until the end of your next turn unless you move or your target Escapes.\n**Success** Your target is grabbed until the end of your next turn unless you move or your target Escapes.\n**Failure** You fail to grab your target. If you already had the target grabbed or restrained using a Grapple, those conditions on the target end.\n**Critical Failure** If you already had the target grabbed or restrained, it breaks free. Your target can either grab you, as if it succeeded at using the Grapple action against you, or force you to fall and land prone."
 },
 {
 "name": "Gravity Alteration",
@@ -693,7 +693,7 @@ export const actions: ActionDef[] = [
 "Exploration"
 ],
 "url": "https://2e.aonsrd.com/actions/74-hack",
-"text": "You try to access, control, or change an active secured system. In most cases, this attempt is made against a local computer system that you access directly or indirectly through use of a hacking toolkit. Attempt a Computers check to determine if you can access the targeted system. Computers with improved systems might require multiple successes to access.\n**Critical Success** You access the system, or you achieve two successes toward accessing a system requiring more than one success. You leave no trace of your tampering.\n**Success** You access the system, or you achieve one success toward accessing a system that requires more than one success.\n**Failure** You fail to access the system or achieve any success toward accessing a system that requires more than one success. Some computerized systems might have security measures that activate on a failure.\n**Critical Failure** You activate specially ingrained security protocols or completely lock yourself out of the system. Being locked out of a system prevents you from attempting another check to access it for the next hour."
+"text": "**Requirements** You have a hacking toolkit.\nYou try to access, control, or change an active secured system. In most cases, this attempt is made against a local computer system that you access directly or indirectly through use of a hacking toolkit. Attempt a Computers check to determine if you can access the targeted system. Computers with improved systems might require multiple successes to access.\n**Critical Success** You access the system, or you achieve two successes toward accessing a system requiring more than one success. You leave no trace of your tampering.\n**Success** You access the system, or you achieve one success toward accessing a system that requires more than one success.\n**Failure** You fail to access the system or achieve any success toward accessing a system that requires more than one success. Some computerized systems might have security measures that activate on a failure.\n**Critical Failure** You activate specially ingrained security protocols or completely lock yourself out of the system. Being locked out of a system prevents you from attempting another check to access it for the next hour."
 },
 {
 "name": "Halt Cycle",
@@ -761,7 +761,7 @@ export const actions: ActionDef[] = [
 "Manipulate"
 ],
 "url": "https://2e.aonsrd.com/actions/37-implant-augmentation",
-"text": "You safely implant or remove an augmentation on a willing creature. This takes 1 hour per item level of the augmentation if using a medkit or half the normal amount of time if you have access to a hospital or medical facility. Most shops that sell augmentations have staff willing to perform the surgery as part of the cost and are experienced enough that they can perform the surgery in 10 minutes per item level instead of 1 hour per item level. This activity can be performed in downtime mode, in which case it loses the exploration trait and gains the downtime trait."
+"text": "**Requirements** You have a medkit.\nYou safely implant or remove an augmentation on a willing creature. This takes 1 hour per item level of the augmentation if using a medkit or half the normal amount of time if you have access to a hospital or medical facility. Most shops that sell augmentations have staff willing to perform the surgery as part of the cost and are experienced enough that they can perform the surgery in 10 minutes per item level instead of 1 hour per item level. This activity can be performed in downtime mode, in which case it loses the exploration trait and gains the downtime trait."
 },
 {
 "name": "Improvised Mastery",
@@ -770,7 +770,7 @@ export const actions: ActionDef[] = [
 "Envoy"
 ],
 "url": "https://2e.aonsrd.com/actions/129-improvised-mastery",
-"text": "You trust your instincts to see you through. You gain master proficiency with the triggering skill for the skill check."
+"text": "**Frequency** once per day\n**Trigger** You’re about to attempt a skill check using a skill that you don’t have master proficiency in, and you haven’t rolled yet.\nYou trust your instincts to see you through. You gain master proficiency with the triggering skill for the skill check."
 },
 {
 "name": "Inject",
@@ -798,7 +798,7 @@ export const actions: ActionDef[] = [
 "Manipulate"
 ],
 "url": "https://2e.aonsrd.com/actions/38-install-upgrade",
-"text": "You spend 10 minutes installing an upgrade into a suit of armor or weapon, placing the upgrade into an empty upgrade slot. You can also use this activity to uninstall an upgrade. You can't install more upgrades than there are upgrade slots."
+"text": "**Requirements** You have a repair kit and one free hand.\nYou spend 10 minutes installing an upgrade into a suit of armor or weapon, placing the upgrade into an empty upgrade slot. You can also use this activity to uninstall an upgrade. You can't install more upgrades than there are upgrade slots."
 },
 {
 "name": "Interact",
@@ -901,7 +901,7 @@ export const actions: ActionDef[] = [
 "Exploration"
 ],
 "url": "https://2e.aonsrd.com/actions/49-learn-a-spell",
-"text": "You can gain access to a new spell of your tradition from someone who knows that spell or from magical writing like a spellbook or scroll. If you can cast spells of multiple traditions, you can Learn a Spell of any of those traditions, but you must use the corresponding skill to do so. For example, if you were an elemental mystic with the witchwarper multiclass archetype, you couldn't use Nature to add an arcane or occult spell to your witchwarper spell repertoire. To learn the spell, you must do the following:\nSpend 1 hour per spell rank, during which you must remain in conversation with a person who knows the spell or have the magical writing in your possession. Have materials with the Price indicated in the Learning a Spell table. Attempt a skill check for the skill corresponding to your tradition (DC determined by the GM, often close to the DC on the Learning a Spell Table). Uncommon or rare spells have higher DCs; full guidelines for the GM appear on page 52 of Starfinder GM Core.\n**Critical Success** You expend half the materials and learn the spell.\n**Success** You expend the materials and learn the spell.\n**Failure** You fail to learn the spell but can try again after you gain a level. The materials aren't expended.\n**Critical Failure** As failure, except you expend half the materials.\nSpell Rank Price Typical DC 1st or cantrip 20 credits 15 2nd 60 credits 18 3rd 160 credits 20 4th 360 credits 23 5th 700 credits 26 6th 1,400 credits 28 7th 3,000 credits 31 8th 6,500 credits 34 9th 15,000 credits 36 10th 70,000 credits 41"
+"text": "**Requirements** You have a spellcasting class feature, and the spell you want to learn is on your magical tradition's spell list.\nYou can gain access to a new spell of your tradition from someone who knows that spell or from magical writing like a spellbook or scroll. If you can cast spells of multiple traditions, you can Learn a Spell of any of those traditions, but you must use the corresponding skill to do so. For example, if you were an elemental mystic with the witchwarper multiclass archetype, you couldn't use Nature to add an arcane or occult spell to your witchwarper spell repertoire. To learn the spell, you must do the following:\nSpend 1 hour per spell rank, during which you must remain in conversation with a person who knows the spell or have the magical writing in your possession. Have materials with the Price indicated in the Learning a Spell table. Attempt a skill check for the skill corresponding to your tradition (DC determined by the GM, often close to the DC on the Learning a Spell Table). Uncommon or rare spells have higher DCs; full guidelines for the GM appear on page 52 of Starfinder GM Core.\n**Critical Success** You expend half the materials and learn the spell.\n**Success** You expend the materials and learn the spell.\n**Failure** You fail to learn the spell but can try again after you gain a level. The materials aren't expended.\n**Critical Failure** As failure, except you expend half the materials.\nSpell Rank Price Typical DC 1st or cantrip 20 credits 15 2nd 60 credits 18 3rd 160 credits 20 4th 360 credits 23 5th 700 credits 26 6th 1,400 credits 28 7th 3,000 credits 31 8th 6,500 credits 34 9th 15,000 credits 36 10th 70,000 credits 41"
 },
 {
 "name": "Lie",
@@ -933,14 +933,14 @@ export const actions: ActionDef[] = [
 "Exploration"
 ],
 "url": "https://2e.aonsrd.com/actions/40-livestream",
-"text": "You record footage from your perspective using a comm unit or another device with a camera. This can be broadcast to a live audience or stored on a local device. The GM determines whether this significantly impacts your travel speed depending on the nature of your recording; simple footage doesn't affect your travel, while playing to the camera or lining up the best perspectives might require you to move at half speed."
+"text": "**Requirements** You must have an item with a camera and one free hand, mount, or uniclamp.\nYou record footage from your perspective using a comm unit or another device with a camera. This can be broadcast to a live audience or stored on a local device. The GM determines whether this significantly impacts your travel speed depending on the nature of your recording; simple footage doesn't affect your travel, while playing to the camera or lining up the best perspectives might require you to move at half speed."
 },
 {
 "name": "Living Shield",
 "actions": "Reaction",
 "traits": [],
 "url": "https://2e.aonsrd.com/actions/195-living-shield",
-"text": "Reduce the triggering damage by an amount equal to your level plus your Constitution modifier. You take an amount of damage equal to the damage negated."
+"text": "**Trigger** An ally you’re providing cover to or adjacent to is damaged by an enemy\nReduce the triggering damage by an amount equal to your level plus your Constitution modifier. You take an amount of damage equal to the damage negated."
 },
 {
 "name": "Long Jump",
@@ -969,7 +969,7 @@ export const actions: ActionDef[] = [
 "Move"
 ],
 "url": "https://2e.aonsrd.com/actions/59-maneuver-in-flight",
-"text": "You try a difficult maneuver while flying. Attempt an Acrobatics check. The GM determines what maneuvers are possible, but they rarely allow you to move farther than your fly Speed.\n**Success** You succeed at the maneuver.\n**Failure** Your maneuver fails. The GM chooses if you simply can't move or if some other detrimental effect happens. The outcome should be appropriate for the maneuver you attempted (for instance, being blown off course if you were trying to fly against a strong wind).\n**Critical Failure** As failure, but the consequence is more dire."
+"text": "**Requirements** You have a fly Speed.\nYou try a difficult maneuver while flying. Attempt an Acrobatics check. The GM determines what maneuvers are possible, but they rarely allow you to move farther than your fly Speed.\n**Success** You succeed at the maneuver.\n**Failure** Your maneuver fails. The GM chooses if you simply can't move or if some other detrimental effect happens. The outcome should be appropriate for the maneuver you attempted (for instance, being blown off course if you were trying to fly against a strong wind).\n**Critical Failure** As failure, but the consequence is more dire."
 },
 {
 "name": "Mount",
@@ -978,7 +978,7 @@ export const actions: ActionDef[] = [
 "Move"
 ],
 "url": "https://2e.aonsrd.com/actions/25-mount",
-"text": "You move onto the creature and ride it. If you're already mounted, you can instead use this action to dismount, moving off the mount into a space adjacent to it."
+"text": "**Requirements** You're adjacent to a creature that is at least one size larger than you and is willing to be your mount.\nYou move onto the creature and ride it. If you're already mounted, you can instead use this action to dismount, moving off the mount into a space adjacent to it."
 },
 {
 "name": "Navigate",
@@ -1020,7 +1020,7 @@ export const actions: ActionDef[] = [
 "Linguistic"
 ],
 "url": "https://2e.aonsrd.com/actions/132-new-plan",
-"text": "The ally rolls the triggering check twice and takes the better of the two results. That ally then becomes temporarily immune to your New Plan until your next daily preparations."
+"text": "**Trigger** An ally you reviewed stratagems with is about to attempt an attack roll or skill check\nThe ally rolls the triggering check twice and takes the better of the two results. That ally then becomes temporarily immune to your New Plan until your next daily preparations."
 },
 {
 "name": "Nimbus Surge",
@@ -1030,7 +1030,7 @@ export const actions: ActionDef[] = [
 "Solarian"
 ],
 "url": "https://2e.aonsrd.com/actions/142-nimbus-surge",
-"text": "Your nimbus surges with energy, forcing an opening in your foe's defenses. Make a melee Strike against the triggering creature. This Strike doesn't count toward your multiple attack penalty, and your multiple attack penalty doesn't apply to this Strike.\n**Graviton-Attuned** If the Strike is a critical success, the target must succeed at a Fortitude save against your class DC or become enfeebled 1 until the end of its turn.\n**Photon-Attuned** If the Strike is a critical success, the target must succeed at a Fortitude save against your class DC or become clumsy 1 until the start of its turn."
+"text": "**Trigger** A creature within your reach uses a manipulate action or a move action, makes a ranged attack, or leaves a square during a move action it’s using.\nYour nimbus surges with energy, forcing an opening in your foe's defenses. Make a melee Strike against the triggering creature. This Strike doesn't count toward your multiple attack penalty, and your multiple attack penalty doesn't apply to this Strike.\n**Graviton-Attuned** If the Strike is a critical success, the target must succeed at a Fortitude save against your class DC or become enfeebled 1 until the end of its turn.\n**Photon-Attuned** If the Strike is a critical success, the target must succeed at a Fortitude save against your class DC or become clumsy 1 until the start of its turn."
 },
 {
 "name": "Operate Device",
@@ -1040,7 +1040,7 @@ export const actions: ActionDef[] = [
 "Exploration"
 ],
 "url": "https://2e.aonsrd.com/actions/73-operate-device",
-"text": "You perform a basic task using a digital device, such as operating a basic program or playing a vidgame. You might also use this if the device you're using has a physical component, such as 3D-tracking or requiring specific motions to activate features. The GM determines the DC based on the action you're taking.\n**Critical Success** You excel at what you are doing, learning secrets from the program or advanced functionality. If it's a game, then you win it with record timing based on average completion rates.\n**Success** You manage to operate the device in the necessary manner, including getting basic functionality. You gain general information from the program.\n**Failure** You can't understand the program or game and take a –2 circumstance penalty to further attempts to access or play it for the next day.\n**Critical Failure** You fail to access the game or make a mistake that prevents you from accessing the program (such as forgetting a password and locking yourself out of the program) for the next day."
+"text": "**Requirements** You are using a computer or similar device.\nYou perform a basic task using a digital device, such as operating a basic program or playing a vidgame. You might also use this if the device you're using has a physical component, such as 3D-tracking or requiring specific motions to activate features. The GM determines the DC based on the action you're taking.\n**Critical Success** You excel at what you are doing, learning secrets from the program or advanced functionality. If it's a game, then you win it with record timing based on average completion rates.\n**Success** You manage to operate the device in the necessary manner, including getting basic functionality. You gain general information from the program.\n**Failure** You can't understand the program or game and take a –2 circumstance penalty to further attempts to access or play it for the next day.\n**Critical Failure** You fail to access the game or make a mistake that prevents you from accessing the program (such as forgetting a password and locking yourself out of the program) for the next day."
 },
 {
 "name": "Oppressive Presence",
@@ -1049,7 +1049,7 @@ export const actions: ActionDef[] = [
 "Soldier"
 ],
 "url": "https://2e.aonsrd.com/actions/144-oppressive-presence",
-"text": "You unnerve foes with a look, or similarly unsettle them with subtle mannerisms or veiled threats. One enemy creature of your choice within 60 feet becomes suppressed until the start of your next turn. If the creature targets you with a Strike or other offensive action, it loses the suppressed condition from this effect."
+"text": "**Frequency** once per round\nYou unnerve foes with a look, or similarly unsettle them with subtle mannerisms or veiled threats. One enemy creature of your choice within 60 feet becomes suppressed until the start of your next turn. If the creature targets you with a Strike or other offensive action, it loses the suppressed condition from this effect."
 },
 {
 "name": "Overwhelming Strike",
@@ -1058,7 +1058,7 @@ export const actions: ActionDef[] = [
 "Operative"
 ],
 "url": "https://2e.aonsrd.com/actions/140-overwhelming-strike",
-"text": "The target becomes your choice of enfeebled 1, off-guard, or suppressed until the end of your next turn. That creature becomes immune to Overwhelming Strike until the end of your next turn."
+"text": "**Trigger** Your Strike hits a creature you’ve designated as your mark and deals damage.\nThe target becomes your choice of enfeebled 1, off-guard, or suppressed until the end of your next turn. That creature becomes immune to Overwhelming Strike until the end of your next turn."
 },
 {
 "name": "Painful Memory",
@@ -1094,21 +1094,21 @@ export const actions: ActionDef[] = [
 "Manipulate"
 ],
 "url": "https://2e.aonsrd.com/actions/109-pick-a-lock",
-"text": "Opening a lock without a key is very similar to Disabling a Device, but the DC of the check is determined by the complexity and construction of the lock you are attempting to pick (locks and their DCs). Locks of higher quality might require multiple successes to unlock. If you lack the proper tools, the GM might let you use improvised picks, which are treated as a shoddy toolkit.\n**Critical Success** You unlock the lock, or you achieve two successes toward opening a lock that requires more than one success. You leave no trace of your tampering.\n**Success** You open the lock, or you achieve one success toward opening a lock that requires more than one success. You leave behind damage that indicates the lock was picked on close scrutiny.\n**Critical Failure** You break your toolkit and leave behind obvious damage. Fixing a broken toolkit requires using Crafting to Repair it or else swapping in replacement picks (costing 3 credits, or 30 credits for a tactical infiltrator's toolkit)."
+"text": "**Requirements** You’re holding or wearing an infiltrator's toolkit.\nOpening a lock without a key is very similar to Disabling a Device, but the DC of the check is determined by the complexity and construction of the lock you are attempting to pick (locks and their DCs). Locks of higher quality might require multiple successes to unlock. If you lack the proper tools, the GM might let you use improvised picks, which are treated as a shoddy toolkit.\n**Critical Success** You unlock the lock, or you achieve two successes toward opening a lock that requires more than one success. You leave no trace of your tampering.\n**Success** You open the lock, or you achieve one success toward opening a lock that requires more than one success. You leave behind damage that indicates the lock was picked on close scrutiny.\n**Critical Failure** You break your toolkit and leave behind obvious damage. Fixing a broken toolkit requires using Crafting to Repair it or else swapping in replacement picks (costing 3 credits, or 30 credits for a tactical infiltrator's toolkit)."
 },
 {
 "name": "Piercing Spikes",
 "actions": "Reaction",
 "traits": [],
 "url": "https://2e.aonsrd.com/actions/114-piercing-spikes",
-"text": "You twist and thrash your body around, dealing 1d4 plus your Strength modifier piercing damage to the triggering creature. This damage increases by 1d4 at 5th level and every four levels thereafter."
+"text": "**Trigger** You become grabbed by a creature\nYou twist and thrash your body around, dealing 1d4 plus your Strength modifier piercing damage to the triggering creature. This damage increases by 1d4 at 5th level and every four levels thereafter."
 },
 {
 "name": "Plate Deflection",
 "actions": "Reaction",
 "traits": [],
 "url": "https://2e.aonsrd.com/actions/117-plate-deflection",
-"text": "You deflect the attack to a heavily armored part of your body. You don’t take double damage from the critical hit but still take other effects."
+"text": "**Frequency** once per day\n**Trigger** You’re struck by a critical hit\nYou deflect the attack to a heavily armored part of your body. You don’t take double damage from the critical hit but still take other effects."
 },
 {
 "name": "Plot Course",
@@ -1129,7 +1129,7 @@ export const actions: ActionDef[] = [
 "Visual"
 ],
 "url": "https://2e.aonsrd.com/actions/26-point-out",
-"text": "You indicate a creature that you can see to one or more allies, gesturing in a direction and describing the distance verbally. That creature is hidden to your allies, rather than undetected. This works only for allies who can see you and are in a position where they could potentially detect the target. If your allies can't hear or understand you, they must succeed at a Perception check against the creature's Stealth DC or they misunderstand and believe the target is in a different location."
+"text": "**Requirements** A creature is undetected by one or more of your allies but isn't undetected by you.\nYou indicate a creature that you can see to one or more allies, gesturing in a direction and describing the distance verbally. That creature is hidden to your allies, rather than undetected. This works only for allies who can see you and are in a position where they could potentially detect the target. If your allies can't hear or understand you, they must succeed at a Perception check against the creature's Stealth DC or they misunderstand and believe the target is in a different location."
 },
 {
 "name": "Push Off",
@@ -1138,7 +1138,7 @@ export const actions: ActionDef[] = [
 "Move"
 ],
 "url": "https://2e.aonsrd.com/actions/27-push-off",
-"text": "You use as leverage an object or creature of the same size as you or larger to change the direction you're floating in. Float up to half your Speed in your chosen direction. The distance you move at the end of your turn while untethered changes to the amount you moved during this action.\nYou can Push Off as a free action immediately after you make a successful melee Strike or successfully Shove. You have at least one hand or leg (or suitable appendage) free, and you're untethered."
+"text": "**Requirements** You have at least one hand or leg (or suitable appendage) free, and you're untethered.\nYou use as leverage an object or creature of the same size as you or larger to change the direction you're floating in. Float up to half your Speed in your chosen direction. The distance you move at the end of your turn while untethered changes to the amount you moved during this action.\nYou can Push Off as a free action immediately after you make a successful melee Strike or successfully Shove. You have at least one hand or leg (or suitable appendage) free, and you're untethered."
 },
 {
 "name": "Quantum Pulse",
@@ -1147,7 +1147,7 @@ export const actions: ActionDef[] = [
 "Witchwarper"
 ],
 "url": "https://2e.aonsrd.com/actions/146-quantum-pulse",
-"text": "You’re always ready to let loose with your paradoxical abilities, and when imperiled, you instinctively release a pulse of quantum energy. As combat begins, you Warp Reality."
+"text": "**Trigger** You roll initiative.\nYou’re always ready to let loose with your paradoxical abilities, and when imperiled, you instinctively release a pulse of quantum energy. As combat begins, you Warp Reality."
 },
 {
 "name": "Raise Force Field",
@@ -1163,7 +1163,7 @@ export const actions: ActionDef[] = [
 "actions": "Single Action",
 "traits": [],
 "url": "https://2e.aonsrd.com/actions/28-raise-a-shield",
-"text": "You position your shield to protect yourself. When you've Raised a Shield, you gain its listed circumstance bonus to AC. Your shield remains raised until the start of your next turn."
+"text": "**Requirements** You’re wielding a shield.\nYou position your shield to protect yourself. When you've Raised a Shield, you gain its listed circumstance bonus to AC. Your shield remains raised until the start of your next turn."
 },
 {
 "name": "Re-Forge Solar Weapon",
@@ -1184,14 +1184,14 @@ export const actions: ActionDef[] = [
 "Operative"
 ],
 "url": "https://2e.aonsrd.com/actions/139-reactive-step",
-"text": "You’re able to move deftly around your foes, getting out of tricky situations or managing to put yourself into a place where you hold the advantage. You Step up to twice directly toward the triggering creature."
+"text": "**Trigger** A creature within your reach leaves a square during a move action it’s using.\nYou’re able to move deftly around your foes, getting out of tricky situations or managing to put yourself into a place where you hold the advantage. You Step up to twice directly toward the triggering creature."
 },
 {
 "name": "Reactive Strike",
 "actions": "Reaction",
 "traits": [],
 "url": "https://2e.aonsrd.com/actions/196-reactive-strike",
-"text": "You lash out at a foe that leaves an opening. Make a melee Strike against the triggering creature. If your attack is a critical hit and the trigger was a manipulate action, you disrupt that action. This Strike doesn’t count toward your multiple attack penalty, and your multiple attack penalty doesn’t apply to this Strike."
+"text": "**Trigger** A creature within your reach uses a manipulate action or a move action, makes a ranged attack, or leaves a square during a move action it’s using.\nYou lash out at a foe that leaves an opening. Make a melee Strike against the triggering creature. If your attack is a critical hit and the trigger was a manipulate action, you disrupt that action. This Strike doesn’t count toward your multiple attack penalty, and your multiple attack penalty doesn’t apply to this Strike."
 },
 {
 "name": "Ready",
@@ -1219,7 +1219,7 @@ export const actions: ActionDef[] = [
 "Mental"
 ],
 "url": "https://2e.aonsrd.com/actions/55-rebellious-defiance",
-"text": "You decry one foe within 100 feet that you can see as a tyrant or villain and prepare yourself to defy them, even until death. You gain a +1 circumstance bonus on your attack rolls against this foe, and you gain a +1 circumstance bonus to saving throws against the attacks, spells, and effects of this foe. These benefits last for 1 minute."
+"text": "**Frequency** once per day\nYou decry one foe within 100 feet that you can see as a tyrant or villain and prepare yourself to defy them, even until death. You gain a +1 circumstance bonus on your attack rolls against this foe, and you gain a +1 circumstance bonus to saving throws against the attacks, spells, and effects of this foe. These benefits last for 1 minute."
 },
 {
 "name": "Recall Knowledge",
@@ -1239,7 +1239,7 @@ export const actions: ActionDef[] = [
 "Manipulate"
 ],
 "url": "https://2e.aonsrd.com/actions/41-recharge",
-"text": "You recharge an expended battery. This takes 1 minute if using a charging station, which can be found in most buildings and starships."
+"text": "**Requirements** You have a battery.\nYou recharge an expended battery. This takes 1 minute if using a charging station, which can be found in most buildings and starships."
 },
 {
 "name": "Redirect Current",
@@ -1248,14 +1248,14 @@ export const actions: ActionDef[] = [
 "Electricity"
 ],
 "url": "https://2e.aonsrd.com/actions/120-redirect-current",
-"text": "After being shocked, you seize the electricity coursing through your body and redirect it at another creature within 30 feet. That creature can’t have already taken damage from the effect that damaged you. That creature takes electricity damage equal to the amount of Hit Points you lost from the triggering electricity damage (basic Reflex save using your class DC or spell DC, whichever is higher)."
+"text": "**Frequency** once per hour\n**Trigger** You take electricity damage, and your electricity resistance doesn’t reduce this damage to 0\nAfter being shocked, you seize the electricity coursing through your body and redirect it at another creature within 30 feet. That creature can’t have already taken damage from the effect that damaged you. That creature takes electricity damage equal to the amount of Hit Points you lost from the triggering electricity damage (basic Reflex save using your class DC or spell DC, whichever is higher)."
 },
 {
 "name": "Redirect Energy",
 "actions": "Reaction",
 "traits": [],
 "url": "https://2e.aonsrd.com/actions/116-redirect-energy",
-"text": "You tap into the harmful energy directed at you and redirect its essence into a melee weapon you're holding. Until the end of your next turn, the selected weapon deals an additional 1d4 damage of the triggering damage type. During this time, you lose any resistance to the triggering damage type granted to you by Perfectly Balanced."
+"text": "**Trigger** You take cold damage or fire damage and are holding a melee weapon\nYou tap into the harmful energy directed at you and redirect its essence into a melee weapon you're holding. Until the end of your next turn, the selected weapon deals an additional 1d4 damage of the triggering damage type. During this time, you lose any resistance to the triggering damage type granted to you by Perfectly Balanced."
 },
 {
 "name": "Refocus",
@@ -1265,7 +1265,7 @@ export const actions: ActionDef[] = [
 "Exploration"
 ],
 "url": "https://2e.aonsrd.com/actions/185-refocus",
-"text": "You spend 10 minutes performing deeds to restore your magical connection. This restores 1 Focus Point to your focus pool. The deeds you need to perform are specified in the class or ability that gives you your focus spells. These deeds can usually overlap with other tasks that relate to the source of your focus spells. For instance, a witchwarper with focus points from their paradox can usually Refocus while using their paradox skill."
+"text": "**Requirements** You have a focus pool.\nYou spend 10 minutes performing deeds to restore your magical connection. This restores 1 Focus Point to your focus pool. The deeds you need to perform are specified in the class or ability that gives you your focus spells. These deeds can usually overlap with other tasks that relate to the source of your focus spells. For instance, a witchwarper with focus points from their paradox can usually Refocus while using their paradox skill."
 },
 {
 "name": "Regenerate",
@@ -1303,7 +1303,7 @@ export const actions: ActionDef[] = [
 "Manipulate"
 ],
 "url": "https://2e.aonsrd.com/actions/75-repair",
-"text": "You spend 10 minutes attempting to fix a damaged item, placing the item on a stable surface and using the repair toolkit with both hands. Roll a Crafting check. The GM sets the DC, but it's usually about the same DC to Repair a given item as it is to Craft it in the first place. You can't Repair a destroyed item.\n**Critical Success** You restore 10 Hit Points to the item, plus an additional 10 Hit Points per proficiency rank you have in Crafting (a total of 20 HP if you're trained, 30 HP if you're an expert, 40 HP if you're a master, or 50 HP if you're legendary).\n**Success** You restore 5 Hit Points to the item, plus an additional 5 per proficiency rank you have in Crafting (for a total of 10 HP if you are trained, 15 HP if you're an expert, 20 HP if you're a master, or 25 HP if you're legendary).\n**Critical Failure** You deal 2d6 damage to the item. Apply the item's Hardness to this damage."
+"text": "**Requirements** You are holding or wearing a repair toolkit.\nYou spend 10 minutes attempting to fix a damaged item, placing the item on a stable surface and using the repair toolkit with both hands. Roll a Crafting check. The GM sets the DC, but it's usually about the same DC to Repair a given item as it is to Craft it in the first place. You can't Repair a destroyed item.\n**Critical Success** You restore 10 Hit Points to the item, plus an additional 10 Hit Points per proficiency rank you have in Crafting (a total of 20 HP if you're trained, 30 HP if you're an expert, 40 HP if you're a master, or 50 HP if you're legendary).\n**Success** You restore 5 Hit Points to the item, plus an additional 5 per proficiency rank you have in Crafting (for a total of 10 HP if you are trained, 15 HP if you're an expert, 20 HP if you're a master, or 25 HP if you're legendary).\n**Critical Failure** You deal 2d6 damage to the item. Apply the item's Hardness to this damage."
 },
 {
 "name": "Repeat a Spell",
@@ -1322,7 +1322,7 @@ export const actions: ActionDef[] = [
 "Attack"
 ],
 "url": "https://2e.aonsrd.com/actions/67-reposition",
-"text": "You muscle a creature or object around. Attempt an Athletics check against the target's Fortitude DC.\n**Critical Success** You move the creature up to 10 feet. It must remain within your reach during this movement, and you can't move it into or through obstacles.\n**Success** You move the target up to 5 feet. It must remain within your reach during this movement, and you can't move it into or through obstacles.\n**Critical Failure** The target can move you up to 5 feet as though it successfully Repositioned you."
+"text": "**Requirements** You either have at least one hand free, or you’re grabbing or restraining the target. The target can’t be more than one size larger than you.\nYou muscle a creature or object around. Attempt an Athletics check against the target's Fortitude DC.\n**Critical Success** You move the creature up to 10 feet. It must remain within your reach during this movement, and you can't move it into or through obstacles.\n**Success** You move the target up to 5 feet. It must remain within your reach during this movement, and you can't move it into or through obstacles.\n**Critical Failure** The target can move you up to 5 feet as though it successfully Repositioned you."
 },
 {
 "name": "Request",
@@ -1423,7 +1423,7 @@ export const actions: ActionDef[] = [
 "Visual"
 ],
 "url": "https://2e.aonsrd.com/actions/56-shimmering-dazzle",
-"text": "Your chitin flares and shimmers in a hypnotic display of shifting color and soothing motion. Pick a creature within 30 feet. That creature must succeed at a Fortitude save against your class DC or become dazzled for 1 round."
+"text": "**Frequency** once per hour\nYour chitin flares and shimmers in a hypnotic display of shifting color and soothing motion. Pick a creature within 30 feet. That creature must succeed at a Fortitude save against your class DC or become dazzled for 1 round."
 },
 {
 "name": "Shove",
@@ -1432,7 +1432,7 @@ export const actions: ActionDef[] = [
 "Attack"
 ],
 "url": "https://2e.aonsrd.com/actions/68-shove",
-"text": "You push a creature away from you. Attempt an Athletics check against your target's Fortitude DC.\n**Critical Success** You push your target up to 10 feet away from you. You can Stride after it, but you must move the same distance and in the same direction.\n**Success** You push your target back 5 feet. You can Stride after it, but you must move the same distance and in the same direction.\n**Critical Failure** You lose your balance, fall, and land prone."
+"text": "**Requirements** You have at least one hand free. The target can't be more than one size larger than you.\nYou push a creature away from you. Attempt an Athletics check against your target's Fortitude DC.\n**Critical Success** You push your target up to 10 feet away from you. You can Stride after it, but you must move the same distance and in the same direction.\n**Success** You push your target back 5 feet. You can Stride after it, but you must move the same distance and in the same direction.\n**Critical Failure** You lose your balance, fall, and land prone."
 },
 {
 "name": "Silver Tongue",
@@ -1442,7 +1442,7 @@ export const actions: ActionDef[] = [
 "Fortune"
 ],
 "url": "https://2e.aonsrd.com/actions/131-silver-tongue",
-"text": "You can reroll the triggering skill check and use the better result."
+"text": "**Frequency** once per day per skill\n**Trigger** You roll a skill check for any of the following skills you're legendary in: Deception, Diplomacy, Intimidation, or your leadership skill.\nYou can reroll the triggering skill check and use the better result."
 },
 {
 "name": "Sneak",
@@ -1461,7 +1461,7 @@ export const actions: ActionDef[] = [
 "Void"
 ],
 "url": "https://2e.aonsrd.com/actions/118-soul-shield",
-"text": "You push your soul out of your body and use it as a shield to protect your living form from the ravages of the void. You gain void healing until the beginning of your next turn, meaning you’re damaged by vitality damage and healed by void effects that heal undead."
+"text": "**Frequency** once per day\n**Trigger** You would take void damage\nYou push your soul out of your body and use it as a shield to protect your living form from the ravages of the void. You gain void healing until the beginning of your next turn, meaning you’re damaged by vitality damage and healed by void effects that heal undead."
 },
 {
 "name": "Squeeze",
@@ -1500,7 +1500,7 @@ export const actions: ActionDef[] = [
 "Healing"
 ],
 "url": "https://2e.aonsrd.com/actions/130-steel-yourselves",
-"text": "You encourage your allies to brace for impact or otherwise prepare for incoming damage. Allies within 60 feet who can sense you can spend 1 action on their turn to Brace For Impact. This action has the concentrate trait. Creatures that Brace for Impact gain temporary Hit Points equal to your Charisma modifier + your half your level for 1 minute.\n**Lead by Example** If you spends two actions, you Brace For Impact. You and any ally who Braces for Impact before the start of your next turn also gain a +1 status bonus to saving throws against effects that deal damage for 1 minute."
+"text": "**Frequency** once per hour\nYou encourage your allies to brace for impact or otherwise prepare for incoming damage. Allies within 60 feet who can sense you can spend 1 action on their turn to Brace For Impact. This action has the concentrate trait. Creatures that Brace for Impact gain temporary Hit Points equal to your Charisma modifier + your half your level for 1 minute.\n**Lead by Example** If you spends two actions, you Brace For Impact. You and any ally who Braces for Impact before the start of your next turn also gain a +1 status bonus to saving throws against effects that deal damage for 1 minute."
 },
 {
 "name": "Step",
@@ -1509,7 +1509,7 @@ export const actions: ActionDef[] = [
 "Move"
 ],
 "url": "https://2e.aonsrd.com/actions/13-step",
-"text": "You carefully move 5 feet. Unlike most types of movement, Stepping doesn't trigger reactions, such as Reactive Strike, that can be triggered by move actions or upon leaving or entering a square. You can't Step into difficult terrain, and you can't Step using a Speed other than your land Speed."
+"text": "**Requirements** Your Speed is at least 10 feet.\nYou carefully move 5 feet. Unlike most types of movement, Stepping doesn't trigger reactions, such as Reactive Strike, that can be triggered by move actions or upon leaving or entering a square. You can't Step into difficult terrain, and you can't Step using a Speed other than your land Speed."
 },
 {
 "name": "Store Grenade",
@@ -1607,7 +1607,7 @@ export const actions: ActionDef[] = [
 "actions": "Single Action",
 "traits": [],
 "url": "https://2e.aonsrd.com/actions/16-take-cover",
-"text": "You press yourself against a wall or duck behind an obstacle to take better advantage of cover. If you would have standard cover, you instead gain greater cover, which provides a +4 circumstance bonus to AC; to Reflex saves against area effects; and to Stealth checks to Hide, Sneak, or otherwise avoid detection. Otherwise, you gain the benefits of standard cover (a +2 circumstance bonus instead). This lasts until you move from your current space, use an attack action, become unconscious, or end this effect as a free action."
+"text": "**Requirements** You are benefiting from cover, are near a feature that allows you to take cover, or are prone.\nYou press yourself against a wall or duck behind an obstacle to take better advantage of cover. If you would have standard cover, you instead gain greater cover, which provides a +4 circumstance bonus to AC; to Reflex saves against area effects; and to Stealth checks to Hide, Sneak, or otherwise avoid detection. Otherwise, you gain the benefits of standard cover (a +2 circumstance bonus instead). This lasts until you move from your current space, use an attack action, become unconscious, or end this effect as a free action."
 },
 {
 "name": "Targeted Immunization",
@@ -1616,7 +1616,7 @@ export const actions: ActionDef[] = [
 "Concentrate"
 ],
 "url": "https://2e.aonsrd.com/actions/115-targeted-immunization",
-"text": "You instinctively synthesize antigens that make you immune to the triggering disease or poison. This immunity lasts for the next day or until you next use Targeted Immunization."
+"text": "**Trigger** You recover from a disease or poison\nYou instinctively synthesize antigens that make you immune to the triggering disease or poison. This immunity lasts for the next day or until you next use Targeted Immunization."
 },
 {
 "name": "Thrust",
@@ -1657,7 +1657,7 @@ export const actions: ActionDef[] = [
 "Manipulate"
 ],
 "url": "https://2e.aonsrd.com/actions/87-treat-disease",
-"text": "You spend at least 8 hours caring for a diseased creature. Attempt a Medicine check against the disease's DC. After you attempt to Treat a Disease for a creature, you can't try again until after that creature's next save against the disease.\n**Critical Success** You grant the creature a +4 circumstance bonus to its next saving throw against the disease.\n**Success** You grant the creature a +2 circumstance bonus to its next saving throw against the disease.\n**Critical Failure** Your efforts cause the creature to take a –2 circumstance penalty to its next save against the disease."
+"text": "**Requirements** You’re wearing or holding a medkit.\nYou spend at least 8 hours caring for a diseased creature. Attempt a Medicine check against the disease's DC. After you attempt to Treat a Disease for a creature, you can't try again until after that creature's next save against the disease.\n**Critical Success** You grant the creature a +4 circumstance bonus to its next saving throw against the disease.\n**Success** You grant the creature a +2 circumstance bonus to its next saving throw against the disease.\n**Critical Failure** Your efforts cause the creature to take a –2 circumstance penalty to its next save against the disease."
 },
 {
 "name": "Treat Poison",
@@ -1666,7 +1666,7 @@ export const actions: ActionDef[] = [
 "Manipulate"
 ],
 "url": "https://2e.aonsrd.com/actions/88-treat-poison",
-"text": "You treat a patient to prevent the spread of poison. Attempt a Medicine check against the poison's DC. After you attempt to Treat a Poison for a creature, you can't try again until after the next time that creature attempts a save against the poison.\n**Critical Success** You grant the creature a +4 circumstance bonus to its next saving throw against the poison.\n**Success** You grant the creature a +2 circumstance bonus to its next saving throw against the poison.\n**Critical Failure** Your efforts cause the creature to take a –2 circumstance penalty to its next save against the poison."
+"text": "**Requirements** You’re wearing or holding a medkit.\nYou treat a patient to prevent the spread of poison. Attempt a Medicine check against the poison's DC. After you attempt to Treat a Poison for a creature, you can't try again until after the next time that creature attempts a save against the poison.\n**Critical Success** You grant the creature a +4 circumstance bonus to its next saving throw against the poison.\n**Success** You grant the creature a +2 circumstance bonus to its next saving throw against the poison.\n**Critical Failure** Your efforts cause the creature to take a –2 circumstance penalty to its next save against the poison."
 },
 {
 "name": "Treat Wounds",
@@ -1677,7 +1677,7 @@ export const actions: ActionDef[] = [
 "Manipulate"
 ],
 "url": "https://2e.aonsrd.com/actions/89-treat-wounds",
-"text": "You spend 10 minutes treating one injured living creature (targeting yourself, if you so choose). The target is then temporarily immune to Treat Wounds actions for 1 hour, but this interval overlaps with the time you spent treating (so a patient can be treated once per hour, not once per 70 minutes). The Medicine check DC is usually 15, though the GM might adjust it based on the circumstances, such as treating a patient outside in a storm, or treating magically cursed wounds. If you're an expert in Medicine, you can instead attempt a DC 20 check to increase the Hit Points regained by 10; if you're a master of Medicine, you can instead attempt a DC 30 check to increase the Hit Points regained by 30; and if you're legendary, you can instead attempt a DC 40 check to increase the Hit Points regained by 50. The damage dealt on a critical failure remains the same. If you succeed at your check, you can continue treating the target to grant additional healing. If you treat it for a total of 1 hour, double the Hit Points it regains from Treat Wounds.\n**Critical Success** The target regains 4d8 Hit Points and loses the wounded condition.\n**Success** The target regains 2d8 Hit Points, and loses the wounded condition.\n**Critical Failure** The target takes 1d8 damage."
+"text": "**Requirements** You’re wearing or holding a medkit.\nYou spend 10 minutes treating one injured living creature (targeting yourself, if you so choose). The target is then temporarily immune to Treat Wounds actions for 1 hour, but this interval overlaps with the time you spent treating (so a patient can be treated once per hour, not once per 70 minutes). The Medicine check DC is usually 15, though the GM might adjust it based on the circumstances, such as treating a patient outside in a storm, or treating magically cursed wounds. If you're an expert in Medicine, you can instead attempt a DC 20 check to increase the Hit Points regained by 10; if you're a master of Medicine, you can instead attempt a DC 30 check to increase the Hit Points regained by 30; and if you're legendary, you can instead attempt a DC 40 check to increase the Hit Points regained by 50. The damage dealt on a critical failure remains the same. If you succeed at your check, you can continue treating the target to grant additional healing. If you treat it for a total of 1 hour, double the Hit Points it regains from Treat Wounds.\n**Critical Success** The target regains 4d8 Hit Points and loses the wounded condition.\n**Success** The target regains 2d8 Hit Points, and loses the wounded condition.\n**Critical Failure** The target takes 1d8 damage."
 },
 {
 "name": "Trip",
@@ -1686,7 +1686,7 @@ export const actions: ActionDef[] = [
 "Attack"
 ],
 "url": "https://2e.aonsrd.com/actions/70-trip",
-"text": "You try to knock a creature to the ground. Attempt an Athletics check against the target's Reflex DC.\n**Critical Success** The target falls, lands prone, and takes 1d6 bludgeoning damage.\n**Success** The target falls and lands prone.\n**Critical Failure** You lose your balance, fall, and land prone."
+"text": "**Requirements** You have at least one hand free. Your target can’t be more than one size larger than you.\nYou try to knock a creature to the ground. Attempt an Athletics check against the target's Reflex DC.\n**Critical Success** The target falls, lands prone, and takes 1d6 bludgeoning damage.\n**Success** The target falls and lands prone.\n**Critical Failure** You lose your balance, fall, and land prone."
 },
 {
 "name": "Tumble Through",
@@ -1706,14 +1706,14 @@ export const actions: ActionDef[] = [
 "Teleportation"
 ],
 "url": "https://2e.aonsrd.com/actions/135-umbral-stride",
-"text": "You can move between shadows as though you were taking a normal step. You teleport up to 30 feet. The destination must be in dim light or darkness and must be within your line of sight and line of effect."
+"text": "**Frequency** once per round\n**Requirements** You’re in dim light or darkness.\nYou can move between shadows as though you were taking a normal step. You teleport up to 30 feet. The destination must be in dim light or darkness and must be within your line of sight and line of effect."
 },
 {
 "name": "Unbound Mind",
 "actions": "Reaction",
 "traits": [],
 "url": "https://2e.aonsrd.com/actions/54-unbound-mind",
-"text": "You refuse to conform to the will of others, shaking off their attempts to control you with sheer determination. You gain a +1 circumstance bonus to the triggering saving throw and other saves against mental effects until the start of your next turn."
+"text": "**Trigger** You attempt a saving throw against a mental effect, but you haven't rolled yet.\nYou refuse to conform to the will of others, shaking off their attempts to control you with sheer determination. You gain a +1 circumstance bonus to the triggering saving throw and other saves against mental effects until the start of your next turn."
 },
 {
 "name": "Warp Reality",
@@ -1723,7 +1723,7 @@ export const actions: ActionDef[] = [
 "Witchwarper"
 ],
 "url": "https://2e.aonsrd.com/actions/145-warp-reality",
-"text": "Your quantum field activates and lasts as long as you Sustain it (up to 10 minutes) or until the end of your next turn. Your quantum field is a 20-foot burst centered on a point you choose within 100 feet. While your quantum field is active, you can use actions that have the anchoring trait. Your quantum field’s other specific effects are determined by your paradox. Choose whether any given creature in the area is affected by your quantum field when you Warp Reality, each time you Sustain it, and when a creature enters your quantum field. Each time you Sustain a quantum field with the Sustain action (instead of an anchoring action), you can move it to a new position within 100 feet.\nYour quantum field automatically deactivates if you're knocked out, if you Dismiss it, or if you move more than 100 feet away from it."
+"text": "**Requirements** Your quantum field isn’t active.\nYour quantum field activates and lasts as long as you Sustain it (up to 10 minutes) or until the end of your next turn. Your quantum field is a 20-foot burst centered on a point you choose within 100 feet. While your quantum field is active, you can use actions that have the anchoring trait. Your quantum field’s other specific effects are determined by your paradox. Choose whether any given creature in the area is affected by your quantum field when you Warp Reality, each time you Sustain it, and when a creature enters your quantum field. Each time you Sustain a quantum field with the Sustain action (instead of an anchoring action), you can move it to a new position within 100 feet.\nYour quantum field automatically deactivates if you're knocked out, if you Dismiss it, or if you move more than 100 feet away from it."
 },
 {
 "name": "X-Ray Overlay",

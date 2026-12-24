@@ -57,6 +57,7 @@ export const heritages2: Heritage[] = Object.entries(T.heritages).map(([id, h]) 
   ancestryId: VERSATILE2.includes(id) ? 'versatile' : ancestryOf(h.name),
   rarity: (h.rarity === 'common' ? 'common' : 'uncommon') as Heritage['rarity'],
   summary: h.text,
+  url: h.url,
   source: PC2,
   ...HERITAGE_EFFECTS[id],
 }));

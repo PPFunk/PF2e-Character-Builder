@@ -60,6 +60,8 @@ export interface Heritage {
   boost?: Attribute; flaw?: Attribute;
   /** Changes the ancestry's size. */
   size?: 'Small' | 'Medium' | 'Large';
+  /** Its page on Archives of Nethys. */
+  url?: string;
   /** Extra traits, whose ancestry feats you can then take (borai, prismeni). */
   traits?: string[];
   /** Source book id (rules/sources.ts). Missing means Player Core. */
