@@ -926,6 +926,9 @@ button.fx-chip { padding: 0; font: inherit; color: var(--ink); cursor: pointer; 
 .class-pick .picks { margin-left: 0; }
 .skill-name .assurance { margin-left: .5rem; font-size: .6rem; }
 .choices + .picks, .detail .picks { margin-left: 0; }
+.picks .slot { margin: 0; }
+.picks .slot:disabled { opacity: .5; cursor: not-allowed; }
+.picks .modal { text-align: left; }
 @media (max-width: 700px) {
   .picks { margin-left: .6rem; }
   .pick-row > span { min-width: 0; width: 100%; }

@@ -4,9 +4,10 @@ import { spells as ALL_SPELLS } from '../rules/all';
 import type { SpellDef } from '../rules/types';
 import { activeSystem, bookOn } from '../rules/sources';
 import { featsAt, getClass, getSubclasses } from './character';
-import { pickRepertoireSpells } from './picks';
+import { extraSpells, masteredSpells, pickFocusSpells, pickRepertoireSpells } from './picks';
 import { deityClericSpells, deityFocusSpells, fontOptions, getDeity } from './deity';
 import { archetypeFocusSpells, castings, firstFocusSpell, fromArchetype } from './archetypes';
+import { CASTING } from '../rules/archetypes';
 import type { Choices } from './character';
 
 const BY_ID = new Map(ALL_SPELLS.map((s) => [s.id, s]));
@@ -120,14 +121,30 @@ export function archetypeSpellSlots(c: Choices): SpellSlot[] {
   });
 }
 
+/** The archetype spell slots a feat gives: a dedication's cantrips, "Basic Bard Spellcasting" and so on, or the second slots of a breadth feat. */
+export function slotsFromFeat(c: Choices, feat: string): SpellSlot[] {
+  const breadth = Object.keys(CASTING).find((n) => CASTING[n].breadth === feat);
+  const m = feat.match(/^(?:(Basic|Expert|Master) (.+) Spellcasting|(.+) Dedication)$/);
+  const name = breadth ?? m?.[2] ?? m?.[3];
+  const x = name ? castings(c).find((y) => y.name === name) : undefined;
+  if (!x) return [];
+  const [low, high] = m?.[3] ? [0, 0] : ({ Basic: [1, 3], Expert: [4, 6], Master: [7, 8] } as Record<string, number[]>)[m?.[1] ?? ''] ?? [1, 10];
+  return archetypeSpellSlots(c).filter((s) => s.casting === x.id && s.rank >= low && s.rank <= high && (s.rank === 0 || s.key.endsWith('-1') === Boolean(breadth)));
+}
+
+/** Extra spells a slot can hold: ones feats let you prepare, whatever list they are on. */
+const preparable = (c: Choices, slot: SpellSlot) =>
+  new Set(extraSpells(c).filter((x) => x.casting === slot.casting && !(x.noHeighten && slot.rank > x.spell.rank)).map((x) => x.spell.id));
+
 /** Spells that fit an archetype's slot: its tradition, plus the deity's spells for clerics. */
 function spellsForArchetype(c: Choices, slot: SpellSlot): SpellDef[] {
   const x = castings(c).find((y) => y.id === slot.casting);
   if (!x?.tradition) return [];
   const same = archetypeSpellSlots(c).filter((y) => y.casting === slot.casting && y.rank === slot.rank && y.key !== slot.key).map((y) => c.spells[y.key]);
   const taken = new Set(x.spontaneous || slot.rank === 0 ? same : []);
+  const extra = x.spontaneous || slot.rank === 0 ? new Set<string>() : preparable(c, slot);
   const deity = new Set(x.name === 'Cleric' ? deityClericSpells(c).map((s) => s.id) : []);
-  return ALL_SPELLS.filter((s) => bookOn(c.sources, s.source) && s.type === (slot.rank ? 'Spell' : 'Cantrip') && (s.traditions.includes(x.tradition!) || deity.has(s.id))
+  return ALL_SPELLS.filter((s) => bookOn(c.sources, s.source) && s.type === (slot.rank ? 'Spell' : 'Cantrip') && (s.traditions.includes(x.tradition!) || deity.has(s.id) || extra.has(s.id))
     && s.rank <= Math.max(1, slot.rank) && !taken.has(s.id)
     // An eldritch archer's cantrip has to be one that needs a spell attack roll.
     && (x.name !== 'Eldritch Archer' || slot.rank > 0 || s.traits.includes('Attack')))
@@ -144,9 +161,11 @@ export function spellsForSlot(c: Choices, slot: SpellSlot): SpellDef[] {
   const takenSameRank = caster.spontaneous
     ? new Set(spellSlots(c).filter((x) => x.rank === slot.rank && x.key !== slot.key).map((x) => c.spells[x.key]).filter(Boolean))
     : new Set<string>();
+  if (caster.spontaneous) for (const x of extraSpells(c)) if (!x.casting && (x.spell.type === 'Cantrip' ? slot.rank === 0 : x.rank === slot.rank)) takenSameRank.add(x.spell.id);
   // Clerics add their deity's cleric spells to their spell list.
   const deity = getClass(c)?.id === 'cleric' ? new Set(deityClericSpells(c).map((s) => s.id)) : new Set<string>();
-  return ALL_SPELLS.filter((s) => bookOn(c.sources, s.source) && s.type === type && caster.tradition && (s.traditions.includes(caster.tradition) || deity.has(s.id))
+  const extra = caster.spontaneous || slot.rank === 0 ? new Set<string>() : preparable(c, slot);
+  return ALL_SPELLS.filter((s) => bookOn(c.sources, s.source) && s.type === type && caster.tradition && (s.traditions.includes(caster.tradition) || deity.has(s.id) || extra.has(s.id))
     && s.rank <= Math.max(1, slot.rank) && !takenSameRank.has(s.id))
     .sort((a, b) => b.rank - a.rank || (a.rarity === 'common' ? 0 : 1) - (b.rarity === 'common' ? 0 : 1) || a.name.localeCompare(b.name));
 }
@@ -165,7 +184,7 @@ export const canRepeat = (c: Choices, slot: SpellSlot): boolean => {
 export const nextSlot = (c: Choices, slot: SpellSlot): SpellSlot | undefined =>
   [slot, ...slotGroup(c, slot)].find((s) => !getSpell(c.spells[s.key]));
 
-export interface GrantedSpell { name: string; why: string; spell?: SpellDef; note?: string }
+export interface GrantedSpell { name: string; why: string; spell?: SpellDef; note?: string; /** The rank it is known at, when not its own. */ rank?: number }
 
 /** Spells you get without choosing: composition and hex cantrips, focus spells, the divine font. */
 export function grantedSpells(c: Choices): GrantedSpell[] {
@@ -222,6 +241,9 @@ export function grantedSpells(c: Choices): GrantedSpell[] {
   for (const f of deityFocusSpells(c)) if (!fromArchetype(c, f.owner)) add(f.name, f.why);
   // Xenodruid Bond and similar: spells a pick adds to the repertoire.
   for (const x of pickRepertoireSpells(c, highestRank(c.level))) add(x.name, x.why, 'Signature spell in your repertoire');
+  // Spells and focus spells picked with feats (Cantrip Expansion, Deep Lore, lessons...).
+  for (const x of extraSpells(c)) if (!x.casting) out.push({ name: x.spell.name, why: x.why, spell: x.spell, note: x.note, rank: x.rank });
+  for (const f of pickFocusSpells(c)) if (f.of === cls.name) out.push({ name: f.spell.name, why: f.why, spell: f.spell });
   // Starfinder Divine Bond: the deity's cleric spells are signature spells in the repertoire.
   if (featsAt(c, c.level).some((f) => f.name === 'Divine Bond')) {
     const top = highestRank(c.level);
@@ -266,7 +288,7 @@ export interface CastRank {
   total: number;
   used: number;
   /** Spells you can cast with this rank, each with the slot key it uses (prepared) or none (spontaneous). */
-  spells: { key: string; spell: SpellDef | undefined; used: boolean; curriculum: boolean }[];
+  spells: { key: string; spell: SpellDef | undefined; used: boolean; curriculum: boolean; /** The feat behind a slot of its own (Spell Mastery). */ why?: string }[];
 }
 
 /** Slots per rank and what is in them, with how many are used since the last rest. */
@@ -274,13 +296,15 @@ export function castingRanks(c: Choices): CastRank[] {
   const caster = casterOf(c);
   if (!caster) return [];
   const slots = spellSlots(c).filter((s) => s.kind === 'slot' || s.kind === 'curriculum');
+  const mastered = masteredSpells(c);
   const ranks = [...new Set(slots.map((s) => s.rank))].filter((r) => r > 0);
   return ranks.map((rank) => {
     const here = slots.filter((s) => s.rank === rank);
-    const spells = here.map((s) => ({ key: s.key, spell: getSpell(c.spells[s.key]), used: !caster.spontaneous && Boolean(c.used?.slots[s.key]), curriculum: s.kind === 'curriculum' }));
+    const spells = here.map((s) => ({ key: s.key, spell: getSpell(c.spells[s.key]), used: !caster.spontaneous && Boolean(c.used?.slots[s.key]), curriculum: s.kind === 'curriculum' } as CastRank['spells'][number]));
     // Spells a subclass adds to a bard's repertoire (the muse spell) can be cast with these slots too.
-    if (caster.spontaneous) for (const g of grantedSpells(c)) if (g.spell?.type === 'Spell' && g.spell.rank === rank) spells.push({ key: `granted-${g.spell.id}`, spell: g.spell, used: false, curriculum: false });
-    const total = caster.spontaneous ? slotsFor(getClass(c)!.id, rank, c.level) : here.length;
+    if (caster.spontaneous) for (const g of grantedSpells(c)) if (g.spell?.type === 'Spell' && (g.rank ?? g.spell.rank) === rank) spells.push({ key: `granted-${g.spell.id}`, spell: g.spell, used: false, curriculum: false });
+    for (const m of mastered) if (m.spell.rank === rank) spells.push({ key: m.key, spell: m.spell, used: Boolean(c.used?.slots[m.key]), curriculum: false, why: m.why });
+    const total = caster.spontaneous ? slotsFor(getClass(c)!.id, rank, c.level) : spells.length;
     const used = caster.spontaneous ? Math.min(total, c.used?.ranks[rank] ?? 0) : spells.filter((x) => x.used).length;
     return { rank, total, used, spells };
   });
@@ -293,6 +317,7 @@ export function archetypeCastingRanks(c: Choices, id: string): CastRank[] {
   const slots = archetypeSpellSlots(c).filter((s) => s.casting === id);
   return Object.entries(x.slots).map(([r, total]) => {
     const spells = slots.filter((s) => s.rank === Number(r)).map((s) => ({ key: s.key, spell: getSpell(c.spells[s.key]), used: !x.spontaneous && Boolean(c.used?.slots[s.key]), curriculum: false }));
+    if (x.spontaneous) for (const e of extraSpells(c)) if (e.casting === id && e.spell.type === 'Spell' && e.rank === Number(r)) spells.push({ key: `extra-${e.spell.id}`, spell: e.spell, used: false, curriculum: false });
     return { rank: Number(r), total, spells, used: x.spontaneous ? Math.min(total, c.used?.ranks[`${id}/${r}`] ?? 0) : spells.filter((s) => s.used).length };
   });
 }

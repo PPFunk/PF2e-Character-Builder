@@ -1,17 +1,18 @@
 // Choices inside abilities and feats (see rules/picks.ts): which ones a character has, what was picked,
 // and what the picks do to the rest of the character. Picks are saved in Choices.picks as
 // "<owner>/<key>" → value, where the owner is a feat slot key, "sub:<option id>" or "class".
-import { CLASS_PICKS, SUBCLASS_PICKS, picksForFeat, type PickDef, type PickOption } from '../rules/picks';
+import { CLASS_PICKS, ELEMENT_LESSON_SPELL, HERITAGE_PICKS, SUBCLASS_PICKS, picksForFeat, type PickDef, type PickOption, type SpellPick, type SpellSource } from '../rules/picks';
 import { items as ALL_ITEMS, spells as ALL_SPELLS } from '../rules/all';
 import { ancestries } from '../rules/pf2e';
 import { bookOn, isSf } from '../rules/sources';
 import { skillsFor, type FeatDef, type Rank, type Skill, type SpellDef } from '../rules/types';
 import type { Choices, FeatSlot } from './character';
-import { featSlots, getClass, getFeat, getSubclasses, profsAt, skillRanksAt } from './character';
-import { casterOf } from './spells';
+import { featSlots, getClass, getFeat, getHeritage, getSubclasses, profsAt, skillRanksAt } from './character';
+import { archetypeSpellSlots, casterOf, grantedSpells, highestRank, spellByName, spellSlots } from './spells';
 import { deityPickOptions, deityInnateSpells } from './deity';
-import { archetypeInnateSpells, characterPicks } from './archetypes';
-import { subclassGroups } from '../rules/subclasses';
+import { archetypeFocusSpells, archetypeInnateSpells, archetypeOfOwner, castings, characterPicks, firstFocusSpell, subclassFor, type Casting } from './archetypes';
+import { DOMAINS_LIST, getDomain } from '../rules/deities';
+import { subclassGroups, type SubclassOption } from '../rules/subclasses';
 
 export interface PickSource { owner: string; ownerName: string; level: number; defs: PickDef[] }
 export interface ActivePick { owner: string; ownerName: string; def: PickDef; level: number; value: string }
@@ -20,11 +21,14 @@ export const pickKey = (owner: string, key: string) => `${owner}/${key}`;
 export const pickValue = (c: Choices, owner: string, key: string): string | undefined => c.picks?.[pickKey(owner, key)] || undefined;
 
 /** Everything a feat in a slot asks for: its listed picks, plus ones that depend on the character (a skill to replace one already trained). */
-export const featPicks = (c: Choices, slot: FeatSlot, f: FeatDef | undefined): PickDef[] => (f ? [...picksForFeat(f), ...characterPicks(c, slot, f)] : []);
+export const featPicks = (c: Choices, slot: FeatSlot, f: FeatDef | undefined): PickDef[] => (f ? [...picksForFeat(f), ...characterPicks(c, slot, f),
+  ...(pickValue(c, slot.key, 'lesson') === 'elements' ? [ELEMENT_LESSON_SPELL] : [])] : []);
 
 /** Everything on this character that asks for a choice, up to a level. Class feature picks unlock at their level. */
 export function pickSources(c: Choices, upTo = c.level): PickSource[] {
   const out: PickSource[] = [];
+  const h = getHeritage(c);
+  if (h && HERITAGE_PICKS[h.id]) out.push({ owner: 'heritage', ownerName: h.name, level: 0, defs: HERITAGE_PICKS[h.id] });
   for (const o of getSubclasses(c)) if (SUBCLASS_PICKS[o.id]) out.push({ owner: `sub:${o.id}`, ownerName: o.name, level: 1, defs: SUBCLASS_PICKS[o.id] });
   const cls = getClass(c);
   if (cls && CLASS_PICKS[cls.id]) out.push({ owner: 'class', ownerName: cls.name, level: 1, defs: CLASS_PICKS[cls.id] });
@@ -46,13 +50,13 @@ export function listOption(def: PickDef, value: string | undefined): PickOption 
   return def.pick.kind === 'list' ? def.pick.options.find((o) => o.id === value) : undefined;
 }
 
-/** What still needs choosing, for the "Not finished yet" list: subclass picks, or the rest (feats and class features). */
-export function pickProblems(c: Choices, which: 'subclass' | 'other'): string[] {
+/** What still needs choosing, for the "Not finished yet" list: heritage picks, subclass picks, or the rest (feats and class features). */
+export function pickProblems(c: Choices, which: 'heritage' | 'subclass' | 'other'): string[] {
   const out: string[] = [];
   for (const s of pickSources(c)) for (const d of s.defs) {
     // Subclass step: subclass picks and 1st-level class picks (devotion spell, solar weapon).
     const onSubclassStep = s.owner.startsWith('sub:') || (s.owner === 'class' && (d.level ?? 1) === 1);
-    if (onSubclassStep !== (which === 'subclass')) continue;
+    if ((s.owner === 'heritage' ? 'heritage' : onSubclassStep ? 'subclass' : 'other') !== which) continue;
     if (d.pick.kind === 'feat') continue; // nested feat slots are counted with the other feats
     if (d.optional) continue;
     if (!pickValue(c, s.owner, d.key)) out.push(`${s.ownerName}: choose ${d.label.replace(/^[^:]*: /, '').toLowerCase()}.`);
@@ -206,37 +210,142 @@ export function pickOptions(c: Choices, owner: string, def: PickDef): { id: stri
     }
     case 'ancestry': return ancestries.filter((a) => bookOn(c.sources, a.source) && a.id !== c.ancestryId).map((a) => ({ id: a.id, name: a.name }));
     case 'deity': return deityPickOptions(c, pk.what, activePicks(c).filter((p) => p.def.pick.kind === 'deity' && p.def.pick.what === pk.what && !(p.owner === owner && p.def.key === def.key)).map((p) => p.value));
-    case 'spell': return spellOptions(c, owner, def).map((s) => ({ id: s.id, name: s.name, note: s.type === 'Cantrip' ? `${s.traditions.join(', ')} cantrip` : `rank ${s.rank}, ${s.traditions.join(', ')}` }));
+    case 'spell': { const taken = spellTaken(c, owner, def); return spellOptions(c, owner, def).map((s) => ({ id: s.id, name: s.name, note: taken(s), disabled: Boolean(taken(s)) })); }
     default: return [];
+  }
+}
+
+/** The class or archetype a feat's extra spells belong to: its list, the best rank it casts, and whether it has a repertoire. */
+function spellHome(c: Choices, owner: string): { tradition: string | null; top: number; spontaneous: boolean; casting?: Casting } | null {
+  const name = archetypeOfOwner(c, owner);
+  const casting = name ? castings(c).find((x) => x.name === name) : undefined;
+  if (casting) return { tradition: casting.tradition, top: Math.max(0, ...Object.keys(casting.slots).map(Number)), spontaneous: casting.spontaneous, casting };
+  const own = casterOf(c);
+  return own && !own.focusOnly ? { tradition: own.tradition, top: highestRank(c.level), spontaneous: own.spontaneous } : null;
+}
+
+const named = (names: (string | null | undefined)[]): SpellDef[] => [...new Set(names)].map((n) => (n ? spellByName(n) : undefined)).filter((s): s is SpellDef => Boolean(s));
+/** Focus spells written in a mystery ("**Advanced Revelation Spell** X") or connection ("- Advanced: X"). */
+const focusIn = (o: SubclassOption, which: 'Initial' | 'Advanced') =>
+  o.text.match(new RegExp(`\\*\\*${which} Revelation Spell\\*\\* ([^\\n]+)|- ${which}: ([^\\n]+)`))?.slice(1).find(Boolean)?.trim();
+const optionsOf = (classId: string) => subclassGroups(classId)[0]?.options ?? [];
+/** The character's own mystery, connection or order, from their class or its archetype. */
+const ownOption = (c: Choices, classId: string) => (getClass(c)?.id === classId ? getSubclasses(c).find((o) => optionsOf(classId).some((x) => x.id === o.id)) : subclassFor(c, classId[0].toUpperCase() + classId.slice(1)));
+
+/** The spells behind a pick whose list depends on the character or on subclass text. */
+function sourceSpells(c: Choices, source: SpellSource): SpellDef[] {
+  const others = (classId: string) => { const own = ownOption(c, classId)?.id; return optionsOf(classId).filter((o) => o.id !== own); };
+  const domains = () => (ownOption(c, 'oracle')?.text.match(/\*\*Related Domains\*\* ([^\n]+)/)?.[1] ?? '').split(',').map((x) => getDomain(x.trim())).filter((d) => d !== undefined);
+  const revelations = () => others('oracle').flatMap((o) => [focusIn(o, 'Initial'), focusIn(o, 'Advanced')]);
+  switch (source) {
+    case 'order': return named(others('druid').map(firstFocusSpell));
+    case 'mystery': return named(revelations());
+    case 'mystery-domain': return named(domains().map((d) => d.spell));
+    case 'mystery-domain-advanced': {
+      const mine = pickFocusSpells(c).map((x) => x.spell.name);
+      return named(domains().filter((d) => d.spell && mine.includes(spellByName(d.spell)?.name ?? '')).map((d) => d.advanced));
+    }
+    case 'paradox': return named([...DOMAINS_LIST.flatMap((d) => [d.spell, d.advanced]), ...revelations()]).sort((a, b) => a.name.localeCompare(b.name));
+    case 'connection': return named(others('mystic').map(firstFocusSpell));
+    case 'connection-advanced': return named(others('mystic').map((o) => focusIn(o, 'Advanced')));
+    case 'crossblood': {
+      const second = activePicks(c).find((p) => p.ownerName === 'Crossblooded Evolution')?.value;
+      const gifts = optionsOf('sorcerer').find((o) => o.id === second)?.gifts ?? {};
+      return named(Object.entries(gifts).filter(([r]) => Number(r) > 0).map(([, n]) => n));
+    }
   }
 }
 
 export function spellOptions(c: Choices, owner: string, def: PickDef): SpellDef[] {
   const pk = def.pick;
   if (pk.kind !== 'spell') return [];
+  if (pk.source) return sourceSpells(c, pk.source);
+  if (pk.only) return pk.only.map((n) => ALL_SPELLS.find((s) => s.name === n && bookOn(c.sources, s.source))).filter((s): s is SpellDef => Boolean(s));
+  const home = spellHome(c, owner);
+  const own = home?.tradition;
   let trads: string[];
   if (pk.traditionFrom) { const t = pickValue(c, owner, pk.traditionFrom); trads = t ? [t] : []; }
-  else if (pk.traditions === 'other') { const own = casterOf(c)?.tradition; trads = TRADITIONS.filter((t) => t !== own); }
-  else trads = pk.traditions;
-  if (pk.only) return pk.only.map((n) => ALL_SPELLS.find((s) => s.name === n && bookOn(c.sources, s.source))).filter((s): s is SpellDef => Boolean(s));
-  return ALL_SPELLS.filter((s) => bookOn(c.sources, s.source) && s.rarity === 'common' && s.traditions.some((t) => trads.includes(t))
-    && (pk.ranks.includes(0) ? s.type === 'Cantrip' || (pk.ranks.some((r) => r > 0) && s.type === 'Spell' && pk.ranks.includes(s.rank)) : s.type === 'Spell' && pk.ranks.includes(s.rank)))
-    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
+  else if (pk.traditions === 'own') trads = own ? [own] : [];
+  else if (pk.traditions === 'other' || pk.traditions === 'adapted') {
+    trads = TRADITIONS.filter((t) => t !== own);
+    const adapted = pk.traditions === 'adapted' ? activePicks(c).find((p) => p.ownerName === 'Adapted Cantrip') : undefined;
+    if (adapted) trads = trads.filter((t) => ALL_SPELLS.find((s) => s.id === adapted.value)?.traditions.includes(t));
+  } else trads = pk.traditions;
+  const ranks = pk.ranks === 'castable' ? Array.from({ length: home?.top ?? 0 }, (_, i) => i + 1) : pk.ranks.filter((r) => pk.traditions !== 'own' || r <= Math.max(1, home?.top ?? 0));
+  return ALL_SPELLS.filter((s) => bookOn(c.sources, s.source) && s.traditions.some((t) => trads.includes(t))
+    && (s.type === 'Cantrip' ? ranks.includes(0) : s.type === 'Spell' && ranks.includes(s.rank))
+    // Your own list can hold uncommon spells your Game Master allows, as on the Spells step.
+    && (s.rarity === 'common' || pk.traditions === 'own')
+    && !(pk.notOwn && own && s.traditions.includes(own)) && (!pk.trait || s.traits.includes(pk.trait)) && (!pk.named || s.name.startsWith(pk.named)))
+    .sort((a, b) => a.rank - b.rank || (a.type === 'Cantrip' ? 0 : 1) - (b.type === 'Cantrip' ? 0 : 1) || a.name.localeCompare(b.name));
 }
 
-/** Spells from picks: innate spells from ancestry feats and cantrips from Adapted Cantrip. */
-export function pickedSpells(c: Choices): { spell: SpellDef; why: string; innate: boolean; perDay?: number; tradition: string; castRank?: number }[] {
-  const out: { spell: SpellDef; why: string; innate: boolean; perDay?: number; tradition: string; castRank?: number }[] = [...deityInnateSpells(c), ...archetypeInnateSpells(c)];
-  for (const p of activePicks(c)) {
-    if (p.def.pick.kind !== 'spell') continue;
-    const spell = ALL_SPELLS.find((s) => s.id === p.value);
-    if (!spell) continue;
-    const from = p.def.pick.traditionFrom ? pickValue(c, p.owner, p.def.pick.traditionFrom) : undefined;
-    const trad = from ?? (Array.isArray(p.def.pick.traditions) && p.def.pick.traditions.length === 1 ? p.def.pick.traditions[0] : spell.traditions[0]);
-    out.push({ spell, why: p.ownerName, innate: Boolean(p.def.pick.innate), perDay: p.def.pick.perDay, tradition: trad });
+/** Why a spell can't be picked here: it's already picked for the same feat, or the character knows it already. */
+export function spellTaken(c: Choices, owner: string, def: PickDef): (s: SpellDef) => string | undefined {
+  const pk = def.pick;
+  if (pk.kind !== 'spell') return () => undefined;
+  const key = pickKey(owner, def.key);
+  const name = pickSources(c).find((s) => s.owner === owner)?.ownerName;
+  const siblings = activePicks(c).filter((p) => p.def.pick.kind === 'spell' && p.ownerName === name && pickKey(p.owner, p.def.key) !== key).map((p) => ALL_SPELLS.find((s) => s.id === p.value));
+  // Everything known without this pick: innate spells, daily ones and prepared spells can repeat what you have.
+  const rest = { ...c, picks: Object.fromEntries(Object.entries(c.picks ?? {}).filter(([k]) => k !== key)) };
+  const home = spellHome(c, owner);
+  const known = new Set<string>();
+  if (pk.use === 'focus') for (const g of [...grantedSpells(rest), ...archetypeFocusSpells(rest)]) known.add(g.spell?.id ?? '');
+  else if (!pk.innate && !pk.use) {
+    for (const g of grantedSpells(rest)) known.add(g.spell?.id ?? '');
+    const slots = home?.casting ? archetypeSpellSlots(c).filter((s) => s.casting === home.casting!.id) : spellSlots(c);
+    for (const s of slots) if (s.kind !== 'choice' && (s.rank === 0 || home?.spontaneous)) known.add(c.spells[s.key] ?? '');
   }
-  return out;
+  return (s) => siblings.some((x) => x?.id === s.id) ? 'already picked'
+    : pk.differentRanks && siblings.some((x) => x?.rank === s.rank) ? `you already have a rank ${s.rank} spell`
+    : known.has(s.id) ? 'you already know it' : undefined;
 }
+
+interface PickedSpell { spell: SpellDef; pick: SpellPick; owner: string; key: string; why: string }
+/** Every spell picked inside a heritage, feat or ability. */
+const spellPicks = (c: Choices): PickedSpell[] => activePicks(c).flatMap((p) => {
+  const spell = p.def.pick.kind === 'spell' ? ALL_SPELLS.find((s) => s.id === p.value) : undefined;
+  return spell && p.def.pick.kind === 'spell' ? [{ spell, pick: p.def.pick, owner: p.owner, key: p.def.key, why: p.ownerName }] : [];
+});
+
+/** Innate spells: from heritages, ancestry feats, archetypes and the deity. */
+export function innateSpells(c: Choices): { spell: SpellDef; why: string; perDay?: number; tradition: string; castRank?: number }[] {
+  return [...deityInnateSpells(c), ...archetypeInnateSpells(c), ...spellPicks(c).filter((p) => p.pick.innate).map(({ spell, pick, owner, why }) => {
+    const from = pick.traditionFrom ? pickValue(c, owner, pick.traditionFrom) : undefined;
+    let tradition = from ?? (Array.isArray(pick.traditions) && pick.traditions.length === 1 ? pick.traditions[0] : spell.traditions[0]);
+    // A wellspring gnome's primal innate spells from gnome feats change to the tradition of their wellspring.
+    if (tradition === 'Primal' && c.heritageId === 'wellspring-gnome' && getFeat(c.feats[owner])?.traits.includes('Gnome')) tradition = pickValue(c, 'heritage', 'tradition') ?? tradition;
+    return { spell, why, perDay: pick.perDay, tradition, castRank: pick.castRank };
+  })];
+}
+
+/** Focus spells of your choice: qi, warden and domain spells, and a witch's lesson hexes. `of` is the class they belong to. */
+export function pickFocusSpells(c: Choices): { spell: SpellDef; why: string; of: string }[] {
+  return [
+    ...spellPicks(c).filter((p) => p.pick.use === 'focus').map((p) => ({ spell: p.spell, why: p.why, of: p.pick.of! })),
+    ...activePicks(c).flatMap((p) => named([listOption(p.def, p.value)?.hex]).map((spell) => ({ spell, why: `${p.ownerName} (${listOption(p.def, p.value)!.name})`, of: 'Witch' }))),
+  ];
+}
+
+export interface ExtraSpell { spell: SpellDef; why: string; note: string; /** The archetype it belongs to (Casting id), or none for the class. */ casting?: string; /** The rank it sits at in a repertoire. */ rank: number; noHeighten?: boolean }
+/** Spells added to what a class or archetype knows: cantrips, repertoire spells, and spells that can now be prepared. */
+export function extraSpells(c: Choices): ExtraSpell[] {
+  const add = (spell: SpellDef, owner: string, why: string, pick?: SpellPick, note?: string): ExtraSpell[] => {
+    const home = spellHome(c, owner);
+    if (!home) return [];
+    return [{ spell, why, casting: home.casting?.id, rank: pick?.atTop ? Math.max(spell.rank, home.top) : spell.rank, noHeighten: pick?.noHeighten,
+      note: note ?? (spell.type === 'Cantrip' ? 'One more cantrip you know' : home.spontaneous ? 'In your repertoire' : 'You can prepare this spell') }];
+  };
+  return [
+    ...spellPicks(c).filter((p) => !p.pick.innate && !p.pick.use).flatMap((p) => add(p.spell, p.owner, p.why, p.pick, p.key === 'learns' ? 'Your familiar knows this spell' : undefined)),
+    ...activePicks(c).flatMap((p) => named([listOption(p.def, p.value)?.learns]).flatMap((s) => add(s, p.owner, p.ownerName, undefined, 'Your familiar knows this spell'))),
+  ];
+}
+
+/** Spells with a slot of their own, always prepared (Spell Mastery). */
+export const masteredSpells = (c: Choices): { key: string; spell: SpellDef; why: string }[] =>
+  spellPicks(c).filter((p) => p.pick.use === 'mastered').map((p) => ({ key: `mastered-${pickKey(p.owner, p.key)}`, spell: p.spell, why: p.why }));
 
 /** Spells added to the repertoire by list picks (Xenodruid Bond), up to a spell rank. */
 export function pickRepertoireSpells(c: Choices, topRank: number): { name: string; why: string }[] {

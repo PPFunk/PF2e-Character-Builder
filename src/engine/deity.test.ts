@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { backgroundBoostOptions, backgroundLore, backgroundProblems, buildSheet, emptyChoices, extraSkillCount, getFeatByName, grantedFeatNames, grantedSkills, subclassProblems, type Choices } from './character';
 import { deityPickOptions, fontOptions, getDeity, sanctificationOf } from './deity';
 import { focusPool, grantedSpells, spellSlots, spellsForSlot } from './spells';
-import { pickedSpells, pickOptions } from './picks';
+import { innateSpells, pickOptions } from './picks';
 import { CLASS_PICKS } from '../rules/picks';
 import { DEITIES } from '../rules/deities';
 import { setActiveSystem } from '../rules/sources';
@@ -89,7 +89,7 @@ describe('Starfinder deities and choices', () => {
     setActiveSystem('sf2e');
     const ob = getFeatByName('Deific Obedience', null, ['sf-player-core'])!;
     const c = sf({ deityId: 'sf-weydan', level: 7, feats: { '7-general': ob.id } });
-    const x = pickedSpells(c).find((p) => p.why === 'Deific Obedience')!;
+    const x = innateSpells(c).find((p) => p.why === 'Deific Obedience')!;
     expect([x.spell.name, x.perDay, x.castRank]).toEqual(['Fleet Step', 1, 3]);
   });
   it('solarian solar weapon takes the picked damage type, traits and group', () => {
