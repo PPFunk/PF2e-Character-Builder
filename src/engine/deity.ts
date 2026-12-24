@@ -5,6 +5,7 @@ import { isSf } from '../rules/sources';
 import type { Skill } from '../rules/types';
 import type { Choices } from './character';
 import { featsAt, getBackground, getClass, getSubclasses, skillRanksAt } from './character';
+import { apprenticeOf } from './optional';
 import { activePicks } from './picks';
 import { spellByName } from './spells';
 import type { SpellDef } from '../rules/types';
@@ -16,7 +17,7 @@ export function getDeity(c: Choices): DeityDef | undefined {
 }
 
 /** Classes that must worship a deity. */
-export const needsDeity = (c: Choices) => c.classId === 'cleric' || c.classId === 'champion';
+export const needsDeity = (c: Choices) => ['cleric', 'champion'].includes(apprenticeOf(c)?.id ?? c.classId ?? '');
 
 /** Backgrounds built around a deity: the deity's skill and attributes. */
 export const DEITY_BACKGROUNDS = ['raised-by-belief', 'sf-raised-by-belief', 'sf-disciple'];
@@ -131,7 +132,7 @@ export function deityFeatProblems(c: Choices): string[] {
 export function deityProblems(c: Choices): string[] {
   const p: string[] = [];
   const d = getDeity(c);
-  const cls = getClass(c);
+  const cls = apprenticeOf(c) ?? getClass(c);
   if (!d && needsDeity(c)) p.push(`Pick your deity (${cls?.name ?? 'your class'} needs one).`);
   if (!d && deityBackground(c)) p.push(`Pick your deity (${getBackground(c)?.name} background).`);
   if (d && c.classId === 'champion') {

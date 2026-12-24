@@ -7,7 +7,7 @@ import { inPlay } from './engine/optional';
 import { Icon } from './icons';
 import { createCharacter, deleteCharacter, getCharacter, listCharacters } from './roster';
 import type { SavedCharacter } from './roster';
-import { SourcePicker } from './Sources';
+import { NewCharacter } from './OptionalRules';
 import { BackButton, ConfirmDialog } from './Common';
 import { AccountButton } from './Account';
 import { CLOUD_DATA_EVENT, type CloudDataDetail } from './storeBus';
@@ -21,7 +21,7 @@ import { cloudEnabled } from './cloud';
 import { GmScreen } from './GmScreen';
 import { PlayerTools } from './PlayerTools';
 import { isPlayerSection, type PlayerSection } from './playerSections';
-import { DEFAULT_SOURCES_BY_SYSTEM, setActiveSystem, type SystemId } from './rules/sources';
+import { setActiveSystem, type SystemId } from './rules/sources';
 
 type Route = { page: 'hub' } | { page: 'characters' } | { page: 'campaigns' } | { page: 'gm' }
   | { page: 'player'; section?: PlayerSection; entry?: string } | { page: 'character'; id: string; sheet: boolean } | { page: 'campaign'; id: string }
@@ -249,7 +249,7 @@ function CharactersPage({ info, onBack, open }: { info: HubInfo; onBack: () => v
           Delete <b>{deleting.choices.name || 'this character'}</b>? This can't be undone.
         </ConfirmDialog>
       )}
-      {picking && <SourcePicker system={info.system} initial={DEFAULT_SOURCES_BY_SYSTEM[info.system]} confirmLabel="Create character" onClose={() => setPicking(false)} onConfirm={(sources) => open(createCharacter({ sources }), false)} />}
+      {picking && <NewCharacter system={info.system} onClose={() => setPicking(false)} onCreate={(start) => open(createCharacter(start), false)} />}
     </div>
   );
 }

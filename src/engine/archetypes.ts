@@ -15,7 +15,7 @@ import { type Attribute, type FeatDef, type Rank, type Skill, type SpellDef } fr
 import { armorCategories, attributesAt, featSlots, getAncestry, getClass, getFeat, grantedSkills, profsAt, skillRanksAt } from './character';
 import type { Choices, FeatSlot, PrereqStatus } from './character';
 import { deityFocusSpells, getDeity } from './deity';
-import { hasRule } from './optional';
+import { apprenticeKey, apprenticeKind, apprenticeOf, hasRule, trainingOptions } from './optional';
 import { pickValue } from './picks';
 import { casterOf, spellByName } from './spells';
 
@@ -299,10 +299,17 @@ export const inlineText = (text: string, name: string) =>
 // ---------- Spells ----------
 
 /** Spellcasting from one archetype: its tradition, proficiency, cantrips and slots per rank. Focus-only ones have no slots. */
-export interface Casting { id: string; name: string; tradition: string | null; attr: Attribute; spontaneous: boolean; rank: Rank; cantrips: number; slots: Record<number, number> }
+/** `apprentice`: not an archetype but the two cantrips of a level 0 apprentice. */
+export interface Casting { apprentice?: boolean; id: string; name: string; tradition: string | null; attr: Attribute; spontaneous: boolean; rank: Rank; cantrips: number; slots: Record<number, number> }
 const castingId = (name: string) => `a-${name.toLowerCase().replace(/ /g, '-')}`;
 
 export function castings(c: Choices, level = c.level): Casting[] {
+  if (apprenticeKind(c) === 'caster') {
+    const cls = apprenticeOf(c)!;
+    // The classes whose spell list comes from the subclass have no fixed tradition in the table.
+    const tradition = CASTING[cls.name].tradition ?? trainingOptions(c).find((o) => o.tradition)?.tradition ?? null;
+    return [{ apprentice: true, id: 'apprentice', name: cls.name, tradition, attr: apprenticeKey(c, cls), spontaneous: Boolean(CASTING[cls.name].spontaneous), rank: 1, cantrips: 2, slots: {} }];
+  }
   const all = taken(c, level);
   const names = new Set(all.map((x) => x.feat.name));
   return Object.entries(CASTING).flatMap(([name, x]) => {

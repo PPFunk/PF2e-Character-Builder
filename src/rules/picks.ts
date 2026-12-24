@@ -72,6 +72,9 @@ export const SOLAR_TRAITS: PickOption[] = [
   { id: 'Reach', name: 'Reach', note: 'counts as both traits' }, { id: 'Two-Hand d10', name: 'Two-Hand 1d10', note: 'counts as both traits' },
 ];
 
+/** Solar weapon traits that count as one: all an apprentice solarian can pick from. */
+export const APPRENTICE_SOLAR_TRAITS = SOLAR_TRAITS.filter((t) => !t.note);
+
 const domainPick = (label = 'Domain'): PickDef => ({ key: 'domain', label, pick: { kind: 'deity', what: 'domain' } });
 
 export const SUBCLASS_PICKS: Record<string, PickDef[]> = {
@@ -235,7 +238,7 @@ export const SF_FEAT_PICKS: Record<string, PickDef[]> = {
 Object.assign(FEAT_PICKS, ARCHETYPE_PICKS, {
   'Devout Blessing': [{ ...CLASS_PICKS.champion[1], level: undefined }],
   'Solar Weapon Customization': [
-    { key: 'solar-trait-1', label: 'Solar weapon trait', pick: { kind: 'list', options: SOLAR_TRAITS.filter((t) => !t.note) } },
+    { key: 'solar-trait-1', label: 'Solar weapon trait', pick: { kind: 'list', options: APPRENTICE_SOLAR_TRAITS } },
     { key: 'solar-trait-2', label: 'Second trait (reach and two-hand replace both)', level: 6, optional: true, pick: { kind: 'list', options: SOLAR_TRAITS } },
   ],
 } satisfies Record<string, PickDef[]>);
@@ -243,3 +246,7 @@ Object.assign(FEAT_PICKS, ARCHETYPE_PICKS, {
 /** The picks for a feat: the Starfinder version when it is a Starfinder feat. */
 export const picksForFeat = (f: { name: string; source?: string } | undefined): PickDef[] =>
   !f ? [] : (f.source?.startsWith('sf-') ? SF_FEAT_PICKS[f.name] : undefined) ?? FEAT_PICKS[f.name] ?? [];
+
+/** An apprentice solarian's weapon: the same choices, with one trait instead of two. */
+export const APPRENTICE_SOLAR_PICKS: PickDef[] = CLASS_PICKS.solarian.filter((d) => d.key !== 'solar-trait-2')
+  .map((d) => (d.key === 'solar-trait-1' ? { ...d, pick: { kind: 'list', options: APPRENTICE_SOLAR_TRAITS } } : d));

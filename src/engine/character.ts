@@ -20,14 +20,17 @@ import { activeEffects, activeMods, modsFor, type EffectDef, type EffectInfo, ty
 import { picksForFeat } from '../rules/picks';
 import { deityBackground, deityFeatProblems, deityProblems, deitySkillGrants, getDeity, isFavoredWeapon, needsDeity } from './deity';
 import { deityAttributes } from '../rules/deities';
-import { solarWeapon } from './picks';
+import { pickValue, solarWeapon } from './picks';
 import { adoptedAncestries, assuranceSkills, pickProblems, dragonDamageType, pickedGroups, pickLores, pickMovement, pickSaveRanks, pickSpeed, pickStrikes, pickTrainedSkills } from './picks';
 import {
   archetypeArmor, archetypeClassDCs, archetypeGrantedFeats, archetypeInstinct, archetypeLores, archetypeOffers, archetypePrereq, archetypeProblems, archetypeSaves, archetypeSkillRanks,
   archetypeSkills, archetypeSolarWeapon, hasSolarFlare, resiliency, spellSources, weaponTraining, type Casting,
 } from './archetypes';
 import { GRANTED_FEATS, STRONG_FISTS, isArchetypeFeat } from '../rules/archetypes';
-import { APEX_LEVEL, LEVEL_0_CLASS, armorAc, autoBonuses, hasRule, levelZeroClass, profLevel, skillPotency } from './optional';
+import {
+  APEX_LEVEL, LEVEL_0_CLASS, apprenticeBenefit, apprenticeKind, apprenticeOf, armorAc, autoBonuses, hasRule, levelZeroClass, levelZeroTrained, profLevel, skillPotency, trainingGroups, trainingOptions,
+  type SolarManifestation,
+} from './optional';
 
 export interface SpellUse { slots: Record<string, boolean>; ranks: Record<string, number>; focus: number; font: number; /** Alchemist: versatile vials used, and infused items used by item id. */ vials?: number; items?: Record<string, number> }
 export const freshUse = (): SpellUse => ({ slots: {}, ranks: {}, focus: 0, font: 0 });
@@ -116,6 +119,11 @@ export interface Choices {
   paragonSkill?: Skill | null;
   /** Level 0 characters: the one simple weapon they're trained with, by name. */
   simpleWeapon?: string | null;
+  /** Apprentices: the one martial weapon they're trained with, by name, or a solarian's one manifestation. */
+  apprenticeWeapon?: string | null;
+  apprenticeSolar?: SolarManifestation | null;
+  /** The class an apprentice trains for, with its key attribute. Worked out by inPlay(), never saved. */
+  apprentice?: { classId: string; key: Attribute | null };
 }
 
 export const emptyChoices = (): Choices => ({
@@ -134,7 +142,13 @@ export const getHeritage = (c: Choices) => {
   return h && (h.ancestryId === c.ancestryId || h.ancestryId === 'versatile') ? h : undefined;
 };
 export const getBackground = (c: Choices) => backgrounds.find((b) => b.id === c.backgroundId);
-export const getClass = (c: Choices) => (c.classId === LEVEL_0_CLASS ? levelZeroClass : classes.find((k) => k.id === c.classId));
+export function getClass(c: Choices): ClassDef | undefined {
+  if (c.classId !== LEVEL_0_CLASS) return classes.find((k) => k.id === c.classId);
+  const training = apprenticeOf(c);
+  if (!training) return levelZeroClass;
+  return { ...levelZeroClass, name: `Apprentice ${training.name}`, ...(apprenticeKind(c) === 'martial'
+    ? { weapons: `Trained: unarmed attacks, simple weapons and ${c.apprenticeWeapon ? c.apprenticeWeapon.toLowerCase() : 'one martial weapon of your choice'}.`, armor: 'Trained: light armor and unarmored.' } : {}) };
+}
 
 /** The subclass options picked for the current class. */
 export function getSubclasses(c: Choices): SubclassOption[] {
@@ -224,12 +238,12 @@ function skillGrants(c: Choices): Skill[] {
   const out: Skill[] = [];
   const bs = backgroundSkill(c);
   if (bs) out.push(bs);
-  getClass(c)?.trainedSkills.forEach((s) => {
+  (apprenticeOf(c) ?? getClass(c))?.trainedSkills.forEach((s) => {
     if (Array.isArray(s)) { if (c.classSkillChoice) out.push(c.classSkillChoice); } else out.push(s);
   });
   const hs = getHeritage(c)?.trainedSkill;
   if (hs) out.push(hs);
-  for (const o of getSubclasses(c)) {
+  for (const o of trainingOptions(c)) {
     out.push(...(o.skills ?? []));
     if (o.skillChoice && c.subclassSkill && o.skillChoice.includes(c.subclassSkill)) out.push(c.subclassSkill);
   }
@@ -250,7 +264,7 @@ export function extraSkillCount(c: Choices): number {
   const int = attributes(c).int.mod;
   const heritageBonus = getHeritage(c)?.grantsSkillChoice ? 1 : 0;
   // Cleric and champion: the deity's skill. Until a deity is picked, it stands in as one extra pick.
-  const subclass = cls.subclassSkill && !getDeity(c) ? 1 : 0;
+  const subclass = (apprenticeOf(c) ?? cls).subclassSkill && !getDeity(c) ? 1 : 0;
   // Rule: if two things would train the same skill, you train another skill of your choice instead.
   const overlaps = skillGrants(c).length - grantedSkills(c).length;
   return Math.max(0, cls.extraSkills + int) + heritageBonus + subclass + overlaps;
@@ -261,9 +275,10 @@ export function extraSkillReasons(c: Choices): string[] {
   const cls = getClass(c);
   if (!cls) return [];
   const int = attributes(c).int.mod;
-  const r = [`${cls.extraSkills} from ${cls.name}${int ? ` ${int > 0 ? '+' : '-'} ${Math.abs(int)} from Intelligence` : ''}`];
+  const r = [`${cls.extraSkills} from ${cls.id === LEVEL_0_CLASS ? 'being level 0' : cls.name}${int ? ` ${int > 0 ? '+' : '-'} ${Math.abs(int)} from Intelligence` : ''}`];
   if (getHeritage(c)?.grantsSkillChoice) r.push('1 from Skilled Human');
-  if (cls.subclassSkill && !getDeity(c)) r.push(`1 standing in for the skill ${cls.subclassSkill} gives (pick a deity to set it)`);
+  const { subclassSkill } = apprenticeOf(c) ?? cls;
+  if (subclassSkill && !getDeity(c)) r.push(`1 standing in for the skill ${subclassSkill} gives (pick a deity to set it)`);
   const overlaps = skillGrants(c).length - grantedSkills(c).length;
   if (overlaps) r.push(`${overlaps} because a skill was trained twice`);
   return r;
@@ -316,7 +331,7 @@ export function backgroundProblems(c: Choices): string[] {
 export function classProblems(c: Choices): string[] {
   const cls = getClass(c);
   if (!cls) return ['Pick a class.'];
-  if (cls.id === LEVEL_0_CLASS) return c.simpleWeapon ? [] : ['Pick the simple weapon you know how to use.'];
+  if (cls.id === LEVEL_0_CLASS) return levelZeroProblems(c);
   const p: string[] = [];
   if (!bookOn(c.sources, cls.source)) p.push(`${cls.name} is from a book this character doesn't use.`);
   if (!c.keyAttribute && cls.id !== 'rogue') p.push('Pick a key attribute.');
@@ -324,12 +339,28 @@ export function classProblems(c: Choices): string[] {
   return p;
 }
 
+function levelZeroProblems(c: Choices): string[] {
+  const p: string[] = [];
+  const kind = apprenticeKind(c);
+  if (kind !== 'martial' && !c.simpleWeapon) p.push('Pick the simple weapon you know how to use.');
+  if (!hasRule(c, 'apprentice')) return p;
+  const cls = apprenticeOf(c);
+  if (!cls) return [...p, 'Pick the class you are training for.'];
+  if (!bookOn(c.sources, cls.source)) p.push(`${cls.name} is from a book this character doesn't use.`);
+  if (cls.trainedSkills.some(Array.isArray) && !c.classSkillChoice) p.push('Pick your class skill.');
+  if (kind === 'caster' && cls.keyAttribute.length > 1 && !c.apprentice?.key) p.push('Pick the attribute you cast with.');
+  if (kind === 'martial' && !c.apprenticeWeapon) p.push('Pick the martial weapon you train with.');
+  if (kind === 'solarian' && !c.apprenticeSolar) p.push('Pick your solar manifestation.');
+  if (kind === 'solarian' && c.apprenticeSolar === 'weapon' && !pickValue(c, 'class', 'solar-damage')) p.push("Pick your solar weapon's damage.");
+  return p;
+}
+
 export function subclassProblems(c: Choices): string[] {
   const cls = getClass(c);
   if (!cls) return ['Pick a class first.'];
   const p: string[] = [];
-  const picked = getSubclasses(c);
-  for (const g of subclassGroups(cls.id)) if (!picked.some((o) => o.id.startsWith(`${g.id}-`))) p.push(`Pick your ${g.label.toLowerCase()}.`);
+  const picked = trainingOptions(c);
+  for (const g of trainingGroups(c)) if (!picked.some((o) => o.id.startsWith(`${g.id}-`))) p.push(`Pick your ${g.label.toLowerCase()}.`);
   for (const o of picked) if (o.skillChoice && !(c.subclassSkill && o.skillChoice.includes(c.subclassSkill))) p.push(`Pick the extra skill ${o.name} trains.`);
   if (needsDeity(c)) p.push(...deityProblems(c).filter((x) => !x.includes('background')));
   p.push(...pickProblems(c, 'subclass'));
@@ -732,7 +763,7 @@ export interface Part { label: string; value: number; note?: string }
 const RANK_WORD = ['untrained', 'trained', 'expert', 'master', 'legendary'];
 const ATTR_NAME: Record<Attribute, string> = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
 export function profPart(rank: Rank, level: number | null, what = ''): Part {
-  if (level === null) return { label: `Proficiency (${RANK_WORD[rank]}${what ? ` in ${what}` : ''})`, value: prof(rank, null), note: `${rank ? `${rank * 2} for rank` : '-2 for being untrained'}, level not added (campaign rule)` };
+  if (level === null) return { label: `Proficiency (${RANK_WORD[rank]}${what ? ` in ${what}` : ''})`, value: prof(rank, null), note: `${rank ? `${rank * 2} for rank` : '-2 for being untrained'}, level not added (optional rule)` };
   return { label: `Proficiency (${RANK_WORD[rank]}${what ? ` in ${what}` : ''})`, value: prof(rank, level), note: rank ? `${rank * 2} for rank + ${level} for level` : 'untrained, so no bonus' };
 }
 
@@ -841,6 +872,7 @@ export function armorCategories(c: Choices): string[] {
 function armorCategoriesOf(c: Choices): string[] {
   const cls = getClass(c);
   if (!cls) return [];
+  if (apprenticeKind(c) === 'martial') return ['Light'];
   const out = [...(ARMOR_TRAINING[cls.id] ?? [])];
   const ids = getSubclasses(c).map((o) => o.id);
   if (ids.includes('racket-ruffian')) out.push('Medium');
@@ -895,7 +927,8 @@ export function buildSheet(c: Choices): Sheet | null {
   const [spec, greater] = WEAPON_SPEC[cls.id] ?? [99];
   const specFor = (rank: Rank) => (L >= spec && rank >= 2 ? rank * (greater && L >= greater ? 2 : 1) : 0);
   const intLang = a.int > 0 ? [`+${a.int} more (Intelligence)`] : [];
-  const features = (classFeatures[cls.id] ?? []).filter((f) => f.level <= L && !HIDDEN_FEATURES.test(f.name));
+  const benefit = apprenticeBenefit(c);
+  const features = benefit ? [{ level: 0, ...benefit }] : (classFeatures[cls.id] ?? []).filter((f) => f.level <= L && !HIDDEN_FEATURES.test(f.name));
   const upcoming = (classFeatures[cls.id] ?? []).filter((f) => f.level > L && !HIDDEN_FEATURES.test(f.name));
   // Armor: the AC bonus always counts; proficiency only if trained in that category.
   const worn = c.armorWorn && c.inventory?.[c.armorWorn] ? getItem(c.armorWorn) : undefined;
@@ -924,7 +957,7 @@ export function buildSheet(c: Choices): Sheet | null {
   const training = weaponTraining(c);
   const weaponRank = (w: ArmedWith): Rank => Math.max(w.rank ?? 0, classWeaponRank({ ...w, category: training.category(w) }), training.least({ ...w, category: training.category(w) })) as Rank;
   const classWeaponRank = (w: ArmedWith): Rank => {
-    if (cls.id === LEVEL_0_CLASS) return w.category === 'Unarmed' || (w.category === 'Simple' && w.name === c.simpleWeapon) ? 1 : 0;
+    if (cls.id === LEVEL_0_CLASS) return levelZeroTrained(c, w) ? 1 : 0;
     // Fighter weapon mastery and weapon legend: better ranks in the picked weapon groups.
     if (cls.id === 'fighter' && L >= 5 && groups.mastery) {
       const adv = w.category === 'Advanced';
@@ -951,12 +984,14 @@ export function buildSheet(c: Choices): Sheet | null {
   const bctx = bonusContext(c);
   const mods: Mod[] = bctx.mods ?? [];
   const info = effectInfo(c);
+  const apprentice = apprenticeKind(c);
+  const solar = apprentice !== 'solarian' ? [] : solarStrikes(c).filter((w) => (c.apprenticeSolar === 'weapon' ? w.name === 'Solar weapon' : c.apprenticeSolar === 'flare' && w.name !== 'Solar weapon'));
   const flurry = cls.id === 'ranger' && info.subclassIds.includes('hunters-edge-flurry') && bctx.active?.has('hunt-prey');
   const strike = (w: ArmedWith & { name: string; damage?: string; traits: string[]; range?: number; rage?: boolean }, hands = 1) => {
     const base = w.traits.map((t) => t.split(' ')[0]);
     const rank = weaponRank(w);
     const attr = w.ranged ? a.dex : base.includes('Finesse') ? Math.max(a.str, a.dex) : a.str;
-    const flare = w.name.startsWith('Solar flare') && cls.id === 'solarian'; // adds Strength to damage, like a thrown weapon
+    const flare = w.name.startsWith('Solar flare') && (cls.id === 'solarian' || apprentice === 'solarian'); // adds Strength to damage, like a thrown weapon
     const strDmg = !w.ranged || base.includes('Thrown') || flare ? a.str : base.includes('Propulsive') ? (a.str > 0 ? Math.floor(a.str / 2) : a.str) : 0;
     const specDmg = specFor(rank);
     const bonus = strDmg + specDmg;
@@ -999,7 +1034,7 @@ export function buildSheet(c: Choices): Sheet | null {
       fx: { hit: hitFx.total, dmg: effectDmg } };
   };
   const held = wieldedWeapons(c);
-  const strongFist = cls.id === 'monk' || STRONG_FISTS.some(has);
+  const strongFist = cls.id === 'monk' || apprentice === 'monk' || STRONG_FISTS.some(has);
   const tough = resiliency(c);
   const casting = spellSources(c).map((x) => {
     const rank = Math.max(x.rank, pr.spell) as Rank;
@@ -1065,6 +1100,7 @@ export function buildSheet(c: Choices): Sheet | null {
       ...(cls.id === 'solarian' ? solarStrikes(c).flatMap((w) => w.traits.includes('Two-Hand d10') ? [strike(w, 1), strike(w, 2)] : [strike(w)]) : []),
       ...(cls.id === 'solarian' ? [] : [...archetypeSolarWeapon(c), ...(hasSolarFlare(c) ? solarStrikes(c).slice(1).map((w) => ({ ...w, rank: archetypeSolarWeapon(c)[0]?.rank })) : [])]
         .flatMap((w) => (w.traits.includes('Two-Hand d10') ? [strike(w, 1), strike(w, 2)] : [strike(w)]))),
+      ...solar.map((w) => strike(w)),
       ...held.map(({ item, hands }) => strike(item, hands))],
     feats: grantedFeatNames(c),
     chosenFeats: chosen,

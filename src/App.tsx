@@ -40,10 +40,10 @@ import { useRemembered } from './remember';
 import { spellBonuses, type Bonused } from './engine/bonuses';
 import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
 import { clearOwner, PickControls } from './Picks';
-import { CLASS_PICKS, SUBCLASS_PICKS } from './rules/picks';
+import { APPRENTICE_SOLAR_PICKS, CLASS_PICKS, SUBCLASS_PICKS } from './rules/picks';
 import { activePicks, featPicks, pickedSpells, pickLabel, pickSummary } from './engine/picks';
 import { toLines, type BreakdownLine } from './engine/dice';
-import { archetypeAlchemy, bestVariant, bombAttack, bombAttackParts, itemDamageParts, itemDamageFor, dailyFormulas, dailyItems, formulaBook, formulaProblems, formulaSlots, formulasForSlot, getFormula, hasAlchemy, isAlchemist, itemHealing, preparedCount, preparedItems, vialMax } from './engine/alchemy';
+import { archetypeAlchemy, bestVariant, bombAttack, bombAttackParts, itemDamageParts, itemDamageFor, dailyFormulas, dailyItems, formulaBook, formulaProblems, formulaSlots, formulasForSlot, getFormula, hasAlchemy, isAlchemist, isApprenticeAlchemist, itemHealing, preparedCount, preparedItems, vialMax } from './engine/alchemy';
 import type { Formula, FormulaSlot } from './engine/alchemy';
 import { DiceProvider, RollCheck, RollDamage } from './Dice';
 import { SourcePicker, sourceNames } from './Sources';
@@ -51,14 +51,17 @@ import { DeityCard, DeityPicker } from './Deity';
 import { deityBackground, getDeity, needsDeity, sanctificationOf } from './engine/deity';
 import { ACTION_GLYPH, ActionText, actionGlyph, costLabel } from './ActionChoices';
 import { featActions, featAsAction, type FeatActionGroup } from './engine/featactions';
-import { archetypeActions, archetypeFocusSpells, castings, archetypeNames, archetypeOffers } from './engine/archetypes';
+import { archetypeActions, archetypeFocusSpells, castings, archetypeNames, archetypeOffers, type Casting } from './engine/archetypes';
 import { GRANTED_FEATURES, isArchetypeFeat } from './rules/archetypes';
 import { classFeatures } from './rules/all';
-import { AutoBonusPanel, CampaignPicker, RuleTags } from './OptionalRules';
-import { campaignLink, getCampaign } from './campaignStore';
+import { AutoBonusPanel, CampaignPicker, CharacterRules, RuleTags } from './OptionalRules';
+import { campaignLink, campaignOf, getCampaign } from './campaignStore';
+import { rulesOn } from './rules/optional';
 import { useCampaignRules } from './partyCloud';
 import { useCloud } from './cloud';
-import { LEVEL_0_CLASS, hasRule, inPlay } from './engine/optional';
+import {
+  LEVEL_0_CLASS, SOLAR_MANIFESTATIONS, apprenticeBenefit, apprenticeKind, apprenticeOf, hasRule, inPlay, levelZeroTrained, trainingGroups, trainingOptions,
+} from './engine/optional';
 import { AreaList, AreaMark, AreaText, AreaZone } from './AreaShapes';
 import { areasIn, itemAreas, spellAreas, weaponAreas } from './engine/areas';
 import './App.css';
@@ -71,19 +74,23 @@ const STEP_ICONS = ['human', 'ancient-elf', 'scholar', 'fighter', 'subclass', 'b
 
 /** The reset button shows only when the step has something to clear. */
 function canReset(step: number, c: Choices): boolean {
-  if (c.classId === LEVEL_0_CLASS && (STEPS[step] === 'Class' || STEPS[step] === 'Subclass')) return false;
   const patch = resetPatch(step, c);
-  return Boolean(patch && Object.entries(patch).some(([k, v]) => JSON.stringify(c[k as keyof Choices]) !== JSON.stringify(v)));
+  // At level 0 the class in play is a stand-in: compare with the class an apprentice trains for.
+  const now: Choices = c.classId === LEVEL_0_CLASS ? { ...c, classId: c.apprentice?.classId ?? null, keyAttribute: c.apprentice?.key ?? null } : c;
+  return Boolean(patch && Object.entries(patch).some(([k, v]) => JSON.stringify(now[k as keyof Choices] ?? null) !== JSON.stringify(v ?? null)));
 }
 
 /** What each step's "Reset choices" button clears. */
 function resetPatch(step: number, c: Choices): Partial<Choices> | null {
+  const levelZero = c.classId === LEVEL_0_CLASS;
   switch (STEPS[step]) {
     case 'Ancestry': return { ancestryId: null, heritageId: null, altAncestryBoosts: false, ancestryFree: [] };
     case 'Heritage': return { heritageId: null };
     case 'Background': return { backgroundId: null, backgroundSkill: null, backgroundLore: null, backgroundBoost: null, backgroundFree: null, ...(c.deityId && !needsDeity(c) ? { deityId: null, sanctification: null } : {}) };
-    case 'Class': return { classId: null, keyAttribute: null, classSkillChoice: null, subclass: {}, subclassSkill: null, feats: {}, skillIncreases: {}, spells: {} };
-    case 'Subclass': return { subclass: {}, subclassSkill: null, spells: {}, ...(c.classId === 'rogue' ? { keyAttribute: null } : {}), ...(c.deityId && needsDeity(c) ? { deityId: null, sanctification: null } : {}) };
+    case 'Class': if (levelZero && !c.apprentice) return { simpleWeapon: null };
+      return { ...(levelZero ? { simpleWeapon: null, apprenticeWeapon: null, apprenticeSolar: null } : {}), classId: null, keyAttribute: null, classSkillChoice: null, subclass: {}, subclassSkill: null, feats: {}, skillIncreases: {}, spells: {} };
+    case 'Subclass': if (levelZero && !c.apprentice) return null;
+      return { subclass: {}, subclassSkill: null, spells: {}, ...(c.classId === 'rogue' ? { keyAttribute: null } : {}), ...(c.deityId && needsDeity(c) ? { deityId: null, sanctification: null } : {}) };
     case 'Boosts': return { freeBoosts: [null, null, null, null] };
     case 'Skills': return { extraSkills: [], ...(c.paragonSkill ? { paragonSkill: null } : {}) };
     case 'Feats': return { feats: {}, levelBoosts: {}, skillIncreases: {}, ...(c.potencySkills?.some(Boolean) ? { potencySkills: [] } : {}), ...(c.apex ? { apex: null } : {}) };
@@ -148,6 +155,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
   const [pickingSources, setPickingSources] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [pickingCampaign, setPickingCampaign] = useState(false);
+  const [pickingRules, setPickingRules] = useState(false);
   // The character sheet is its own page (#sheet), so the browser's back button returns to the builder.
   const [onSheet, setOnSheet] = useState(() => startOnSheet ?? isSheetHash());
   useEffect(() => {
@@ -189,7 +197,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
   const allSpells = [...spellSlots(c), ...archetypeSpellSlots(c)];
   const values = [
     getAncestry(c)?.name, getHeritage(c)?.name, getBackground(c)?.name, getClass(c)?.name,
-    getClass(c) ? (subclassGroups(c.classId).length ? [...(needsDeity(c) && getDeity(c) ? [getDeity(c)!.name] : []), ...getSubclasses(c).map((o) => o.name)].join(' · ') || undefined : 'None') : undefined,
+    getClass(c) ? (trainingGroups(c).length || needsDeity(c) ? [...(needsDeity(c) && getDeity(c) ? [getDeity(c)!.name] : []), ...trainingOptions(c).map((o) => o.name)].join(' · ') || undefined : 'None') : undefined,
     `${c.freeBoosts.filter(Boolean).length}/4`, getClass(c) ? `${skillPicks}/${extraSkillCount(c)}` : undefined,
     getClass(c) ? `Level ${c.level} · ${featSlots(c).filter((x) => getFeat(c.feats[x.key])).length}/${featSlots(c).length}` : undefined,
     getClass(c) ? [formulaSlots(c).length ? `${formulaBook(c).length}/${formulaSlots(c).length} formulas` : '', casterOf(c) || allSpells.length ? `${allSpells.filter((x) => c.spells[x.key]).length}/${allSpells.length}` : ''].filter(Boolean).join(' · ') || 'None' : undefined,
@@ -225,6 +233,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
           <div className="brand">{brand}<small>Character Builder · Prototype</small></div>
           <button className="books-btn" onClick={() => setPickingSources(true)} title="Change source books">Books</button>
           <button className="books-btn" onClick={() => setPickingCampaign(true)} title="Choose a campaign">Campaign</button>
+          <button className="books-btn" onClick={() => setPickingRules(true)} title="Optional rules">Rules</button>
         </div>
         <nav className="steps">
           {STEPS.map((s, i) => (
@@ -238,6 +247,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
         <button className="open-sheet" onClick={openSheet}><Icon name="sheet" size={18} /> Character sheet</button>
         <button className="link source-link" onClick={() => setPickingSources(true)} title="Change source books">Books: {sourceNames(c.sources)}</button>
         <button className="link source-link" onClick={() => setPickingCampaign(true)} title="Choose a campaign">Campaign: {campaignName}</button>
+        <button className="link source-link" onClick={() => setPickingRules(true)} title="Optional rules">Optional rules: {rulesOn(system, c.rules).map((r) => r.name).join(', ') || 'None'}</button>
       </aside>
       {confirmReset && (
         <ConfirmDialog title="Reset choices?" confirmLabel="Reset" danger onClose={() => setConfirmReset(false)}
@@ -246,6 +256,9 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
         </ConfirmDialog>
       )}
       {pickingCampaign && <CampaignPicker system={system} current={c.campaignId} onClose={() => setPickingCampaign(false)} onPick={(k) => { set(campaignLink(k)); setPickingCampaign(false); }} />}
+      {pickingRules && <CharacterRules system={system} rules={c.rules} campaignId={campaignOf(id, c)} onClose={() => setPickingRules(false)}
+        // Without the level 0 rule a character can't stay at level 0.
+        onSave={(rules) => { set({ rules, ...(c.level < 1 && !rules.includes('level-0') ? { level: 1 } : {}) }); setPickingRules(false); }} />}
       {pickingSources && <SourcePicker system={systemOf(c.sources)} initial={c.sources} confirmLabel="Save" onClose={() => setPickingSources(false)} onConfirm={(sources) => { set({ sources }); setPickingSources(false); }} />}
       <main className="panel">
         <div className="panel-inner">
@@ -467,19 +480,74 @@ function BackgroundStep({ c, set }: StepProps) {
   );
 }
 
-/** Level 0 characters (optional rule) have no class: they only choose a simple weapon. */
+/** What picking a class sets, and what it clears from the class before it. */
+function classPatch(id: string): Partial<Choices> {
+  const k = classes.find((x) => x.id === id)!;
+  return { classId: id, keyAttribute: k.keyAttribute.length === 1 ? k.keyAttribute[0] : null, classSkillChoice: null, subclass: {}, subclassSkill: null, feats: {}, skillIncreases: {}, spells: {} };
+}
+
+/** Level 0 characters (optional rule) have no class: they choose a simple weapon and, as apprentices, the class they are training for. */
 function LevelZeroStep({ c, set }: StepProps) {
-  const weapons = ALL_ITEMS.filter((i) => i.kind === 'weapon' && i.category === 'Simple' && i.level === 0 && bookOn(c.sources, i.source)).map((i) => i.name).sort();
-  return (
-    <section>
-      <p className="hint">At level 0 your character has no class yet. Raise the level to 1 on the Feats step to choose one.</p>
+  const training = hasRule(c, 'apprentice');
+  const cls = apprenticeOf(c);
+  const kind = apprenticeKind(c);
+  const benefit = apprenticeBenefit(c);
+  const choice = cls?.trainedSkills.find(Array.isArray) as Skill[] | undefined;
+  const fixedSkills = cls?.trainedSkills.filter((s): s is Skill => !Array.isArray(s)) ?? [];
+  const later = cls && (trainingGroups(c).length > 0 || needsDeity(c));
+  const skillText = cls && [...fixedSkills, ...(choice ? [choice.join(' or ')] : []), ...(later ? [needsDeity(c) ? "your deity's skill (next step)" : `from your ${trainingGroups(c)[0].label.toLowerCase()} (next step)`] : [])].join(', ');
+  const weaponRow = (category: string, label: string, value: string | null | undefined, put: (name: string | null) => void) => {
+    const names = ALL_ITEMS.filter((i) => i.kind === 'weapon' && i.category === category && i.level === 0 && bookOn(c.sources, i.source)).map((i) => i.name).sort();
+    return (
       <div className="boost-row">
-        <span>Simple weapon you know how to use</span>
-        <select className="text" aria-label="Simple weapon" value={c.simpleWeapon ?? ''} onChange={(e) => set({ simpleWeapon: e.target.value || null })}>
+        <span>{label}</span>
+        <select className="text" aria-label={label} value={value ?? ''} onChange={(e) => put(e.target.value || null)}>
           <option value="">Choose a weapon…</option>
-          {[...new Set(weapons)].map((n) => <option key={n}>{n}</option>)}
+          {[...new Set(names)].map((n) => <option key={n}>{n}</option>)}
         </select>
       </div>
+    );
+  };
+  return (
+    <section>
+      <p className="hint">At level 0 your character has no class yet, only an ancestry, a background and a few skills. Raise the level to 1 when they become a hero.</p>
+      <LevelControl c={c} set={set} />
+      {kind !== 'martial' && weaponRow('Simple', 'Simple weapon you know how to use', c.simpleWeapon, (simpleWeapon) => set({ simpleWeapon }))}
+      {training && (
+        <>
+          <h3 className="group">The class you are training for</h3>
+          <TileGrid items={classes.filter((x) => bookOn(c.sources, x.source))} selected={cls?.id ?? null} onPick={(id) => { if (id !== cls?.id) set({ ...classPatch(id), apprenticeWeapon: null }); }} />
+          <Detail title={cls && `Apprentice ${cls.name}`} text={cls?.intro} features={cls && [
+            ...(skillText ? [{ icon: 'skill', label: 'Trained skills', value: skillText }] : []),
+            ...(benefit ? [{ icon: 'feat', label: benefit.name, value: benefit.text }] : []),
+          ]}>
+            {cls && (choice || kind === 'martial' || kind === 'solarian' || (kind === 'caster' && cls.keyAttribute.length > 1)) && (
+              <div className="choices">
+                {choice && (
+                  <div className="boost-row">
+                    <span>Class skill</span>
+                    <div className="picker">{choice.map((s) => <button key={s} className={c.classSkillChoice === s ? 'on' : ''} onClick={() => set({ classSkillChoice: s })}>{s}</button>)}</div>
+                  </div>
+                )}
+                {kind === 'caster' && cls.keyAttribute.length > 1 && (
+                  <div className="boost-row">
+                    <span>Attribute you cast with</span>
+                    <AttributePicker value={c.apprentice?.key ?? null} allowed={cls.keyAttribute} onChange={(a) => set({ keyAttribute: a })} />
+                  </div>
+                )}
+                {kind === 'martial' && weaponRow('Martial', 'Martial weapon you train with', c.apprenticeWeapon, (apprenticeWeapon) => set({ apprenticeWeapon }))}
+                {kind === 'solarian' && (
+                  <div className="boost-row">
+                    <span>Solar manifestation</span>
+                    <div className="picker">{SOLAR_MANIFESTATIONS.map((m) => <button key={m.id} className={c.apprenticeSolar === m.id ? 'on' : ''} onClick={() => set({ apprenticeSolar: m.id })}>{m.name}</button>)}</div>
+                  </div>
+                )}
+                {kind === 'solarian' && c.apprenticeSolar === 'weapon' && <PickControls c={c} set={set} owner="class" defs={APPRENTICE_SOLAR_PICKS} title="Your solar weapon" />}
+              </div>
+            )}
+          </Detail>
+        </>
+      )}
     </section>
   );
 }
@@ -493,10 +561,7 @@ function ClassStep({ c, set }: StepProps) {
   const skillText = cls && [...fixedSkills, ...(choice ? [choice.join(' or ')] : []), ...fromSubclass, ...(cls.subclassSkill ? [`1 from ${cls.subclassSkill}`] : [])].join(', ');
   return (
     <section>
-      <TileGrid items={classes.filter((x) => bookOn(c.sources, x.source))} selected={c.classId} onPick={(id) => {
-        const k = classes.find((x) => x.id === id)!;
-        if (id !== c.classId) set({ classId: id, keyAttribute: k.keyAttribute.length === 1 ? k.keyAttribute[0] : null, classSkillChoice: null, subclass: {}, subclassSkill: null, feats: {}, skillIncreases: {}, spells: {} });
-      }} />
+      <TileGrid items={classes.filter((x) => bookOn(c.sources, x.source))} selected={c.classId} onPick={(id) => { if (id !== c.classId) set(classPatch(id)); }} />
       <Detail title={cls?.name} text={cls?.intro} features={cls && [
         { icon: 'hp', label: 'Hit Points', value: `${cls.hp} + CON` },
         { icon: 'boosts', label: 'Key attribute', value: cls.keyAttribute.length > 2 ? 'Dexterity (or set by racket)' : cls.keyAttribute.map((a) => ATTRIBUTE_NAMES[a]).join(' or ') },
@@ -556,7 +621,8 @@ export function RulesText({ text }: { text: string }) {
 
 function SubclassStep({ c, set }: StepProps) {
   const cls = getClass(c);
-  const groups = subclassGroups(cls?.id);
+  const groups = trainingGroups(c);
+  const apprentice = apprenticeOf(c);
   const [focus, setFocus] = useState<string | null>(null);
   if (!cls) return <p className="empty">Pick a class first.</p>;
   // Class choices made at 1st level (solar weapon, champion devotion spell).
@@ -566,15 +632,16 @@ function SubclassStep({ c, set }: StepProps) {
       {cls.id === 'solarian' && <p className="small">Pick its damage type, up to two traits (Reach or Two-Hand 1d10 count as both) and a weapon group. You can change these later with Re-Forge Solar Weapon.</p>}
     </div>
   );
+  if (apprentice && !groups.length && needsDeity(c)) return <section><p className="hint">Your deity decides one of the skills you are trained in.</p><DeityPicker c={c} set={set} /></section>;
   if (!groups.length) return (
     <section>
       <p className="empty">{cls.id === 'solarian'
         ? 'Solarians have no subclass to pick: every solarian gets all three solar manifestations (solar flare, solar nimbus and solar weapon). They show on your character sheet.'
-        : cls.id === LEVEL_0_CLASS ? 'Nothing to choose here at level 0.' : `The ${cls.name} has no subclass to pick in the Player Core. Fighters choose their fighting style through their feats instead. Go on to the next step.`}</p>
+        : cls.id === LEVEL_0_CLASS ? `Nothing to choose here at level 0.${apprentice ? ` Your ${apprentice.name.toLowerCase()} choices come at level 1.` : ''}` : `The ${cls.name} has no subclass to pick in the Player Core. Fighters choose their fighting style through their feats instead. Go on to the next step.`}</p>
       {classPicks}
     </section>
   );
-  const picked = getSubclasses(c);
+  const picked = trainingOptions(c);
   const shown = picked.find((o) => o.id === focus) ?? (focus ? undefined : picked[picked.length - 1]);
   const all = groups.flatMap((g) => g.options);
   const detail = all.find((o) => o.id === focus) ?? shown;
@@ -583,6 +650,7 @@ function SubclassStep({ c, set }: StepProps) {
     <section>
       {needsDeity(c) && <div className="subclass-group"><DeityPicker c={c} set={set} /></div>}
       {classPicks}
+      {apprentice && <p className="small">As an apprentice you only get the skills{groups.some((g) => g.options.some((o) => o.tradition)) ? ' and the spell list' : ''} from this for now. The rest starts at level 1.</p>}
       {groups.map((g) => (
         <div key={g.id} className="subclass-group">
           {groups.length > 1 && <h3 className="group-title">{g.label}</h3>}
@@ -599,7 +667,7 @@ function SubclassStep({ c, set }: StepProps) {
             // Extra feat slots belong to one option; drop a pick made in another option's slot.
             const feats = Object.fromEntries(Object.entries(c.feats).filter(([k]) => !k.startsWith(`1-class-${g.id}-`) || k === `1-class-${id}`));
             // A new patron changes the spell list; a new school changes the curriculum.
-            if (g.id === 'patron') patch.spells = {};
+            if (g.id === 'patron' || (apprentice && g.options.some((o) => o.tradition))) patch.spells = {};
             if (g.id === 'arcane-school') patch.spells = Object.fromEntries(Object.entries(c.spells).filter(([k]) => !k.endsWith('cur')));
             set({ ...patch, feats });
           }} />
@@ -609,16 +677,16 @@ function SubclassStep({ c, set }: StepProps) {
         { icon: 'subclass', label: 'What you get', value: detail.summary },
         ...(detail.tradition ? [{ icon: 'wizard', label: 'Spell list', value: detail.tradition }] : []),
         ...(detail.skills ? [{ icon: 'skill', label: 'Trained skills', value: [...detail.skills, ...(detail.skillChoice ? [detail.skillChoice.join(', ') + ' (pick one)'] : [])].join(', ') }] : []),
-        ...(detail.feats ? [{ icon: 'feat', label: 'Free feat', value: detail.feats.join(', ') }] : []),
+        ...(detail.feats && !apprentice ? [{ icon: 'feat', label: 'Free feat', value: detail.feats.join(', ') }] : []),
       ]}>
-        {detail && picked.some((o) => o.id === detail.id) && SUBCLASS_PICKS[detail.id] && (
+        {detail && !apprentice && picked.some((o) => o.id === detail.id) && SUBCLASS_PICKS[detail.id] && (
           <PickControls c={c} set={set} owner={`sub:${detail.id}`} defs={SUBCLASS_PICKS[detail.id].filter((d) => (d.level ?? 1) <= c.level)} title={`Your ${detail.name} choices`} />
         )}
-        {detail && SUBCLASS_PICKS[detail.id]?.some((d) => (d.level ?? 1) > c.level) && (
+        {detail && !apprentice && SUBCLASS_PICKS[detail.id]?.some((d) => (d.level ?? 1) > c.level) && (
           <p className="small">More to choose at higher levels: {SUBCLASS_PICKS[detail.id].filter((d) => (d.level ?? 1) > c.level).map((d) => d.label).join(', ')}.</p>
         )}
-        {detail && <RulesText text={annotateUpgrades(c.classId, detail.text, c.level)} />}
-        {detail?.feats?.map((name) => {
+        {detail && <RulesText text={annotateUpgrades(apprentice?.id ?? c.classId, detail.text, c.level)} />}
+        {!apprentice && detail?.feats?.map((name) => {
           const f = getFeatByName(name, cls.id, c.sources);
           return f && (
             <div key={name} className="granted-feat">
@@ -737,7 +805,7 @@ function FeatsStep({ c, set }: StepProps) {
     <section>
       <p className="hint">Raise your level to unlock more feats, attribute boosts and skill increases. Pick a feat for each slot.</p>
       <LevelControl c={c} set={set} />
-      {c.level === 0 && <p className="empty">Level 0 characters have no feats to pick yet, only the one from their background.</p>}
+      {c.level === 0 && <p className="empty">Level 0 characters have no feats to pick yet, only the one from their background. Raise the level to 1 when they become a hero.</p>}
       <AutoBonusPanel c={c} set={set} />
       {levels.map((L) => {
         const here = slots.filter((x) => x.level === L);
@@ -1068,7 +1136,7 @@ function SpellsStep({ c, set }: StepProps) {
   if (!cls) return <p className="empty">Choose a class first. It decides whether you cast spells.</p>;
   const extra = <ArchetypeSpells c={c} onPick={setPicking} />;
   const picker = picking && <SpellPicker c={c} set={set} slot={picking} onClose={() => setPicking(null)} />;
-  if (!caster && (archetypeSpellSlots(c).length || archetypeFocusSpells(c).length)) return <section>{!isAlchemist(c) && <LevelControl c={c} set={set} />}{extra}{picker}</section>;
+  if (!caster && (castings(c).length || archetypeFocusSpells(c).length)) return <section>{!isAlchemist(c) && <LevelControl c={c} set={set} />}{extra}{picker}</section>;
   if (!caster) return <p className="empty">The {cls.name} doesn't cast spells. Go on to your character sheet.</p>;
   if (!caster.tradition) return <p className="empty">Pick your {cls.id === 'sorcerer' ? 'bloodline' : 'patron'} on the Subclass step first. It decides which spell list you use.</p>;
   const slots = spellSlots(c);
@@ -1121,6 +1189,8 @@ function SpellsStep({ c, set }: StepProps) {
   );
 }
 
+const castingTitle = (x: Casting) => (x.apprentice ? `Apprentice ${x.name}` : `${x.name} archetype`);
+
 /** The spells each archetype asks you to pick, under its own heading. */
 function ArchetypeSpells({ c, onPick }: { c: Choices; onPick: (s: SpellSlot) => void }) {
   const slots = archetypeSpellSlots(c);
@@ -1129,9 +1199,10 @@ function ArchetypeSpells({ c, onPick }: { c: Choices; onPick: (s: SpellSlot) => 
     <>
       {castings(c).map((x) => (
         <div key={x.id} className="level-block">
-          <h3 className="level-title">{x.name} archetype</h3>
+          <h3 className="level-title">{castingTitle(x)}</h3>
           {x.tradition
-            ? <p className="small">{x.tradition} spells, using {ATTRIBUTE_NAMES[x.attr]}. {x.spontaneous ? 'You can cast any spell you pick here with a slot of its rank.' : 'Each spell you prepare fills one slot.'}</p>
+            ? <p className="small">{x.tradition} spells, using {ATTRIBUTE_NAMES[x.attr]}. {x.apprentice ? 'You know two cantrips and can cast them as often as you like.' : x.spontaneous ? 'You can cast any spell you pick here with a slot of its rank.' : 'Each spell you prepare fills one slot.'}</p>
+            : x.apprentice ? <p className="small warn-text">Pick your {trainingGroups(c)[0]?.label.toLowerCase() ?? 'subclass'} on the Subclass step first. It decides which spell list you use.</p>
             : <p className="small warn-text">Finish the choices under {x.name} Dedication on the Feats step first. They decide which spell list you use.</p>}
           {slots.filter((s) => s.casting === x.id).map((slot) => {
             const sp = getSpell(c.spells[slot.key]);
@@ -1409,13 +1480,14 @@ function EquipmentStep({ c, set }: StepProps) {
   const kitOwned = kitLines.every((l) => (c.inventory[itemByName(l.name).id] ?? 0) >= l.qty);
   const trainedArmor = ['Unarmored', ...armorCategories(c)];
   const trainedWeapons = WEAPON_TRAINING[cls.id] ?? [];
+  const knows = (i: ItemDef) => (cls.id === LEVEL_0_CLASS ? levelZeroTrained(c, i) : trainedWeapons.includes(i.category ?? ''));
   const maxLevel = Math.max(0, c.level - 1);
   const list = ALL_ITEMS.filter((i) => i.kind === tab && bookOn(c.sources, i.source) && (!q || `${i.name} ${i.traits.join(' ')} ${i.summary}`.toLowerCase().includes(q.toLowerCase())))
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
   const mine = owned(c);
   const limits = bulkLimits(c);
   const bulk = totalBulk(c);
-  const untrained = (i: ItemDef) => (i.kind === 'armor' && !trainedArmor.includes(i.category ?? '')) || (i.kind === 'weapon' && !trainedWeapons.includes(i.category ?? '') && i.name !== (c.level === 0 ? c.simpleWeapon : null));
+  const untrained = (i: ItemDef) => (i.kind === 'armor' && !trainedArmor.includes(i.category ?? '')) || (i.kind === 'weapon' && !knows(i));
   return (
     <section className="shop">
       <div className="purse">
@@ -1959,7 +2031,7 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
   return (
     <div className="casting">
       <div className="casting-head">
-        <h3>Spells <small className="row-sub">{!caster ? 'From your archetype' : caster.focusOnly ? 'Focus spells only' : caster.spontaneous ? 'Spontaneous: any spell you know can use a slot of its rank' : 'Prepared: each slot holds the spell you prepared'}</small></h3>
+        <h3>Spells <small className="row-sub">{!caster ? (s.casting[0]?.apprentice ? 'From your apprenticeship' : 'From your archetype') : caster.focusOnly ? 'Focus spells only' : caster.spontaneous ? 'Spontaneous: any spell you know can use a slot of its rank' : 'Prepared: each slot holds the spell you prepared'}</small></h3>
         <span className="rest-buttons">
           {focusMax > 0 && (
             <button className="reset" disabled={Math.min(used.focus, focusMax) === 0} onClick={() => setUsed({ focus: Math.min(used.focus, focusMax) - 1 })}
@@ -2014,7 +2086,7 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
         ];
         return (
           <div key={x.id} className="cast-rank">
-            <h4>{x.name} archetype: cantrips <small className="row-sub">{x.tradition ?? ''} · spell DC {x.dc} · attack {fmt(x.attack)}</small></h4>
+            <h4>{castingTitle(x)}: cantrips <small className="row-sub">{x.tradition ?? ''} · spell DC {x.dc} · attack {fmt(x.attack)}</small></h4>
             {known.length === 0 && <p className="small empty-slot">No cantrips picked yet. Pick them on the Spells step.</p>}
             {known.map(({ spell, why }) => <CastRow {...at} key={spell.id} id={`${x.id}-${spell.id}`} spell={spell} sub={why} rank={Math.max(1, Math.ceil(s.level / 2))} action={<span className="flag warn-flag">At will</span>} />)}
             {archetypeCastingRanks(c, x.id).map((r) => {
@@ -2087,7 +2159,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
           );
         })}
       </div>
-      <h3>{s.cls.name} class features</h3>
+      {(s.level > 0 || s.classFeatures.length > 0) && <h3>{s.level > 0 ? `${s.cls.name} class features` : `${s.cls.name} training`}</h3>}
       <div className="feat-list flat">
         {subclassGroups(c.classId).map((g) => {
           const o = g.options.find((x) => x.id === c.subclass?.[g.id]);
@@ -2138,6 +2210,7 @@ function actionSections(c: Choices, s: SheetData): ActionSection[] {
   const focus = focusPool(c) > 0;
   const subIds = s.subclasses.map((o) => o.id);
   const classActs = [
+    ...(apprenticeKind(c) === 'solarian' && c.apprenticeSolar === 'nimbus' ? [{ name: 'Nimbus Surge', level: 0 }] : []),
     ...(CLASS_ACTIONS[c.classId ?? ''] ?? []).filter((x) => !x.subclass || subIds.includes(x.subclass)).map((x) => ({ name: x.name, level: x.level })),
     ...(c.classId === 'champion' ? subIds.map((id) => CHAMPION_REACTIONS[id]).filter(Boolean).map((name) => ({ name, level: 1 })) : []),
   ];
@@ -2334,7 +2407,8 @@ function FormulasStep({ c, set }: StepProps) {
   const levels = [...new Set(slots.map((x) => x.level))];
   return (
     <section>
-      {!isAlchemist(c) ? <p className="hint">Your alchemist archetype gives you a formula book. You make {vialMax(c)} versatile vials a day{dailyItems(c) ? ` and ${dailyItems(c)} free items` : ''}. One formula covers every version of an item.</p>
+      {isApprenticeAlchemist(c) ? <p className="hint">An apprentice alchemist keeps a small formula book. Each morning you make {dailyItems(c)} items from it for free. You keep these formulas when you reach level 1.</p>
+        : !isAlchemist(c) ? <p className="hint">Your alchemist archetype gives you a formula book. You make {vialMax(c)} versatile vials a day{dailyItems(c) ? ` and ${dailyItems(c)} free items` : ''}. One formula covers every version of an item.</p>
         : <p className="hint">Alchemists don't cast spells. They keep a formula book of alchemical items they know how to make. Each morning they make {dailyItems(c)} items for free (4 + Intelligence) and {vialMax(c)} versatile vials (2 + Intelligence). One formula covers every version of an item, so a lesser alchemist's fire formula also makes the moderate one once you're high enough level.</p>}
       <LevelControl c={c} set={set} />
       {isAlchemist(c) && !getSubclasses(c).length && <p className="small warn-text">Pick your research field on the Subclass step to get its two extra formulas.</p>}
@@ -2461,7 +2535,7 @@ function AlchemyCombat({ c, set, s }: StepProps & { s: SheetData }) {
           );
         })}
       </div>}
-      <p className="small">Bombs use Dexterity and your alchemical bomb proficiency{alchemyDC(c, s).dc ? `. Class DC ${alchemyDC(c, s).dc}` : ''}.</p>
+      <p className="small">Bombs use Dexterity and your alchemical bomb proficiency{s.level > 0 && alchemyDC(c, s).dc ? `. Class DC ${alchemyDC(c, s).dc}` : ''}.</p>
     </div>
   );
 }
@@ -2495,7 +2569,7 @@ function AlchemyTab({ c, set, s }: StepProps & { s: SheetData }) {
     ...([['Field discovery', 5, 'Field Discovery'], ['Advanced vials', 11, 'Advanced Vials'], ['Greater field discovery', 13, 'Greater Field Discovery']] as const)
       .map(([k, lv, key]) => [`${k} (level ${lv}${c.level >= lv ? '' : ', not yet'})`, fieldText(c, key)]),
   ] : [
-    ['Advanced alchemy', dailyItems(c) ? `During daily preparations you make ${dailyItems(c)} alchemical items for free: ${from || 'pick your formulas first'}. They must be your level or lower and have the consumable trait.` : ''],
+    ['Advanced alchemy', dailyItems(c) ? `During daily preparations you make ${dailyItems(c)} alchemical items for free: ${from || 'pick your formulas first'}. They must be ${isApprenticeAlchemist(c) ? 'level 1' : 'your level'} or lower and have the consumable trait.` : ''],
     ['Versatile vials', vialMax(c) ? `You make ${vialMax(c)} versatile vials during daily preparations. From an archetype, they don't come back until the next day.` : ''],
   ]).filter(([, v]) => v) as [string, string][];
   return (
@@ -2503,7 +2577,7 @@ function AlchemyTab({ c, set, s }: StepProps & { s: SheetData }) {
       <div className="stats">
         {dailyItems(c) > 0 && <Stat label="Daily items" value={`${preparedCount(c)}/${dailyItems(c)}`} note="advanced alchemy" />}
         {vialMax(c) > 0 && <Stat label="Vials" value={vialMax(c)} note="per day" />}
-        <Stat label="Class DC" value={alchemyDC(c, s).dc} note={RANK_NAMES[alchemyDC(c, s).rank]} />
+        {s.level > 0 && <Stat label="Class DC" value={alchemyDC(c, s).dc} note={RANK_NAMES[alchemyDC(c, s).rank]} />}
       </div>
       <h3>How your alchemy works</h3>
       <div className="rows">{rules.map(([k, v]) => <div key={k} className="row col"><span className="row-name">{k}</span><span className="row-text">{v}</span></div>)}</div>

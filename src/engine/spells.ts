@@ -112,9 +112,10 @@ export function spellSlots(c: Choices, level = c.level): SpellSlot[] {
 /** Spell choices from spellcasting archetypes: cantrips, then one or two spells for each rank with slots. */
 export function archetypeSpellSlots(c: Choices): SpellSlot[] {
   return castings(c).filter((x) => x.tradition).flatMap((x) => {
-    const slot = (key: string, rank: number, label: string): SpellSlot => ({ key: `${x.id}/${key}`, rank, kind: rank ? 'slot' : 'cantrip', label, casting: x.id });
+    // An apprentice's cantrips use the class's own slot keys, so they are still there at level 1.
+    const slot = (key: string, rank: number, label: string): SpellSlot => ({ key: x.apprentice ? key : `${x.id}/${key}`, rank, kind: rank ? 'slot' : 'cantrip', label, casting: x.id });
     return [
-      ...Array.from({ length: x.cantrips }, (_, i) => slot(`c-${i}`, 0, x.spontaneous ? 'Cantrip' : 'Prepared cantrip')),
+      ...Array.from({ length: x.cantrips }, (_, i) => slot(`c-${i}`, 0, x.spontaneous || x.apprentice ? 'Cantrip' : 'Prepared cantrip')),
       ...Object.entries(x.slots).flatMap(([r, n]) => Array.from({ length: n }, (_, i) => slot(`${r}-${i}`, Number(r), x.spontaneous ? 'Repertoire spell' : 'Prepared spell'))),
     ];
   });
@@ -237,6 +238,7 @@ export function spellProblems(c: Choices): string[] {
 function archetypeSpellProblems(c: Choices): string[] {
   return castings(c).flatMap((x) => {
     const empty = archetypeSpellSlots(c).filter((s) => s.casting === x.id && !getSpell(c.spells[s.key])).length;
+    if (x.apprentice) return empty ? [`Pick ${empty} more cantrip${empty > 1 ? 's' : ''}.`] : [];
     return empty ? [`${x.name} archetype: ${empty} spell${empty > 1 ? 's' : ''} still to pick.`] : [];
   });
 }

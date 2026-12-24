@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { DEFAULT_SOURCES, SOURCE_BOOKS, booksFor, systemOf, type SystemId } from './rules/sources';
 
 /** Pick which source books a character may use. Books not imported yet are shown but can't be switched on. */
-export function SourcePicker({ system, initial, confirmLabel, onConfirm, onClose }: { system?: SystemId; initial?: string[]; confirmLabel: string; onConfirm: (sources: string[]) => void; onClose: () => void }) {
+export function SourcePicker({ system, initial, confirmLabel, extra, onConfirm, onClose }: { system?: SystemId; initial?: string[]; confirmLabel: string; /** Another button beside the confirm button. */ extra?: ReactNode; onConfirm: (sources: string[]) => void; onClose: () => void }) {
   const [on, setOn] = useState<string[]>(initial?.length ? initial : DEFAULT_SOURCES);
   // Only the books of this character's game (a Starfinder character can't switch on Pathfinder books).
   const books = booksFor(system ?? systemOf(initial));
@@ -30,6 +30,7 @@ export function SourcePicker({ system, initial, confirmLabel, onConfirm, onClose
         </div>
         <div className="source-foot">
           {loadedOn.length === 0 && <span className="small bad">Pick at least one book.</span>}
+          {extra}
           <button className="tray-go" disabled={loadedOn.length === 0} onClick={() => onConfirm(loadedOn)}>{confirmLabel}</button>
         </div>
       </div>

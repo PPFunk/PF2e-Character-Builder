@@ -1,7 +1,7 @@
 // Choices inside abilities and feats (see rules/picks.ts): which ones a character has, what was picked,
 // and what the picks do to the rest of the character. Picks are saved in Choices.picks as
 // "<owner>/<key>" → value, where the owner is a feat slot key, "sub:<option id>" or "class".
-import { CLASS_PICKS, SUBCLASS_PICKS, picksForFeat, type PickDef, type PickOption } from '../rules/picks';
+import { APPRENTICE_SOLAR_TRAITS, CLASS_PICKS, SUBCLASS_PICKS, picksForFeat, type PickDef, type PickOption } from '../rules/picks';
 import { items as ALL_ITEMS, spells as ALL_SPELLS } from '../rules/all';
 import { ancestries } from '../rules/pf2e';
 import { bookOn, isSf } from '../rules/sources';
@@ -9,6 +9,7 @@ import { skillsFor, type FeatDef, type Rank, type Skill, type SpellDef } from '.
 import type { Choices, FeatSlot } from './character';
 import { featSlots, getClass, getFeat, getSubclasses, profsAt, skillRanksAt } from './character';
 import { casterOf } from './spells';
+import { apprenticeOf } from './optional';
 import { deityPickOptions, deityInnateSpells } from './deity';
 import { archetypeInnateSpells, characterPicks } from './archetypes';
 import { subclassGroups } from '../rules/subclasses';
@@ -69,7 +70,9 @@ export function pickProblems(c: Choices, which: 'subclass' | 'other'): string[] 
 /** The solarian's solar weapon with the picked damage type, traits and group. */
 export function solarWeapon(c: Choices): { name: string; damage: string; traits: string[]; category: string; group?: string } {
   const type = pickValue(c, 'class', 'solar-damage') ?? 'Modular';
-  const traits = [pickValue(c, 'class', 'solar-trait-1'), pickValue(c, 'class', 'solar-trait-2')].filter(Boolean) as string[];
+  let traits = [pickValue(c, 'class', 'solar-trait-1'), pickValue(c, 'class', 'solar-trait-2')].filter(Boolean) as string[];
+  // Apprentices get one trait, so not Reach or Two-Hand, which count as two.
+  if (apprenticeOf(c)) traits = traits.filter((t) => APPRENTICE_SOLAR_TRAITS.some((x) => x.id === t)).slice(0, 1);
   return { name: 'Solar weapon', damage: `1d8 ${type}`, traits: ['Attuned', 'Solarian', ...traits], category: 'Martial', group: pickValue(c, 'class', 'solar-group') };
 }
 
