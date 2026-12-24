@@ -40,6 +40,7 @@ import { useRemembered } from './remember';
 import { spellBonuses, type Bonused } from './engine/bonuses';
 import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
 import { clearOwner, PickControls } from './Picks';
+import { heritageActions, heritageText } from './rules/heritageactions';
 import { APPRENTICE_SOLAR_PICKS, CLASS_PICKS, HERITAGE_PICKS, SUBCLASS_PICKS } from './rules/picks';
 import { resistances, type Resistance } from './engine/resistances';
 import { activePicks, extraSpells, featPicks, innateSpells, pickLabel, pickProblems, pickSummary } from './engine/picks';
@@ -414,8 +415,9 @@ function HeritageStep({ c, set }: StepProps) {
       <TileGrid items={heritagesFor(anc.id).filter((x) => bookOn(c.sources, x.source))} selected={c.heritageId} onPick={pick} />
       <h3 className="group">Versatile heritages <small>(any ancestry, in place of the ones above)</small></h3>
       <TileGrid items={versatileHeritages.filter((x) => bookOn(c.sources, x.source))} selected={c.heritageId} onPick={pick} />
-      <Detail title={h?.name} text={h?.summary.replace(/\s*Feats that require [^.]*\.\.\..*$/s, '')} uncommon={h?.rarity === 'uncommon'}>
+      <Detail title={h?.name} text={h && heritageText(h)} uncommon={h?.rarity === 'uncommon'}>
         {h && HERITAGE_PICKS[h.id] && <PickControls c={c} set={set} owner="heritage" defs={HERITAGE_PICKS[h.id]} title={`Your ${h.name} choices`} />}
+        {h && <HeritageActions h={h} />}
         {h && <HeritageFeats c={c} h={h} />}
       </Detail>
     </section>
@@ -1048,6 +1050,16 @@ export function GrantedFeatNames({ names, classId, sources }: { names: string[];
       </Fragment>
     );
   });
+}
+
+/** The special actions the picked heritage gives, with their full rules. */
+function HeritageActions({ h }: { h: Heritage }) {
+  return heritageActions(h).map((a) => (
+    <div key={a.name} className="granted-feat">
+      <h3>{a.name} {a.actions && <span className="act" title={a.actions}>{actionGlyph(a.actions)}</span>} <span className="row-sub">Action you get from {h.name}</span></h3>
+      <ActionRules a={a} />
+    </div>
+  ));
 }
 
 /** Feats that need the picked heritage. Tap one to read it. */
@@ -2181,7 +2193,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
       })}
       <h3>Granted by ancestry, background and class</h3>
       <div className="feat-list flat">
-        {h && <Item id="heritage" name={withPick(h.name, 'heritage')} sub="Heritage"><p>{h.summary}</p></Item>}
+        {h && <Item id="heritage" name={withPick(h.name, 'heritage')} sub="Heritage"><RulesText text={h.summary} /></Item>}
         {s.feats.filter((f) => !s.classFeatures.some((cf) => cf.name === f)).map((name) => {
           const f = getGrantedFeat(name, c.classId, c.sources);
           const from = s.subclasses.find((o) => o.feats?.includes(name));
@@ -2273,10 +2285,12 @@ function actionSections(c: Choices, s: SheetData): ActionSection[] {
       right: use && ok ? <RollCheck className="pill" label={`${x.name} (${use.name})`} bonus={use.total} parts={toLines(use.parts)} /> : undefined }];
   };
   const ancestry = getAncestry(c);
+  const heritage = getHeritage(c);
+  const heritageRows: ActionEntry[] = heritageActions(heritage).map((a) => ({ key: a.name, a, sub: `From ${heritage!.name}` }));
   return [
     { id: 'class', title: `${s.cls.name} actions`, rows: [...classRows, ...featRows('class')] },
     { id: 'archetype', title: 'Archetype actions', note: archetypeNames(c).length ? `from ${archetypeNames(c).join(' and ')}` : undefined, rows: [...givenRows, ...featRows('archetype')] },
-    { id: 'ancestry', title: `${ancestry?.name ?? 'Ancestry'} actions`, note: 'from your ancestry and heritage feats', rows: featRows('ancestry') },
+    { id: 'ancestry', title: `${ancestry?.name ?? 'Ancestry'} actions`, note: 'from your heritage and ancestry feats', rows: [...heritageRows, ...featRows('ancestry')] },
     { id: 'feat', title: 'Skill and general feat actions', rows: featRows('other') },
     { id: 'basic', title: 'Basic actions', note: 'anyone can use these', rows: list(BASIC) },
     { id: 'specialty', title: 'Specialty basic actions', note: 'for special situations', rows: list(SPECIALTY, (n) => caster || !['Cast a Spell', 'Sustain', 'Dismiss'].includes(n)) },
@@ -2286,6 +2300,18 @@ function actionSections(c: Choices, s: SheetData): ActionSection[] {
       rows: list(EXPLORATION, (n) => (n !== 'Refocus' || focus) && (caster || !['Detect Magic', 'Repeat a Spell'].includes(n))) },
     { id: 'downtime', title: 'Downtime activities', note: 'days of rest between adventures; Craft, Earn Income and more are under skill actions', rows: list(DOWNTIME) },
   ].filter((x) => x.rows.length > 0);
+}
+
+/** An action's cost, traits and rules. */
+function ActionRules({ a }: { a: ActionDef }) {
+  return (
+    <div className="feat-detail">
+      {a.actions && <p className="small"><b>Cost</b> {costLabel(a.actions)}</p>}
+      {a.traits.length > 0 && <p className="traits">{a.traits.map((t) => <TraitTag key={t} name={t} />)}</p>}
+      <ActionText text={a.text} name={a.name} actions={a.actions} render={(t) => <RulesText text={t} />} />
+      <p className="small"><a href={aonUrl(a.url)} target="_blank" rel="noreferrer">More on Archives of Nethys</a></p>
+    </div>
+  );
 }
 
 /** One action: name, cost and a short note; tap for the rules. The star adds it to (or takes it off) the Combat tab. */
@@ -2303,12 +2329,7 @@ function ActionRow({ e, open, onToggle, pinned, onPin }: { e: ActionEntry; open:
           aria-label={pinned ? `Take ${a.name} off the Combat tab` : `Add ${a.name} to the Combat tab`}
           title={pinned ? 'On your Combat tab. Tap to remove it.' : 'Add to your Combat tab'}>{pinned ? '★' : '☆'}</button>}
       </div>
-      {open && <div className="feat-detail">
-        {a.actions && <p className="small"><b>Cost</b> {costLabel(a.actions)}</p>}
-        {a.traits.length > 0 && <p className="traits">{a.traits.map((t) => <TraitTag key={t} name={t} />)}</p>}
-        <ActionText text={a.text} name={a.name} actions={a.actions} render={(t) => <RulesText text={t} />} />
-        <p className="small"><a href={aonUrl(a.url)} target="_blank" rel="noreferrer">More on Archives of Nethys</a></p>
-      </div>}
+      {open && <ActionRules a={a} />}
     </div>
   );
 }

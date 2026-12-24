@@ -50,6 +50,7 @@ export const heritages: Heritage[] = [...Object.entries(T.heritages).map(([id, h
   ancestryId: VERSATILE.includes(id) ? 'versatile' : ancestries1.find((a) => h.name.endsWith(a.name))!.id,
   rarity: h.rarity as Heritage['rarity'],
   summary: h.text,
+  url: h.url,
   ...HERITAGE_EFFECTS[id],
 })), ...heritages2, ...sfHeritages];
 

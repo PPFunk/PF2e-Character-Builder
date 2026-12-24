@@ -66,7 +66,7 @@ const HERITAGE_EFFECTS: Record<string, Partial<Heritage>> = {
 };
 
 export const sfHeritages: Heritage[] = Object.entries(T.heritages).map(([id, h]) => ({
-  id, name: h.name, summary: h.text, source: SF,
+  id, name: h.name, summary: h.text, url: h.url, source: SF,
   ancestryId: VERSATILE.includes(h.ancestry) ? 'versatile' : h.ancestry,
   rarity: (h.rarity === 'common' ? 'common' : 'uncommon') as Heritage['rarity'],
   ...HERITAGE_EFFECTS[id],

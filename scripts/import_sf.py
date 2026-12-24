@@ -190,8 +190,12 @@ def items():
 def actions():
     out = []
     for s in search("action") + search("skill-general-action"):
+        # Frequency, trigger and requirements sit above the rules text; show them first, like the Pathfinder actions.
+        body = A.feat_body(s["markdown"])
+        head = "\n".join(f"**{k}** {A.clean(v)}" for k, v in re.findall(r"\*\*(Frequency|Trigger|Requirements|Cost)\*\*([^\n]+)", s["markdown"].partition("\n---\n")[0])
+                         if f"**{k}**" not in body) if "\n---\n" in s["markdown"] else ""
         out.append({"name": s["name"], "actions": s.get("actions") or "", "traits": [t for t in s.get("trait", [])],
-                    "url": url(s["url"]), "text": A.feat_body(s["markdown"])})
+                    "url": url(s["url"]), "text": f"{head}\n{body}" if head else body})
     # Which skill actions each skill has, and whether they need training, from the skill pages.
     by_slug = {}
     for a in out:
