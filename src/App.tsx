@@ -12,7 +12,7 @@ import {
 } from './engine/character';
 import type { FeatSlot, SpellUse } from './engine/character';
 import { armorCategories, bonusContext, heritageFeats, freshUse, handOptions, handsUsed, prof, profPart, wieldedWeapons } from './engine/character';
-import { archetypeCastingRanks, archetypeSpellSlots, spellRoll, casterOf, castingRanks, focusPool, fontPool, getSpell, grantedSpells, RANK_LABEL, spellProblems, spellSlots, spellsForSlot, canRepeat, nextSlot, slotGroup } from './engine/spells';
+import { archetypeCastingRanks, archetypeSpellSlots, slotsFromFeat, spellRoll, casterOf, castingRanks, focusPool, fontPool, getSpell, grantedSpells, RANK_LABEL, spellProblems, spellSlots, spellsForSlot, canRepeat, nextSlot, slotGroup } from './engine/spells';
 import type { GrantedSpell, SpellSlot } from './engine/spells';
 import type { SpellDef } from './rules/types';
 import { BOOST_LEVELS, maxSkillRank, skillIncreaseLevels } from './rules/progression';
@@ -42,7 +42,7 @@ import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
 import { clearOwner, PickControls } from './Picks';
 import { APPRENTICE_SOLAR_PICKS, CLASS_PICKS, HERITAGE_PICKS, SUBCLASS_PICKS } from './rules/picks';
 import { resistances, type Resistance } from './engine/resistances';
-import { activePicks, featPicks, pickedSpells, pickLabel, pickProblems, pickSummary } from './engine/picks';
+import { activePicks, extraSpells, featPicks, innateSpells, pickLabel, pickProblems, pickSummary } from './engine/picks';
 import { toLines, type BreakdownLine } from './engine/dice';
 import { archetypeAlchemy, bestVariant, bombAttack, bombAttackParts, itemDamageParts, itemDamageFor, dailyFormulas, dailyItems, formulaBook, formulaProblems, formulaSlots, formulasForSlot, getFormula, hasAlchemy, isAlchemist, isApprenticeAlchemist, itemHealing, preparedCount, preparedItems, vialMax } from './engine/alchemy';
 import type { Formula, FormulaSlot } from './engine/alchemy';
@@ -406,7 +406,7 @@ function HeritageStep({ c, set }: StepProps) {
   const anc = getAncestry(c);
   const h = getHeritage(c);
   if (!anc) return <p className="empty">Choose an ancestry first. Each ancestry has its own heritages.</p>;
-  const pick = (id: string) => set({ heritageId: id });
+  const pick = (id: string) => id !== c.heritageId && set({ picks: clearOwner(c, 'heritage').picks, heritageId: id });
   return (
     <section>
       <p className="hint">A heritage is a smaller group within your ancestry, with its own special ability. Pick one.</p>
@@ -415,7 +415,7 @@ function HeritageStep({ c, set }: StepProps) {
       <h3 className="group">Versatile heritages <small>(any ancestry, in place of the ones above)</small></h3>
       <TileGrid items={versatileHeritages.filter((x) => bookOn(c.sources, x.source))} selected={c.heritageId} onPick={pick} />
       <Detail title={h?.name} text={h?.summary.replace(/\s*Feats that require [^.]*\.\.\..*$/s, '')} uncommon={h?.rarity === 'uncommon'}>
-        {h && HERITAGE_PICKS[h.id] && <PickControls c={c} set={set} owner={`heritage:${h.id}`} defs={HERITAGE_PICKS[h.id]} title={`Your ${h.name} choices`} />}
+        {h && HERITAGE_PICKS[h.id] && <PickControls c={c} set={set} owner="heritage" defs={HERITAGE_PICKS[h.id]} title={`Your ${h.name} choices`} />}
         {h && <HeritageFeats c={c} h={h} />}
       </Detail>
     </section>
@@ -798,6 +798,7 @@ function LevelControl({ c, set }: StepProps) {
 
 function FeatsStep({ c, set }: StepProps) {
   const [picking, setPicking] = useState<FeatSlot | null>(null);
+  const [pickingSpell, setPickingSpell] = useState<SpellSlot | null>(null);
   const cls = getClass(c);
   if (!cls) return <p className="empty">Choose a class first. It decides which feats you get and when.</p>;
   const slots = featSlots(c);
@@ -828,7 +829,8 @@ function FeatsStep({ c, set }: StepProps) {
                   {pre?.status === 'unmet' && <span className="flag bad" title={pre.unmet.join('; ')}>Requirement not met</span>}
                   <span className="chev">›</span>
                 </button>
-                {f && <PickControls c={c} set={set} owner={slot.key} defs={featPicks(c, slot, f)} />}
+                {f && <PickControls c={c} set={set} owner={slot.key} defs={featPicks(c, slot, f).filter((d) => (d.level ?? slot.level) <= c.level)} />}
+                {f && <FeatSpellSlots c={c} feat={f.name} onPick={setPickingSpell} />}
                 </div>
               );
             })}
@@ -842,6 +844,7 @@ function FeatsStep({ c, set }: StepProps) {
           </div>
         );
       })}
+      {pickingSpell && <SpellPicker c={c} set={set} slot={pickingSpell} onClose={() => setPickingSpell(null)} />}
       {picking && <FeatPicker c={c} slot={picking} onClose={() => setPicking(null)}
         onPick={(id) => { const cl = id === c.feats[picking.key] ? { feats: c.feats } : clearOwner(c, picking.key); set({ ...cl, feats: { ...cl.feats, [picking.key]: id } }); setPicking(null); }}
         onClear={() => { const cl = clearOwner(c, picking.key); const next = { ...cl.feats }; delete next[picking.key]; set({ ...cl, feats: next }); setPicking(null); }} />}
@@ -1165,7 +1168,7 @@ function SpellsStep({ c, set }: StepProps) {
       ))}
       {granted.length > 0 && (
         <div className="level-block">
-          <h3 className="level-title">Spells you get automatically</h3>
+          <h3 className="level-title">Spells you already have</h3>
           <GrantedSpells list={granted} />
         </div>
       )}
@@ -1193,6 +1196,25 @@ function SpellsStep({ c, set }: StepProps) {
 
 const castingTitle = (x: Casting) => (x.apprentice ? `Apprentice ${x.name}` : `${x.name} archetype`);
 
+function ArchetypeSlot({ c, slot, onPick }: { c: Choices; slot: SpellSlot; onPick: (s: SpellSlot) => void }) {
+  const sp = getSpell(c.spells[slot.key]);
+  return (
+    <button className={`slot ${sp ? 'filled' : ''}`} onClick={() => onPick(slot)}>
+      <span className="ring small"><Icon name={slot.rank === 0 ? 'sparkle' : 'spells'} size={18} /></span>
+      <span className="slot-label"><small>{slot.label}{slot.rank ? ` · ${RANK_LABEL(slot.rank).toLowerCase()}` : ''}</small>{sp?.name ?? 'Choose a spell'}</span>
+      {sp && sp.rarity !== 'common' && <span className="flag rare-flag">{sp.rarity}</span>}
+      <span className="chev">›</span>
+    </button>
+  );
+}
+
+/** Spells an archetype feat lets you pick, right under the feat. They are the same slots as on the Spells step. */
+function FeatSpellSlots({ c, feat, onPick }: { c: Choices; feat: string; onPick: (s: SpellSlot) => void }) {
+  const slots = slotsFromFeat(c, feat);
+  if (!slots.length) return null;
+  return <div className="picks"><span className="picks-title">Spells from this feat</span>{slots.map((s) => <ArchetypeSlot key={s.key} c={c} slot={s} onPick={onPick} />)}</div>;
+}
+
 /** The spells each archetype asks you to pick, under its own heading. */
 function ArchetypeSpells({ c, onPick }: { c: Choices; onPick: (s: SpellSlot) => void }) {
   const slots = archetypeSpellSlots(c);
@@ -1206,22 +1228,12 @@ function ArchetypeSpells({ c, onPick }: { c: Choices; onPick: (s: SpellSlot) => 
             ? <p className="small">{x.tradition} spells, using {ATTRIBUTE_NAMES[x.attr]}. {x.apprentice ? 'You know two cantrips and can cast them as often as you like.' : x.spontaneous ? 'You can cast any spell you pick here with a slot of its rank.' : 'Each spell you prepare fills one slot.'}</p>
             : x.apprentice ? <p className="small warn-text">Pick your {trainingGroups(c)[0]?.label.toLowerCase() ?? 'subclass'} on the Subclass step first. It decides which spell list you use.</p>
             : <p className="small warn-text">Finish the choices under {x.name} Dedication on the Feats step first. They decide which spell list you use.</p>}
-          {slots.filter((s) => s.casting === x.id).map((slot) => {
-            const sp = getSpell(c.spells[slot.key]);
-            return (
-              <button key={slot.key} className={`slot ${sp ? 'filled' : ''}`} onClick={() => onPick(slot)}>
-                <span className="ring small"><Icon name={slot.rank === 0 ? 'sparkle' : 'spells'} size={18} /></span>
-                <span className="slot-label"><small>{slot.label}{slot.rank ? ` · ${RANK_LABEL(slot.rank).toLowerCase()}` : ''}</small>{sp?.name ?? 'Choose a spell'}</span>
-                {sp && sp.rarity !== 'common' && <span className="flag rare-flag">{sp.rarity}</span>}
-                <span className="chev">›</span>
-              </button>
-            );
-          })}
+          {slots.filter((s) => s.casting === x.id).map((slot) => <ArchetypeSlot key={slot.key} c={c} slot={slot} onPick={onPick} />)}
         </div>
       ))}
       {focus.length > 0 && (
         <div className="level-block">
-          <h3 className="level-title">Spells from archetype feats</h3>
+          <h3 className="level-title">Focus spells from feats</h3>
           <GrantedSpells list={focus} />
         </div>
       )}
@@ -2004,10 +2016,10 @@ function CastRow({ c, fromSlot = false, id, spell, sub, action, open, onToggle, 
   );
 }
 
-/** Innate spells from ancestry feats (Otherworldly Magic...): Charisma, trained (expert at 12th), or your class rank if higher. */
+/** Innate spells from heritages and ancestry feats (Otherworldly Magic...): Charisma, trained (expert at 12th), or your class rank if higher. */
 function InnateSpells({ c, s }: { c: Choices; s: SheetData }) {
   const [open, setOpen] = useState<string | null>(null);
-  const list = pickedSpells(c).filter((x) => x.innate);
+  const list = innateSpells(c);
   if (!list.length) return null;
   const rank = Math.max(s.level >= 12 ? 2 : 1, s.spell?.rank ?? 0) as Rank;
   const cha = s.attrs.cha;
@@ -2037,7 +2049,6 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
   const cantrips = [
     ...spellSlots(c).filter((x) => x.rank === 0 && x.kind !== 'choice').map((x) => getSpell(c.spells[x.key])).filter((x): x is SpellDef => Boolean(x)).map((spell) => ({ spell, why: '' })),
     ...granted.filter((g) => g.spell?.type === 'Cantrip').map((g) => ({ spell: g.spell!, why: g.why })),
-    ...pickedSpells(c).filter((x) => !x.innate && x.spell.type === 'Cantrip').map((x) => ({ spell: x.spell, why: x.why })),
   ];
   // Focus spells from the class and from archetypes share one pool, but each uses its own spell DC.
   const archetypeGiven = archetypeFocusSpells(c);
@@ -2052,7 +2063,7 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
   return (
     <div className="casting">
       <div className="casting-head">
-        <h3>Spells <small className="row-sub">{!caster ? (s.casting[0]?.apprentice ? 'From your apprenticeship' : 'From your archetype') : caster.focusOnly ? 'Focus spells only' : caster.spontaneous ? 'Spontaneous: any spell you know can use a slot of its rank' : 'Prepared: each slot holds the spell you prepared'}</small></h3>
+        <h3>Spells <small className="row-sub">{!caster ? (s.casting[0]?.apprentice ? 'From your apprenticeship' : 'From your feats') : caster.focusOnly ? 'Focus spells only' : caster.spontaneous ? 'Spontaneous: any spell you know can use a slot of its rank' : 'Prepared: each slot holds the spell you prepared'}</small></h3>
         <span className="rest-buttons">
           {focusMax > 0 && (
             <button className="reset" disabled={Math.min(used.focus, focusMax) === 0} onClick={() => setUsed({ focus: Math.min(used.focus, focusMax) - 1 })}
@@ -2091,7 +2102,7 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
               onTap={caster?.spontaneous ? (i) => setUsed({ ranks: { ...used.ranks, [r.rank]: Math.max(0, r.total - (i + 1)) } }) : undefined} />
               <small className="row-sub">{left} of {r.total} left</small></h4>
             {known.map((x) => x.spell ? (
-              <CastRow c={c} open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} attackParts={s.spell!.parts} rank={r.rank} fromSlot key={x.key} id={x.key} spell={x.spell} sub={x.curriculum ? 'Curriculum slot' : x.spell.rank < r.rank ? `heightened to ${RANK_LABEL(r.rank).toLowerCase()}` : undefined}
+              <CastRow c={c} open={open} onToggle={setOpen} dc={s.spell!.dc} attack={s.spell!.attack} attackParts={s.spell!.parts} rank={r.rank} fromSlot key={x.key} id={x.key} spell={x.spell} sub={x.why ? `${x.why}, always prepared` : x.curriculum ? 'Curriculum slot' : x.spell.rank < r.rank ? `heightened to ${RANK_LABEL(r.rank).toLowerCase()}` : undefined}
                 action={caster?.spontaneous
                   ? <button className="use" disabled={left <= 0} onClick={() => setUsed({ ranks: { ...used.ranks, [r.rank]: (used.ranks[r.rank] ?? 0) + 1 } })}>Use</button>
                   : <button className={`use ${x.used ? 'spent' : ''}`} onClick={() => setUsed({ slots: { ...used.slots, [x.key]: !x.used } })} title={x.used ? 'Tap to undo' : 'Cast this spell'}>{x.used ? 'Used' : 'Use'}</button>} />
@@ -2103,6 +2114,7 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
         const at = { c, open, onToggle: setOpen, dc: x.dc, attack: x.attack, attackParts: x.parts };
         const known = [
           ...archetypeSpellSlots(c).filter((y) => y.casting === x.id && y.rank === 0).map((y) => getSpell(c.spells[y.key])).filter((y): y is SpellDef => Boolean(y)).map((spell) => ({ spell, why: undefined as string | undefined })),
+          ...extraSpells(c).filter((e) => e.casting === x.id && e.spell.type === 'Cantrip').map((e) => ({ spell: e.spell, why: e.why })),
           ...archetypeGiven.filter((g) => g.casting === x.id && g.spell?.type === 'Cantrip').map((g) => ({ spell: g.spell!, why: g.why })),
         ];
         return (
@@ -2169,7 +2181,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
       })}
       <h3>Granted by ancestry, background and class</h3>
       <div className="feat-list flat">
-        {h && <Item id="heritage" name={withPick(h.name, `heritage:${h.id}`)} sub="Heritage"><p>{h.summary}</p></Item>}
+        {h && <Item id="heritage" name={withPick(h.name, 'heritage')} sub="Heritage"><p>{h.summary}</p></Item>}
         {s.feats.filter((f) => !s.classFeatures.some((cf) => cf.name === f)).map((name) => {
           const f = getGrantedFeat(name, c.classId, c.sources);
           const from = s.subclasses.find((o) => o.feats?.includes(name));

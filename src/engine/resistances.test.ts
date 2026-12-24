@@ -35,7 +35,7 @@ describe('resistances', () => {
     expect(resistances(c)[0].unpicked).toBe(true);
     expect(pickProblems(c, 'heritage')).toHaveLength(1);
     expect(pickProblems(c, 'subclass')).toEqual([]);
-    const done = { ...c, picks: { 'heritage:elementheart-kobold/element': 'metal' } };
+    const done = { ...c, picks: { 'heritage/element': 'metal' } };
     expect(short(done)).toEqual(['Sonic 2']);
     expect(pickProblems(done, 'heritage')).toEqual([]);
   });

@@ -191,9 +191,10 @@ export const CASTING: Record<string, { attr: Attribute; tradition: string | null
   Mystic: { attr: 'wis', tradition: null, spontaneous: true, cantrips: 2, breadth: 'Expanded Connection' },
   Witchwarper: { attr: 'int', tradition: null, spontaneous: true, cantrips: 2, breadth: 'Quantum Breadth' },
 };
-/** Attribute and tradition for archetypes that only ever give focus spells. */
+/** Attribute and tradition for archetypes, and classes, that only ever give focus spells. */
 export const FOCUS_ONLY: Record<string, { attr: Attribute; tradition: string }> = {
   Champion: { attr: 'cha', tradition: 'Divine' }, 'Blessed One': { attr: 'cha', tradition: 'Divine' }, Beastmaster: { attr: 'cha', tradition: 'Primal' },
+  Monk: { attr: 'wis', tradition: 'Divine or occult' }, Ranger: { attr: 'wis', tradition: 'Primal' },
 };
 /** Focus spells and composition cantrips. 'sub' = the first focus spell of the option picked with the dedication. */
 export const FOCUS_SPELLS: Record<string, string> = {

@@ -23,6 +23,8 @@ export interface PickOption {
   lore?: string;
   /** Spells added to your repertoire as signature spells, by rank (Xenodruid Bond). */
   spells?: Record<number, string>;
+  /** A witch's lesson: the hex gained and the spell the familiar learns. */
+  hex?: string; learns?: string;
 }
 
 export type PickKind =
@@ -37,8 +39,7 @@ export type PickKind =
   | { kind: 'group' }
   /** An ancestry (Adopted Ancestry): its ancestry feats open up. */
   | { kind: 'ancestry' }
-  /** A spell you can cast as an innate spell. `traditions`: lists to pick from; 'other' = not your class's own. */
-  | { kind: 'spell'; traditions: string[] | 'other'; ranks: number[]; perDay?: number; innate?: boolean; /** Take the tradition from another pick of this feat. */ traditionFrom?: string; /** Only these spells (by name). */ only?: string[] }
+  | SpellPick
   /** A feat of a type and level (Natural Ambition, General Training, Ancestral Paragon). */
   | { kind: 'feat'; type: SlotType; /** 'slot': the level of the slot this feat is in; 'half': half of that. */ level: number | 'slot' | 'half'; trait?: string;
       /** A feat of this class, whatever class the character is (Basic Maneuver). */ of?: string; /** An archetype's dedication feat (Social Purview), or only a multiclass one (Multitalented). */ dedication?: 'any' | 'multiclass' }
@@ -50,12 +51,71 @@ export type PickKind =
   /** Anything else: the player writes it down. */
   | { kind: 'text'; placeholder: string };
 
+/** Focus spells and gifts that depend on the character or on subclass text; engine/picks.ts works out the names. */
+export type SpellSource = 'order' | 'mystery' | 'mystery-domain' | 'mystery-domain-advanced' | 'paradox' | 'connection' | 'connection-advanced' | 'crossblood';
+
+/** A spell of your choice. Without `innate` or `use` it is one more spell your class knows. */
+export interface SpellPick {
+  kind: 'spell';
+  /** Lists to pick from. 'own' = your class's (or the archetype's) list, 'other' = any list but that one, 'adapted' = the list Adapted Cantrip took from. */
+  traditions: string[] | 'own' | 'other' | 'adapted';
+  /** 0 = cantrips. 'castable' = every rank you have slots for. */
+  ranks: number[] | 'castable';
+  /** An innate spell, cast `perDay` times a day (at will without it). */
+  innate?: boolean; perDay?: number;
+  /** Cast at this rank instead of the spell's own. */
+  castRank?: number;
+  /** 'focus': a focus spell of `of`. 'mastered': always prepared, in a slot of its own. 'note': only written down. */
+  use?: 'focus' | 'mastered' | 'note';
+  /** The class whose focus spell it is. */
+  of?: string;
+  /** Take the tradition from another pick of this feat. */
+  traditionFrom?: string;
+  /** Only these spells (by name). */
+  only?: string[];
+  source?: SpellSource;
+  /** Leave out spells that are on your own list too (Mysterious Repertoire). */
+  notOwn?: boolean;
+  /** Only spells with this trait, or whose name starts like this. */
+  trait?: string; named?: string;
+  /** Can't go in higher slots (Adaptive Adept). */
+  noHeighten?: boolean;
+  /** Goes in the repertoire at your highest rank (Greater Crossblooded Evolution). */
+  atTop?: boolean;
+  /** Every pick of this feat needs a different rank (Spell Mastery). */
+  differentRanks?: boolean;
+}
+
 export interface PickDef { key: string; label: string; pick: PickKind; /** Unlocks at this level (class features). */ level?: number; /** May be left empty. */ optional?: boolean }
 
 const skillTraining = (label = 'Skill'): PickDef => ({ key: 'skill', label, pick: { kind: 'skill', trains: true } });
 const cantrip = (traditions: string[] | 'other', label = 'Cantrip'): PickDef[] => [{ key: 'spell', label, pick: { kind: 'spell', traditions, ranks: [0], innate: true } }];
 const dailySpell = (key: string, label: string, traditions: string[], rank: number): PickDef =>
   ({ key, label, pick: { kind: 'spell', traditions, ranks: [rank], perDay: 1, innate: true } });
+
+/** An innate spell from a short list, cast once a day at a fixed rank. */
+const dailyFrom = (key: string, label: string, tradition: string, only: string[], castRank: number): PickDef =>
+  ({ key, label, pick: { kind: 'spell', traditions: [tradition], ranks: [], only, perDay: 1, innate: true, castRank } });
+const focusSpell = (of: string, label: string, only: string[]): PickDef[] => [{ key: 'spell', label, pick: { kind: 'spell', traditions: [], ranks: [], only, use: 'focus', of } }];
+const focusFrom = (of: string, label: string, source: SpellSource, optional = false): PickDef[] =>
+  [{ key: 'spell', label, optional, pick: { kind: 'spell', traditions: [], ranks: [], source, use: 'focus', of } }];
+/** One more spell of every rank you can cast; each rank opens with its slots. */
+const oneOfEachRank: PickDef[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((r) =>
+  ({ key: `rank-${r}`, label: `Rank ${r} spell`, level: r === 10 ? 19 : r * 2 - 1, pick: { kind: 'spell', traditions: 'own', ranks: [r] } }));
+/** Spells picked again each day: optional, so they never hold up finishing a character. */
+const today = (label: string, pick: Partial<SpellPick>): PickDef[] => [{ key: 'spell', label, optional: true, pick: { kind: 'spell', traditions: 'own', ranks: 'castable', ...pick } }];
+
+const lesson = (id: string, name: string, hex: string, learns?: string): PickOption =>
+  ({ id, name: `Lesson of ${name}`, note: `${hex}; familiar learns ${learns ?? 'a spell of your choice'}`, hex, learns });
+const BASIC_LESSONS = [lesson('dreams', 'Dreams', 'Veil of Dreams', 'Sleep'), lesson('elements', 'the Elements', 'Elemental Betrayal'), lesson('life', 'Life', 'Life Boost', 'Spirit Link'),
+  lesson('protection', 'Protection', 'Blood Ward', 'Mystic Armor'), lesson('vengeance', 'Vengeance', 'Needle of Vengeance', 'Phantom Pain')];
+const GREATER_LESSONS = [lesson('mischief', 'Mischief', "Deceiver's Cloak", 'Mad Monkeys'), lesson('shadow', 'Shadow', 'Malicious Shadow', 'Chilling Darkness'),
+  lesson('snow', 'Snow', 'Personal Blizzard', 'Wall of Wind')];
+const MAJOR_LESSONS = [lesson('death', 'Death', 'Curse of Death', 'Raise Dead'), lesson('renewal', 'Renewal', 'Restorative Moment', 'Field of Life')];
+const lessonPick = (options: PickOption[]): PickDef[] => [{ key: 'lesson', label: 'Lesson', pick: { kind: 'list', options } }];
+/** Lesson of the Elements: the familiar learns one of these. */
+export const ELEMENT_LESSON_SPELL: PickDef = { key: 'learns', label: 'Spell your familiar learns',
+  pick: { kind: 'spell', traditions: [], ranks: [], only: ['Breathe Fire', 'Gust of Wind', 'Hydraulic Push', 'Pummeling Rubble'] } };
 
 const animal = (id: string, name: string, attacks: [string, string, string[]][]): PickOption => ({
   id, name, note: attacks.map(([n, d]) => `${n} ${d}`).join(', '),
@@ -112,8 +172,14 @@ export const SUBCLASS_PICKS: Record<string, PickDef[]> = {
   'fighting-style-erudite-warrior': [{ key: 'lore', label: 'Lore skill', pick: { kind: 'lore' } }],
 };
 
-/** Choices inside heritages, by heritage id. */
+/** Choices inside heritages, by heritage id: a cantrip cast as an innate spell, or an element that sets a resistance. */
 export const HERITAGE_PICKS: Record<string, PickDef[]> = {
+  'fey-touched-gnome': cantrip(['Primal'], 'Primal cantrip'),
+  'wellspring-gnome': [
+    { key: 'tradition', label: 'Tradition', pick: { kind: 'list', options: ['Arcane', 'Divine', 'Occult'].map((t) => ({ id: t, name: t })) } },
+    { key: 'spell', label: 'Cantrip', pick: { kind: 'spell', traditions: [], ranks: [0], innate: true, traditionFrom: 'tradition' } }],
+  'spellhorn-kobold': cantrip(['Arcane'], 'Arcane cantrip'),
+  'sf-dreamer-barathu': cantrip(['Occult'], 'Occult cantrip'),
   'elementheart-kobold': [{ key: 'element', label: 'Elemental benefactor', pick: { kind: 'list', options:
     ([['Air', 'cold'], ['Earth', 'electricity'], ['Fire', 'fire'], ['Metal', 'sonic'], ['Water', 'acid'], ['Wood', 'poison']] as const)
       .map(([name, type]) => ({ id: name.toLowerCase(), name, note: `${type} resistance`, damageType: type })) } }],
@@ -161,8 +227,6 @@ export const FEAT_PICKS: Record<string, PickDef[]> = {
   'Bloodline Mutation': [resistPick(['Acid', 'Cold', 'Electricity', 'Fire', 'Sonic', 'Void'], 'Resistance 20 (if you chose that)', true)],
   'Skill Training': [skillTraining()],
   'Natural Skill': [skillTraining('First skill'), { key: 'skill2', label: 'Second skill', pick: { kind: 'skill', trains: true } }],
-  'Arcane Evolution': [skillTraining()],
-  'Occult Evolution': [skillTraining()],
   Assurance: [{ key: 'skill', label: 'Skill', pick: { kind: 'skill', need: 'trained' } }],
   'Domain Initiate': [domainPick()],
   "Deity's Domain": [domainPick()],
@@ -206,13 +270,59 @@ export const FEAT_PICKS: Record<string, PickDef[]> = {
   'Bone Magic': [{ key: 'tradition', label: 'Tradition', pick: { kind: 'list', options: [{ id: 'Occult', name: 'Occult' }, { id: 'Primal', name: 'Primal' }] } },
     { key: 'spell', label: 'Cantrip', pick: { kind: 'spell', traditions: ['Occult', 'Primal'], ranks: [0], innate: true, traditionFrom: 'tradition' } }],
   'Adapted Cantrip': [{ key: 'spell', label: 'Cantrip from another tradition', pick: { kind: 'spell', traditions: 'other', ranks: [0] } }],
-  'Adaptive Adept': [{ key: 'spell', label: 'Cantrip or 1st-rank spell (same tradition as Adapted Cantrip)', pick: { kind: 'spell', traditions: 'other', ranks: [0, 1] } }],
+  'Adaptive Adept': [{ key: 'spell', label: 'Cantrip or 1st-rank spell (same tradition as Adapted Cantrip)', pick: { kind: 'spell', traditions: 'adapted', ranks: [0, 1], noHeighten: true } }],
   'Otherworldly Acumen': [dailySpell('spell', '2nd-rank spell (once per day)', ['Arcane', 'Divine', 'Occult', 'Primal'], 2)],
   'Evolved Spellhorn': [dailySpell('spell1', '1st-rank arcane spell (once per day)', ['Arcane'], 1), dailySpell('spell2', '2nd-rank arcane spell (once per day)', ['Arcane'], 2)],
   'Resplendent Spellhorn': [dailySpell('spell1', '3rd-rank arcane spell (once per day)', ['Arcane'], 3), dailySpell('spell2', '4th-rank arcane spell (once per day)', ['Arcane'], 4)],
   'Psychic Master': [dailySpell('spell', '2nd-rank occult spell (once per day)', ['Occult'], 2)],
   'Psychic Mastery': [dailySpell('spell', '2nd-rank occult spell (once per day)', ['Occult'], 2)],
   'Psychic Paragon': [dailySpell('spell', '6th-rank occult spell (once per day)', ['Occult'], 6)],
+  'Extraplanar Supplication': [dailyFrom('spell', 'Bless or bane (once per day)', 'Divine', ['Bless', 'Bane'], 1)],
+  'Celestial Magic': ['First', 'Second'].map((n, i) => dailyFrom(`spell${i + 1}`, `${n} spell (once per day)`, 'Divine',
+    ['Clear Mind', 'Everlight', 'Humanoid Form', 'Revealing Light', 'Share Life', 'Sure Footing'], 2)),
+  'Fiendish Magic': ['First', 'Second'].map((n, i) => dailyFrom(`spell${i + 1}`, `${n} spell (once per day)`, 'Divine',
+    ['Disguise Magic', 'False Vitality', 'Invisibility', 'See the Unseen', 'Shatter', 'Paranoia'], 2)),
+  // Every coven's spells, then the ones the listed hags add, up to 4th rank.
+  'Hag Magic': [dailyFrom('spell', 'Coven spell (once per day)', 'Occult', ['Augury', 'Charm', 'Clairaudience', 'Clairvoyance', 'Dream Message', 'Illusory Disguise',
+    'Nightmare', 'Earthbind', 'Humanoid Form', 'Water Walk', 'Honeyed Words', "Outcast's Curse"], 4)],
+  'Summon Nephilim Kin': [dailyFrom('spell', 'Summoning spell (once per day)', 'Divine', ['Summon Celestial', 'Summon Fiend', 'Summon Monitor'], 5)],
+  'Expansive Verse': today("Today's 2nd-rank occult spell (once per day)", { traditions: ['Occult'], ranks: [2], innate: true, perDay: 1 }),
+  // More spells for spellcasters.
+  'Cantrip Expansion': ['First', 'Second'].map((n, i) => ({ key: `spell${i + 1}`, label: `${n} extra cantrip`, pick: { kind: 'spell', traditions: 'own', ranks: [0] } })),
+  'Deep Lore': oneOfEachRank,
+  'Greater Mental Evolution': oneOfEachRank,
+  'Mysterious Repertoire': [{ key: 'spell', label: 'Spell from another tradition', pick: { kind: 'spell', traditions: 'other', ranks: 'castable', notOwn: true } }],
+  'Multiverse Magic': [{ key: 'other-spell', label: 'Spell from another tradition', pick: { kind: 'spell', traditions: 'other', ranks: 'castable', notOwn: true } }],
+  'Esoteric Polymath': today("Today's spell from your book", {}),
+  'Arcane Evolution': [skillTraining(), ...today("Today's spell from your book", {})],
+  'Occult Evolution': [skillTraining(), ...today("Today's mental spell", { traditions: ['Occult'], trait: 'Mental' })],
+  'Data Bond': today("Today's bond spell", { only: ['Instant Virus', 'Mending', 'Summon Construct', 'Summon Robot'] }),
+  'Life Bond': today("Today's bond spell", { only: ['Summon Animal', 'Summon Elemental', 'Summon Fey', 'Summon Plant or Fungus'] }),
+  'Crossblooded Evolution': [{ key: 'bloodline', label: 'Second bloodline', pick: { kind: 'subclass', classId: 'sorcerer', group: 'bloodline' } }],
+  'Greater Crossblooded Evolution': ['First', 'Second', 'Third'].map((n, i) =>
+    ({ key: `spell${i + 1}`, label: `${n} gift from your second bloodline`, optional: i > 0, pick: { kind: 'spell', traditions: [], ranks: [], source: 'crossblood', atTop: true } })),
+  'Spell Mastery': ['First', 'Second', 'Third', 'Fourth'].map((n, i) =>
+    ({ key: `spell${i + 1}`, label: `${n} mastered spell`, pick: { kind: 'spell', traditions: 'own', ranks: [1, 2, 3, 4, 5, 6, 7, 8, 9], use: 'mastered', differentRanks: true } })),
+  'Rites of Convocation': [{ key: 'spell', label: 'Summon spell', pick: { kind: 'spell', traditions: 'own', ranks: 'castable', named: 'Summon ', use: 'note' } }],
+  // Focus spells of your choice.
+  'Basic Lesson': lessonPick(BASIC_LESSONS),
+  'Greater Lesson': lessonPick([...GREATER_LESSONS, ...BASIC_LESSONS]),
+  'Major Lesson': lessonPick([...MAJOR_LESSONS, ...GREATER_LESSONS, ...BASIC_LESSONS]),
+  'Initiate Warden': focusSpell('Ranger', 'Warden spell', ['Gravity Weapon', 'Heal Companion', 'Magic Hide']),
+  'Advanced Warden': focusSpell('Ranger', 'Warden spell', ['Animal Feature', 'Enlarge Companion', "Hunter's Luck", 'Soothing Mist']),
+  'Masterful Warden': focusSpell('Ranger', 'Warden spell', ['Ephemeral Tracking', "Ranger's Bramble"]),
+  'Peerless Warden': focusSpell('Ranger', 'Warden spell', ["Hunter's Vision", 'Terrain Transposition']),
+  'Qi Spells': focusSpell('Monk', 'Qi spell', ['Inner Upheaval', 'Qi Rush']),
+  'Advanced Qi Spells': focusSpell('Monk', 'Qi spell', ['Qi Blast', 'Shrink the Span']),
+  'Master Qi Spells': focusSpell('Monk', 'Qi spell', ["Medusa's Wrath", 'Touch of Death']),
+  'Grandmaster Qi Spells': focusSpell('Monk', 'Qi spell', ['Embrace Nothingness', 'Qi Form']),
+  'Order Magic': focusFrom('Druid', "Another order's spell", 'order'),
+  'Domain Acumen': focusFrom('Oracle', 'Domain spell', 'mystery-domain'),
+  'Domain Fluency': focusFrom('Oracle', 'Advanced domain spell', 'mystery-domain-advanced'),
+  'Diverse Mystery': focusFrom('Oracle', 'Revelation spell', 'mystery'),
+  'Paradoxical Mystery': focusFrom('Oracle', "Today's domain or revelation spell", 'paradox', true),
+  'New Epiphany': focusFrom('Mystic', 'Epiphany spell', 'connection'),
+  'Syncretic Epiphany': focusFrom('Mystic', 'Advanced epiphany spell', 'connection-advanced'),
 };
 
 /** Attribute each save uses, for the save picker. */
@@ -253,7 +363,6 @@ export const SF_FEAT_PICKS: Record<string, PickDef[]> = {
   ] } }],
   'Adapted Augmentations': [{ key: 'item', label: 'Augmentation', pick: { kind: 'text', placeholder: 'a common augmentation, item level 1 or less' } }],
   'Augmented Body': [{ key: 'item', label: 'Augmentation', pick: { kind: 'text', placeholder: 'an augmentation up to your level' } }],
-  'Multiverse Magic': [{ key: 'spell', label: 'Spell from another tradition', pick: { kind: 'text', placeholder: 'spell name' } }],
 };
 
 // Archetype feats. Devout Blessing offers the champion's blessings.

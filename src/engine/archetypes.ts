@@ -16,7 +16,7 @@ import { armorCategories, attributesAt, featSlots, getAncestry, getClass, getFea
 import type { Choices, FeatSlot, PrereqStatus } from './character';
 import { deityFocusSpells, getDeity } from './deity';
 import { apprenticeKey, apprenticeKind, apprenticeOf, hasRule, trainingOptions } from './optional';
-import { pickValue } from './picks';
+import { pickFocusSpells, pickValue } from './picks';
 import { casterOf, spellByName } from './spells';
 
 const TRADITION_SKILL: Record<string, Skill> = { Arcane: 'Arcana', Divine: 'Religion', Occult: 'Occultism', Primal: 'Nature' };
@@ -332,7 +332,7 @@ export function castings(c: Choices, level = c.level): Casting[] {
 export interface ArchetypeSpell { name: string; why: string; casting: string; spell?: SpellDef }
 
 /** The archetype a slot's feat was taken through ("Cleric" for a domain picked with a feat from Basic Dogma), if any. */
-function archetypeOfOwner(c: Choices, owner: string): string | undefined {
+export function archetypeOfOwner(c: Choices, owner: string): string | undefined {
   for (const x of taken(c)) {
     if (x.slot.key !== owner && !owner.startsWith(`${x.slot.key}>`)) continue;
     const a = isArchetypeFeat(x.feat) ? archetypesWith(x.feat)[0]?.name : undefined;
@@ -344,7 +344,7 @@ function archetypeOfOwner(c: Choices, owner: string): string | undefined {
 /** Is this focus spell pick from an archetype rather than the character's class? */
 export const fromArchetype = (c: Choices, owner: string) => Boolean(archetypeOfOwner(c, owner));
 
-/** Focus spells and composition cantrips from archetype feats. */
+/** Focus spells and composition cantrips from archetype feats, and from feats of classes without spell slots. */
 export function archetypeFocusSpells(c: Choices): ArchetypeSpell[] {
   const out: ArchetypeSpell[] = [];
   const add = (name: string, why: string, archetype: string) => { const spell = spellByName(name); out.push({ name: spell?.name ?? name, why, casting: castingId(archetype), spell }); };
@@ -356,6 +356,9 @@ export function archetypeFocusSpells(c: Choices): ArchetypeSpell[] {
     if (name) add(name, feat.name, a);
   }
   for (const f of deityFocusSpells(c)) { const a = archetypeOfOwner(c, f.owner); if (a) add(f.name, f.why, a); }
+  // Qi, warden and similar spells picked with a feat. A class that casts spells lists its own with the class's spells.
+  const cls = getClass(c);
+  for (const f of pickFocusSpells(c)) if (f.of !== cls?.name || !cls.spellcasting) add(f.spell.name, f.why, f.of);
   return out;
 }
 const ORDER_SPELLS: Record<string, string> = { 'druidic-order-animal': 'Heal Animal', 'druidic-order-leaf': 'Cornucopia', 'druidic-order-storm': 'Tempest Surge', 'druidic-order-untamed': 'Untamed Shift' };
@@ -369,7 +372,9 @@ export function spellSources(c: Choices): Casting[] {
   for (const s of archetypeFocusSpells(c)) {
     if (out.some((x) => x.id === s.casting)) continue;
     const [name, x] = Object.entries(FOCUS_ONLY).find(([n]) => castingId(n) === s.casting) ?? [];
-    if (name && x) out.push({ id: s.casting, name, tradition: x.tradition, attr: x.attr, spontaneous: false, rank: 1, cantrips: 0, slots: {} });
+    // Monks' and rangers' own focus spells get better at 9th and 17th level.
+    const rank: Rank = name !== getClass(c)?.name ? 1 : c.level >= 17 ? 3 : c.level >= 9 ? 2 : 1;
+    if (name && x) out.push({ id: s.casting, name, tradition: x.tradition, attr: x.attr, spontaneous: false, rank, cantrips: 0, slots: {} });
   }
   return out;
 }

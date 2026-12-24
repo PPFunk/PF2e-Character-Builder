@@ -105,7 +105,7 @@ export function resistances(c: Choices): Resistance[] {
   // Damage types picked in the builder: heritage, feats and the mystic's element.
   const picks = activePicks(c);
   if (h?.id === 'elementheart-kobold') {
-    const p = picks.find((x) => x.owner === `heritage:${h.id}`);
+    const p = picks.find((x) => x.owner === 'heritage');
     const type = p && listOption(p.def, p.value)?.damageType;
     if (type) add(h.name, [cap(type)], half); else missing(h.name, half);
   }
