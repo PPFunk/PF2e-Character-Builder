@@ -1,16 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { addJoinedCampaign, campaignLink, createCampaign, deleteCampaign, refreshJoined, setCampaignRules, setShare } from '../campaignStore';
+import { addJoinedCampaign, campaignLink, campaignOf, createCampaign, deleteCampaign, refreshJoined, setCampaignRules, setShare } from '../campaignStore';
 import { createCharacter, deleteCharacter, getCharacter } from '../roster';
 import { classes } from '../rules/pf2e';
 import { itemByName, startingWealth } from '../rules/equipment';
-import { optionalRulesFor } from '../rules/optional';
+import { optionalRulesFor, toggleRule } from '../rules/optional';
 import { setActiveSystem } from '../rules/sources';
 import { bombAttack } from './alchemy';
 import { archetypeOffers } from './archetypes';
-import { attributesAt, buildSheet, classProblems, emptyChoices, extraSkillCount, featSlots, featsForSlot, getFeatByName, grantedFeatNames, levelProblems, prof, skillRanksAt } from './character';
+import { armorCategories, attributesAt, buildSheet, classProblems, emptyChoices, extraSkillCount, featSlots, featsForSlot, getFeatByName, grantedFeatNames, grantedSkills, levelProblems, prof, skillRanksAt, subclassProblems } from './character';
 import type { Choices, Sheet } from './character';
 import { creatureXp, creatureXpFor, encounterXp, withoutLevel } from './encounters';
-import { inPlay, skillPotency } from './optional';
+import { inPlay, skillPotency, trainingGroups } from './optional';
+import { dailyFormulas, dailyItems, formulaSlots, hasAlchemy, bestVariant } from './alchemy';
+import { spellProblems, spellSlots, archetypeSpellSlots, spellsForSlot } from './spells';
 
 const make = (classId: string, level: number, extra: Partial<Choices> = {}): Choices => ({
   ...emptyChoices(), sources: ['player-core', 'player-core-2'], ancestryId: 'human', heritageId: 'versatile-human', ancestryFree: ['str', 'con'],
@@ -121,10 +123,88 @@ describe('level 0 characters', () => {
   });
 });
 
+describe('level 0 apprentices', () => {
+  const rules = ['level-0', 'apprentice'];
+  const zero = (classId: string, extra: Partial<Choices> = {}) => inPlay(make(classId, 0, { rules, ...extra }));
+  it('switch on with the level 0 rule, and off with it', () => {
+    expect(toggleRule([], 'apprentice')).toEqual(['level-0', 'apprentice']);
+    expect(toggleRule(['no-level', 'level-0', 'apprentice'], 'level-0')).toEqual(['no-level']);
+    expect(toggleRule(['level-0', 'apprentice'], 'apprentice')).toEqual(['level-0']);
+  });
+  it('need the rule, and still get no class attribute boost, class HP or feats', () => {
+    expect(inPlay(make('wizard', 0, { rules: ['level-0'] })).apprentice).toBeUndefined();
+    const c = zero('wizard'), plain = inPlay(make('wizard', 0, { rules: ['level-0'] }));
+    const s = buildSheet(c)!, p = buildSheet(plain)!;
+    expect([s.hp, s.ac, s.attrs]).toEqual([p.hp, p.ac, p.attrs]);
+    expect(featSlots(c)).toEqual([]);
+    expect(inPlay(c)).toEqual(c);
+  });
+  it('martial classes: light armor, simple weapons, one martial weapon and the class skill', () => {
+    const c = zero('fighter', { classSkillChoice: 'Athletics', apprenticeWeapon: 'Longsword', inventory: Object.fromEntries(['Dagger', 'Longsword', 'Greatsword'].map((n) => [getWeapon(n), 1])) });
+    expect(classProblems(c)).toEqual([]);
+    expect(classProblems({ ...c, apprenticeWeapon: null, classSkillChoice: null })).toHaveLength(2);
+    expect(armorCategories(c)).toEqual(['Light']);
+    const s = buildSheet(c)!;
+    expect(['Dagger', 'Longsword', 'Greatsword'].map((n) => Object.values(s.gearStrikes).find((x) => x.name === n)!.trained)).toEqual([true, true, false]);
+    expect(s.cls.name).toBe('Apprentice Fighter');
+    expect(grantedSkills(c)).toContain('Athletics');
+    expect(extraSkillCount(zero('ranger'))).toBe(2);
+  });
+  it('spellcasters: two cantrips of the right tradition that are kept at level 1', () => {
+    const c = zero('wizard', { simpleWeapon: 'Staff' });
+    const slots = archetypeSpellSlots(c);
+    expect(slots.map((x) => [x.key, x.rank])).toEqual([['c-0', 0], ['c-1', 0]]);
+    expect(spellSlots({ ...make('wizard', 1) }).map((x) => x.key)).toEqual(expect.arrayContaining(['c-0', 'c-1']));
+    const list = spellsForSlot(c, slots[0]);
+    expect(list.length).toBeGreaterThan(5);
+    expect(list.every((x) => x.type === 'Cantrip' && x.traditions.includes('Arcane'))).toBe(true);
+    expect(spellProblems(c)).toEqual(['Pick 2 more cantrips.']);
+    const s = buildSheet(c)!;
+    expect(s.casting[0]).toMatchObject({ rank: 1, attr: 'int', attack: s.attrs.int + 2, dc: 12 + s.attrs.int });
+  });
+  it('a patron or deity sets the skill and spell list, and gives nothing else yet', () => {
+    const w = zero('witch');
+    expect(subclassProblems(w)).toEqual(['Pick your patron.']);
+    expect(archetypeSpellSlots(w)).toEqual([]);
+    const picked = zero('witch', { subclass: { patron: 'patron-silence-in-snow' } });
+    expect(grantedSkills(picked)).toContain('Nature');
+    expect(buildSheet(picked)!.casting[0].tradition).toBe('Primal');
+    expect(buildSheet(picked)!.subclasses).toEqual([]);
+    expect(subclassProblems(zero('cleric')).join()).toContain('Pick your deity (Cleric needs one)');
+    expect(trainingGroups(zero('wizard'))).toEqual([]);
+  });
+  it('every class can be an apprentice', () => {
+    for (const k of classes) {
+      setActiveSystem(k.source?.startsWith('sf-') ? 'sf2e' : 'pf2e');
+      const c = zero(k.id, k.source?.startsWith('sf-') ? { sources: ['sf-player-core'], ancestryId: 'sf-human', heritageId: null } : {});
+      expect(buildSheet(c)!.classFeatures, k.id).toHaveLength(1);
+      expect(Array.isArray(spellProblems(c)), k.id).toBe(true);
+    }
+  });
+  it('alchemists make two items from two formulas; monks hit harder', () => {
+    const c = zero('alchemist', { formulas: { 'fb-0': "Alchemist's Fire" } });
+    expect([dailyItems(c), formulaSlots(c).length, hasAlchemy(c)]).toEqual([2, 2, true]);
+    expect(dailyFormulas(c).map((f) => bestVariant(c, f)?.name)).toEqual(["Alchemist's Fire (Lesser)"]);
+    expect(buildSheet(zero('monk'))!.strikes[0].damage).toMatch(/^1d6/);
+    expect(buildSheet(c)!.strikes[0].damage).toMatch(/^1d4/);
+  });
+  it('solarians have one manifestation, and one weapon trait', () => {
+    setActiveSystem('sf2e');
+    const sol = (x: Partial<Choices>) => buildSheet(inPlay(sf(0, { rules, classId: 'solarian', ...x })))!.strikes.slice(1).map((s) => [s.name, s.trained, s.traits.length]);
+    expect(sol({ apprenticeSolar: 'nimbus' })).toEqual([]);
+    expect(sol({ apprenticeSolar: 'flare' }).map((x) => x[1])).toEqual([true, true]);
+    expect(sol({ apprenticeSolar: 'weapon', picks: { 'class/solar-trait-1': 'Reach', 'class/solar-trait-2': 'Trip' } })).toEqual([['Solar weapon', true, 3]]);
+  });
+  it('fight as a level -1 party', () => {
+    expect([creatureXp(-1, 0), creatureXp(1, 0), creatureXp(1, 1)]).toEqual([40, 80, 40]);
+    expect(creatureXpFor(0)[0].level).toBe(-1);
+  });
+});
+
 describe('Starfinder variants', () => {
   it('are only offered in Starfinder', () => {
-    expect(optionalRulesFor('pf2e')).toHaveLength(4);
-    expect(optionalRulesFor('sf2e')).toHaveLength(8);
+    expect(optionalRulesFor('pf2e')).toHaveLength(5);
+    expect(optionalRulesFor('sf2e')).toHaveLength(9);
   });
   it('ancestry paragon gives 11 ancestry feats', () => {
     const levels = featSlots(sf(20, { rules: ['ancestry-paragon'] })).filter((s) => s.type === 'ancestry').map((s) => s.level);
@@ -145,6 +225,12 @@ describe('Starfinder variants', () => {
 });
 
 describe('campaign rules on characters', () => {
+  it('know which campaign decides', () => {
+    addJoinedCampaign('C2', 'Shared', '', 'Gm');
+    setShare('C2', { code: 'C2', role: 'player', gmName: 'Gm', characters: ['old'] });
+    expect([campaignOf('old', {}), campaignOf('old', { campaignId: null }), campaignOf('x', { campaignId: 'k' }), campaignOf('x', {})]).toEqual(['C2', null, 'k', null]);
+    deleteCampaign('C2');
+  });
   it('follow the campaign a character is in, and stop when it goes', () => {
     const k = createCampaign('Test', '');
     setCampaignRules(k, ['free-archetype']);

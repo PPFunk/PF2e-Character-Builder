@@ -113,6 +113,10 @@ export function campaignCharacters(id: string) {
   return listCharacters().filter((x) => x.choices.campaignId === id || (x.choices.campaignId === undefined && shared.includes(x.id)));
 }
 
+/** The campaign whose GM decides this character's optional rules, or null when its player does. */
+export const campaignOf = (charId: string, c: { campaignId?: string | null }): string | null =>
+  c.campaignId !== undefined ? c.campaignId : listCampaigns().find((k) => k.share?.characters?.includes(charId))?.id ?? null;
+
 function sendRulesToCharacters(id: string) {
   const rules = all()[id]?.rules ?? [];
   for (const x of campaignCharacters(id)) {

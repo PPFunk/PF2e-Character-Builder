@@ -1,18 +1,22 @@
 // Optional rules (GM Core variant rules): the GM's switches on a campaign, the campaign a character plays in,
 // and the choices the rules add to a character (rules/optional.ts, engine/optional.ts).
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Popover } from './App';
-import { campaignCharacters, listCampaigns, setCampaignRules, type Campaign } from './campaignStore';
+import { campaignCharacters, campaignLink, getCampaign, listCampaigns, setCampaignRules, type Campaign } from './campaignStore';
+import { SourcePicker } from './Sources';
 import { buildSheet, type Choices } from './engine/character';
 import { APEX_LEVEL, autoBonuses, extraUpgradeSlots, hasRule, skillPotency } from './engine/optional';
-import { optionalRulesFor, rulesOn } from './rules/optional';
-import { isSf, systemOf, type SystemId } from './rules/sources';
+import { optionalRulesFor, rulesOn, toggleRule } from './rules/optional';
+import { DEFAULT_SOURCES_BY_SYSTEM, isSf, systemOf, type SystemId } from './rules/sources';
 import { ATTRIBUTES, ATTRIBUTE_NAMES, skillsFor } from './rules/types';
 
-/** Window where the GM switches a campaign's optional rules on and off. */
-function RulePicker({ system, initial, onSave, onClose }: { system: SystemId; initial: string[]; onSave: (rules: string[]) => void; onClose: () => void }) {
-  const [on, setOn] = useState(initial);
-  const toggle = (id: string) => setOn((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
+/** The list of optional rules with a switch for each. `locked` shows them without letting anyone change them. */
+function RulePicker({ system, initial, intro, locked, children, onSave, onClose }: {
+  system: SystemId; initial: string[]; intro: string; /** Who decides instead, and where. Shown above the list. */ locked?: { rules: string[]; why: string } | null;
+  /** Shown above the list. */ children?: ReactNode; onSave: (rules: string[]) => void; onClose: () => void;
+}) {
+  const [mine, setMine] = useState(initial);
+  const on = locked ? locked.rules : mine;
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal source-modal" role="dialog" aria-label="Optional rules" onClick={(e) => e.stopPropagation()}>
@@ -20,19 +24,77 @@ function RulePicker({ system, initial, onSave, onClose }: { system: SystemId; in
           <h2>Optional rules</h2>
           <button className="x" aria-label="Close" onClick={onClose}>×</button>
         </div>
-        <p className="source-intro">From {system === 'sf2e' ? 'Starfinder' : 'Pathfinder'} GM Core. They change the builder and sheet of every character in this campaign. Turning one off keeps what players picked, in case you turn it back on.</p>
+        <p className="source-intro">From {system === 'sf2e' ? 'Starfinder' : 'Pathfinder'} GM Core. {intro}</p>
+        {children}
+        {locked && <p className="rules-locked"><LockIcon /> <span>{locked.why}</span></p>}
         <div className="source-list">
           {optionalRulesFor(system).map((r) => (
-            <label key={r.id} className={`source-row ${on.includes(r.id) ? 'on' : ''}`}>
-              <input type="checkbox" checked={on.includes(r.id)} onChange={() => toggle(r.id)} />
+            <label key={r.id} className={`source-row ${on.includes(r.id) ? 'on' : ''} ${locked ? 'locked' : ''} ${r.needs ? 'nested' : ''}`}>
+              <input type="checkbox" checked={on.includes(r.id)} disabled={Boolean(locked)} onChange={() => setMine((list) => toggleRule(list, r.id))} />
               <span className="source-check" aria-hidden="true">{on.includes(r.id) ? '✓' : ''}</span>
               <span className="source-text"><b>{r.name}</b><small>{r.text}</small><small className="rule-app">In the app: {r.app}</small></span>
             </label>
           ))}
         </div>
-        <div className="source-foot"><button className="tray-go" onClick={() => onSave(on)}>Save</button></div>
+        <div className="source-foot"><button className="tray-go" onClick={() => onSave(on)}>{locked ? 'Done' : 'Save'}</button></div>
       </div>
     </div>
+  );
+}
+
+const LockIcon = () => (
+  <svg className="lock-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" role="img" aria-label="Locked">
+    <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </svg>
+);
+
+/** The rules a character's campaign sets, and who can change them. Null when the character is in no campaign. */
+function campaignLock(campaignId: string | null | undefined, own: string[]): { rules: string[]; why: string } | null {
+  if (!campaignId) return null;
+  const k = getCampaign(campaignId);
+  if (!k) return { rules: own, why: "Locked: this character's campaign sets these, and only its GM can change them." };
+  return { rules: k.rules ?? [], why: k.share?.role === 'player'
+    ? `Locked: only ${k.share.gmName || 'the GM'}, who runs ${k.name}, can switch these on or off.`
+    : `Locked: these come from your campaign ${k.name}. As its GM, change them on the campaign's page.` };
+}
+
+/** One character's optional rules. The player chooses them, unless the character plays in a campaign: then its GM does. */
+export function CharacterRules({ system, rules, campaignId, onSave, onClose, onCampaign }: {
+  system: SystemId; rules: string[] | undefined; campaignId: string | null; onSave: (rules: string[]) => void; onClose: () => void;
+  /** For a new character: also ask which campaign it will play in. */ onCampaign?: (id: string | null) => void;
+}) {
+  const campaigns = onCampaign ? listCampaigns() : [];
+  const locked = campaignLock(campaignId, rules ?? []);
+  return (
+    <RulePicker system={system} initial={rules ?? []} locked={locked} onClose={onClose} onSave={(r) => (locked ? onClose() : onSave(r))}
+      intro={locked ? 'They change the builder and the character sheet.' : "They change the builder and the character sheet. In a campaign, the GM's choices apply instead."}>
+      {campaigns.length > 0 && (
+        <label className="rules-campaign"><span>Campaign</span>
+          <select className="text" value={campaignId ?? ''} onChange={(e) => onCampaign!(e.target.value || null)}>
+            <option value="">Not in a campaign</option>
+            {campaigns.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+          </select>
+        </label>
+      )}
+    </RulePicker>
+  );
+}
+
+/** The step before a new character: its source books, with its optional rules behind a second button. */
+export function NewCharacter({ system, onCreate, onClose }: { system: SystemId; onCreate: (start: Partial<Choices>) => void; onClose: () => void }) {
+  const [rules, setRules] = useState<string[]>([]);
+  const [campaignId, setCampaignId] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const link = campaignId ? campaignLink(campaignId) : { rules };
+  const count = rulesOn(system, link.rules).length;
+  return (
+    <>
+      <SourcePicker system={system} initial={DEFAULT_SOURCES_BY_SYSTEM[system]} confirmLabel="Create character" onClose={onClose}
+        extra={<button className="rules-btn" onClick={() => setPicking(true)}>{campaignId && <LockIcon />} Optional rules{count > 0 && <b> · {count} on</b>}</button>}
+        // With the level 0 rule, heroes start out at level 0.
+        onConfirm={(sources) => onCreate({ sources, ...(campaignId || rules.length ? link : {}), ...(link.rules.includes('level-0') ? { level: 0 } : {}) })} />
+      {picking && <CharacterRules system={system} rules={rules} campaignId={campaignId} onCampaign={setCampaignId} onClose={() => setPicking(false)} onSave={(r) => { setRules(r); setPicking(false); }} />}
+    </>
   );
 }
 
@@ -56,7 +118,7 @@ export function CampaignRules({ campaign, system, onSaved }: { campaign: Campaig
           To add one of your own characters, open it in the builder and choose this campaign under “Campaign”.{campaign.share ? ' Characters added to the party above follow the rules too.' : ''}</p>
       )}
       {!player && <div className="campaign-actions"><button className="primary" onClick={() => setEditing(true)}>Change optional rules</button></div>}
-      {editing && <RulePicker system={system} initial={on.map((r) => r.id)} onClose={() => setEditing(false)} onSave={(rules) => { setCampaignRules(campaign.id, rules); setEditing(false); onSaved(); }} />}
+      {editing && <RulePicker system={system} initial={on.map((r) => r.id)} intro="They change the builder and sheet of every character in this campaign. Turning one off keeps what players picked, in case you turn it back on." onClose={() => setEditing(false)} onSave={(rules) => { setCampaignRules(campaign.id, rules); setEditing(false); onSaved(); }} />}
     </section>
   );
 }
@@ -76,7 +138,7 @@ export function CampaignPicker({ system, current, onPick, onClose }: { system: S
         <div className="modal-head"><h2>Campaign</h2><button className="x" aria-label="Close" onClick={onClose}>×</button></div>
         <p className="source-intro">This character follows the optional rules of the campaign you choose. To show its sheet to the others, add it on the campaign's page.</p>
         <div className="source-list campaign-picks">
-          {row(null, 'No campaign', 'Only the normal rules.')}
+          {row(null, 'No campaign', 'You choose the optional rules yourself.')}
           {campaigns.map((k) => row(k.id, k.name, rulesOn(system, k.rules).map((r) => r.name).join(', ') || 'No optional rules'))}
           {campaigns.length === 0 && <p className="hint">You have no campaigns in this game yet. Make or join one from the Campaigns page.</p>}
         </div>
@@ -85,7 +147,7 @@ export function CampaignPicker({ system, current, onPick, onClose }: { system: S
   );
 }
 
-/** The campaign rules this character follows: one tag under its name that opens the list. */
+/** The optional rules this character follows: one tag under its name that opens the list. */
 export function RuleTags({ c }: { c: Choices }) {
   const system = systemOf(c.sources);
   const on = rulesOn(system, c.rules);
@@ -93,7 +155,7 @@ export function RuleTags({ c }: { c: Choices }) {
   return (
     <div className="traits rule-tags">
       <Popover label={on.length === 1 ? on[0].name : `${on.length} optional rules`} buttonClass="trait" title="Optional rules">
-        <p className="small">From this character's campaign.</p>
+        {c.campaignId && <p className="small">From this character's campaign.</p>}
         {on.map((r) => <p key={r.id}><b>{r.name}.</b> {r.text} <a href={r.url[system]} target="_blank" rel="noreferrer">Full rule</a></p>)}
       </Popover>
     </div>

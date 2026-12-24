@@ -39,9 +39,12 @@ export function withoutLevel<T extends { level: number; ac: number | null; perce
   return { ...c, ac: less(c.ac), perception: less(c.perception), fort: less(c.fort), ref: less(c.ref), will: less(c.will) };
 }
 
+/** GM Core suggests treating level 0 characters as level -1 when building fights for them. */
+export const fightLevel = (partyLevel: number) => (partyLevel < 1 ? -1 : partyLevel);
+
 /** Creatures that fit this party: level, XP, and the role GM Core gives them. Levels below -1 are left out. */
 export function creatureXpFor(partyLevel: number, noLevel?: boolean) {
-  return xpTable(noLevel).map(({ diff, xp }) => ({ level: partyLevel + diff, diff, xp, role: noLevel ? '' : roleFor(diff) })).filter((x) => x.level >= -1);
+  return xpTable(noLevel).map(({ diff, xp }) => ({ level: fightLevel(partyLevel) + diff, diff, xp, role: noLevel ? '' : roleFor(diff) })).filter((x) => x.level >= -1);
 }
 
 function roleFor(diff: number): string {
@@ -57,7 +60,7 @@ export const MIN_PARTY = 1, MAX_PARTY = 10, MIN_LEVEL = 1, MAX_LEVEL = 20;
 
 /** XP for one creature of this level against this party, or undefined when it is outside the table (too many levels away). */
 export function creatureXp(level: number, partyLevel: number, noLevel?: boolean): number | undefined {
-  return xpTable(noLevel).find((x) => x.diff === level - partyLevel)?.xp;
+  return xpTable(noLevel).find((x) => x.diff === level - fightLevel(partyLevel))?.xp;
 }
 
 /** A creature in an encounter. `ref` is the Archives of Nethys address of a book creature; custom creatures have none. */

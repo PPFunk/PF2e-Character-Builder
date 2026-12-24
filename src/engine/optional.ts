@@ -1,7 +1,9 @@
 // What the optional campaign rules (rules/optional.ts) do to a character's numbers.
 import type { RuleId } from '../rules/optional';
 import { findItem } from '../rules/equipment';
-import type { ClassDef, ItemDef } from '../rules/types';
+import { classes } from '../rules/pf2e';
+import { subclassGroups, type SubclassGroup, type SubclassOption } from '../rules/subclasses';
+import type { Attribute, ClassDef, ItemDef } from '../rules/types';
 import type { Choices } from './character';
 
 /** Is this optional rule on for the character? (Copied from its campaign, see campaignStore.ts.) */
@@ -62,7 +64,61 @@ export const levelZeroClass: ClassDef = {
   intro: '', combat: '', social: '', exploring: '',
 };
 
-/** The choices as they count right now: at level 0 the class (kept for later) does nothing yet. */
+/**
+ * The choices as they count right now: at level 0 the class (kept for later) does nothing yet.
+ * With the apprentice rule it is remembered as the class the character trains for.
+ */
 export function inPlay(c: Choices): Choices {
-  return c.level > 0 ? c : { ...c, classId: LEVEL_0_CLASS, keyAttribute: null, classSkillChoice: null, subclass: {}, subclassSkill: null };
+  if (c.level > 0) return c;
+  const apprentice = c.classId === LEVEL_0_CLASS ? c.apprentice : hasRule(c, 'apprentice') && c.classId ? { classId: c.classId, key: c.keyAttribute } : undefined;
+  return { ...c, classId: LEVEL_0_CLASS, keyAttribute: null, apprentice, ...(apprentice ? {} : { classSkillChoice: null, subclass: {}, subclassSkill: null }) };
+}
+
+// ---------- Apprentices (level 0 characters training for a class) ----------
+
+/** The class a level 0 character is training for, if any. */
+export const apprenticeOf = (c: Choices): ClassDef | undefined => (c.classId === LEVEL_0_CLASS && c.apprentice ? classes.find((k) => k.id === c.apprentice!.classId) : undefined);
+
+/** GM Core gives alchemists, monks and solarians their own benefit; everyone else is a spellcaster or "another martial class". */
+export type ApprenticeKind = 'alchemist' | 'monk' | 'solarian' | 'caster' | 'martial';
+const kindOf = (cls: ClassDef): ApprenticeKind =>
+  cls.id === 'alchemist' || cls.id === 'monk' || cls.id === 'solarian' ? cls.id : cls.spellcasting && !cls.spellcasting.focusOnly ? 'caster' : 'martial';
+export const apprenticeKind = (c: Choices): ApprenticeKind | undefined => { const cls = apprenticeOf(c); return cls && kindOf(cls); };
+
+export type SolarManifestation = 'flare' | 'nimbus' | 'weapon';
+export const SOLAR_MANIFESTATIONS: { id: SolarManifestation; name: string; text: string }[] = [
+  { id: 'flare', name: 'Solar flare', text: 'A mote of solar power you shoot at short range. You are not attuned yet, so its two versions (graviton and photon) are listed without their critical effects: agree with your GM which one you have.' },
+  { id: 'nimbus', name: 'Solar nimbus', text: 'A layer of stellar energy around your body. You gain the Nimbus Surge reaction, without the extra effects of being attuned.' },
+  { id: 'weapon', name: 'Solar weapon', text: 'A melee weapon forged from the essence of stars, with one trait of your choice, without the extra effects of being attuned.' },
+];
+
+/** What an apprentice of this character's class can do, in the app's own words. */
+export function apprenticeBenefit(c: Choices): { name: string; text: string } | undefined {
+  switch (apprenticeKind(c)) {
+    case 'alchemist': return { name: 'Advanced alchemy', text: 'During your daily preparations you make two alchemical items for free. They come from a small formula book with two common 1st-level formulas.' };
+    case 'monk': return { name: 'Powerful Fist', text: "Your fist deals 1d6 damage instead of 1d4, and you don't take the -2 penalty for making lethal attacks with unarmed attacks." };
+    case 'solarian': { const m = SOLAR_MANIFESTATIONS.find((x) => x.id === c.apprenticeSolar); return m ?? { name: 'Solar manifestation', text: 'You can create a solar flare, a solar nimbus or a solar weapon, but not all three.' }; }
+    case 'caster': return { name: 'First cantrips', text: "You are trained in your class's spells and know two of its cantrips. You can't swap them each day, even if your class prepares its spells." };
+    case 'martial': return { name: 'Martial training', text: 'You are trained in light armor, all simple weapons and one martial weapon.' };
+  }
+}
+
+/** The attribute an apprentice spellcaster casts with. */
+export const apprenticeKey = (c: Choices, cls: ClassDef): Attribute => (c.apprentice?.key && cls.keyAttribute.includes(c.apprentice.key) ? c.apprentice.key : cls.keyAttribute[0]);
+
+/** Subclass groups to choose from now. Apprentices only choose the ones that set a skill or a spell list. */
+export function trainingGroups(c: Choices): SubclassGroup[] {
+  const cls = apprenticeOf(c);
+  return cls ? subclassGroups(cls.id).filter((g) => g.options.some((o) => o.skills || o.skillChoice || o.tradition)) : subclassGroups(c.classId);
+}
+/** The options picked in those groups. For apprentices they count for skills and spell list only. */
+export const trainingOptions = (c: Choices): SubclassOption[] =>
+  trainingGroups(c).map((g) => g.options.find((o) => o.id === c.subclass?.[g.id])).filter((o): o is SubclassOption => Boolean(o));
+
+/** Is a level 0 character trained with this weapon? */
+export function levelZeroTrained(c: Choices, w: { name?: string; category?: string; traits?: string[] }): boolean {
+  const kind = apprenticeKind(c);
+  if (w.category === 'Unarmed' || (kind === 'solarian' && w.traits?.includes('Solarian'))) return true;
+  if (w.category === 'Simple') return kind === 'martial' || w.name === c.simpleWeapon;
+  return kind === 'martial' && w.category === 'Martial' && w.name === c.apprenticeWeapon;
 }

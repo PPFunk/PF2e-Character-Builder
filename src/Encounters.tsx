@@ -5,7 +5,7 @@ import { BackButton, ConfirmDialog } from './Common';
 import { Icon } from './icons';
 import { createEncounter, deleteEncounter, getCampaign, getEncounter, listEncounters, saveEncounter } from './campaignStore';
 import type { Encounter } from './campaignStore';
-import { budgetFor, creatureXp, creatureXpFor, encounterXp, MAX_LEVEL, MAX_PARTY, MIN_LEVEL, MIN_PARTY, threatReached, THREATS, withoutLevel, xpRange } from './engine/encounters';
+import { budgetFor, creatureXp, creatureXpFor, fightLevel, encounterXp, MAX_LEVEL, MAX_PARTY, MIN_LEVEL, MIN_PARTY, threatReached, THREATS, withoutLevel, xpRange } from './engine/encounters';
 import type { EncounterCreature, Threat } from './engine/encounters';
 import type { HubInfo } from './Hub';
 import { EncounterRun } from './EncounterRun';
@@ -281,7 +281,7 @@ export function CreaturePicker({ system, partyLevel, noLevel, onAdd, onClose, ti
   const [added, setAdded] = useState<Record<string, number>>({});
   const [viewing, setViewing] = useState<Creature | null>(null);
   const add = (c: Creature) => { onAdd(c); if (pickOne) onClose(); else setAdded((a) => ({ ...a, [c.url]: (a[c.url] ?? 0) + 1 })); };
-  const results = useMemo(() => searchCreatures(system, query, allLevels || partyLevel === undefined ? undefined : { min: partyLevel - range, max: partyLevel + range }, book), [system, query, allLevels, partyLevel, range, book]);
+  const results = useMemo(() => searchCreatures(system, query, allLevels || partyLevel === undefined ? undefined : { min: fightLevel(partyLevel) - range, max: fightLevel(partyLevel) + range }, book), [system, query, allLevels, partyLevel, range, book]);
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal creature-picker" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
@@ -296,7 +296,7 @@ export function CreaturePicker({ system, partyLevel, noLevel, onAdd, onClose, ti
             </div>
           )}
         </div>
-        <p className="picker-count">{results.length} {results.length === 1 ? 'creature' : 'creatures'}{allLevels || partyLevel === undefined ? '' : `, levels ${Math.max(-1, partyLevel - range)} to ${partyLevel + range}`}</p>
+        <p className="picker-count">{results.length} {results.length === 1 ? 'creature' : 'creatures'}{allLevels || partyLevel === undefined ? '' : `, levels ${Math.max(-1, fightLevel(partyLevel) - range)} to ${fightLevel(partyLevel) + range}`}</p>
         <div className="creature-results">
           {results.slice(0, 200).map((c) => {
             const xp = partyLevel === undefined ? undefined : creatureXp(c.level, partyLevel, noLevel);
@@ -343,6 +343,7 @@ function EncounterPageContent({ campaignId, id, info, onBack }: Parameters<typeo
   const edit = (patch: Partial<Encounter>) => { const next = { ...enc, ...patch }; setEnc(next); saveEncounter(campaignId, next); };
   const threat = enc.threat ?? 'moderate';
   const creatures = enc.creatures ?? [];
+  const levelZero = enc.partyLevel < 1 || getCampaign(campaignId)?.rules?.includes('level-0');
   const noLevel = getCampaign(campaignId)?.rules?.includes('no-level');
   const total = encounterXp(creatures, enc.partyLevel, noLevel);
   const setCreature = (cid: string, patch: Partial<EncounterCreature>) => edit({ creatures: creatures.map((c) => (c.id === cid ? { ...c, ...patch } : c)) });
@@ -390,8 +391,9 @@ function EncounterPageContent({ campaignId, id, info, onBack }: Parameters<typeo
         </label>
         <div className="encounter-party">
           <Stepper label="Party size" value={enc.partySize} min={MIN_PARTY} max={MAX_PARTY} onChange={(partySize) => edit({ partySize })} />
-          <Stepper label="Party level" value={enc.partyLevel} min={MIN_LEVEL} max={MAX_LEVEL} onChange={(partyLevel) => edit({ partyLevel })} />
+          <Stepper label="Party level" value={enc.partyLevel} min={levelZero ? 0 : MIN_LEVEL} max={MAX_LEVEL} onChange={(partyLevel) => edit({ partyLevel })} />
         </div>
+        {enc.partyLevel < 1 && <p className="hint">Fights are dangerous at level 0, so the XP below treats the party as level -1, as GM Core suggests.</p>}
       </section>
 
       <section>
@@ -436,7 +438,7 @@ function EncounterPageContent({ campaignId, id, info, onBack }: Parameters<typeo
                 <Stepper label="How many" value={c.count} min={1} max={20} onChange={(count) => setCreature(c.id, { count })} />
                 <span className={`creature-xp-total ${xp === undefined ? 'out' : ''}`}>
                   {xp === undefined
-                    ? <>{c.level > enc.partyLevel ? 'Too strong' : 'Too weak'}<small>0 XP</small></>
+                    ? <>{c.level > fightLevel(enc.partyLevel) ? 'Too strong' : 'Too weak'}<small>0 XP</small></>
                     : <><b>{xp * c.count}</b> XP{c.count > 1 && <small>{xp} each</small>}</>}
                 </span>
                 <button className="icon-btn danger" aria-label={`Remove ${c.name || 'creature'}`} title="Remove" onClick={() => edit({ creatures: creatures.filter((x) => x.id !== c.id) })}>×</button>

@@ -7,11 +7,17 @@ import { WEAPON_TRAINING } from '../rules/equipment';
 import { itemBonuses, type Bonused } from './bonuses';
 import { attributesAt, bonusContext, effectInfo, featsAt, getClass, getSubclasses, profPart, profsAt } from './character';
 import { activeMods, modsFor } from './effects';
-import { autoBonuses, profLevel } from './optional';
+import { apprenticeKind, autoBonuses, profLevel } from './optional';
 import type { Part } from './character';
 import type { Choices } from './character';
 
 export const isAlchemist = (c: Choices) => getClass(c)?.id === 'alchemist';
+
+/** Level 0 apprentice alchemists only have the advanced alchemy part: two items a day, from two 1st-level formulas. */
+export const isApprenticeAlchemist = (c: Choices) => apprenticeKind(c) === 'alchemist';
+const APPRENTICE_ITEMS = 2;
+/** The highest item level the character can make. */
+const craftLevel = (c: Choices) => Math.max(1, c.level);
 
 /** Alchemy from archetypes. With several sources you use the highest number, but can make items any of them allows. */
 interface ArchetypeAlchemy { /** Versatile vials a day (Alchemist Dedication). */ vials: number; /** Free items a day. */ daily: number;
@@ -29,7 +35,7 @@ export function archetypeAlchemy(c: Choices): ArchetypeAlchemy {
   };
 }
 /** Does this character make alchemical items, as an alchemist or through an archetype? */
-export const hasAlchemy = (c: Choices) => { const a = archetypeAlchemy(c); return isAlchemist(c) || a.vials > 0 || a.daily > 0; };
+export const hasAlchemy = (c: Choices) => { const a = archetypeAlchemy(c); return isAlchemist(c) || isApprenticeAlchemist(c) || a.vials > 0 || a.daily > 0; };
 
 /** "Alchemist's Fire (Lesser)" → "Alchemist's Fire". One formula covers every version of an item. */
 export const formulaBase = (name: string) => name.replace(/ \((Minor|Lesser|Moderate|Greater|Major|True)\)$/, '');
@@ -62,13 +68,15 @@ const FIELD: Record<string, { label: string; fits: (f: Formula) => boolean }> = 
 export function formulaSlots(c: Choices, upTo = c.level): FormulaSlot[] {
   const out: FormulaSlot[] = [];
   const archetype = archetypeAlchemy(c).book;
+  const starting = () => { for (let i = 0; i < 2; i++) out.push({ key: `fb-${i}`, level: 1, label: '1st-level formula', why: 'Formula book', fits: firstLevel }); };
+  if (isApprenticeAlchemist(c)) { starting(); return out; }
   if (!isAlchemist(c) && !archetype) return [];
   for (let i = 0; i < 4; i++) out.push({ key: `ac-${i}`, level: 1, label: '1st-level formula', why: 'Alchemical Crafting', fits: firstLevel });
   if (!isAlchemist(c)) {
     for (let i = 0; i < 4; i++) out.push({ key: `ad-${i}`, level: 1, label: `Formula up to level ${upTo}`, why: 'Alchemist Dedication', fits: (f) => f.level <= upTo });
     return out;
   }
-  for (let i = 0; i < 2; i++) out.push({ key: `fb-${i}`, level: 1, label: '1st-level formula', why: 'Formula book', fits: firstLevel });
+  starting();
   const field = getSubclasses(c).map((o) => FIELD[o.id]).find(Boolean);
   if (field) for (let i = 0; i < 2; i++) out.push({ key: `rf-${i}`, level: 1, label: `1st-level ${field.label.toLowerCase()}`, why: 'Research field', fits: (f) => firstLevel(f) && field.fits(f) });
   for (let L = 2; L <= upTo; L++) for (let i = 0; i < 2; i++) out.push({ key: `${L}-${i}`, level: L, label: `Formula up to level ${L}`, why: `Level ${L}`, fits: (f) => f.level <= L });
@@ -90,7 +98,7 @@ export function formulaBook(c: Choices): Formula[] {
 export function dailyFormulas(c: Choices): Formula[] {
   const a = archetypeAlchemy(c);
   const kinds = FORMULAS.filter((f) => f.level <= c.level && f.traits.some((t) => a.kinds.includes(t)) && f.variants.some((v) => bookOn(c.sources, v.source)));
-  const book = isAlchemist(c) || featsAt(c, c.level).some((f) => f.name === 'Advanced Alchemy') ? formulaBook(c) : [];
+  const book = isAlchemist(c) || isApprenticeAlchemist(c) || featsAt(c, c.level).some((f) => f.name === 'Advanced Alchemy') ? formulaBook(c) : [];
   return [...new Set([...book, ...kinds])];
 }
 
@@ -100,11 +108,11 @@ export function formulaProblems(c: Choices): string[] {
 }
 
 /** The strongest version of a formula the alchemist can make at their level. */
-export const bestVariant = (c: Choices, f: Formula) => [...f.variants].reverse().find((v) => v.level <= c.level);
+export const bestVariant = (c: Choices, f: Formula) => [...f.variants].reverse().find((v) => v.level <= craftLevel(c));
 
 const int = (c: Choices) => attributesAt(c, c.level).int;
 /** Advanced alchemy: infused items made during daily preparations. */
-export const dailyItems = (c: Choices) => Math.max(isAlchemist(c) ? 4 + int(c) : 0, archetypeAlchemy(c).daily);
+export const dailyItems = (c: Choices) => Math.max(isAlchemist(c) ? 4 + int(c) : isApprenticeAlchemist(c) ? APPRENTICE_ITEMS : 0, archetypeAlchemy(c).daily);
 /** Versatile vials made during daily preparations (also the most you can hold). */
 export const vialMax = (c: Choices) => Math.max(isAlchemist(c) ? 2 + int(c) : 0, archetypeAlchemy(c).vials);
 

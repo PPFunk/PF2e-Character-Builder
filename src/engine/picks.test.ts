@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildSheet, emptyChoices, featSlots, featsForSlot, getFeatByName, profsAt, skillRanksAt, levelProblems, subclassProblems, type Choices } from './character';
-import { pickedSpells, pickOptions } from './picks';
+import { innateSpells, pickOptions } from './picks';
 import { SUBCLASS_PICKS } from '../rules/picks';
 
 const PC = ['player-core', 'player-core-2'];
@@ -62,7 +62,7 @@ describe('choices inside abilities and feats', () => {
     const opts = pickOptions(c, '1-ancestry', { key: 'spell', label: '', pick: { kind: 'spell', traditions: ['Arcane'], ranks: [0], innate: true } });
     expect(opts.length).toBeGreaterThan(10);
     const withPick = { ...c, picks: { '1-ancestry/spell': opts[0].id } };
-    expect(pickedSpells(withPick)[0]).toMatchObject({ innate: true, tradition: 'Arcane' });
+    expect(innateSpells(withPick)[0]).toMatchObject({ tradition: 'Arcane' });
   });
   it('every subclass pick points at a real subclass option', async () => {
     const { SUBCLASSES } = await import('../rules/subclasses');
