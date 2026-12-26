@@ -1,0 +1,14 @@
+{
+  "id": "pf2e-character-builder-import",
+  "title": "PF2E Character Builder Import",
+  "description": "Turns a Pathfinder 2e character exported from the PF2E Character Builder app into a Foundry character.",
+  "version": "1.0.0",
+  "compatibility": { "minimum": "13" },
+  "authors": [{ "name": "PPFunk", "url": "https://github.com/PPFunk" }],
+  "relationships": { "systems": [{ "id": "pf2e", "type": "system" }] },
+  "esmodules": ["scripts/main.js"],
+  "persistentStorage": true,
+  "url": "https://github.com/PPFunk/PF2e-Character-Builder",
+  "manifest": "https://raw.githubusercontent.com/PPFunk/PF2e-Character-Builder/main/foundry/pf2e-character-builder-import/module.json",
+  "download": "https://raw.githubusercontent.com/PPFunk/PF2e-Character-Builder/main/foundry/pf2e-character-builder-import.zip"
+}

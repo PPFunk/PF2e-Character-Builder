@@ -22,7 +22,7 @@ import { CHAMPION_REACTIONS, CLASS_ACTIONS, actionLists } from './rules/actions'
 import type { FeatDef } from './rules/types';
 import type { Choices } from './engine/character';
 import type { Heritage } from './rules/types';
-import { Icon } from './icons';
+import { hasIcon, Icon } from './icons';
 import { BioTab, NotesTab } from './Notes';
 import { traitText as pfTraitText } from './rules/pf2e-traits';
 import { traitText as sfTraitText } from './rules/sf2e-traits';
@@ -73,6 +73,13 @@ const short = (a: Attribute) => a.toUpperCase();
 
 const STEPS = ['Ancestry', 'Heritage', 'Background', 'Class', 'Subclass', 'Boosts', 'Skills', 'Feats', 'Spells', 'Equipment'] as const;
 const STEP_ICONS = ['human', 'ancient-elf', 'scholar', 'fighter', 'subclass', 'boosts', 'skill', 'feat', 'spells', 'pouch'];
+/** A step's sidebar icon: the picked option's own (the first one when there are several), or the step's usual one until something is picked. */
+function stepIcon(i: number, c: Choices): string {
+  const picked = [
+    getAncestry(c)?.id, getHeritage(c)?.id, getBackground(c)?.id, (apprenticeOf(c) ?? getClass(c))?.id, trainingOptions(c)[0]?.id,
+  ][i];
+  return picked && hasIcon(picked) ? picked : STEP_ICONS[i];
+}
 
 /** The reset button shows only when the step has something to clear. */
 function canReset(step: number, c: Choices): boolean {
@@ -240,7 +247,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
         <nav className="steps">
           {STEPS.map((s, i) => (
             <button key={s} className={`${i === step ? 'active' : ''} ${done[i] ? 'done' : ''}`} onClick={() => setStep(i)}>
-              <span className="ring"><Icon name={STEP_ICONS[i]} size={18} /></span>
+              <span className="ring"><Icon name={stepIcon(i, c)} size={18} /></span>
               <span className="label">{stepLabel(i, c)}<em>{values[i] ?? '—'}</em></span>
             </button>
           ))}
