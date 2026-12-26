@@ -9,6 +9,7 @@ import { createCharacter, deleteCharacter, getCharacter, listCharacters } from '
 import type { SavedCharacter } from './roster';
 import { NewCharacter } from './OptionalRules';
 import { BackButton, ConfirmDialog } from './Common';
+import { FoundryDialog } from './Foundry';
 import { AccountButton } from './Account';
 import { CLOUD_DATA_EVENT, type CloudDataDetail } from './storeBus';
 import { createCampaign, getCampaign, getEncounter, getNpc, listCampaigns } from './campaignStore';
@@ -210,6 +211,7 @@ function CharactersPage({ info, onBack, open }: { info: HubInfo; onBack: () => v
   const [list, setList] = useState<SavedCharacter[]>(listCharacters);
   const [picking, setPicking] = useState(false);
   const [deleting, setDeleting] = useState<SavedCharacter | null>(null);
+  const [exporting, setExporting] = useState<SavedCharacter | null>(null);
   const refresh = () => setList(listCharacters());
   useCloudRefresh(refresh);
   return (
@@ -236,6 +238,7 @@ function CharactersPage({ info, onBack, open }: { info: HubInfo; onBack: () => v
                 <div className="char-actions">
                   <button onClick={() => open(x.id, true)}>Sheet</button>
                   <button onClick={() => open(x.id, false)}>Edit</button>
+                  {info.system === 'pf2e' && <button onClick={() => setExporting(x)}>Foundry</button>}
                   <button className="danger" onClick={() => setDeleting(x)}>Delete</button>
                 </div>
               </div>
@@ -249,6 +252,7 @@ function CharactersPage({ info, onBack, open }: { info: HubInfo; onBack: () => v
           Delete <b>{deleting.choices.name || 'this character'}</b>? This can't be undone.
         </ConfirmDialog>
       )}
+      {exporting && <FoundryDialog character={exporting} onClose={() => setExporting(null)} />}
       {picking && <NewCharacter system={info.system} onClose={() => setPicking(false)} onCreate={(start) => open(createCharacter(start), false)} />}
     </div>
   );
