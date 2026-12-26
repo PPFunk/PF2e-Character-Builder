@@ -111,12 +111,6 @@ export function pickLores(c: Choices, level = c.level, today = false): { name: s
 /** Skills and Lores picked for one day (Ancestral Longevity, Stellar Nomad). */
 export const temporaryPicks = (c: Choices): ActivePick[] => activePicks(c).filter((p) => (p.def.pick.kind === 'skill' || p.def.pick.kind === 'lore') && p.def.pick.temporary);
 
-/** The character without the skills and Lores picked for one day. */
-export function withoutTodaysPicks(c: Choices): Choices {
-  const keys = new Set(temporaryPicks(c).map((p) => pickKey(p.owner, p.def.key)));
-  return keys.size ? { ...c, picks: Object.fromEntries(Object.entries(c.picks ?? {}).filter(([k]) => !keys.has(k))) } : c;
-}
-
 /** Skills (or Lore names) with Assurance. */
 export const assuranceSkills = (c: Choices): string[] => activePicks(c).flatMap((p) => (p.ownerName === 'Assurance' ? [p.value]
   : ['Gnome Obsession', 'Fixation'].includes(p.ownerName) ? [loreName(p.value)] : []));

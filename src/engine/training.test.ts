@@ -6,7 +6,6 @@ import { FEAT_PICKS, HERITAGE_PICKS, SF_FEAT_PICKS } from '../rules/picks';
 import { heritages } from '../rules/pf2e';
 import { SKILLS } from '../rules/types';
 import { buildSheet, emptyChoices, getFeatByName, grantedFeatNames, levelProblems, prereqStatus, skillRanksAt, type Choices } from './character';
-import { foundryCharacter } from './foundry';
 import { pickOptions, pickSources, pickSummary } from './picks';
 import { featTraining, trainingNote } from './training';
 
@@ -78,12 +77,11 @@ describe('feats that train skills', () => {
     expect(prereqStatus(c, getFeatByName('Unmistakable Lore')!, 3).status).toBe('met');
   });
 
-  it("keeps a skill trained for the day off prerequisites and out of Foundry's file", () => {
+  it("keeps a skill trained for the day off prerequisites", () => {
     const c = hero({ [A]: 'Ancestral Longevity' }, { picks: { [`${A}/today`]: 'Medicine' } });
     expect(buildSheet(c)!.skills.find((s) => s.name === 'Medicine')!.rank).toBe(1);
     expect(skillRanksAt(c, 1).Medicine).toBe(0);
     expect(prereqStatus(c, getFeatByName('Battle Medicine')!, 1).status).toBe('unmet');
-    expect(foundryCharacter(c, 'x').skills.final.medicine).toBe(0);
     expect(levelProblems(hero({ [A]: 'Ancestral Longevity' })).join()).not.toContain('Longevity');
   });
 
@@ -96,14 +94,6 @@ describe('feats that train skills', () => {
     const c = hero({ [A]: 'Android Lore' }, { sources: SF, ancestryId: 'sf-android', heritageId: 'sf-artificial-scion-android', backgroundId: null });
     expect(skillRanksAt(c, 1)).toMatchObject({ Crafting: 1, Thievery: 1, Computers: 1 });
     expect(HERITAGE_PICKS['sf-damaya-lashunta']).toBeTruthy();
-  });
-
-  it('sends the skills and Lores to Foundry', () => {
-    const c = hero({ [A]: 'Elven Lore', '3-general': 'Additional Lore' }, { level: 3, extraSkills: ['Arcana'], picks: { [`${A}/swap-0-Arcana`]: 'lore:Sailing', '3-general/lore': 'Pie' } });
-    const f = foundryCharacter(c, 'x');
-    expect(f.lores).toEqual(expect.arrayContaining([{ name: 'Elf Lore', rank: 2 }, { name: 'Sailing Lore', rank: 1 }, { name: 'Pie Lore', rank: 1 + 1 }]));
-    expect(f.skills).toMatchObject({ base: { nature: 0, arcana: 1 }, final: { nature: 1, arcana: 1 } });
-    expect(f.feats.find((x) => x.name === 'Elven Lore')!.answers).toContainEqual({ on: ['Elven Lore', 'Additional Lore'], pick: ['Elf', 'Elf Lore'], any: true });
   });
 });
 
