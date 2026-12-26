@@ -59,7 +59,7 @@ function group(id: keyof typeof TEXT, label: string, prompt: string, extras: Rec
 export const SUBCLASSES: Record<string, SubclassGroup[]> = {
   bard: [group('muse', 'Muse', 'Pick the muse that inspires your art.', {
     enigma: { icon: 'seer', summary: 'Knowledge and secrets. You gain the Bardic Lore feat.', feats: ['Bardic Lore'] },
-    maestro: { icon: 'lute', summary: 'Pure musical mastery. You gain the Lingering Composition feat.', feats: ['Lingering Composition'] },
+    maestro: { icon: 'lyre', summary: 'Pure musical mastery. You gain the Lingering Composition feat.', feats: ['Lingering Composition'] },
     polymath: { icon: 'compass', summary: 'A bit of everything. You gain the Versatile Performance feat.', feats: ['Versatile Performance'] },
     warrior: { icon: 'crossedSwords', summary: 'Songs of battle. You gain the Martial Performance feat.', feats: ['Martial Performance'] },
   })],
@@ -194,7 +194,7 @@ Object.assign(SUBCLASSES, {
   swashbuckler: [group('style', 'Style', 'Pick your flair. You gain panache when you use its skill action.', {
     battledancer: { icon: 'masks', summary: 'Trained in Performance. You gain Fascinating Performance.', skills: ['Performance'], feats: ['Fascinating Performance'] },
     braggart: { icon: 'crown', summary: 'Trained in Intimidation. Demoralize to gain panache.', skills: ['Intimidation'] },
-    fencer: { icon: 'sword', summary: 'Trained in Deception. Feint or Create a Diversion to gain panache.', skills: ['Deception'] },
+    fencer: { icon: 'fencer', summary: 'Trained in Deception. Feint or Create a Diversion to gain panache.', skills: ['Deception'] },
     gymnast: { icon: 'hoop', summary: 'Trained in Athletics. Grapple, Reposition, Shove or Trip to gain panache.', skills: ['Athletics'] },
     rascal: { icon: 'bandana', summary: 'Trained in Thievery. You gain Dirty Trick.', skills: ['Thievery'], feats: ['Dirty Trick'] },
     wit: { icon: 'speech', summary: 'Trained in Diplomacy. You gain Bon Mot.', skills: ['Diplomacy'], feats: ['Bon Mot'] },
@@ -253,7 +253,7 @@ Object.assign(SUBCLASSES, {
     akashic: withText('connection', 'akashic', sfCaster('connection', 'akashic', 'book', SF_TRADITION.akashic, 'epiphany spell')),
     elemental: { ...withText('connection', 'elemental', sfCaster('connection', 'elemental', 'flame', SF_TRADITION.elemental, 'epiphany spell')), feats: ['Shield Block'] },
     healing: withText('connection', 'healing', sfCaster('connection', 'healing', 'medic', SF_TRADITION.healing, 'epiphany spell')),
-    rhythm: withText('connection', 'rhythm', sfCaster('connection', 'rhythm', 'lute', SF_TRADITION.rhythm, 'epiphany spell')),
+    rhythm: withText('connection', 'rhythm', sfCaster('connection', 'rhythm', 'lyre', SF_TRADITION.rhythm, 'epiphany spell')),
     shadow: withText('connection', 'shadow', sfCaster('connection', 'shadow', 'eyeDark', SF_TRADITION.shadow, 'epiphany spell')),
   })],
   operative: [group('specialization', "Operative's specialization", 'Pick your tactical style. You become trained in its skill and gain its exploit.', {

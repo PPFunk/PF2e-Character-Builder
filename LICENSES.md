@@ -25,9 +25,15 @@ Pathfinder and Starfinder are registered trademarks of Paizo Inc.
 
 If you use our Licensed Material in your own published works, please credit us as follows: PF2E Character Builder © 2026.
 
-**Reserved Material.** Reserved Material elements in this product include all elements designated as Reserved Material under the ORC License, including the app's own artwork and icons.
+**Reserved Material.** Reserved Material elements in this product include all elements designated as Reserved Material under the ORC License, including the app's own artwork. The icons are not part of it; they are credited below.
 
 **Expressly Designated Licensed Material.** This product contains no Expressly Designated Licensed Material.
+
+## Icons
+
+Icons made by Carl Olsen, Caro Asercion, Cathelineau, DarkZaitzev, Delapouite, John Colburn, Lorc, Sbed and Skoll, from [game-icons.net](https://game-icons.net), used under the [Creative Commons Attribution 3.0 license (CC BY 3.0)](https://creativecommons.org/licenses/by/3.0/). The icons were recolored to match the app.
+
+They are imported by `scripts/import_icons.py`, which also updates the artists shown in the app. The app's home screen icon, dice and small buttons (arrows, cloud, lock) are the app's own drawings.
 
 ## Adding books or game systems
 

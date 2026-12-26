@@ -2,6 +2,7 @@
 // line for every book whose rules text is in the app. Each game system lists its own books (systems/index.ts).
 import { useState } from 'react';
 import { BackButton } from './Common';
+import { ICON_ARTISTS } from './icon-art';
 import { SYSTEMS } from './systems';
 
 export const APP_NAME = 'PF2E Character Builder';
@@ -37,8 +38,15 @@ export function Licenses({ onClose }: { onClose: () => void }) {
         <p>The optional campaign rules are based on Pathfinder GM Core © 2023 and Starfinder GM Core © 2025, Paizo Inc.</p>
         <p>If you use our Licensed Material in your own published works, please credit us as follows: {APP_NAME} © 2026.</p>
         <p><b>Reserved Material.</b> Reserved Material elements in this product include all elements designated as Reserved Material under the ORC License,
-          including the app's own artwork and icons.</p>
+          including the app's own artwork. The icons are not part of it; they are credited below.</p>
         <p><b>Expressly Designated Licensed Material.</b> This product contains no Expressly Designated Licensed Material.</p>
+      </section>
+
+      <section>
+        <h2>Icons</h2>
+        <p>Icons made by {ICON_ARTISTS.slice(0, -1).join(', ')} and {ICON_ARTISTS.at(-1)}, from <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>,
+          used under the <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">Creative Commons Attribution 3.0 license (CC BY 3.0)</a>.
+          The icons were recolored to match the app.</p>
       </section>
 
       <section>
