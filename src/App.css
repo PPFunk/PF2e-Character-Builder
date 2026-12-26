@@ -509,12 +509,10 @@ select.text option { background: #15120e; color: var(--ink); }
 .char-actions button + button { border-left: 1px solid var(--line); }
 .char-actions button:hover { background: rgba(var(--gold-rgb), .1); color: var(--gold-bright); }
 .char-actions .danger { color: #d99583; }
-/* Four buttons don't fit in one row on a phone's half-width card. */
-@media (max-width: 760px) {
-  .char-actions:has(button:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
-  .char-actions:has(button:nth-child(4)) button:nth-child(3) { border-left: 0; }
-  .char-actions:has(button:nth-child(4)) button:nth-child(n + 3) { border-top: 1px solid var(--line); }
-}
+/* Four buttons don't fit in one row of a card. */
+.char-actions:has(button:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
+.char-actions:has(button:nth-child(4)) button:nth-child(3) { border-left: 0; }
+.char-actions:has(button:nth-child(4)) button:nth-child(n + 3) { border-top: 1px solid var(--line); }
 @media (max-width: 760px) {
   .hub { padding: .9rem .8rem 2rem; gap: 1.2rem; }
   .campaign-empty { flex-direction: column; align-items: center; text-align: center; }
