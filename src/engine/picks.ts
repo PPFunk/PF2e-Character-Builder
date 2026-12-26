@@ -1,7 +1,7 @@
 // Choices inside abilities and feats (see rules/picks.ts): which ones a character has, what was picked,
 // and what the picks do to the rest of the character. Picks are saved in Choices.picks as
 // "<owner>/<key>" → value, where the owner is a feat slot key, "sub:<option id>", "heritage" or "class".
-import { APPRENTICE_SOLAR_TRAITS, CLASS_PICKS, ELEMENT_LESSON_SPELL, HERITAGE_PICKS, SUBCLASS_PICKS, picksForFeat, type PickDef, type PickOption, type SpellPick, type SpellSource } from '../rules/picks';
+import { APPRENTICE_SOLAR_TRAITS, CLASS_PICKS, ELEMENT_LESSON_SPELL, HERITAGE_PICKS, SUBCLASS_PICKS, isLorePick, loreName, LORE_PICK, picksForFeat, type PickDef, type PickOption, type SpellPick, type SpellSource } from '../rules/picks';
 import { items as ALL_ITEMS, spells as ALL_SPELLS } from '../rules/all';
 import { ancestries } from '../rules/pf2e';
 import { bookOn, isSf } from '../rules/sources';
@@ -12,6 +12,7 @@ import { archetypeSpellSlots, casterOf, grantedSpells, highestRank, spellByName,
 import { apprenticeOf } from './optional';
 import { deityPickOptions, deityInnateSpells } from './deity';
 import { archetypeFocusSpells, archetypeInnateSpells, archetypeOfOwner, castings, characterPicks, firstFocusSpell, subclassFor, type Casting } from './archetypes';
+import { featTraining } from './training';
 import { DOMAINS_LIST, getDomain } from '../rules/deities';
 import { subclassGroups, type SubclassOption } from '../rules/subclasses';
 
@@ -44,7 +45,7 @@ export function pickSources(c: Choices, upTo = c.level): PickSource[] {
 /** Picks that have a value, up to a level. */
 export function activePicks(c: Choices, upTo = c.level): ActivePick[] {
   return pickSources(c, upTo).flatMap((s) => s.defs.map((def) => ({ owner: s.owner, ownerName: s.ownerName, def, level: def.level ?? s.level, value: pickValue(c, s.owner, def.key) ?? '' })))
-    .filter((p) => p.value);
+    .filter((p) => p.value.replace(LORE_PICK, '').trim());
 }
 
 export function listOption(def: PickDef, value: string | undefined): PickOption | undefined {
@@ -60,8 +61,10 @@ export function pickProblems(c: Choices, which: 'heritage' | 'subclass' | 'other
     if ((s.owner === 'heritage' ? 'heritage' : onSubclassStep ? 'subclass' : 'other') !== which) continue;
     if (d.pick.kind === 'feat') continue; // nested feat slots are counted with the other feats
     if (d.optional) continue;
-    if (!pickValue(c, s.owner, d.key)) out.push(`${s.ownerName}: choose ${d.label.replace(/^[^:]*: /, '').toLowerCase()}.`);
+    if (!pickValue(c, s.owner, d.key)?.replace(LORE_PICK, '').trim()) out.push(`${s.ownerName}: choose ${d.label.replace(/^[^:]*: /, '').toLowerCase()}.`);
   }
+  // A skill chosen in a feat that the class, background or an earlier feat trains as well.
+  if (which === 'other') for (const t of featTraining(c)) for (const s of t.repeats) out.push(`${t.name}: you are already trained in ${s}, so choose another skill.`);
   // Solar weapon: Reach and Two-Hand use up both trait choices.
   if (which === 'subclass' && getClass(c)?.id === 'solarian') {
     const t = [pickValue(c, 'class', 'solar-trait-1'), pickValue(c, 'class', 'solar-trait-2')].filter(Boolean) as string[];
@@ -86,26 +89,31 @@ export function solarWeapon(c: Choices): { name: string; damage: string; traits:
 export function pickTrainedSkills(c: Choices, upTo = c.level): Skill[] {
   const out: Skill[] = [];
   for (const p of activePicks(c, upTo)) {
-    if (p.def.pick.kind === 'skill' && p.def.pick.trains) out.push(p.value as Skill);
+    if (p.def.pick.kind === 'skill' && p.def.pick.trains && !isLorePick(p.value)) out.push(p.value as Skill);
     const o = listOption(p.def, p.value);
     if (o?.trains) out.push(o.trains);
   }
   return out;
 }
 
-/** Lore skills named in picks, with their rank at a level (Additional Lore adds increases at 3rd, 7th and 15th). */
-export function pickLores(c: Choices, level = c.level): { name: string; rank: Rank; why: string }[] {
-  const fromLists = activePicks(c, level).map((p) => ({ p, o: listOption(p.def, p.value) })).filter((x) => x.o?.lore)
-    .map(({ p, o }) => ({ name: o!.lore!, rank: 1 as Rank, why: p.ownerName }));
-  return [...fromLists, ...activePicks(c, level).filter((p) => p.def.pick.kind === 'lore').map((p) => {
-    const inc = p.def.pick.kind === 'lore' ? (p.def.pick.increases ?? []).filter((L) => L <= level).length : 0;
-    const name = /lore$/i.test(p.value.trim()) ? p.value.trim() : `${p.value.trim()} Lore`;
-    return { name, rank: Math.min(4, 1 + inc) as Rank, why: p.ownerName };
-  })];
+/** Lore skills chosen in picks, with their rank at a level (Additional Lore adds increases at 3rd, 7th and 15th). `today` = only the ones that last a day. */
+export function pickLores(c: Choices, level = c.level, today = false): { name: string; rank: Rank; why: string; temporary?: boolean }[] {
+  return activePicks(c, level).flatMap((p) => {
+    const pk = p.def.pick, o = listOption(p.def, p.value);
+    const daily = pk.kind === 'lore' && Boolean(pk.temporary);
+    const name = o?.lore ?? (pk.kind === 'lore' || (pk.kind === 'skill' && isLorePick(p.value)) ? loreName(p.value) : null);
+    if (!name || daily !== today) return [];
+    const increases = (pk.kind === 'lore' ? pk.increases : o?.loreIncreases) ?? [];
+    return [{ name, rank: Math.min(4, 1 + increases.filter((L) => L <= level).length) as Rank, why: p.ownerName, ...(daily ? { temporary: true } : {}) }];
+  });
 }
 
+/** Skills and Lores picked for one day (Ancestral Longevity, Stellar Nomad). */
+export const temporaryPicks = (c: Choices): ActivePick[] => activePicks(c).filter((p) => (p.def.pick.kind === 'skill' || p.def.pick.kind === 'lore') && p.def.pick.temporary);
+
 /** Skills (or Lore names) with Assurance. */
-export const assuranceSkills = (c: Choices): string[] => activePicks(c).filter((p) => p.ownerName === 'Assurance').map((p) => p.value);
+export const assuranceSkills = (c: Choices): string[] => activePicks(c).flatMap((p) => (p.ownerName === 'Assurance' ? [p.value]
+  : ['Gnome Obsession', 'Fixation'].includes(p.ownerName) ? [loreName(p.value)] : []));
 
 /** Ranks that picks give saves and Perception (Canny Acumen, monk paths to perfection). */
 export function pickSaveRanks(c: Choices, level: number): Partial<Record<'fortitude' | 'reflex' | 'will' | 'perception', Rank>> {
@@ -151,6 +159,7 @@ export const adoptedAncestries = (c: Choices): string[] =>
 export function pickLabel(c: Choices, p: ActivePick): string {
   switch (p.def.pick.kind) {
     case 'list': return listOption(p.def, p.value)?.name ?? p.value;
+    case 'skill': return isLorePick(p.value) ? loreName(p.value) : p.value;
     case 'ancestry': return ancestries.find((a) => a.id === p.value)?.name ?? p.value;
     case 'spell': return ALL_SPELLS.find((s) => s.id === p.value)?.name ?? p.value;
     case 'save': return p.value[0].toUpperCase() + p.value.slice(1);
@@ -190,10 +199,12 @@ export function pickOptions(c: Choices, owner: string, def: PickDef): { id: stri
       const ranks = skillRanksAt(c, c.level);
       const list = pk.only ?? skillsFor(isSf(c.sources));
       const own = pickValue(c, owner, def.key);
-      return list.map((s) => {
+      if (pk.temporary) return list.map((s) => ({ id: s, name: s, disabled: ranks[s] !== pk.temporary! - 1, note: ranks[s] >= pk.temporary! ? `already ${pk.temporary === 1 ? 'trained' : 'expert'}` : ranks[s] < pk.temporary! - 1 ? 'not trained' : undefined }));
+      const options = list.map((s) => {
         const blocked = pk.need ? ranks[s] < (pk.need === 'expert' ? 2 : 1) : pk.trains ? ranks[s] >= 1 && s !== own : false;
         return { id: s, name: s, note: pk.need ? (blocked ? `not ${pk.need}` : undefined) : pk.trains && ranks[s] && s !== own ? 'already trained' : undefined, disabled: blocked && !(pk.need && s === own) };
       });
+      return pk.trains && !pk.only ? [...options, { id: LORE_PICK, name: 'A Lore skill you name' }] : options;
     }
     case 'save': {
       const prev = (keys?: string[]) => (keys ?? []).map((k) => pickValue(c, owner, k)).filter(Boolean) as string[];

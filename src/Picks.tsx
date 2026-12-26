@@ -9,7 +9,7 @@ import type { Choices } from './engine/character';
 import { pickKey, pickOptions, pickValue, spellOptions, spellTaken } from './engine/picks';
 import { getSpell, RANK_LABEL } from './engine/spells';
 import { Icon } from './icons';
-import type { PickDef } from './rules/picks';
+import { isLorePick, LORE_PICK, type PickDef } from './rules/picks';
 
 type Set = (patch: Partial<Choices>) => void;
 
@@ -37,12 +37,12 @@ export function PickControls({ c, set, owner, defs, title }: { c: Choices; set: 
       {shown.map((d) => {
         const value = pickValue(c, owner, d.key) ?? '';
         const id = `pick-${owner}-${d.key}`;
-        const missing = !value && !d.optional;
+        const missing = !value.replace(LORE_PICK, '').trim() && !d.optional;
         if (d.pick.kind === 'lore' || d.pick.kind === 'text') {
           return (
             <label key={d.key} className={`pick-row ${missing ? 'missing' : ''}`} htmlFor={id}>
               <span>{d.label}</span>
-              <input id={id} className="text" value={value} placeholder={d.pick.kind === 'lore' ? 'e.g. Sailing' : d.pick.placeholder}
+              <input id={id} className="text" value={value} placeholder={d.pick.kind === 'lore' ? d.pick.example ?? 'e.g. Sailing' : d.pick.placeholder}
                 onChange={(e) => put(d.key, e.target.value)} />
             </label>
           );
@@ -60,13 +60,17 @@ export function PickControls({ c, set, owner, defs, title }: { c: Choices; set: 
           );
         }
         const options = pickOptions(c, owner, d);
+        // "A Lore skill you name" opens a box for the name.
+        const lore = d.pick.kind === 'skill' && isLorePick(value);
         return (
           <label key={d.key} className={`pick-row ${missing ? 'missing' : ''}`} htmlFor={id}>
             <span>{d.label}</span>
-            <select id={id} className="text" value={value} onChange={(e) => put(d.key, e.target.value)}>
+            <select id={id} className="text" value={lore ? LORE_PICK : value} onChange={(e) => put(d.key, e.target.value)}>
               <option value="">{d.optional ? 'None' : options.length ? 'Choose…' : d.pick.kind === 'deity' ? (d.pick.what === 'advanced' ? 'Pick a domain first' : 'Pick your deity first') : 'Nothing to choose yet'}</option>
               {options.map((o) => <option key={o.id} value={o.id} disabled={o.disabled && o.id !== value}>{o.name}{o.note ? ` (${o.note})` : ''}</option>)}
             </select>
+            {lore && <input className="text" autoFocus={value === LORE_PICK} aria-label="Lore name" placeholder="Name the Lore, e.g. Sailing" value={value.slice(LORE_PICK.length)}
+              onChange={(e) => put(d.key, LORE_PICK + e.target.value)} />}
           </label>
         );
       })}

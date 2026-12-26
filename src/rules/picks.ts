@@ -2,7 +2,7 @@
 // class feat, a monk's path to perfection... Each entry says what to pick; engine/picks.ts makes the pick
 // count (trained skills, strikes, proficiency ranks, innate spells, damage types).
 // Hand-written from the Player Core, Player Core 2 and Starfinder Player Core text on Archives of Nethys.
-import type { Attribute, Skill } from './types';
+import type { Attribute, Rank, Skill } from './types';
 import type { SlotType } from '../engine/character';
 import { ARCHETYPE_PICKS } from './archetypes';
 
@@ -21,6 +21,8 @@ export interface PickOption {
   speed?: number;
   /** Become trained in this Lore (Xenodruid Bond). */
   lore?: string;
+  /** Levels with a free extra increase to that Lore. */
+  loreIncreases?: number[];
   /** Spells added to your repertoire as signature spells, by rank (Xenodruid Bond). */
   spells?: Record<number, string>;
   /** A witch's lesson: the hex gained and the spell the familiar learns. */
@@ -29,9 +31,9 @@ export interface PickOption {
 
 export type PickKind =
   /** A skill. `trains`: you become trained in it. `need`: only skills you're already trained in (Assurance). */
-  | { kind: 'skill'; trains?: boolean; need?: 'trained' | 'expert'; only?: Skill[] }
+  | { kind: 'skill'; trains?: boolean; need?: 'trained' | 'expert'; only?: Skill[]; /** Has this rank until the next daily preparations (Ancestral Longevity). */ temporary?: Rank }
   /** A Lore skill you name; you become trained. `increases`: levels with a free extra increase to it (Additional Lore). */
-  | { kind: 'lore'; increases?: number[] }
+  | { kind: 'lore'; increases?: number[]; /** Shown in the empty box. */ example?: string; /** Until the next daily preparations. */ temporary?: boolean }
   /** A save (or Perception) that goes up: Canny Acumen, monk paths. */
   | { kind: 'save'; perception?: boolean; rank: number; at?: { level: number; rank: number }[]; /** Only saves picked here before. */ from?: string[]; /** Not a save picked here. */ notFrom?: string[]; /** Only saves that already have this rank. */ need?: number }
   | { kind: 'list'; options: PickOption[] }
@@ -88,6 +90,15 @@ export interface SpellPick {
 
 export interface PickDef { key: string; label: string; pick: PickKind; /** Unlocks at this level (class features). */ level?: number; /** May be left empty. */ optional?: boolean }
 
+/** A "skill of your choice" can also be a Lore, saved as "lore:Sailing". */
+export const LORE_PICK = 'lore:';
+export const isLorePick = (value: string) => value.startsWith(LORE_PICK);
+/** "Sailing" or "sailing lore" → a Lore skill's full name. */
+export const loreName = (typed: string) => { const v = typed.replace(LORE_PICK, '').trim(); return /\blore$/i.test(v) ? v : `${v} Lore`; };
+
+const additionalLore = (label = 'Lore skill', example?: string): PickDef => ({ key: 'lore', label, pick: { kind: 'lore', increases: [3, 7, 15], example } });
+/** A skill trained during daily preparations. Optional, so it never holds up finishing a character. */
+const skillToday: PickDef = { key: 'today', label: "Today's trained skill", optional: true, pick: { kind: 'skill', temporary: 1 } };
 const skillTraining = (label = 'Skill'): PickDef => ({ key: 'skill', label, pick: { kind: 'skill', trains: true } });
 const cantrip = (traditions: string[] | 'other', label = 'Cantrip'): PickDef[] => [{ key: 'spell', label, pick: { kind: 'spell', traditions, ranks: [0], innate: true } }];
 const dailySpell = (key: string, label: string, traditions: string[], rank: number): PickDef =>
@@ -179,6 +190,9 @@ export const HERITAGE_PICKS: Record<string, PickDef[]> = {
     { key: 'tradition', label: 'Tradition', pick: { kind: 'list', options: ['Arcane', 'Divine', 'Occult'].map((t) => ({ id: t, name: t })) } },
     { key: 'spell', label: 'Cantrip', pick: { kind: 'spell', traditions: [], ranks: [0], innate: true, traditionFrom: 'tradition' } }],
   'spellhorn-kobold': cantrip(['Arcane'], 'Arcane cantrip'),
+  'sf-damaya-lashunta': [additionalLore()],
+  'sf-urbanite-human': [{ key: 'lore', label: 'Lore of a city', pick: { kind: 'lore', example: 'e.g. Absalom Station' } }],
+  'sf-stellar-nomad-kasatha': [{ key: 'lore', label: "Today's Lore", optional: true, pick: { kind: 'lore', temporary: true, example: 'e.g. Vesk' } }],
   'sf-dreamer-barathu': cantrip(['Occult'], 'Occult cantrip'),
   'elementheart-kobold': [{ key: 'element', label: 'Elemental benefactor', pick: { kind: 'list', options:
     ([['Air', 'cold'], ['Earth', 'electricity'], ['Fire', 'fire'], ['Metal', 'sonic'], ['Water', 'acid'], ['Wood', 'poison']] as const)
@@ -232,7 +246,16 @@ export const FEAT_PICKS: Record<string, PickDef[]> = {
   "Deity's Domain": [domainPick()],
   'Advanced Domain': [{ key: 'domain', label: 'Domain', pick: { kind: 'deity', what: 'advanced' } }],
   "Advanced Deity's Domain": [{ key: 'domain', label: 'Domain', pick: { kind: 'deity', what: 'advanced' } }],
-  'Additional Lore': [{ key: 'lore', label: 'Lore skill', pick: { kind: 'lore', increases: [3, 7, 15] } }],
+  'Additional Lore': [additionalLore()],
+  'Gnome Obsession': [additionalLore('Lore you are obsessed with')],
+  Fixation: [additionalLore('Lore you are fixated on', 'e.g. Spaghettification')],
+  'Nephilim Lore': [additionalLore("Lore of your lineage's plane", 'e.g. Heaven')],
+  'Unliving Memories': [additionalLore('Lore of a plane of your afterlife', 'e.g. Nirvana')],
+  'Lizardfolk Lore': [{ key: 'lore', label: 'Lore skill', pick: { kind: 'list', options: ['Astrology Lore', 'Lizardfolk Lore'].map((l) => ({ id: l, name: l, lore: l, loreIncreases: [3, 7, 15] })) } }],
+  'Ancestral Longevity': [skillToday],
+  'Expert Longevity': [{ key: 'today', label: "Today's expert skill (one you're trained in)", optional: true, pick: { kind: 'skill', temporary: 2 } }],
+  'Flexible Studies': [skillToday],
+  'Memory Recovery': [skillToday],
   Historian: [{ key: 'lore', label: 'Lore skill', pick: { kind: 'lore' } }],
   'Canny Acumen': [{ key: 'save', label: 'Save or Perception', pick: { kind: 'save', perception: true, rank: 2, at: [{ level: 17, rank: 3 }] } }],
   'Natural Ambition': [{ key: 'feat', label: '1st-level class feat', pick: { kind: 'feat', type: 'class', level: 1 } }],

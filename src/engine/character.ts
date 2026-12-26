@@ -21,10 +21,11 @@ import { picksForFeat } from '../rules/picks';
 import { deityBackground, deityFeatProblems, deityProblems, deitySkillGrants, getDeity, isFavoredWeapon, needsDeity } from './deity';
 import { deityAttributes } from '../rules/deities';
 import { pickValue, solarWeapon } from './picks';
-import { adoptedAncestries, assuranceSkills, pickProblems, dragonDamageType, pickedGroups, pickLores, pickMovement, pickSaveRanks, pickSpeed, pickStrikes, pickTrainedSkills } from './picks';
+import { featSkills, featTraining, loreSkills, todaysSkills, type LoreSkill } from './training';
+import { adoptedAncestries, assuranceSkills, pickProblems, dragonDamageType, pickedGroups, pickMovement, pickSaveRanks, pickSpeed, pickStrikes, pickTrainedSkills } from './picks';
 import {
-  archetypeArmor, archetypeClassDCs, archetypeGrantedFeats, archetypeInstinct, archetypeLores, archetypeOffers, archetypePrereq, archetypeProblems, archetypeSaves, archetypeSkillRanks,
-  archetypeSkills, archetypeSolarWeapon, hasSolarFlare, resiliency, spellSources, weaponTraining, type Casting,
+  archetypeArmor, archetypeClassDCs, archetypeGrantedFeats, archetypeInstinct, archetypeOffers, archetypePrereq, archetypeProblems, archetypeSaves, archetypeSkillRanks,
+  archetypeSolarWeapon, hasSolarFlare, resiliency, spellSources, weaponTraining, type Casting,
 } from './archetypes';
 import { GRANTED_FEATS, STRONG_FISTS, isArchetypeFeat } from '../rules/archetypes';
 import {
@@ -417,7 +418,7 @@ const PARAGON_LEVELS = [3, 7, 15];
 
 /** Skill proficiency ranks at a level. */
 export function skillRanksAt(c: Choices, level: number): Record<Skill, Rank> {
-  const trained = new Set<Skill>([...grantedSkills(c), ...c.extraSkills, ...pickTrainedSkills(c, level), ...archetypeSkills(c, level)]);
+  const trained = new Set<Skill>([...grantedSkills(c), ...c.extraSkills, ...pickTrainedSkills(c, level), ...featSkills(c, level)]);
   const ranks = Object.fromEntries(SKILLS.map((s) => [s, trained.has(s) ? 1 : 0])) as Record<Skill, Rank>;
   const cls = getClass(c);
   if (!cls) return ranks;
@@ -556,7 +557,7 @@ export function grantedFeatNames(c: Choices): string[] {
   for (const o of getSubclasses(c)) out.push(...(o.feats ?? []));
   // Warpriest: Deadly Simplicity when the deity's favored weapon is simple or an unarmed attack.
   if (doctrineOf(c) === 'warpriest' && favoredWeaponItems(c).some((w) => w.category === 'Simple' || w.category === 'Unarmed')) out.push('Deadly Simplicity');
-  out.push(...archetypeGrantedFeats(c));
+  out.push(...archetypeGrantedFeats(c), ...featTraining(c).flatMap((x) => x.feats));
   out.push(...paragonFeats(c, out));
   return [...new Set(out)];
 }
@@ -669,7 +670,7 @@ export function prereqStatus(c: Choices, f: FeatDef, level: number, excludeKey?:
     ...featSlots(c, level).filter((s) => s.key !== excludeKey).map((s) => getFeat(c.feats[s.key])?.name).filter(Boolean).map((n) => norm(n!)),
     ...grantedFeatNames(c).map(norm),
   ]);
-  const lore = backgroundLore(c)?.toLowerCase();
+  const lores = loreSkills(c, level, ranks);
   const heritage = getHeritage(c)?.name.toLowerCase();
   const sheet = buildSheetBasics(c);
   const atom = (raw: string): PrereqStatus => {
@@ -682,8 +683,9 @@ export function prereqStatus(c: Choices, f: FeatDef, level: number, excludeKey?:
       const skill = SKILLS.find((s) => s.toLowerCase() === what.toLowerCase());
       if (skill) return ranks[skill] >= need ? 'met' : 'unmet';
       if (/^perception$/i.test(what)) return profs.perception >= need ? 'met' : 'unmet';
-      if (/at least one skill/i.test(what)) return SKILLS.some((s) => ranks[s] >= need) || (need <= 1 && lore) ? 'met' : 'unmet';
-      if (/lore/i.test(what) && lore) return need <= 1 && what.toLowerCase().includes(lore.replace(' lore', '')) ? 'met' : 'unknown';
+      if (/at least one skill/i.test(what)) return SKILLS.some((s) => ranks[s] >= need) || lores.some((l) => l.rank >= need) ? 'met' : 'unmet';
+      // "Trained in Lore" means any Lore skill.
+      if (/lore/i.test(what)) return lores.some((l) => l.rank >= need && (/^lore$/i.test(what) || what.toLowerCase().includes(l.name.toLowerCase().replace(' lore', '')))) ? 'met' : 'unknown';
       return 'unknown';
     }
     m = t.match(/^(strength|dexterity|constitution|intelligence|wisdom|charisma) \+(\d)$/i);
@@ -905,6 +907,8 @@ export function buildSheet(c: Choices): Sheet | null {
   const key = c.keyAttribute ? a[c.keyAttribute] : 0;
   const spellKey = cls.spellcasting?.attribute ? a[cls.spellcasting.attribute] : key;
   const ranks = skillRanksAt(c, L);
+  const today = todaysSkills(c);
+  for (const s of today.skills) ranks[s.name] = Math.max(ranks[s.name], s.rank) as Rank;
   const pr = profsAt(c, L);
   const PL = profLevel(c);
   const P = (r: Rank) => prof(r, PL);
@@ -912,9 +916,10 @@ export function buildSheet(c: Choices): Sheet | null {
   const potency = (value: number): Part[] => (value ? [{ label: 'Potency (automatic bonus)', value }] : []);
   const skillParts = (attr: Attribute, rank: Rank): Part[] => [{ label: ATTR_NAME[attr], value: a[attr] }, profPart(rank, PL)];
   const skills: Sheet['skills'] = skillsFor(isSf(c.sources)).map((s) => ({ name: s, rank: ranks[s], total: a[SKILL_ATTRIBUTE[s]] + P(ranks[s]), parts: skillParts(SKILL_ATTRIBUTE[s], ranks[s]) }));
-  skills.push({ name: backgroundLore(c) ?? 'Lore (not named yet)', rank: 1, total: a.int + P(1), parts: skillParts('int', 1) });
-  for (const lore of [...pickLores(c, L), ...archetypeLores(c, L, ranks.Society)]) if (!skills.some((x) => x.name.toLowerCase() === lore.name.toLowerCase()))
-    skills.push({ name: lore.name, rank: lore.rank, total: a.int + P(lore.rank), parts: [...skillParts('int', lore.rank).slice(0, 1), { ...profPart(lore.rank, PL), note: `from ${lore.why}` }] });
+  const addLore = (l: LoreSkill) => skills.push({ name: l.name, rank: l.rank, total: a.int + P(l.rank), parts: [skillParts('int', l.rank)[0], { ...profPart(l.rank, PL), note: `from ${l.why}${l.temporary ? ', until you prepare again' : ''}` }] });
+  if (!backgroundLore(c)) skills.push({ name: 'Lore (not named yet)', rank: 1, total: a.int + P(1), parts: skillParts('int', 1) });
+  loreSkills(c, L, ranks).forEach(addLore);
+  today.lores.filter((l) => !skills.some((x) => x.name.toLowerCase() === l.name.toLowerCase())).forEach(addLore);
   const assured = new Set([...assuranceSkills(c), ...grantedFeatNames(c).map((f) => f.match(/^Assurance \((.+)\)$/)?.[1]).filter((x): x is string => Boolean(x))]);
   for (const sk of skills) if (assured.has(sk.name)) sk.assurance = 10 + P(sk.rank);
   for (const sk of skills) { const n = auto.skills[sk.name]; if (n) { sk.total += n; sk.parts.push(...potency(n)); } }

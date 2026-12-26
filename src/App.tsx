@@ -39,6 +39,7 @@ import { BackButton, ConfirmDialog, ReadOnly, useReadOnly } from './Common';
 import { useRemembered } from './remember';
 import { spellBonuses, type Bonused } from './engine/bonuses';
 import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
+import { featTraining, trainingNote } from './engine/training';
 import { clearOwner, PickControls } from './Picks';
 import { heritageActions, heritageText } from './rules/heritageactions';
 import { APPRENTICE_SOLAR_PICKS, CLASS_PICKS, HERITAGE_PICKS, SUBCLASS_PICKS } from './rules/picks';
@@ -764,6 +765,8 @@ function SkillStep({ c, set }: StepProps) {
   const granted = grantedSkills(c);
   const n = extraSkillCount(c);
   const picks = c.extraSkills.filter((s) => !granted.includes(s));
+  // Skills that feats train by themselves. Taking one here makes the feat ask for another skill.
+  const fromFeats = new Map(featTraining(c).flatMap((t) => t.skills.map((s) => [s, t.name] as const)));
   if (!getClass(c)) return <p className="empty">Choose a class first. It decides how many skills you get.</p>;
   return (
     <section>
@@ -784,7 +787,7 @@ function SkillStep({ c, set }: StepProps) {
           return (
             <button key={s} className={`${on ? 'on' : ''}`} disabled={isGranted || (!on && picks.length >= n)}
               onClick={() => set({ extraSkills: on ? picks.filter((x) => x !== s) : [...picks, s] })}>
-              {s}{isGranted && <small> (already trained)</small>}
+              {s}{isGranted ? <small> (already trained)</small> : fromFeats.has(s) && <small> (from {fromFeats.get(s)})</small>}
             </button>
           );
         })}
@@ -838,6 +841,7 @@ function FeatsStep({ c, set }: StepProps) {
                   {pre?.status === 'unmet' && <span className="flag bad" title={pre.unmet.join('; ')}>Requirement not met</span>}
                   <span className="chev">›</span>
                 </button>
+                {f && trainingNote(c, slot.key) && <p className="small trains">Trains {trainingNote(c, slot.key)}.</p>}
                 {f && <PickControls c={c} set={set} owner={slot.key} defs={featPicks(c, slot, f).filter((d) => (d.level ?? slot.level) <= c.level)} />}
                 {f && <FeatSpellSlots c={c} feat={f.name} onPick={setPickingSpell} />}
                 </div>

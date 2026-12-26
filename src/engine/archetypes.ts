@@ -1,8 +1,8 @@
 // Archetypes on a character: which archetype feats fit a slot, the rule about finishing one dedication before the next,
 // and what the feats taken do (skills, saves, training, spells...). The tables are in rules/archetypes.ts.
 import {
-  ARMOR_FEATS, CASTING, CLASS_DCS, FAMILIAR_WEAPONS, FOCUS_ONLY, FOCUS_SPELLS, GRANTED_ACTIONS, GRANTED_FEATS, INLINE_ACTIONS, INNATE_SPELLS, LORES, MASTERED, RESILIENCY,
-  SKILL_RANKS, TRAINS, archetypesWith, dedicationOf, isArchetypeFeat, isDedication, type TrainRule,
+  ARMOR_FEATS, CASTING, CLASS_DCS, FAMILIAR_WEAPONS, FOCUS_ONLY, FOCUS_SPELLS, GRANTED_ACTIONS, GRANTED_FEATS, INLINE_ACTIONS, INNATE_SPELLS, MASTERED, RESILIENCY,
+  SKILL_RANKS, archetypesWith, dedicationOf, isArchetypeFeat, isDedication,
 } from '../rules/archetypes';
 import { CHAMPION_REACTIONS } from '../rules/actions';
 import type { ActionDef } from '../rules/pf2e-actions';
@@ -12,19 +12,20 @@ import { SUBCLASS_PICKS, picksForFeat, type PickDef } from '../rules/picks';
 import { bookOn } from '../rules/sources';
 import { subclassGroups, type SubclassOption } from '../rules/subclasses';
 import { type Attribute, type FeatDef, type Rank, type Skill, type SpellDef } from '../rules/types';
-import { armorCategories, attributesAt, featSlots, getAncestry, getClass, getFeat, grantedSkills, profsAt, skillRanksAt } from './character';
+import { armorCategories, attributesAt, featSlots, getAncestry, getClass, getFeat, profsAt, skillRanksAt } from './character';
 import type { Choices, FeatSlot, PrereqStatus } from './character';
-import { deityFocusSpells, getDeity } from './deity';
+import { deityFocusSpells } from './deity';
 import { apprenticeKey, apprenticeKind, apprenticeOf, hasRule, trainingOptions } from './optional';
 import { pickFocusSpells, pickValue } from './picks';
 import { casterOf, spellByName } from './spells';
+import { featTraining } from './training';
 
-const TRADITION_SKILL: Record<string, Skill> = { Arcane: 'Arcana', Divine: 'Religion', Occult: 'Occultism', Primal: 'Nature' };
+export const TRADITION_SKILL: Record<string, Skill> = { Arcane: 'Arcana', Divine: 'Religion', Occult: 'Occultism', Primal: 'Nature' };
 
 // ---------- Which feats fit ----------
 
-interface Taken { slot: FeatSlot; feat: FeatDef }
-const taken = (c: Choices, upTo = c.level): Taken[] => featSlots(c, upTo).map((slot) => ({ slot, feat: getFeat(c.feats[slot.key])! })).filter((x) => x.feat);
+export interface Taken { slot: FeatSlot; feat: FeatDef }
+export const taken = (c: Choices, upTo = c.level): Taken[] => featSlots(c, upTo).map((slot) => ({ slot, feat: getFeat(c.feats[slot.key])! })).filter((x) => x.feat);
 
 /** The character's own class can't take its multiclass archetype. */
 const ownClass = (c: Choices, a: Archetype) => a.multiclass && getClass(c)?.name === a.name;
@@ -104,7 +105,7 @@ export function archetypePrereq(c: Choices, text: string, level: number, f: Feat
 
 // ---------- Options and trained skills ----------
 
-const optionOf = (c: Choices, slotKey: string, feat: FeatDef): SubclassOption | undefined => {
+export const optionOf = (c: Choices, slotKey: string, feat: FeatDef): SubclassOption | undefined => {
   const d = picksForFeat(feat).find((x) => x.pick.kind === 'subclass');
   if (d?.pick.kind !== 'subclass') return undefined;
   const { classId, group } = d.pick;
@@ -116,63 +117,11 @@ export function subclassFor(c: Choices, archetype: string): SubclassOption | und
   return x && optionOf(c, x.slot.key, x.feat);
 }
 
-/** Turns a training rule into the skills it means for this character: a list to choose from, or null for any skill. */
-function trainOptions(c: Choices, x: Taken, rule: TrainRule): Skill[] | null {
-  if (rule === 'any') return null;
-  const o = optionOf(c, x.slot.key, x.feat);
-  if (Array.isArray(rule)) return rule.flatMap((r) => (r === 'sub' ? o?.skills ?? [] : [r]));
-  if (rule === 'sub') return o?.skills ?? [];
-  if (rule === 'tradition') return o?.tradition ? [TRADITION_SKILL[o.tradition]] : [];
-  if (rule === 'deity') { const s = getDeity(c)?.skill; return s ? [s as Skill] : []; }
-  return [rule];
-}
-
-/** What one feat trains: fixed skills, and picks for "one of these", "any skill" and replacements for skills you already had. */
-function training(c: Choices, x: Taken): { skills: Skill[]; defs: PickDef[] } {
-  const rules = TRAINS[x.feat.name];
-  if (!rules) return { skills: [], defs: [] };
-  const known = trainedBefore(c, x.slot.key);
-  const skills: Skill[] = [], defs: PickDef[] = [];
-  rules.forEach((rule, i) => {
-    const free = (key: string, label: string) => defs.push({ key, label, pick: { kind: 'skill', trains: true } });
-    if (rule === 'any') return free(`train-${i}`, 'Skill of your choice');
-    const list = trainOptions(c, x, rule)!;
-    if (Array.isArray(rule)) {
-      if (list.every((s) => known.has(s))) return free(`train-${i}`, `Skill of your choice (already trained in ${list.join(' and ')})`);
-      defs.push({ key: `train-${i}`, label: 'Trained skill', pick: { kind: 'skill', trains: true, only: list } });
-      return;
-    }
-    for (const s of list) {
-      if (known.has(s)) free(`swap-${i}-${s}`, `Skill instead of ${s} (already trained)`);
-      else { skills.push(s); known.add(s); }
-    }
-  });
-  return { skills, defs };
-}
-
-/** Skills trained by the class, background, extra picks and feats in earlier slots. */
-function trainedBefore(c: Choices, slotKey: string): Set<Skill> {
-  const out = new Set<Skill>([...grantedSkills(c), ...c.extraSkills]);
-  for (const x of taken(c)) {
-    if (x.slot.key === slotKey) break;
-    const t = training(c, x);
-    t.skills.forEach((s) => out.add(s));
-    for (const d of [...picksForFeat(x.feat), ...t.defs]) if (d.pick.kind === 'skill' && d.pick.trains) {
-      const v = pickValue(c, x.slot.key, d.key);
-      if (v) out.add(v as Skill);
-    }
-  }
-  return out;
-}
-
 /** Choices a feat asks for that depend on the character: replacement skills, and the animal or dragon of an instinct ability. */
 export function characterPicks(c: Choices, slot: FeatSlot, feat: FeatDef): PickDef[] {
   if (feat.name === 'Instinct Ability') return (SUBCLASS_PICKS[subclassFor(c, 'Barbarian')?.id ?? ''] ?? []).filter((d) => !d.level);
-  return training(c, { slot, feat }).defs;
+  return featTraining(c).find((x) => x.slotKey === slot.key)?.defs ?? [];
 }
-
-/** Skills trained by archetype feats without a choice (the choices are picks). */
-export const archetypeSkills = (c: Choices, upTo: number): Skill[] => taken(c, upTo).flatMap((x) => training(c, x).skills);
 
 /** Ranks archetype feats raise skills to, with the level it happens. 'up' = trained, or expert if already trained. */
 export function archetypeSkillRanks(c: Choices, upTo: number): { level: number; skill: Skill; rank: Rank | 'up' }[] {
@@ -184,16 +133,6 @@ export function archetypeSkillRanks(c: Choices, upTo: number): { level: number; 
     const r = SKILL_RANKS[feat.name];
     if (!r) return [];
     return r.skills.flatMap((skill) => [...one(skill, r.rank), ...(r.later ?? []).map(([L, rank]) => ({ level: Math.max(L, slot.level), skill, rank }))]).filter((x) => x.level <= upTo);
-  });
-}
-
-/** Lore skills from archetype feats. */
-export function archetypeLores(c: Choices, level: number, society: Rank): { name: string; rank: Rank; why: string }[] {
-  return taken(c, level).flatMap(({ feat }) => {
-    const l = LORES[feat.name];
-    if (!l) return [];
-    const rank = (l.how === 'society' ? (society >= 4 ? 2 : 1) : 1 + [3, 7, 15].filter((n) => n <= level).length) as Rank;
-    return l.names.map((name) => ({ name, rank, why: feat.name }));
   });
 }
 
