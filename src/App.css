@@ -941,6 +941,7 @@ button.fx-chip { padding: 0; font: inherit; color: var(--ink); cursor: pointer; 
 .pick-row select, .pick-row input { flex: 1; min-width: 12rem; max-width: 26rem; }
 .pick-row.missing > span::after { content: ' •'; color: #f0a58c; }
 .pick-row.missing select, .pick-row.missing input { border-color: rgba(220, 120, 90, .6); }
+.trains { margin: .35rem 0 0 1rem; }
 .slot-nested { margin-left: 1.6rem; }
 .class-pick .picks { margin-left: 0; }
 .skill-name .assurance { margin-left: .5rem; font-size: .6rem; }

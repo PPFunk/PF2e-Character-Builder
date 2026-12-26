@@ -15,7 +15,9 @@ import {
 import { purse } from './equipment';
 import { getDeity, sanctificationOf } from './deity';
 import { LEVEL_0_CLASS, inPlay } from './optional';
-import { activePicks, extraSpells, innateSpells, masteredSpells, pickLabel } from './picks';
+import { LORE_PICK } from '../rules/picks';
+import { loreRule } from './training';
+import { activePicks, listOption, withoutTodaysPicks, extraSpells, innateSpells, masteredSpells, pickLabel } from './picks';
 
 /** An answer to a question Foundry asks while it adds something: which item asks, and the option to take (any of these names). */
 export interface FoundryAnswer { on: string[]; pick: string[]; /** Also fits a question from an item that isn't listed. */ any?: true }
@@ -112,7 +114,10 @@ function pickAnswers(c: Choices, owner: string, on: (key: string) => string[]): 
       const o = { id: p.value, name: pickLabel(c, p) };
       return [...answer(on(p.def.key), ...optionNames(o)), ...draconic(o)];
     }
-    return answer(on(p.def.key), pickLabel(c, p), p.value);
+    // The Lore is often asked by the Additional Lore feat that this feat gives.
+    const o = listOption(p.def, p.value);
+    const names = pk.kind === 'lore' || o?.lore ? [...on(p.def.key), 'Additional Lore'] : on(p.def.key);
+    return answer(names, pickLabel(c, p), p.value.replace(LORE_PICK, ''));
   });
 }
 /** A draconic bloodline asks for its tradition; the app has one bloodline for each. */
@@ -125,7 +130,8 @@ function slotAnswers(c: Choices, slots: FeatSlot[], slot: FeatSlot): FoundryAnsw
   if (!feat) return [];
   const on = [bare(foundryName(feat.name))];
   // `any`: what a feat gives often asks the question itself ("Terrain Stalker" for a feat that grants it).
-  return [...pickAnswers(c, slot.key, () => on), ...slots.filter((s) => s.parent === slot.key).flatMap((s) => givenFeat(c, slots, s, on))].map((a) => ({ ...a, any: true }));
+  const lores = loreRule(feat.name)?.names.flatMap((n) => answer([...on, 'Additional Lore'], n.replace(/ Lore$/, ''), n)) ?? [];
+  return [...pickAnswers(c, slot.key, () => on), ...lores, ...slots.filter((s) => s.parent === slot.key).flatMap((s) => givenFeat(c, slots, s, on))].map((a) => ({ ...a, any: true }));
 }
 function givenFeat(c: Choices, slots: FeatSlot[], slot: FeatSlot, on: string[]): FoundryAnswer[] {
   const f = getFeat(c.feats[slot.key]);
@@ -219,7 +225,8 @@ function castingOf(c: Choices): FoundryCasting[] {
 // ---------- The whole character ----------
 
 export function foundryCharacter(saved: Choices, id: string): FoundryCharacter {
-  const c = inPlay(saved);
+  // Skills trained for one day (Ancestral Longevity) stay behind: Foundry would keep them for good.
+  const c = withoutTodaysPicks(inPlay(saved));
   const blocked = foundryBlocker(c);
   if (blocked) throw new Error(blocked);
   const ancestry = getAncestry(c)!, heritage = getHeritage(c)!, background = getBackground(c)!, cls = getClass(c)!, deity = getDeity(c);

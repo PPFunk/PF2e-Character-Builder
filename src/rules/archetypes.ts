@@ -2,6 +2,7 @@
 // The feats and their text are generated (library-data.ts); what they do is written by hand here from that text
 // (Player Core, Player Core 2 and Starfinder Player Core). engine/archetypes.ts applies it.
 // Tables are keyed by feat name. Anything not listed is rules text only, shown on the sheet like any other feat.
+import type { LoreRule, TrainRule } from './featskills';
 import { archetypeFeats, archetypes } from './library-data';
 import type { Archetype } from './library';
 import type { PickDef } from './picks';
@@ -77,9 +78,7 @@ for (const f of archetypeFeats) {
 
 // ---------- Skills ----------
 
-/** Skills a feat trains. If you already have one, you train another of your choice instead. `sub`/`deity` stand for the
- *  skills of the option picked above and of your deity; an inner list means "pick one of these"; 'any' is a free pick. */
-export type TrainRule = Skill | 'any' | 'sub' | 'deity' | 'tradition' | (Skill | 'sub')[];
+/** Skills an archetype feat trains. `sub` stands for the skills of the option picked above. Other feats are in featskills.ts. */
 export const TRAINS: Record<string, TrainRule[]> = {
   'Bard Dedication': ['Occultism', 'Performance'], 'Cleric Dedication': ['Religion', 'deity'], 'Druid Dedication': ['Nature', 'sub'],
   'Fighter Dedication': [['Acrobatics', 'Athletics']], 'Ranger Dedication': ['Survival'], 'Rogue Dedication': [['Stealth', 'Thievery'], 'any'],
@@ -100,14 +99,13 @@ export const SKILL_RANKS: Record<string, { skills: Skill[]; rank: Rank | 'up'; l
   'Wrestler Dedication': { skills: ['Athletics'], rank: 2 },
   'Starfinder Field Agent Dedication': { skills: ['Society'], rank: 2 },
 };
-/** Lore skills a feat gives. `additional`: as the Additional Lore feat, going up at 3rd, 7th and 15th level.
- *  `society`: expert once you are legendary in Society. */
-export const LORES: Record<string, { names: string[]; how: 'additional' | 'society' }> = {
+/** Lore skills an archetype feat gives. */
+export const LORES: Record<string, LoreRule> = {
   'Gladiator Dedication': { names: ['Gladiatorial Lore'], how: 'additional' },
   'Viking Dedication': { names: ['Sailing Lore', 'Warfare Lore'], how: 'additional' },
   'Starfinder Field Agent Dedication': { names: ['Starfinder Lore'], how: 'additional' },
-  'Gossip Lore': { names: ['Gossip Lore'], how: 'society' },
-  'Mission Briefing': { names: ['Mission Lore'], how: 'society' },
+  'Gossip Lore': { names: ['Gossip Lore'], how: 'Society' },
+  'Mission Briefing': { names: ['Mission Lore'], how: 'Society' },
 };
 
 // ---------- Saves, defenses, weapons ----------

@@ -41,6 +41,7 @@ const HERITAGE_EFFECTS: Record<string, Partial<Heritage>> = {
   'sf-skilled-human': { grantsSkillChoice: true },
   'sf-versatile-human': { feats: ['General feat of your choice'] },
   'sf-golarion-survivor-human': {},
+  'sf-artificial-scion-android': { trainedSkill: 'Computers', feats: ['Phreaker'] },
   'sf-akitonian-kasatha': { feats: ['Quick Jump'] },
   'sf-akitonian-ysoki': { trainedSkill: 'Crafting' },
   'sf-manufacturer-barathu': { trainedSkill: 'Crafting', feats: ['Serum Crafting'] },
