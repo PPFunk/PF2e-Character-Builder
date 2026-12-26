@@ -24,6 +24,7 @@ import type { Choices } from './engine/character';
 import type { Heritage } from './rules/types';
 import { hasIcon, Icon } from './icons';
 import { BioTab, NotesTab } from './Notes';
+import { SimpleTab } from './Simple';
 import { traitText as pfTraitText } from './rules/pf2e-traits';
 import { traitText as sfTraitText } from './rules/sf2e-traits';
 import { senseText } from './rules/pf2e-senses';
@@ -1640,7 +1641,7 @@ function EquipmentStep({ c, set }: StepProps) {
   );
 }
 
-const SHEET_TABS = ['Combat', 'Actions', 'Skills', 'Spells', 'Alchemy', 'Feats', 'Inventory', 'Character', 'Bio', 'Notes'] as const;
+const SHEET_TABS = ['Combat', 'Actions', 'Skills', 'Spells', 'Alchemy', 'Feats', 'Inventory', 'Character', 'Bio', 'Notes', 'Simple'] as const;
 type SheetTab = (typeof SHEET_TABS)[number];
 const RANK_LETTER = ['U', 'T', 'E', 'M', 'L'];
 
@@ -1871,6 +1872,7 @@ function SheetStep({ c, set, problems, goTo }: StepProps & { problems: string[][
             {current === 'Character' && <CharacterTab c={c} s={s} />}
             {current === 'Bio' && <BioTab c={c} set={set} />}
             {current === 'Notes' && <NotesTab c={c} set={set} />}
+            {current === 'Simple' && <SimpleTab c={c} set={set} s={s} />}
           </div>
         </>
       )}
@@ -1891,7 +1893,7 @@ function Vital({ icon, label, value, sub, fx }: { icon: string; label: string; v
 }
 
 /** Under a strike, spell or item: which bonuses are already in the damage, and chips that roll situational extras. */
-function DamageNotes({ name, b, parts }: { name: string; b: Pick<Bonused, 'applied' | 'extras'>; parts?: BreakdownLine[] }) {
+export function DamageNotes({ name, b, parts }: { name: string; b: Pick<Bonused, 'applied' | 'extras'>; parts?: BreakdownLine[] }) {
   if (!b.applied.length && !b.extras.length) return null;
   return (
     <span className="dmg-notes">
@@ -2256,7 +2258,7 @@ interface ActionEntry { key: string; a: ActionDef; sub?: ReactNode; right?: Reac
 interface ActionSection { id: string; title: string; note?: string; rows: ActionEntry[] }
 
 /** Basic, specialty, class, ancestry, feat, skill, exploration and downtime actions, grouped for the Actions tab. */
-function actionSections(c: Choices, s: SheetData): ActionSection[] {
+export function actionSections(c: Choices, s: SheetData): ActionSection[] {
   const { byName: ACTION_BY_NAME, basic: BASIC, specialty: SPECIALTY, exploration: EXPLORATION, downtime: DOWNTIME, skill: SKILL_ACTIONS } = actionLists(isSf(c.sources));
   const skill = (name: string) => s.skills.find((x) => x.name === name);
   const lore = s.skills.find((x) => x.name.includes('Lore'));
@@ -2314,7 +2316,7 @@ function actionSections(c: Choices, s: SheetData): ActionSection[] {
 }
 
 /** An action's cost, traits and rules. */
-function ActionRules({ a }: { a: ActionDef }) {
+export function ActionRules({ a }: { a: ActionDef }) {
   return (
     <div className="feat-detail">
       {a.actions && <p className="small"><b>Cost</b> {costLabel(a.actions)}</p>}
