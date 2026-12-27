@@ -79,7 +79,11 @@ export function conditionPenalty(stat: Stat, on: Record<string, number>): number
 }
 
 /** Damage taken and temporary HP for one creature. Temp HP is used up first; healing can't go above maximum HP. */
-export interface CreatureState { damage: number; temp: number; conditions: Record<string, number> }
+export interface CreatureState {
+  damage: number; temp: number; conditions: Record<string, number>;
+  /** Spells, slots and Focus Points used, by pool (engine/creaturespells.ts). */
+  spent?: Record<string, number>;
+}
 export const freshState = (): CreatureState => ({ damage: 0, temp: 0, conditions: {} });
 
 export function applyDamage(s: CreatureState, amount: number): CreatureState {
