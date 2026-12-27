@@ -61,7 +61,9 @@ describe('equipment', () => {
     const plain = buildSheet({ ...fighter(), inventory: { [itemByName('Longsword').id]: 1 } })!.strikes[1];
     expect(after.strikes[1]).toMatchObject({ name: 'Chalice of Justice', attack: plain.attack + 2, damage: '3d8+4 slashing' });
     expect(itemByName("Medusa's Scream (Greater)")).toMatchObject({ kind: 'shield', ac: 2, hardness: 15, hp: 60 });
-    expect(items.filter((i) => i.base).length).toBe(17);
+    expect(items.filter((i) => i.base && i.source === 'player-core-2').length).toBe(17);
+    // GM Core: every specific weapon, armor and shield has its numbers.
+    for (const i of items.filter((x) => x.source === 'gm-core' && x.kind === 'shield' && x.name !== "Martyr's Shield")) expect(`${i.version} ${i.text}`, i.name).toContain(`Hardness ${i.hardness}, HP ${i.hp}`);
     const coat = items.find((i) => i.name === 'Advanced Defrex Hide')!;
     const op = (id: string) => buildSheet({ ...fighter(), inventory: { [id]: 1 }, armorWorn: id })!.saves[0].total;
     expect(op(coat.id)).toBe(op(items.find((i) => i.name === 'Defrex Hide')!.id) + 1);

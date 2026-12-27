@@ -5,7 +5,7 @@ import type { LibraryItem } from './library';
 import type { ItemDef } from './types';
 
 /** The numbers of magic armor, shields and weapons, which their pages only give in the text ("a +1 resilient breastplate"). */
-interface Special { base: string; /** Bonus to attack rolls or AC. */ potency?: number; /** Weapon damage dice (striking runes). */ dice?: number; /** Bonus to saves (resilient runes). */ resilient?: number; change?: Partial<ItemDef> }
+interface Special { base: string; /** Bonus to attack rolls or AC. */ potency?: number; /** Weapon damage dice (striking runes). */ dice?: number; /** Bonus to saves (resilient runes). */ resilient?: number; /** Damage its property runes add. */ extra?: string[]; change?: Partial<ItemDef> }
 const SPECIAL: Record<string, Special> = {
   Dragonplate: { base: 'Full Plate', potency: 2, resilient: 2 },
   'Ghoul Hide': { base: 'Hide Armor', potency: 1 },
@@ -24,16 +24,55 @@ const SPECIAL: Record<string, Special> = {
   "Infiltrator's Accessory": { base: 'Sword Cane', potency: 1, dice: 2 },
   'Spellguard Blade': { base: 'Main-gauche', potency: 1, dice: 2 },
   'Spiritsight Crossbow': { base: 'Crossbow', potency: 1, dice: 2 },
+  // GM Core
+  'Bloodletting Kukri': { base: 'Kukri', potency: 1, dice: 2 },
+  'Caterwaul Sling': { base: 'Sling', potency: 1, dice: 2 },
+  "Chaplain's Cudgel": { base: 'Mace', potency: 1, dice: 2 },
+  "Fighter's Fork": { base: 'Trident', potency: 1 },
+  'Gloom Blade': { base: 'Shortsword', potency: 1 }, // in bright light
+  "Hunter's Anthem": { base: 'Longbow', potency: 2, dice: 2 },
+  Icicle: { base: 'Longspear', potency: 2, dice: 3, extra: ['1d6 cold'] },
+  'Retribution Axe': { base: 'Greataxe', potency: 1 },
+  'Searing Blade': { base: 'Longsword', potency: 2, dice: 3, extra: ['1d6 fire'] },
+  'Searing Blade (Greater)': { base: 'Longsword', potency: 3, dice: 3, extra: ['1d6 fire'] },
+  'Serpent Dagger': { base: 'Dagger', potency: 1, dice: 2 },
+  'Singing Sword': { base: 'Longsword', potency: 1, dice: 2 },
+  'Sky Hammer': { base: 'Warhammer', potency: 3, dice: 4, extra: ['1d6 fire', '1d6 electricity'] },
+  'Storm Flash': { base: 'Rapier', potency: 2, dice: 3, extra: ['1d6 electricity'] },
+  'Storm Flash (Greater)': { base: 'Rapier', potency: 3, dice: 3, extra: ['1d6 electricity'] },
+  'Twining Staff': { base: 'Staff', potency: 1, dice: 2 },
+  'Electric Eelskin': { base: 'Leather Armor', potency: 1, resilient: 1 },
+  'Elven Chain (Standard-Grade)': { base: 'Chain Shirt', change: { checkPenalty: 0 } },
+  'Elven Chain (High-Grade)': { base: 'Chain Shirt', change: { checkPenalty: 0 } },
+  'Impenetrable Scale': { base: 'Scale Mail', potency: 2, resilient: 2 },
+  'Life-Saver Mail': { base: 'Splint Mail', potency: 2, resilient: 1 },
+  'Life-Saver Mail (Greater)': { base: 'Splint Mail', potency: 3, resilient: 2 },
+  "Lion's Armor": { base: 'Half Plate', potency: 2, resilient: 1 },
+  "Lion's Armor (Greater)": { base: 'Half Plate', potency: 3, resilient: 2 },
+  'Medusa Armor': { base: 'Scale Mail', potency: 2 },
+  'Moonlit Chain': { base: 'Chain Shirt', potency: 1 },
+  Tideplate: { base: 'Full Plate', potency: 1, resilient: 1 },
 };
 
-function withStats(item: ItemDef, book: ItemDef[]): ItemDef {
-  const s = item.source === 'player-core-2' ? SPECIAL[item.name] : undefined;
+/** GM Core shields say their Hardness and Hit Points in words, for each version or for all of them. */
+function shieldStats(i: LibraryItem, version?: { name: string; text?: string }): Special | undefined {
+  if (i.source !== 'gm-core' || i.section !== 'Shields') return undefined;
+  const stats = [version?.text, i.text].map((t) => t?.match(/Hardness (\d+), HP (\d+)/)).find(Boolean);
+  const name = version?.name ?? i.name;
+  const base = i.text.match(/\*\*Base Shield\*\* (.+)/)?.[1] ?? (/Tower Shield/.test(name) ? 'Tower Shield' : /Buckler/.test(name) ? 'Buckler' : /^Duskwood/.test(name) ? 'Wooden Shield' : 'Steel Shield');
+  // The martyr's shield is "a lesser sturdy shield".
+  return { base, change: stats ? { hardness: Number(stats[1]), hp: Number(stats[2]) } : name === "Martyr's Shield" ? { hardness: 10, hp: 80 } : undefined };
+}
+
+function withStats(item: ItemDef, book: ItemDef[], shield?: Special): ItemDef {
+  const s = shield ?? (item.source?.startsWith('sf-') ? undefined : SPECIAL[item.name]);
   const plain = s && book.find((i) => i.name === s.base && !i.source?.startsWith('sf-'));
   if (!s || !plain) return item;
   return {
     ...plain, ...item, kind: plain.kind, base: plain.name, traits: [...new Set([...plain.traits, ...item.traits])],
-    ...(plain.kind === 'armor' && { ac: (plain.ac ?? 0) + (s.potency ?? 0), resilient: s.resilient }),
-    ...(plain.kind === 'weapon' && { potency: s.potency, damage: plain.damage?.replace(/^\d+/, String(s.dice ?? 1)) }),
+    ...(plain.kind === 'armor' && { ac: (plain.ac ?? 0) + (s.potency ?? 0), potency: s.potency, resilient: s.resilient }),
+    ...(plain.kind === 'weapon' && { potency: s.potency, damage: plain.damage?.replace(/^\d+/, String(s.dice ?? 1)),
+      ...(s.extra && { extraDamage: s.extra.map((value) => ({ label: `${item.name}'s runes`, value })) }) }),
     ...s.change,
   };
 }
@@ -48,5 +87,5 @@ export function libraryGear(book: ItemDef[]): ItemDef[] {
     id: gearId(i, v), name: v?.name ?? i.name, kind: 'gear', price: v?.price ?? i.price, bulk: v?.bulk ?? i.bulk, level: v?.level ?? i.level,
     rarity: i.rarity, traits: i.traits, url: i.url, source: i.source, text: i.text, summary: (v?.text || i.text).replace(/\*\*/g, '').replace(/\[\[[^\]]*\]\] ?/g, '').replace(/\n/g, ' '),
     ...(v?.text && { version: v.text }), ...(v?.priceNote && { priceNote: v.priceNote }),
-  }, book)));
+  }, book, shieldStats(i, v))));
 }

@@ -239,6 +239,11 @@ def traits():
             for tr in json.loads("[" + block + "]"):
                 used.add(re.sub(r" (d\d+|\d+.*|[A-Z]|[a-z]+)$", "", tr))
                 used.add(tr.split(" ")[0])
+    # Magic items and other library gear. (Starfinder's own traits have no page here and are skipped.)
+    with open("src/rules/library-data.ts", encoding="utf-8") as f:
+        library = f.read().split("export const libraryItems", 1)[1].split("\nexport const", 1)[0]
+    for block in re.findall(r'"traits": \[(.*?)\]', library, re.S):
+        used.update(json.loads("[" + block + "]"))
     body = {"size": 5000, "query": {"term": {"category": "trait"}}}
     req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=60) as r:

@@ -4,14 +4,14 @@ import { ancestries, backgrounds, classes, heritagesFor, versatileHeritages } fr
 import { allPrintings, feats, items, spells } from './all';
 import { gearId } from './library-gear';
 import { deitiesFor, getDomain, type DeityDef, type DomainDef } from './deities';
-import { archetypes, conditions, faiths, gearSections, libraryItems, moreDomains, rituals } from './library-data';
+import { alsoInGmCore, archetypes, conditions, faiths, gearSections, libraryItems, moreDomains, rituals } from './library-data';
 import { aonUrl, systemOf, type SystemId } from './sources';
 import { skillsFor, type FeatDef, type Heritage, type ItemDef, type SpellDef } from './types';
 
 export interface LibraryEntry { id: string; name: string; url: string; source: string; level: number; rarity: string; traits: string[]; text: string }
 /** One version of an item (Lesser, Greater, Tactical...). `item` is set for gear the shop sells. */
 export interface ItemVersion { name: string; level: number; price: number; bulk: number; priceNote?: string; text?: string; item?: ItemDef }
-export interface LibraryItem extends LibraryEntry { section: string; price: number; bulk: number; versions?: ItemVersion[]; item?: ItemDef }
+export interface LibraryItem extends LibraryEntry { section: string; price: number; bulk: number; versions?: ItemVersion[]; item?: ItemDef; /** Other books that print it too. */ also?: string[] }
 
 /** An archetype and its feats by link, with the level the archetype gives each one at. */
 export interface Archetype extends LibraryEntry { multiclass: boolean; prerequisites: string; feats: { url: string; level: number }[] }
@@ -76,12 +76,16 @@ export const SECTIONS: [section: string, type: string][] = [
   ['Armor upgrades', 'Upgrades'], ['Environmental protection upgrades', 'Upgrades'], ['Weapon upgrades', 'Upgrades'],
   ['Solarian crystals', 'Solarian crystals'], ['Precious materials', 'Precious materials'],
   ['Magical ammunition', 'Magical consumables'], ['Oils', 'Magical consumables'], ['Potions', 'Magical consumables'], ['Talismans', 'Magical consumables'], ['Other consumables', 'Magical consumables'],
+  ['Scrolls', 'Scrolls'],
   ['Snares', 'Snares'],
-  ['Special armor', 'Magic items'], ['Special shields', 'Magic items'], ['Special weapons', 'Magic items'], ['Staves', 'Magic items'], ['Wands', 'Magic items'], ['Held items', 'Magic items'], ['Worn items', 'Magic items'], ['Magic items', 'Magic items'],
+  ['Fundamental weapon runes', 'Runes'], ['Weapon property runes', 'Runes'], ['Fundamental armor runes', 'Runes'], ['Armor property runes', 'Runes'], ['Shield runes', 'Runes'],
+  ['Special armor', 'Magic items'], ['Special shields', 'Magic items'], ['Special weapons', 'Magic items'], ['Staves', 'Magic items'], ['Wands', 'Magic items'], ['Held items', 'Magic items'], ['Worn items', 'Magic items'], ['Structures', 'Magic items'], ['Magic items', 'Magic items'],
+  ['Artifacts', 'Magic items'], ['Cursed items', 'Magic items'], ['Intelligent items', 'Magic items'],
   ['Augmentations', 'Augmentations'], ['Services', 'Services'], ['Other', 'Other'],
 ];
 /** Archives of Nethys' names for sections that are called something else here. */
-const RENAMED: Record<string, string> = { Armor: 'Special armor', Shields: 'Special shields', Weapons: 'Special weapons', Materials: 'Precious materials' };
+const RENAMED: Record<string, string> = { Armor: 'Special armor', Shields: 'Special shields', Weapons: 'Special weapons', Materials: 'Precious materials',
+  Other: 'Magic items' /* the walking cauldron */ };
 const sectionName = (aon: string) => {
   const name = RENAMED[aon] ?? aon.charAt(0) + aon.slice(1).toLowerCase();
   return SECTIONS.some(([s]) => s === name) ? name : 'Other';
@@ -118,7 +122,8 @@ export function equipmentOf(system: SystemId): LibraryItem[] {
     ...i, section: sectionName(i.section), item: GEAR.get(gearId(i, i.versions?.[0])),
     ...(i.versions && { versions: i.versions.map((v) => ({ ...v, item: GEAR.get(gearId(i, v)) })) }),
   }));
-  const all = [...shop, ...more].sort(byName);
+  const both = new Set(alsoInGmCore);
+  const all = [...shop, ...more].map((i) => (both.has(i.url) ? { ...i, also: ['gm-core'] } : i)).sort(byName);
   itemCache.set(system, all);
   return all;
 }
@@ -169,7 +174,7 @@ export interface Filters { q: string; type: string; min: string; max: string; tr
 export const NO_FILTERS: Filters = { q: '', type: '', min: '', max: '', tradition: '', rarity: '', book: '', tags: [] };
 export const filtering = (f: Filters) => Object.values(f).some((v) => v.length > 0);
 
-export interface Filterable { name: string; level: number; rarity: string; traits: string[]; source: string; text: string; type: string; traditions?: string[]; levels?: number[]; /** Entries inside this one (an archetype's feats): it matches when one of them does. */ parts?: Filterable[] }
+export interface Filterable { also?: string[]; name: string; level: number; rarity: string; traits: string[]; source: string; text: string; type: string; traditions?: string[]; levels?: number[]; /** Entries inside this one (an archetype's feats): it matches when one of them does. */ parts?: Filterable[] }
 
 /** Whether an entry passes every filter that is set. An item with several versions passes if one is in the level range. */
 export function matches(x: Filterable, f: Filters): boolean {
@@ -180,7 +185,7 @@ export function matches(x: Filterable, f: Filters): boolean {
   const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
   const hay = words.length ? `${x.name} ${x.traits.join(' ')} ${x.text}`.toLowerCase() : '';
   return (!f.type || x.type === f.type) && (x.levels ?? [x.level]).some((l) => l >= lo && l <= hi)
-    && (!f.tradition || Boolean(x.traditions?.includes(f.tradition))) && (!f.rarity || x.rarity === f.rarity) && (!f.book || x.source === f.book)
+    && (!f.tradition || Boolean(x.traditions?.includes(f.tradition))) && (!f.rarity || x.rarity === f.rarity) && (!f.book || x.source === f.book || Boolean(x.also?.includes(f.book)))
     && f.tags.every((t) => tags.includes(t)) && words.every((w) => hay.includes(w));
 }
 

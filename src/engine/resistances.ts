@@ -2,7 +2,7 @@
 // Ones that always count come first; ones that need something (raging, a stance, a certain attacker) say when.
 // Not listed: reactions and spells that give resistance against a single hit or for one round.
 import type { ItemDef } from '../rules/types';
-import { getItem } from '../rules/equipment';
+import { gearItem } from './runes';
 import { hasRule } from './optional';
 import { sanctificationOf } from './deity';
 import { activePicks, dragonDamageType, listOption } from './picks';
@@ -70,8 +70,8 @@ function armorResistances(c: Choices, worn: ItemDef | undefined, feats: Set<stri
   const byClass = (classFeatures[getClass(c)?.id ?? ''] ?? []).some((f) => f.level <= c.level && /gain the armor specialization effects of medium and heavy armor/i.test(f.text));
   if (!byClass && !feats.has('Armor Specialist')) return [];
   const heavy = worn.category === 'Heavy';
-  // Starfinder's better armor grades add their Resilient value; automatic bonuses replace those.
-  const resilient = hasRule(c, 'auto-bonus') ? 0 : Number(worn.traits.find((t) => /^Resilient \d/.test(t))?.split(' ')[1] ?? 0);
+  // Pathfinder adds the armor's potency rune, Starfinder's better armor grades their Resilient value; automatic bonuses replace those.
+  const resilient = hasRule(c, 'auto-bonus') ? 0 : worn.potency ?? Number(worn.traits.find((t) => /^Resilient \d/.test(t))?.split(' ')[1] ?? 0);
   const from = `${worn.name} (armor specialization)`;
   if (worn.group === 'Chain') return [{ type: 'Critical hit damage', value: (heavy ? 6 : 4) + resilient, from, when: 'on critical hits, never below the damage before doubling' }];
   return (ARMOR_GROUPS[worn.group ?? ''] ?? []).map((type) => ({ type, value: (heavy ? 2 : 1) + resilient, from }));
@@ -153,7 +153,7 @@ export function resistances(c: Choices): Resistance[] {
     if (unpicked) missing(from, value, raging ? undefined : 'while raging');
   }
 
-  out.push(...armorResistances(c, c.armorWorn && c.inventory?.[c.armorWorn] ? getItem(c.armorWorn) : undefined, names));
+  out.push(...armorResistances(c, gearItem(c, c.armorWorn), names));
 
   // Resistances to the same damage don't add up: keep the highest. Zero or less protects from nothing.
   const always = new Map<string, Resistance>();

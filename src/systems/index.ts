@@ -33,7 +33,6 @@ export const SYSTEMS: GameSystem[] = [
     blurb: 'Fantasy adventure. Build a hero with Player Core ancestries, classes, feats, spells and gear.',
     App: Pf2eApp,
     credits: () => [...booksFor('pf2e').filter((b) => b.loaded).map((b) => b.credit!),
-      'Pathfinder GM Core © 2023, Paizo Inc. (starting wealth for characters above 1st level; encounter XP budgets; GM screen).',
       'Pathfinder Monster Core © 2024, Paizo Inc. (creatures in the encounter builder).'],
     dataSource: { name: 'Archives of Nethys', url: 'https://2e.aonprd.com' },
   },

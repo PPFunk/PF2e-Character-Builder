@@ -35,11 +35,11 @@ describe('player tools library', () => {
       for (const a of archetypesOf(s)) expect(doubles(a.feats.map((f) => f.name)), a.name).toEqual([]);
     }
   });
-  it('has every kind of item of both Player Cores, as gear a character can carry', () => {
+  it('has every kind of item of both Player Cores and GM Core, as gear a character can carry', () => {
     const eq = equipmentOf('pf2e');
     const count = (section: string) => eq.filter((i) => i.section === section).length;
     expect({ staves: count('Staves'), wands: count('Wands'), snares: count('Snares'), worn: count('Worn items'), held: count('Held items'), talismans: count('Talismans'), animals: count('Animals') })
-      .toEqual({ staves: 3, wands: 7, snares: 27, worn: 9, held: 5, talismans: 6, animals: 4 });
+      .toEqual({ staves: 18, wands: 11, snares: 27, worn: 84, held: 21, talismans: 42, animals: 4 });
     for (const s of ['pf2e', 'sf2e'] as const) for (const i of equipmentOf(s)) if (i.section !== 'Services') {
       expect(i.item, i.name).toBeDefined();
       for (const v of i.versions ?? []) expect(v.item, v.name).toBeDefined();
@@ -48,6 +48,16 @@ describe('player tools library', () => {
     // Magic items stay out of the alchemist's formula book.
     const alchemist = { ...emptyChoices(), classId: 'alchemist', level: 20, sources: ['player-core', 'player-core-2'] };
     for (const slot of formulaSlots(alchemist)) for (const f of formulasForSlot(alchemist, slot)) for (const v of f.variants) expect(v.id.startsWith('lib-'), v.name).toBe(false);
+  });
+  it('finds GM Core items by book, also the ones Player Core 2 reprints, with every weapon and armor as one you can use', () => {
+    const gm = equipmentOf('pf2e').filter((i) => i.source === 'gm-core');
+    expect(gm.length).toBe(306);
+    expect(find(items('pf2e'), { q: 'healing potion', book: 'gm-core' })).toContain('Healing Potion');
+    const elixir = equipmentOf('pf2e').filter((i) => i.name === 'Elixir of Life');
+    expect(elixir).toMatchObject([{ source: 'player-core-2', also: ['gm-core'] }]);
+    // Only what is made from an ordinary weapon, armor or shield of your choice is plain gear.
+    const plain = gm.filter((i) => ['Special weapons', 'Special armor', 'Special shields'].includes(i.section) && i.item!.kind === 'gear').map((i) => i.name);
+    expect(plain.filter((n) => !/^(Magic|Adamantine|Cold Iron|Dawnsilver|Duskwood|Orichalcum|Silver) (Weapon|Armor)$/.test(n))).toEqual([]);
   });
   it('tells the versions of an item apart by level, price and bonus', () => {
     const line = (name: string) => versionLine(allItems.find((i) => i.name === name)!);

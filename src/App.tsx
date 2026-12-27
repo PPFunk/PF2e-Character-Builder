@@ -34,6 +34,7 @@ import { versionLine } from './engine/itemnotes';
 import { LibraryText } from './PlayerTools';
 import { CLASS_KITS, findItem, PACK_CONTENTS, WEAPON_TRAINING, bulkText, coins, itemByName, linesPrice, startingWealth } from './rules/equipment';
 import type { KitLine } from './rules/equipment';
+import { etch, etchedOn, etchesOnto, runeProblem } from './engine/runes';
 import { addLines, carryShield, wield, bulkLimits, equipmentProblems, owned, purse, setQty, spent, totalBulk } from './engine/equipment';
 import type { ItemDef } from './rules/types';
 import { getCharacter, normalize, saveCharacter } from './roster';
@@ -1067,7 +1068,12 @@ function VersionList({ item }: { item: ItemDef }) {
 /** Under an item's name in a list of gear: its level and the bonuses it gives. */
 function GearNote({ item }: { item: ItemDef }) {
   const parts = [versionsOf(item).length > 1 || item.level ? `Level ${item.level}` : '', versionLine(item)].filter(Boolean);
-  return parts.length ? <small className="row-sub gear-note">{parts.join(' · ')}</small> : null;
+  const problem = runeProblem(item);
+  return <>
+    {parts.length > 0 && <small className="row-sub gear-note">{parts.join(' · ')}</small>}
+    {item.runes && <small className="row-sub gear-note gear-runes">With {item.runes.join(', ')}</small>}
+    {problem && <small className="row-sub gear-note bad">{problem}</small>}
+  </>;
 }
 
 /** An item's name. Tap it for a pop-up with its price, stats and description. */
@@ -1424,9 +1430,23 @@ export function itemStats(i: ItemDef): string {
   return i.summary;
 }
 
+/** Which weapon, armor or shield a rune is etched onto. Several copies of the same rune each get their own list. */
+function RuneControl({ c, set, rune }: StepProps & { rune: ItemDef }) {
+  const fits = owned(c).map((x) => x.item).filter(etchesOnto(rune)!);
+  return <>{etchedOn(c, rune).map((host, i) => (
+    <label key={i} className="etch">On
+      <select className="text" value={host} aria-label={`What ${rune.name} is on`} onChange={(e) => set(etch(c, rune, i, e.target.value))}>
+        <option value="">{fits.length ? 'nothing yet' : 'nothing it fits on'}</option>
+        {fits.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+      </select>
+    </label>
+  ))}</>;
+}
+
 /** Wear or take off armor, carry or stow a shield, hold a weapon in 1 or 2 hands or stow it. */
 function GearControls({ c, set, item }: StepProps & { item: ItemDef }) {
   if (useReadOnly()) return null;
+  if (etchesOnto(item)) return <RuneControl c={c} set={set} rune={item} />;
   if (item.kind === 'armor') {
     const on = c.armorWorn === item.id;
     return <div className="seg"><button className={on ? 'on' : ''} onClick={() => set({ armorWorn: on ? null : item.id })}>{on ? 'Worn' : 'Wear'}</button>
@@ -1623,7 +1643,7 @@ function EquipmentStep({ c, set }: StepProps) {
   const maxLevel = Math.max(0, c.level - 1);
   // A search looks through the whole shop, not just the open tab.
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const stock = equipmentOf(systemOf(c.sources)).filter((e) => e.item && bookOn(c.sources, e.source));
+  const stock = equipmentOf(systemOf(c.sources)).filter((e) => e.item && [e.source, ...(e.also ?? [])].some((b) => bookOn(c.sources, b)));
   const tabs = SHOP_TABS.filter((t) => stock.some((e) => shopTab(e) === t));
   const list = stock.filter((e) => (words.length ? true : shopTab(e) === tab) && words.every((w) => `${e.name} ${e.versions?.map((v) => v.name).join(' ') ?? ''} ${e.traits.join(' ')} ${e.text}`.toLowerCase().includes(w)))
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));

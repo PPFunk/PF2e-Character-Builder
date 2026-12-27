@@ -1608,3 +1608,8 @@ button.simple-row:hover, .simple-spell-text:hover { background: rgba(var(--gold-
 .shop-tabs { flex-wrap: wrap; overflow: visible; touch-action: auto; }
 .shop-tabs button { padding: .45rem .6rem; }
 .shop-list a { color: var(--gold-bright); }
+
+/* Runes in the inventory: what they are etched onto. */
+.etch { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--muted); }
+.etch select.text { width: auto; max-width: 14rem; padding: .3rem .5rem; font-size: .85rem; }
+.gear-note.gear-runes { color: var(--gold); }

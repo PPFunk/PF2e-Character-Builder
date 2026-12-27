@@ -43,7 +43,7 @@ function raisedBonus(item: ItemDef, own: string): string {
 export function versionLine(item: ItemDef): string {
   const out: string[] = [];
   const grade = (t: string) => Number(item.traits.find((x) => x.startsWith(`${t} `))?.split(' ')[1] ?? 0);
-  const attack = item.potency ?? grade('Tracking'), saves = item.resilient ?? grade('Resilient');
+  const attack = item.kind === 'armor' ? 0 : item.potency ?? grade('Tracking'), saves = item.resilient ?? grade('Resilient');
   if (attack) out.push(`+${attack} item bonus to attack rolls`);
   if (saves) out.push(`+${saves} item bonus to saving throws`);
   const own = ownText(item);
