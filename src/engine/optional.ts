@@ -50,7 +50,7 @@ export function autoBonuses(c: Choices) {
 export function armorAc(c: Choices, worn: ItemDef | undefined): number {
   if (!worn) return 0;
   if (!hasRule(c, 'auto-bonus')) return worn.ac ?? 0;
-  const plain = findItem(worn.name.replace(/^(Tactical|Advanced|Superior|Elite|Ultimate|Paragon) /, ''));
+  const plain = findItem(worn.base ?? worn.name.replace(/^(Tactical|Advanced|Superior|Elite|Ultimate|Paragon) /, ''));
   return Math.min(worn.ac ?? 0, plain?.kind === 'armor' ? plain.ac ?? 0 : worn.ac ?? 0);
 }
 

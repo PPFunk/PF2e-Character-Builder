@@ -29,8 +29,12 @@ import { traitText as pfTraitText } from './rules/pf2e-traits';
 import { traitText as sfTraitText } from './rules/sf2e-traits';
 import { senseText } from './rules/pf2e-senses';
 import { items as ALL_ITEMS } from './rules/all';
+import { SECTIONS, equipmentOf, typeOfSection, versionsOf, type LibraryItem } from './rules/library';
+import { versionLine } from './engine/itemnotes';
+import { LibraryText } from './PlayerTools';
 import { CLASS_KITS, findItem, PACK_CONTENTS, WEAPON_TRAINING, bulkText, coins, itemByName, linesPrice, startingWealth } from './rules/equipment';
 import type { KitLine } from './rules/equipment';
+import { etch, etchedOn, etchesOnto, runeProblem } from './engine/runes';
 import { addLines, carryShield, wield, bulkLimits, equipmentProblems, owned, purse, setQty, spent, totalBulk } from './engine/equipment';
 import type { ItemDef } from './rules/types';
 import { getCharacter, normalize, saveCharacter } from './roster';
@@ -1035,17 +1039,56 @@ function SenseTag({ name }: { name: string }) {
   );
 }
 
+/** An item's rules text inside a pop-up, line by line. */
+const ItemLines = ({ text }: { text: string }) => text.split('\n').map((line, i) => (
+  <span key={i} className="trait-pop-line"><AreaText text={line.replace(/^## |\*\*/g, '').replace(/^\| /, '').replace(/\[\[([^\]]+)\]\]/g, (_, a) => ACTION_GLYPH[a] ?? a)} /></span>
+));
+
+/** The price as text. Items without one (a philosopher's stone) can't be bought, only found or made. */
+export const itemPrice = (i: { price: number; priceNote?: string }) => i.priceNote || (i.price ? coins(i.price) : 'no price');
+
+/** Every version of an item (Lesser, Moderate, Greater...) with its level, price and what it gives. `item` is the one being looked at. */
+function VersionList({ item }: { item: ItemDef }) {
+  const list = versionsOf(item);
+  if (list.length < 2) return null;
+  return (
+    <span className="pop-versions">
+      <b className="pop-sub">All versions</b>
+      {list.map((v) => (
+        <span key={v.id} className={`pop-version-row ${v.name === item.name ? 'on' : ''}`}>
+          <span className="pop-version-head"><b>{v.name}</b><small>Level {v.level} · {itemPrice(v)}</small></span>
+          {v.kind !== 'gear' && <small>{itemStats(v)}</small>}
+          {versionLine(v) && <small>{versionLine(v)}</small>}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Under an item's name in a list of gear: its level and the bonuses it gives. */
+function GearNote({ item }: { item: ItemDef }) {
+  const parts = [versionsOf(item).length > 1 || item.level ? `Level ${item.level}` : '', versionLine(item)].filter(Boolean);
+  const problem = runeProblem(item);
+  return <>
+    {parts.length > 0 && <small className="row-sub gear-note">{parts.join(' · ')}</small>}
+    {item.runes && <small className="row-sub gear-note gear-runes">With {item.runes.join(', ')}</small>}
+    {problem && <small className="row-sub gear-note bad">{problem}</small>}
+  </>;
+}
+
 /** An item's name. Tap it for a pop-up with its price, stats and description. */
 function ItemName({ item, label }: { item: ItemDef | undefined; label?: ReactNode }) {
   if (!item) return <>{label}</>;
-  const facts = [`${coins(item.price)}${item.kind === 'ammo' ? ' for 10' : ''}`, `${bulkText(item.bulk)} Bulk`, item.level ? `level ${item.level}` : ''].filter(Boolean).join(' · ');
+  const facts = [`${itemPrice(item)}${item.kind === 'ammo' ? ' for 10' : ''}`, `${bulkText(item.bulk)} Bulk`, item.level ? `level ${item.level}` : ''].filter(Boolean).join(' · ');
   return (
     <AreaZone areas={itemAreas(item)}><Popover label={label ?? item.name} buttonClass="item-name" title={item.name}>
       <span className="trait-pop-line pop-facts">{facts}</span>
       {item.kind !== 'gear' && <span className="trait-pop-line pop-stats">{itemStats(item)}{item.group ? ` · ${item.group} group` : ''}</span>}
       {weaponAreas(item).length > 0 && <span className="trait-pop-line"><b>Area</b> <AreaList areas={weaponAreas(item)} /></span>}
       {item.traits.length > 0 && <span className="traits">{item.traits.map((t) => <TraitTag key={t} name={t} />)}</span>}
-      {(item.text || item.summary).split('\n').map((line, i) => <span key={i} className="trait-pop-line"><AreaText text={line.replace(/\*\*/g, '')} /></span>)}
+      <ItemLines text={item.text || item.summary} />
+      {item.version && <span className="pop-version"><b className="pop-sub">{item.name}</b><ItemLines text={item.version} /></span>}
+      <VersionList item={item} />
       <a href={aonUrl(item.url)} target="_blank" rel="noreferrer">More on Archives of Nethys</a>
     </Popover><AreaMark areas={itemAreas(item)} /></AreaZone>
   );
@@ -1103,6 +1146,7 @@ function PackName({ item, qty, children }: { item: ItemDef; qty: number; childre
   return (
     <span className="row-name">
       {qty > 1 ? `${qty} × ` : ''}<ItemName item={item} />{item.kind === 'ammo' ? ' (10 each)' : ''}
+      <GearNote item={item} />
       {parts && <button className={`pack-toggle ${open ? 'open' : ''}`} aria-expanded={open} title={open ? 'Hide contents' : 'Show contents'} onClick={() => setOpen(!open)}>{open ? "▾" : "▸"} Contents</button>}
       {parts && open && (
         <ul className="pack-contents">
@@ -1373,7 +1417,10 @@ export function SpellDetail({ s }: { s: SpellDef }) {
   );
 }
 
-const SHOP_TABS = [['weapon', 'Weapons'], ['ammo', 'Ammunition'], ['armor', 'Armor'], ['shield', 'Shields'], ['gear', 'Gear']] as const;
+/** The shop's tabs: weapons, armor and shields (ordinary and magic together), then the book's other kinds of gear. */
+const KIND_TABS: Partial<Record<ItemDef['kind'], string>> = { weapon: 'Weapons', ammo: 'Ammunition', armor: 'Armor', shield: 'Shields' };
+const shopTab = (e: LibraryItem) => KIND_TABS[e.item!.kind] ?? typeOfSection(e.section);
+const SHOP_TABS = [...new Set(['Weapons', 'Ammunition', 'Armor', 'Shields', ...SECTIONS.map(([, type]) => type)])];
 
 export function itemStats(i: ItemDef): string {
   if (i.kind === 'weapon') return [i.damage, i.category, i.ranged ? `range ${i.range} ft.` : 'melee', i.hands && `${i.hands} hand${i.hands === '1' ? '' : 's'}`].filter(Boolean).join(' · ');
@@ -1383,9 +1430,23 @@ export function itemStats(i: ItemDef): string {
   return i.summary;
 }
 
+/** Which weapon, armor or shield a rune is etched onto. Several copies of the same rune each get their own list. */
+function RuneControl({ c, set, rune }: StepProps & { rune: ItemDef }) {
+  const fits = owned(c).map((x) => x.item).filter(etchesOnto(rune)!);
+  return <>{etchedOn(c, rune).map((host, i) => (
+    <label key={i} className="etch">On
+      <select className="text" value={host} aria-label={`What ${rune.name} is on`} onChange={(e) => set(etch(c, rune, i, e.target.value))}>
+        <option value="">{fits.length ? 'nothing yet' : 'nothing it fits on'}</option>
+        {fits.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+      </select>
+    </label>
+  ))}</>;
+}
+
 /** Wear or take off armor, carry or stow a shield, hold a weapon in 1 or 2 hands or stow it. */
 function GearControls({ c, set, item }: StepProps & { item: ItemDef }) {
   if (useReadOnly()) return null;
+  if (etchesOnto(item)) return <RuneControl c={c} set={set} rune={item} />;
   if (item.kind === 'armor') {
     const on = c.armorWorn === item.id;
     return <div className="seg"><button className={on ? 'on' : ''} onClick={() => set({ armorWorn: on ? null : item.id })}>{on ? 'Worn' : 'Wear'}</button>
@@ -1522,9 +1583,50 @@ function PerceptionBreakdown({ s, label }: { s: SheetData; label?: ReactNode }) 
   );
 }
 
+const LevelFlag = ({ level, max }: { level: number; max: number }) => (level > 0 ? <span className={`flag ${level > max ? 'bad' : 'warn-flag'}`}>level {level}</span> : null);
+
+/** Buy one more of an item, or take one back. */
+function Quantity({ c, set, item, left }: StepProps & { item: ItemDef; left: number }) {
+  const qty = c.inventory[item.id] ?? 0;
+  return (
+    <div className="qty">
+      {qty > 0 && <button aria-label={`Remove one ${item.name}`} onClick={() => set(setQty(c, item, qty - 1))}>−</button>}
+      {qty > 0 && <b>{qty}</b>}
+      <button aria-label={`Buy ${item.name}`} disabled={item.price > left} title={item.price > left ? 'Not enough money left' : undefined} onClick={() => set(setQty(c, item, qty + 1))}>+</button>
+    </div>
+  );
+}
+
+/** One version of an item in the shop: its level, price, numbers and full text, with its own buy button. */
+function ShopVersion({ v, max, children }: { v: ItemDef; max: number; children: ReactNode }) {
+  return (
+    <div className="lib-version shop-version">
+      <div>
+        <div className="lib-version-head"><b>{v.name}</b><span><LevelFlag level={v.level} max={max} /> {itemPrice(v)}{v.bulk ? ` · ${bulkText(v.bulk)} Bulk` : ''}</span></div>
+        <VersionBody v={v} />
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** What a version gives: numbers for weapons, armor and shields, its bonuses, and its full text. */
+export function VersionBody({ v }: { v: ItemDef }) {
+  const line = versionLine(v);
+  // Often the line is the text itself, or its start: show it once.
+  const words = (v.version ?? '').replace(/\*\*/g, '').replace(/\s+/g, ' ');
+  const showLine = line && !(words && words.startsWith(line.replace(/…$/, '')));
+  const showText = v.version && (!showLine || !line.includes(words));
+  return <>
+    {v.kind !== 'gear' && <p className="small">{itemStats(v)}{v.traits.length ? ` · ${v.traits.join(', ')}` : ''}</p>}
+    {showLine && <p className="version-bonus">{line}</p>}
+    {showText && <LibraryText text={v.version!} />}
+  </>;
+}
+
 function EquipmentStep({ c, set }: StepProps) {
   const cls = getClass(c);
-  const [tab, setTab] = useState<(typeof SHOP_TABS)[number][0]>('weapon');
+  const [tab, setTab] = useState('Weapons');
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [opts, setOpts] = useState<number[]>([]);
@@ -1539,7 +1641,11 @@ function EquipmentStep({ c, set }: StepProps) {
   const trainedWeapons = WEAPON_TRAINING[cls.id] ?? [];
   const knows = (i: ItemDef) => (cls.id === LEVEL_0_CLASS ? levelZeroTrained(c, i) : trainedWeapons.includes(i.category ?? ''));
   const maxLevel = Math.max(0, c.level - 1);
-  const list = ALL_ITEMS.filter((i) => i.kind === tab && bookOn(c.sources, i.source) && (!q || `${i.name} ${i.traits.join(' ')} ${i.summary}`.toLowerCase().includes(q.toLowerCase())))
+  // A search looks through the whole shop, not just the open tab.
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const stock = equipmentOf(systemOf(c.sources)).filter((e) => e.item && [e.source, ...(e.also ?? [])].some((b) => bookOn(c.sources, b)));
+  const tabs = SHOP_TABS.filter((t) => stock.some((e) => shopTab(e) === t));
+  const list = stock.filter((e) => (words.length ? true : shopTab(e) === tab) && words.every((w) => `${e.name} ${e.versions?.map((v) => v.name).join(' ') ?? ''} ${e.traits.join(' ')} ${e.text}`.toLowerCase().includes(w)))
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
   const mine = owned(c);
   const limits = bulkLimits(c);
@@ -1587,37 +1693,39 @@ function EquipmentStep({ c, set }: StepProps) {
 
       <h3>Shop</h3>
       <div className="sheet-tabs shop-tabs" role="tablist">
-        {SHOP_TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}</button>)}
+        {tabs.map((t) => <button key={t} role="tab" aria-selected={!words.length && tab === t} className={!words.length && tab === t ? 'on' : ''} onClick={() => { setTab(t); setQ(''); }}>{t}</button>)}
       </div>
-      <input className="text shop-search" placeholder="Search items" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="text shop-search" placeholder="Search the whole shop" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="feat-list flat shop-list">
-        {list.map((i) => {
-          const qty = c.inventory[i.id] ?? 0;
+        {list.length === 0 && <p className="empty">Nothing here matches.</p>}
+        {list.map((e) => {
+          const i = e.item!;
+          const versions = e.versions?.map((v) => v.item!) ?? [i];
+          const grouped = versions.length > 1;
+          const prices = versions.map((v) => v.price).filter(Boolean);
+          const have = versions.reduce((t, v) => t + (c.inventory[v.id] ?? 0), 0);
           return (
-            <div key={i.id} className={`feat ${open === i.id ? 'open' : ''}`}>
+            <div key={e.id} className={`feat ${open === e.id ? 'open' : ''}`}>
               <div className="cast-line">
-                <button className="feat-row" onClick={() => setOpen(open === i.id ? null : i.id)}>
-                  <AreaZone className="feat-name" areas={itemAreas(i)}>{i.name}<AreaMark areas={itemAreas(i)} />
-                    {i.level > 0 && <span className={`flag ${i.level > maxLevel ? 'bad' : 'warn-flag'}`}>level {i.level}</span>}
+                <button className="feat-row" aria-expanded={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>
+                  <AreaZone className="feat-name" areas={itemAreas(i)}>{e.name}<AreaMark areas={itemAreas(i)} />
+                    <LevelFlag level={e.level} max={maxLevel} />
                     {untrained(i) && <span className="flag bad">untrained</span>}
-                    {i.rarity !== 'common' && <span className="flag rare-flag">{i.rarity}</span>}
-                    <small className="row-sub">{itemStats(i)}</small></AreaZone>
-                  <span className="price">{coins(i.price)}<small>{bulkText(i.bulk)} Bulk</small></span>
+                    {e.rarity !== 'common' && <span className="flag rare-flag">{e.rarity}</span>}
+                    <small className="row-sub">{grouped ? `${versions.length} versions, level ${versions[0].level} to ${versions[versions.length - 1].level}` : versionLine(i)}{i.kind !== 'gear' && <>{grouped || versionLine(i) ? ' · ' : ''}{itemStats(i)}</>}</small></AreaZone>
+                  <span className="price">{prices.length ? `${grouped && Math.min(...prices) !== Math.max(...prices) ? 'from ' : ''}${coins(Math.min(...prices))}` : 'no price'}<small>{bulkText(i.bulk)} Bulk</small></span>
                 </button>
-                <div className="qty">
-                  {qty > 0 && <button aria-label={`Remove one ${i.name}`} onClick={() => set(setQty(c, i, qty - 1))}>−</button>}
-                  {qty > 0 && <b>{qty}</b>}
-                  <button aria-label={`Buy ${i.name}`} disabled={i.price > left} onClick={() => set(setQty(c, i, qty + 1))}>+</button>
-                </div>
+                {grouped ? have > 0 && <div className="qty"><b title="In your gear">{have}</b></div> : <Quantity c={c} set={set} item={i} left={left} />}
               </div>
-              {open === i.id && (
+              {open === e.id && (
                 <div className="feat-detail">
-                  <div className="traits">{i.traits.map((t) => <TraitTag key={t} name={t} />)}</div>
+                  <div className="traits">{e.traits.map((t) => <TraitTag key={t} name={t} />)}</div>
                   {weaponAreas(i).length > 0 && <p><b>Area</b> <AreaList areas={weaponAreas(i)} /></p>}
-                  <p><AreaText text={i.summary} /></p>
+                  <LibraryText text={e.text} />
+                  {grouped && <div className="lib-versions">{versions.map((v) => <ShopVersion key={v.id} v={v} max={maxLevel}><Quantity c={c} set={set} item={v} left={left} /></ShopVersion>)}</div>}
                   {PACK_CONTENTS[i.name] && <><b>Contains</b><ul className="pack-contents">{PACK_CONTENTS[i.name].map((p) => <li key={p.label}>{p.item && findItem(p.item) ? <ItemName item={findItem(p.item)} label={p.label} /> : p.label}</li>)}</ul></>}
                   {untrained(i) && <p className="warn-text">Your class isn't trained with this, so you won't add your proficiency bonus.</p>}
-                  <p className="small"><a href={aonUrl(i.url)} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>
+                  <p className="small"><a href={aonUrl(e.url)} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>
                 </div>
               )}
             </div>
@@ -2416,7 +2524,7 @@ function InventoryTab({ c, set, s }: StepProps & { s: SheetData }) {
           const ws = s.gearStrikes[item.id];
           const bomb = item.traits.includes('Bomb') ? itemDamageFor(c, item) : undefined;
           return (
-          <div key={item.id} className="row gear-row">
+          <div key={item.id} className={`row gear-row ${ws || bomb ? '' : 'no-roll'}`}>
             <PackName item={item} qty={qty}>{(ws || bomb) && <DamageNotes name={item.name} b={(ws ?? bomb)!} parts={ws ? ws.damageParts : itemDamageParts(c, item)} />}</PackName>
             <span className="c-hit">{ws ? <RollCheck className={fxClass(ws.fx?.hit)} label={`${item.name}: to hit`} bonus={ws.attack} parts={toLines(ws.attackParts)} /> : bomb ? <RollCheck label={`${item.name}: to hit`} bonus={bombAttack(c, item)} parts={toLines(bombAttackParts(c, item))} /> : ''}</span>
             <span className="c-dmg">{ws ? <RollDamage className={fxClass(ws.fx?.dmg)} label={`${item.name}: damage`} text={ws.damage} parts={ws.damageParts} /> : bomb ? <RollDamage label={`${item.name}: damage`} text={bomb.damage} parts={itemDamageParts(c, item)} /> : ''}</span>

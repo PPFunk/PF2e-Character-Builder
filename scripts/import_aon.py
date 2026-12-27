@@ -239,6 +239,11 @@ def traits():
             for tr in json.loads("[" + block + "]"):
                 used.add(re.sub(r" (d\d+|\d+.*|[A-Z]|[a-z]+)$", "", tr))
                 used.add(tr.split(" ")[0])
+    # Magic items and other library gear. (Starfinder's own traits have no page here and are skipped.)
+    with open("src/rules/library-data.ts", encoding="utf-8") as f:
+        library = f.read().split("export const libraryItems", 1)[1].split("\nexport const", 1)[0]
+    for block in re.findall(r'"traits": \[(.*?)\]', library, re.S):
+        used.update(json.loads("[" + block + "]"))
     body = {"size": 5000, "query": {"term": {"category": "trait"}}}
     req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=60) as r:
@@ -284,6 +289,16 @@ def senses():
         f.write(f"export const senseText: Record<string, {{ text: string; url: string }}> = {json.dumps(out, ensure_ascii=False, indent=0)};\n")
 
 
+def version_text(s):
+    """What one version of an item (Lesser, Greater...) does, in full: the part of the page under its own heading."""
+    parts = re.split(r'(<title\s+level="2"[^>]*>.*?</title>)', s["markdown"], flags=re.S)
+    for title, block in zip(parts[1::2], parts[2::2]):
+        if clean(title) == s["name"]:
+            block = re.sub(r"\*\*(Source|Price|Bulk|Hands)\*\*[^\n]*", "", re.sub(r"<traits>.*?</traits>", "", block, flags=re.S))
+            return spell_body(block)
+    return ""
+
+
 def items():
     """Weapons, armor, shields and adventuring gear from Player Core, with prices in copper pieces."""
     out, seen = [], set()
@@ -295,6 +310,7 @@ def items():
             "rarity": s.get("rarity", "common"), "traits": s.get("trait_raw") or [],
             "summary": clean(s.get("summary") or "").replace(" …", "…"), "url": s["url"],
             "text": spell_body(s["markdown"].partition("\n---\n")[2]),
+            **({"version": v} if (v := version_text(s)) else {}),
         }
     for s in search("weapon"):
         if s["name"] == "Fist":
@@ -323,9 +339,10 @@ def items():
     for s in sorted(search("equipment"), key=lambda s: (s["name"], s.get("price") is None)):
         if s.get("item_category") not in ("Adventuring Gear", "Assistive Items", "Alchemical Items") or s["name"] == "Clothing (Explorer's)":
             continue
-        if s["name"] in seen:
+        # A reprinted item has a page for each printing: keep both, rules/all.ts offers the newest.
+        if (s["name"], s["url"]) in seen:
             continue
-        seen.add(s["name"])
+        seen.add((s["name"], s["url"]))
         out.append(base(s, "gear"))
     names = {d["name"] for d in out}
     # Drop group entries like "Lantern" that only list variants such as "Lantern (Hooded)".

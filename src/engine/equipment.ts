@@ -1,13 +1,14 @@
 // Money and Bulk for the Equipment step.
-import { getItem, itemByName, startingWealth } from '../rules/equipment';
+import { itemByName, startingWealth } from '../rules/equipment';
 import type { KitLine } from '../rules/equipment';
 import type { ItemDef } from '../rules/types';
 import { attributesAt, featsAt, handOptions, handsUsed, wieldedWeapons } from './character';
 import type { Choices } from './character';
+import { gearItem } from './runes';
 
 export function owned(c: Choices): { item: ItemDef; qty: number }[] {
   return Object.entries(c.inventory ?? {}).filter(([, n]) => n > 0)
-    .map(([id, qty]) => ({ item: getItem(id)!, qty })).filter((x) => x.item);
+    .map(([id, qty]) => ({ item: gearItem(c, id)!, qty })).filter((x) => x.item);
 }
 export const spent = (c: Choices) => owned(c).reduce((t, x) => t + x.item.price * x.qty, 0);
 export const purse = (c: Choices) => startingWealth(c.level) - spent(c);
@@ -67,6 +68,8 @@ export function setQty(c: Choices, item: ItemDef, qty: number): Partial<Choices>
     if (c.armorWorn === item.id) patch.armorWorn = null;
     if (c.shieldId === item.id) patch.shieldId = null;
     delete wielded[item.id];
+    // Runes on it come off, and a sold rune is on nothing.
+    if (c.etched) patch.etched = Object.fromEntries(Object.entries(c.etched).filter(([id]) => id !== item.id).map(([id, on]) => [id, on.map((h) => (h === item.id ? '' : h))]));
     return patch;
   }
   if (had > 0) return patch;

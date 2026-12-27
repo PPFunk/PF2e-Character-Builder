@@ -3,7 +3,7 @@
 import { items as ALL_ITEMS } from '../rules/all';
 import { bookOn } from '../rules/sources';
 import type { ItemDef } from '../rules/types';
-import { WEAPON_TRAINING } from '../rules/equipment';
+import { WEAPON_TRAINING, getItem } from '../rules/equipment';
 import { itemBonuses, type Bonused } from './bonuses';
 import { attributesAt, bonusContext, effectInfo, featsAt, getClass, getSubclasses, profPart, profsAt } from './character';
 import { activeMods, modsFor } from './effects';
@@ -149,6 +149,6 @@ export const itemHealing = (item: ItemDef) => item.summary.match(/(?:restores?|r
 /** Alchemical items prepared today and how many of each. */
 export function preparedItems(c: Choices): { item: ItemDef; qty: number }[] {
   return Object.entries(c.prepared ?? {}).filter(([, n]) => n > 0)
-    .map(([id, qty]) => ({ item: ALL_ITEMS.find((i) => i.id === id)!, qty })).filter((x) => x.item);
+    .map(([id, qty]) => ({ item: getItem(id)!, qty })).filter((x) => x.item);
 }
 export const preparedCount = (c: Choices) => preparedItems(c).reduce((t, x) => t + x.qty, 0);

@@ -359,6 +359,7 @@ function EncounterPageContent({ campaignId, id, info, onBack }: Parameters<typeo
     return next;
   });
   const openFrom = (c: Combatant) => { if (c.book) setViewing({ creature: c.book, name: c.label, on: enc.tracker?.[c.key]?.conditions }); };
+  const blockText = (c: Combatant, text: string) => c.book && <RollLine line={text} who={rollerFor(c.book, c.label, enc.tracker?.[c.key]?.conditions, noLevel)} system={info.system} glossary={glossaryFor(info.system)} />;
   const cond = condInfo ? conditionDef(condInfo) : undefined;
   const popups = (
     <>
@@ -377,7 +378,7 @@ function EncounterPageContent({ campaignId, id, info, onBack }: Parameters<typeo
   if (mode === 'view') return (
     <div className={`hub encounter-page sys-${info.system}`}>
       <Header info={info} back={onBack} backLabel="Back to encounters" />
-      <EncounterRun enc={enc} system={info.system} noLevel={noLevel} onChange={edit} onEdit={() => setMode('edit')} openStatBlock={openFrom} condText={setCondInfo} />
+      <EncounterRun enc={enc} system={info.system} noLevel={noLevel} onChange={edit} onEdit={() => setMode('edit')} openStatBlock={openFrom} blockText={blockText} condText={setCondInfo} />
       {popups}
     </div>
   );

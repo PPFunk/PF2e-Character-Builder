@@ -1,4 +1,4 @@
-// A saved encounter at the table: one card per creature with HP, damage/heal and conditions.
+// A saved encounter at the table: one card per creature with HP, damage/heal, conditions and spells to check off.
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from './icons';
@@ -11,6 +11,8 @@ import { combatants } from './engine/combatants';
 import type { Combatant } from './engine/combatants';
 import { toLines } from './engine/dice';
 import type { SystemId } from './rules/sources';
+import { CreatureSpells } from './CreatureSpells';
+import { creatureSpells, spellPools } from './engine/creaturespells';
 
 const sign = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
@@ -25,12 +27,13 @@ export function Num({ label, base, stat, on, plus = true, roll }: { label: strin
 
 type Ask = { kind: 'hp' | 'cond'; keys: string[]; name: string; from: string };
 
-export function EncounterRun({ enc, system, noLevel, onChange, onEdit, openStatBlock, condText }: {
+export function EncounterRun({ enc, system, noLevel, onChange, onEdit, openStatBlock, blockText, condText }: {
   enc: Encounter; system: SystemId; /** Proficiency without level is on in this campaign. */ noLevel?: boolean; onChange: (patch: Partial<Encounter>) => void; onEdit: () => void;
-  openStatBlock: (c: Combatant) => void; condText: (id: string) => void;
+  openStatBlock: (c: Combatant) => void; /** A piece of a creature's stat block, with its pop-ups and rolls. */ blockText: (c: Combatant, text: string) => ReactNode; condText: (id: string) => void;
 }) {
   const [ask, setAsk] = useState<Ask | null>(null);
   const [resetting, setResetting] = useState(false);
+  const [openSpells, setOpenSpells] = useState<Record<string, boolean>>({});
   const list = combatants(enc, system);
   const tracker = enc.tracker ?? {};
   const state = (key: string): CreatureState => tracker[key] ?? freshState();
@@ -62,6 +65,7 @@ export function EncounterRun({ enc, system, noLevel, onChange, onEdit, openStatB
           const on = s.conditions;
           const max = c.hp !== undefined ? maxHpWith(c.hp, c.level, on) : undefined;
           const cur = max !== undefined ? Math.max(0, max - s.damage) : undefined;
+          const spells = c.book ? creatureSpells(c.book) : [];
           const down = cur !== undefined && cur <= 0;
           const pct = max ? Math.max(0, Math.min(100, ((cur ?? 0) / max) * 100)) : 0;
           return (
@@ -98,6 +102,11 @@ export function EncounterRun({ enc, system, noLevel, onChange, onEdit, openStatB
                   return <button key={id} className="cond-chip" onClick={() => condText(id)} title={d?.text}>{d?.name ?? id}{d?.valued ? ` ${v}` : ''}</button>;
                 })}
               </div>
+              {spellPools(spells).length > 0 && (
+                <CreatureSpells groups={spells} open={openSpells[c.key] ?? false} onOpen={(v) => setOpenSpells({ ...openSpells, [c.key]: v })}
+                  spent={s.spent ?? {}} onSpent={(spent) => update([c.key], (x) => ({ ...x, spent }))}
+                  line={(text) => blockText(c, text)} levelOff={noLevel ? Math.max(0, c.level) : 0} />
+              )}
               <div className="run-actions">
                 <button onClick={() => open('hp', c)}>Damage / Heal</button>
                 <button onClick={() => open('cond', c)}>Conditions</button>
@@ -110,7 +119,7 @@ export function EncounterRun({ enc, system, noLevel, onChange, onEdit, openStatB
       {enc.notes && <section><h2 className="hub-title"><span>Notes</span></h2><p className="run-notes">{enc.notes}</p></section>}
       {list.length > 0 && (
         <div className="campaign-actions encounter-foot">
-          <button onClick={() => setResetting(true)}>Reset HP and conditions</button>
+          <button onClick={() => setResetting(true)}>Reset the fight</button>
         </div>
       )}
 
@@ -124,9 +133,9 @@ export function EncounterRun({ enc, system, noLevel, onChange, onEdit, openStatB
       )}
       {resetting && (
         <div className="modal-back" onClick={() => setResetting(false)}>
-          <div className="modal confirm-modal" role="alertdialog" aria-label="Reset HP and conditions" onClick={(e) => e.stopPropagation()}>
+          <div className="modal confirm-modal" role="alertdialog" aria-label="Reset the fight" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head"><h2>Reset the fight?</h2></div>
-            <p className="confirm-text">Every creature goes back to full HP with no conditions.</p>
+            <p className="confirm-text">Every creature goes back to full HP with no conditions and all of its spells.</p>
             <div className="confirm-foot">
               <button className="confirm-cancel" onClick={() => setResetting(false)}>Cancel</button>
               <button className="confirm-ok" onClick={() => { onChange({ tracker: {} }); setResetting(false); }}>Reset</button>

@@ -16931,7 +16931,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A tactical autograppler has a sensor to detect whether it has a firm hold, causing it to automatically retract if you critically fail your ranged…",
 "url": "https://2e.aonsrd.com/treasure/2-autograppler",
-"text": "You can attach this anchoring device to a cable line with an Interact action. Clamps automatically slide from the base of the autograppler along the attached cable, allowing it to be climbed like a knotted rope. You can throw the autograppler to attach it to a solid surface, attempting a ranged attack roll using your simple weapon proficiency against a DC depending on the target, typically at least DC 20. This attack has the secret trait. On a success, your autograppler has a firm hold, but on a critical failure, the grappler seems like it will hold but detaches when you're partway up."
+"text": "You can attach this anchoring device to a cable line with an Interact action. Clamps automatically slide from the base of the autograppler along the attached cable, allowing it to be climbed like a knotted rope. You can throw the autograppler to attach it to a solid surface, attempting a ranged attack roll using your simple weapon proficiency against a DC depending on the target, typically at least DC 20. This attack has the secret trait. On a success, your autograppler has a firm hold, but on a critical failure, the grappler seems like it will hold but detaches when you're partway up.",
+"version": "A tactical autograppler has a sensor to detect whether it has a firm hold, causing it to automatically retract if you critically fail your ranged attack to attach it."
 },
 {
 "id": "sf-gear-bone-serum-37",
@@ -16973,7 +16974,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A tactical cable line is coated in adamantine alloy.",
 "url": "https://2e.aonsrd.com/treasure/3-cable-line",
-"text": "This industrial cable is typically made of high- durability plastic coated in metal. A commercial cable line is coated in titanium alloy."
+"text": "This industrial cable is typically made of high- durability plastic coated in metal. A commercial cable line is coated in titanium alloy.",
+"version": "A tactical cable line is coated in adamantine alloy."
 },
 {
 "id": "sf-gear-camping-kit-4",
@@ -17041,7 +17043,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "You gain a +1 item bonus to Athletics checks to Climb while using a tactical climbing kit.",
 "url": "https://2e.aonsrd.com/treasure/6-climbing-kit",
-"text": "A commercial climbing kit includes 50 feet of cable line, a grappling hook, harnesses, pulleys, pitons, a hammer, and crampons. Climbing kits allow you to attach yourself to the wall you're Climbing, moving half as quickly as usual (minimum 5 feet) but letting you attempt a DC 5 flat check whenever you critically fail to prevent a fall. A single kit has only enough materials for one climber; each climber needs their own kit."
+"text": "A commercial climbing kit includes 50 feet of cable line, a grappling hook, harnesses, pulleys, pitons, a hammer, and crampons. Climbing kits allow you to attach yourself to the wall you're Climbing, moving half as quickly as usual (minimum 5 feet) but letting you attempt a DC 5 flat check whenever you critically fail to prevent a fall. A single kit has only enough materials for one climber; each climber needs their own kit.",
+"version": "You gain a +1 item bonus to Athletics checks to Climb while using a tactical climbing kit."
 },
 {
 "id": "sf-gear-comm-unit-7",
@@ -17083,7 +17086,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "You gain a +1 item bonus to checks to Make an Impression on high society individuals while carrying a designer container, such as a designer handbag.",
 "url": "https://2e.aonsrd.com/treasure/8-container",
-"text": "Containers include backpacks, briefcases, duffel bags, and handbags. A container holds up to 4 Bulk and the first 2 Bulk of those items don't count against your Bulk limits. If you're carrying or stowing the container rather than wearing it on your person, its Bulk is light instead of negligible.-"
+"text": "Containers include backpacks, briefcases, duffel bags, and handbags. A container holds up to 4 Bulk and the first 2 Bulk of those items don't count against your Bulk limits. If you're carrying or stowing the container rather than wearing it on your person, its Bulk is light instead of negligible.-",
+"version": "You gain a +1 item bonus to checks to Make an Impression on high society individuals while carrying a designer container, such as a designer handbag."
 },
 {
 "id": "sf-gear-container-ordinary-8",
@@ -17155,7 +17159,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 10 feet, and the electricity damage is 3d8.",
 "url": "https://2e.aonsrd.com/treasure/101-electromag-grenade",
-"text": "These grenades discharge a shocking field that deals electricity damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, tech creatures and unattended tech items that critically fail their saving throw against electromag grenades become glitching."
+"text": "These grenades discharge a shocking field that deals electricity damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, tech creatures and unattended tech items that critically fail their saving throw against electromag grenades become glitching.",
+"version": "The burst radius is 10 feet, and the electricity damage is 3d8."
 },
 {
 "id": "sf-gear-electromag-grenade-commercial-101",
@@ -17173,7 +17178,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 5 feet, and the electricity damage is 1d8.",
 "url": "https://2e.aonsrd.com/treasure/101-electromag-grenade",
-"text": "These grenades discharge a shocking field that deals electricity damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, tech creatures and unattended tech items that critically fail their saving throw against electromag grenades become glitching."
+"text": "These grenades discharge a shocking field that deals electricity damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, tech creatures and unattended tech items that critically fail their saving throw against electromag grenades become glitching.",
+"version": "The burst radius is 5 feet, and the electricity damage is 1d8."
 },
 {
 "id": "sf-gear-electromag-grenade-elite-101",
@@ -17191,7 +17197,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 15 feet, and the electricity damage is 10d8.",
 "url": "https://2e.aonsrd.com/treasure/101-electromag-grenade",
-"text": "These grenades discharge a shocking field that deals electricity damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, tech creatures and unattended tech items that critically fail their saving throw against electromag grenades become glitching."
+"text": "These grenades discharge a shocking field that deals electricity damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, tech creatures and unattended tech items that critically fail their saving throw against electromag grenades become glitching.",
+"version": "The burst radius is 15 feet, and the electricity damage is 10d8."
 },
 {
 "id": "sf-gear-electromag-grenade-paragon-101",
@@ -17209,7 +17216,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 20 feet, and the electricity damage is 14d8.",
 "url": "https://2e.aonsrd.com/treasure/101-electromag-grenade",
-"text": "These grenades discharge a shocking field that deals electricity damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, tech creatures and unattended tech items that critically fail their saving throw against electromag grenades become glitching."
+"text": "These grenades discharge a shocking field that deals electricity damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, tech creatures and unattended tech items that critically fail their saving throw against electromag grenades become glitching.",
+"version": "The burst radius is 20 feet, and the electricity damage is 14d8."
 },
 {
 "id": "sf-gear-electromag-grenade-superior-101",
@@ -17227,7 +17235,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 15 feet, and the electricity damage is 8d8.",
 "url": "https://2e.aonsrd.com/treasure/101-electromag-grenade",
-"text": "These grenades discharge a shocking field that deals electricity damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, tech creatures and unattended tech items that critically fail their saving throw against electromag grenades become glitching."
+"text": "These grenades discharge a shocking field that deals electricity damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, tech creatures and unattended tech items that critically fail their saving throw against electromag grenades become glitching.",
+"version": "The burst radius is 15 feet, and the electricity damage is 8d8."
 },
 {
 "id": "sf-gear-electromag-grenade-tactical-101",
@@ -17245,7 +17254,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 10 feet, and the electricity damage is 2d8.",
 "url": "https://2e.aonsrd.com/treasure/101-electromag-grenade",
-"text": "These grenades discharge a shocking field that deals electricity damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, tech creatures and unattended tech items that critically fail their saving throw against electromag grenades become glitching."
+"text": "These grenades discharge a shocking field that deals electricity damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, tech creatures and unattended tech items that critically fail their saving throw against electromag grenades become glitching.",
+"version": "The burst radius is 10 feet, and the electricity damage is 2d8."
 },
 {
 "id": "sf-gear-electromag-grenade-ultimate-101",
@@ -17263,7 +17273,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 20 feet, and the electricity damage is 12d8.",
 "url": "https://2e.aonsrd.com/treasure/101-electromag-grenade",
-"text": "These grenades discharge a shocking field that deals electricity damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, tech creatures and unattended tech items that critically fail their saving throw against electromag grenades become glitching."
+"text": "These grenades discharge a shocking field that deals electricity damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, tech creatures and unattended tech items that critically fail their saving throw against electromag grenades become glitching.",
+"version": "The burst radius is 20 feet, and the electricity damage is 12d8."
 },
 {
 "id": "sf-gear-emergency-beacon-11",
@@ -17315,7 +17326,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A tactical field scientist toolkit grants a +1 item bonus on Recall Knowledge checks using Nature or an appropriate Lore skill.",
 "url": "https://2e.aonsrd.com/treasure/13-field-scientists-toolkit",
-"text": "A field scientist toolkit contains a chemalyzer, microscope, recording tools, and specimen bags."
+"text": "A field scientist toolkit contains a chemalyzer, microscope, recording tools, and specimen bags.",
+"version": "A tactical field scientist toolkit grants a +1 item bonus on Recall Knowledge checks using Nature or an appropriate Lore skill."
 },
 {
 "id": "sf-gear-fire-extinguisher-advanced-14",
@@ -17328,7 +17340,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "An advanced fire extinguisher counteracts magical fires at 6th rank with a +19 modifier.",
 "url": "https://2e.aonsrd.com/treasure/14-fire-extinguisher",
-"text": "A fire extinguishes sprays foam in a 15-foot cone, automatically putting out non-magical fires and attempting to counteract any magical fire effects at 2nd rank with a +7 counteract modifier. A fire extinguisher expends one chem each time it's used and uses a chem tank up to the same grade as the fire extinguisher (commercial, tactical, or advanced)."
+"text": "A fire extinguishes sprays foam in a 15-foot cone, automatically putting out non-magical fires and attempting to counteract any magical fire effects at 2nd rank with a +7 counteract modifier. A fire extinguisher expends one chem each time it's used and uses a chem tank up to the same grade as the fire extinguisher (commercial, tactical, or advanced).",
+"version": "An advanced fire extinguisher counteracts magical fires at 6th rank with a +19 modifier."
 },
 {
 "id": "sf-gear-fire-extinguisher-commercial-14",
@@ -17354,7 +17367,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A tactical fire extinguisher counteracts magical fires at 4th rank with a +14 modifier.",
 "url": "https://2e.aonsrd.com/treasure/14-fire-extinguisher",
-"text": "A fire extinguishes sprays foam in a 15-foot cone, automatically putting out non-magical fires and attempting to counteract any magical fire effects at 2nd rank with a +7 counteract modifier. A fire extinguisher expends one chem each time it's used and uses a chem tank up to the same grade as the fire extinguisher (commercial, tactical, or advanced)."
+"text": "A fire extinguishes sprays foam in a 15-foot cone, automatically putting out non-magical fires and attempting to counteract any magical fire effects at 2nd rank with a +7 counteract modifier. A fire extinguisher expends one chem each time it's used and uses a chem tank up to the same grade as the fire extinguisher (commercial, tactical, or advanced).",
+"version": "A tactical fire extinguisher counteracts magical fires at 4th rank with a +14 modifier."
 },
 {
 "id": "sf-gear-flash-grenade-advanced-102",
@@ -17373,7 +17387,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The radius is 10 feet, and on a failure, the creature is dazzled for 2 rounds.",
 "url": "https://2e.aonsrd.com/treasure/102-flash-grenade",
-"text": "A flash grenade unleashes a blast of bright light that requires creatures in the radius to attempt a Fortitude save."
+"text": "A flash grenade unleashes a blast of bright light that requires creatures in the radius to attempt a Fortitude save.",
+"version": "The radius is 10 feet, and on a failure, the creature is dazzled for 2 rounds."
 },
 {
 "id": "sf-gear-flash-grenade-commercial-102",
@@ -17392,7 +17407,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The radius is 5 feet, and on a failure, the creature is dazzled for 1 round.",
 "url": "https://2e.aonsrd.com/treasure/102-flash-grenade",
-"text": "A flash grenade unleashes a blast of bright light that requires creatures in the radius to attempt a Fortitude save."
+"text": "A flash grenade unleashes a blast of bright light that requires creatures in the radius to attempt a Fortitude save.",
+"version": "The radius is 5 feet, and on a failure, the creature is dazzled for 1 round."
 },
 {
 "id": "sf-gear-flash-grenade-elite-102",
@@ -17411,7 +17427,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The radius is 15 feet, and on a failure, the creature is blinded for 1 round, then dazzled for 1 round.",
 "url": "https://2e.aonsrd.com/treasure/102-flash-grenade",
-"text": "A flash grenade unleashes a blast of bright light that requires creatures in the radius to attempt a Fortitude save."
+"text": "A flash grenade unleashes a blast of bright light that requires creatures in the radius to attempt a Fortitude save.",
+"version": "The radius is 15 feet, and on a failure, the creature is blinded for 1 round, then dazzled for 1 round."
 },
 {
 "id": "sf-gear-flash-grenade-paragon-102",
@@ -17430,7 +17447,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The radius is 20 feet, and on a failure, the creature is blinded for 2 rounds.",
 "url": "https://2e.aonsrd.com/treasure/102-flash-grenade",
-"text": "A flash grenade unleashes a blast of bright light that requires creatures in the radius to attempt a Fortitude save."
+"text": "A flash grenade unleashes a blast of bright light that requires creatures in the radius to attempt a Fortitude save.",
+"version": "The radius is 20 feet, and on a failure, the creature is blinded for 2 rounds."
 },
 {
 "id": "sf-gear-flash-grenade-superior-102",
@@ -17449,7 +17467,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The radius is 15 feet, and on a failure, the creature is dazzled for 2 rounds.",
 "url": "https://2e.aonsrd.com/treasure/102-flash-grenade",
-"text": "A flash grenade unleashes a blast of bright light that requires creatures in the radius to attempt a Fortitude save."
+"text": "A flash grenade unleashes a blast of bright light that requires creatures in the radius to attempt a Fortitude save.",
+"version": "The radius is 15 feet, and on a failure, the creature is dazzled for 2 rounds."
 },
 {
 "id": "sf-gear-flash-grenade-tactical-102",
@@ -17468,7 +17487,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The radius is 10 feet, and on a failure, the creature is dazzled for 1 round.",
 "url": "https://2e.aonsrd.com/treasure/102-flash-grenade",
-"text": "A flash grenade unleashes a blast of bright light that requires creatures in the radius to attempt a Fortitude save."
+"text": "A flash grenade unleashes a blast of bright light that requires creatures in the radius to attempt a Fortitude save.",
+"version": "The radius is 10 feet, and on a failure, the creature is dazzled for 1 round."
 },
 {
 "id": "sf-gear-flash-grenade-ultimate-102",
@@ -17487,7 +17507,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The radius is 20 feet, and on a failure, the creature is blinded for 1 round, then dazzled for 1 round.",
 "url": "https://2e.aonsrd.com/treasure/102-flash-grenade",
-"text": "A flash grenade unleashes a blast of bright light that requires creatures in the radius to attempt a Fortitude save."
+"text": "A flash grenade unleashes a blast of bright light that requires creatures in the radius to attempt a Fortitude save.",
+"version": "The radius is 20 feet, and on a failure, the creature is blinded for 1 round, then dazzled for 1 round."
 },
 {
 "id": "sf-gear-flashlight-commercial-15",
@@ -17500,7 +17521,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A commercial flashlight emits light in a 30-foot emanation (and dim light in the next 30 feet).",
 "url": "https://2e.aonsrd.com/treasure/15-flashlight",
-"text": "A flashlight sheds bright light."
+"text": "A flashlight sheds bright light.",
+"version": "A commercial flashlight emits light in a 30-foot emanation (and dim light in the next 30 feet)."
 },
 {
 "id": "sf-gear-flashlight-tactical-15",
@@ -17513,7 +17535,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A tactical flashlight emits its light in a 60-foot radius (and dim light in the next 60 feet) and is equipped with filters, which you can close to…",
 "url": "https://2e.aonsrd.com/treasure/15-flashlight",
-"text": "A flashlight sheds bright light."
+"text": "A flashlight sheds bright light.",
+"version": "A tactical flashlight emits its light in a 60-foot radius (and dim light in the next 60 feet) and is equipped with filters, which you can close to block or dim the light. Activating the filters takes an Interact action."
 },
 {
 "id": "sf-gear-frag-grenade-advanced-103",
@@ -17530,7 +17553,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 10 feet, and the piercing damage is 3d8.",
 "url": "https://2e.aonsrd.com/treasure/103-frag-grenade",
-"text": "These fragmentary grenades explode in a cloud of shrapnel and deal piercing damage in a burst with a basic Reflex save."
+"text": "These fragmentary grenades explode in a cloud of shrapnel and deal piercing damage in a burst with a basic Reflex save.",
+"version": "The burst radius is 10 feet, and the piercing damage is 3d8."
 },
 {
 "id": "sf-gear-frag-grenade-commercial-103",
@@ -17547,7 +17571,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 5 feet, and the piercing damage is 1d8.",
 "url": "https://2e.aonsrd.com/treasure/103-frag-grenade",
-"text": "These fragmentary grenades explode in a cloud of shrapnel and deal piercing damage in a burst with a basic Reflex save."
+"text": "These fragmentary grenades explode in a cloud of shrapnel and deal piercing damage in a burst with a basic Reflex save.",
+"version": "The burst radius is 5 feet, and the piercing damage is 1d8."
 },
 {
 "id": "sf-gear-frag-grenade-elite-103",
@@ -17564,7 +17589,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 15 feet, and the piercing damage is 10d8.",
 "url": "https://2e.aonsrd.com/treasure/103-frag-grenade",
-"text": "These fragmentary grenades explode in a cloud of shrapnel and deal piercing damage in a burst with a basic Reflex save."
+"text": "These fragmentary grenades explode in a cloud of shrapnel and deal piercing damage in a burst with a basic Reflex save.",
+"version": "The burst radius is 15 feet, and the piercing damage is 10d8."
 },
 {
 "id": "sf-gear-frag-grenade-paragon-103",
@@ -17581,7 +17607,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 20 feet, and the piercing damage is 14d8.",
 "url": "https://2e.aonsrd.com/treasure/103-frag-grenade",
-"text": "These fragmentary grenades explode in a cloud of shrapnel and deal piercing damage in a burst with a basic Reflex save."
+"text": "These fragmentary grenades explode in a cloud of shrapnel and deal piercing damage in a burst with a basic Reflex save.",
+"version": "The burst radius is 20 feet, and the piercing damage is 14d8."
 },
 {
 "id": "sf-gear-frag-grenade-superior-103",
@@ -17598,7 +17625,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 15 feet, and the piercing damage is 8d8.",
 "url": "https://2e.aonsrd.com/treasure/103-frag-grenade",
-"text": "These fragmentary grenades explode in a cloud of shrapnel and deal piercing damage in a burst with a basic Reflex save."
+"text": "These fragmentary grenades explode in a cloud of shrapnel and deal piercing damage in a burst with a basic Reflex save.",
+"version": "The burst radius is 15 feet, and the piercing damage is 8d8."
 },
 {
 "id": "sf-gear-frag-grenade-tactical-103",
@@ -17615,7 +17643,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 10 feet, and the piercing damage is 2d8.",
 "url": "https://2e.aonsrd.com/treasure/103-frag-grenade",
-"text": "These fragmentary grenades explode in a cloud of shrapnel and deal piercing damage in a burst with a basic Reflex save."
+"text": "These fragmentary grenades explode in a cloud of shrapnel and deal piercing damage in a burst with a basic Reflex save.",
+"version": "The burst radius is 10 feet, and the piercing damage is 2d8."
 },
 {
 "id": "sf-gear-frag-grenade-ultimate-103",
@@ -17632,7 +17661,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 20 feet, and the piercing damage is 12d8.",
 "url": "https://2e.aonsrd.com/treasure/103-frag-grenade",
-"text": "These fragmentary grenades explode in a cloud of shrapnel and deal piercing damage in a burst with a basic Reflex save."
+"text": "These fragmentary grenades explode in a cloud of shrapnel and deal piercing damage in a burst with a basic Reflex save.",
+"version": "The burst radius is 20 feet, and the piercing damage is 12d8."
 },
 {
 "id": "sf-gear-gluon-advanced-87",
@@ -17647,7 +17677,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The persistent bleed damage increases to 1d8.",
 "url": "https://2e.aonsrd.com/treasure/87-gluon",
-"text": "A gluon crystal harnesses entropy to cause serious lasting wounds. Your solar weapon or solar flare deals an extra 1d4 persistent bleed damage. On a critical hit, the target is clumsy 1 until it recovers from the persistent bleed damage."
+"text": "A gluon crystal harnesses entropy to cause serious lasting wounds. Your solar weapon or solar flare deals an extra 1d4 persistent bleed damage. On a critical hit, the target is clumsy 1 until it recovers from the persistent bleed damage.",
+"version": "The persistent bleed damage increases to 1d8."
 },
 {
 "id": "sf-gear-gluon-commercial-87",
@@ -17677,7 +17708,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The persistent bleed damage increases to 1d10.",
 "url": "https://2e.aonsrd.com/treasure/87-gluon",
-"text": "A gluon crystal harnesses entropy to cause serious lasting wounds. Your solar weapon or solar flare deals an extra 1d4 persistent bleed damage. On a critical hit, the target is clumsy 1 until it recovers from the persistent bleed damage."
+"text": "A gluon crystal harnesses entropy to cause serious lasting wounds. Your solar weapon or solar flare deals an extra 1d4 persistent bleed damage. On a critical hit, the target is clumsy 1 until it recovers from the persistent bleed damage.",
+"version": "The persistent bleed damage increases to 1d10."
 },
 {
 "id": "sf-gear-gluon-tactical-87",
@@ -17692,7 +17724,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The persistent bleed damage increases to 1d6.",
 "url": "https://2e.aonsrd.com/treasure/87-gluon",
-"text": "A gluon crystal harnesses entropy to cause serious lasting wounds. Your solar weapon or solar flare deals an extra 1d4 persistent bleed damage. On a critical hit, the target is clumsy 1 until it recovers from the persistent bleed damage."
+"text": "A gluon crystal harnesses entropy to cause serious lasting wounds. Your solar weapon or solar flare deals an extra 1d4 persistent bleed damage. On a critical hit, the target is clumsy 1 until it recovers from the persistent bleed damage.",
+"version": "The persistent bleed damage increases to 1d6."
 },
 {
 "id": "sf-gear-graviton-commercial-88",
@@ -17722,7 +17755,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The save DC is 31, and the target is slowed 1 for 2 rounds. Additionally, when you hit an immobilized or suppressed creature with your solar weapon…",
 "url": "https://2e.aonsrd.com/treasure/88-graviton",
-"text": "A graviton crystal increases the forces of gravity around your solar manifestations, accelerating its impact and possibly trapping foes within its gravity field. While graviton attuned, your solar weapon or solar flare deals an extra 1d6 damage of your solar weapon's or flare's damage type. On a critical hit while you're graviton attuned, the target must succeed at a DC 23 Fortitude save or be slowed 1 until the end of your next turn."
+"text": "A graviton crystal increases the forces of gravity around your solar manifestations, accelerating its impact and possibly trapping foes within its gravity field. While graviton attuned, your solar weapon or solar flare deals an extra 1d6 damage of your solar weapon's or flare's damage type. On a critical hit while you're graviton attuned, the target must succeed at a DC 23 Fortitude save or be slowed 1 until the end of your next turn.",
+"version": "The save DC is 31, and the target is slowed 1 for 2 rounds. Additionally, when you hit an immobilized or suppressed creature with your solar weapon or solar flare, the target must succeed at a DC 31 Fortitude save or be knocked prone."
 },
 {
 "id": "sf-gear-grenade-launcher-commercial-106",
@@ -17752,7 +17786,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The weapon gains the tracking +2 trait, 2 upgrade slots, and the range is 420 feet.",
 "url": "https://2e.aonsrd.com/treasure/106-grenade-launcher",
-"text": "The rotating barrel of this automatic breechloading launcher holds up to six grenades of any variety with smart loading technology, allowing its wielder to choose a different grenade each time they fire. A grenade launcher is a martial ranged weapon, has a reload of 2, and a range 280 feet."
+"text": "The rotating barrel of this automatic breechloading launcher holds up to six grenades of any variety with smart loading technology, allowing its wielder to choose a different grenade each time they fire. A grenade launcher is a martial ranged weapon, has a reload of 2, and a range 280 feet.",
+"version": "The weapon gains the tracking +2 trait, 2 upgrade slots, and the range is 420 feet."
 },
 {
 "id": "sf-gear-grenade-launcher-tactical-106",
@@ -17767,7 +17802,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The weapon gains the tracking +1 trait, 1 upgrade slot, and the range is 350 feet.",
 "url": "https://2e.aonsrd.com/treasure/106-grenade-launcher",
-"text": "The rotating barrel of this automatic breechloading launcher holds up to six grenades of any variety with smart loading technology, allowing its wielder to choose a different grenade each time they fire. A grenade launcher is a martial ranged weapon, has a reload of 2, and a range 280 feet."
+"text": "The rotating barrel of this automatic breechloading launcher holds up to six grenades of any variety with smart loading technology, allowing its wielder to choose a different grenade each time they fire. A grenade launcher is a martial ranged weapon, has a reload of 2, and a range 280 feet.",
+"version": "The weapon gains the tracking +1 trait, 1 upgrade slot, and the range is 350 feet."
 },
 {
 "id": "sf-gear-grenade-launcher-ultimate-106",
@@ -17782,7 +17818,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The weapon gains the tracking +3 trait, 3 upgrade slots, and the range is 490 feet.",
 "url": "https://2e.aonsrd.com/treasure/106-grenade-launcher",
-"text": "The rotating barrel of this automatic breechloading launcher holds up to six grenades of any variety with smart loading technology, allowing its wielder to choose a different grenade each time they fire. A grenade launcher is a martial ranged weapon, has a reload of 2, and a range 280 feet."
+"text": "The rotating barrel of this automatic breechloading launcher holds up to six grenades of any variety with smart loading technology, allowing its wielder to choose a different grenade each time they fire. A grenade launcher is a martial ranged weapon, has a reload of 2, and a range 280 feet.",
+"version": "The weapon gains the tracking +3 trait, 3 upgrade slots, and the range is 490 feet."
 },
 {
 "id": "sf-gear-hacking-toolkit-advanced-16",
@@ -17795,7 +17832,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "An advanced hacking toolkit adds a +1 item bonus and allows you to access computers at a range of 30 feet, unless you're in a radioactive environment.",
 "url": "https://2e.aonsrd.com/treasure/16-hacking-toolkit",
-"text": "A hacking toolkit is required for Computers checks to Hack computers. You can use a hacking toolkit to access a computer without using a user interface, but this requires physical contact with the computer or contact via an infosphere or a similar linked network."
+"text": "A hacking toolkit is required for Computers checks to Hack computers. You can use a hacking toolkit to access a computer without using a user interface, but this requires physical contact with the computer or contact via an infosphere or a similar linked network.",
+"version": "An advanced hacking toolkit adds a +1 item bonus and allows you to access computers at a range of 30 feet, unless you're in a radioactive environment."
 },
 {
 "id": "sf-gear-hacking-toolkit-commercial-16",
@@ -17821,7 +17859,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A tactical hacking toolkit adds a +1 item bonus to checks made with it.",
 "url": "https://2e.aonsrd.com/treasure/16-hacking-toolkit",
-"text": "A hacking toolkit is required for Computers checks to Hack computers. You can use a hacking toolkit to access a computer without using a user interface, but this requires physical contact with the computer or contact via an infosphere or a similar linked network."
+"text": "A hacking toolkit is required for Computers checks to Hack computers. You can use a hacking toolkit to access a computer without using a user interface, but this requires physical contact with the computer or contact via an infosphere or a similar linked network.",
+"version": "A tactical hacking toolkit adds a +1 item bonus to checks made with it."
 },
 {
 "id": "sf-gear-holoskin-commericial-17",
@@ -17847,7 +17886,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A tactical holoskin adds a +1 item bonus to relevant checks.",
 "url": "https://2e.aonsrd.com/treasure/17-holoskin",
-"text": "A holographic projector mounted to a belt or limb strap can be activated as an Interact action. It can be programmed to project the appearance of another creature of the same size category as yourself, hiding your true appearance. A holoskin doesn't change your voice, scent, or mannerisms. The appearance of held and worn items aren't affected. You usually need a holoskin to set up a disguise in order to Impersonate someone using the Deception skill."
+"text": "A holographic projector mounted to a belt or limb strap can be activated as an Interact action. It can be programmed to project the appearance of another creature of the same size category as yourself, hiding your true appearance. A holoskin doesn't change your voice, scent, or mannerisms. The appearance of held and worn items aren't affected. You usually need a holoskin to set up a disguise in order to Impersonate someone using the Deception skill.",
+"version": "A tactical holoskin adds a +1 item bonus to relevant checks."
 },
 {
 "id": "sf-gear-holospark-18",
@@ -17890,7 +17930,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Produce the effects of a lower-level hypopen or attempt a counteract check against one poison or disease afflicting the target. Use your Medicine…",
 "url": "https://2e.aonsrd.com/treasure/36-hypopen",
-"text": "This tiny cylinder contains specialized nanites. Different types have different effects."
+"text": "This tiny cylinder contains specialized nanites. Different types have different effects.",
+"version": "Produce the effects of a lower-level hypopen or attempt a counteract check against one poison or disease afflicting the target. Use your Medicine modifier for the counteract modifier and half the hypopen's level (rounded up) for the counteract rank."
 },
 {
 "id": "sf-gear-hypopen-commercial-36",
@@ -17907,7 +17948,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Remove the fatigued condition or decrease the value of the clumsy or sickened condition by 1.",
 "url": "https://2e.aonsrd.com/treasure/36-hypopen",
-"text": "This tiny cylinder contains specialized nanites. Different types have different effects."
+"text": "This tiny cylinder contains specialized nanites. Different types have different effects.",
+"version": "Remove the fatigued condition or decrease the value of the clumsy or sickened condition by 1."
 },
 {
 "id": "sf-gear-hypopen-elite-36",
@@ -17924,7 +17966,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Produce the effects of a lower-level hypopen or become quickened for 1 minute. You can use the extra action to Step, Stride, or Strike.",
 "url": "https://2e.aonsrd.com/treasure/36-hypopen",
-"text": "This tiny cylinder contains specialized nanites. Different types have different effects."
+"text": "This tiny cylinder contains specialized nanites. Different types have different effects.",
+"version": "Produce the effects of a lower-level hypopen or become quickened for 1 minute. You can use the extra action to Step, Stride, or Strike."
 },
 {
 "id": "sf-gear-hypopen-superior-36",
@@ -17941,7 +17984,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Produce the effects of a lower-level hypopen or attempt a flat check to end persistent poison or bleed damage. As this is particularly effective…",
 "url": "https://2e.aonsrd.com/treasure/36-hypopen",
-"text": "This tiny cylinder contains specialized nanites. Different types have different effects."
+"text": "This tiny cylinder contains specialized nanites. Different types have different effects.",
+"version": "Produce the effects of a lower-level hypopen or attempt a flat check to end persistent poison or bleed damage. As this is particularly effective assistance, the DC of the flat check is reduced from 15 to 10 for this check."
 },
 {
 "id": "sf-gear-hypopen-tactical-36",
@@ -17958,7 +18002,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Produce the effects of a lower-level hypopen or remove the paralyzed condition.",
 "url": "https://2e.aonsrd.com/treasure/36-hypopen",
-"text": "This tiny cylinder contains specialized nanites. Different types have different effects."
+"text": "This tiny cylinder contains specialized nanites. Different types have different effects.",
+"version": "Produce the effects of a lower-level hypopen or remove the paralyzed condition."
 },
 {
 "id": "sf-gear-hypopen-ultimate-36",
@@ -17975,7 +18020,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Produce the effects of a lower-level hypopen or gain fast healing 10 for 1 minute. If you have the drained condition, decrease its value by 1 instead…",
 "url": "https://2e.aonsrd.com/treasure/36-hypopen",
-"text": "This tiny cylinder contains specialized nanites. Different types have different effects."
+"text": "This tiny cylinder contains specialized nanites. Different types have different effects.",
+"version": "Produce the effects of a lower-level hypopen or gain fast healing 10 for 1 minute. If you have the drained condition, decrease its value by 1 instead of gaining fast healing."
 },
 {
 "id": "sf-gear-incendiary-grenade-advanced-104",
@@ -17993,7 +18039,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 10 feet, and the fire damage is 3d8.",
 "url": "https://2e.aonsrd.com/treasure/104-incendiary-grenade",
-"text": "These grenades use an ignited chemical to explode in a blast of intense heat and deal fire damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, creatures who critically fail their saving throw against incendiary grenades are knocked away from the grenade."
+"text": "These grenades use an ignited chemical to explode in a blast of intense heat and deal fire damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, creatures who critically fail their saving throw against incendiary grenades are knocked away from the grenade.",
+"version": "The burst radius is 10 feet, and the fire damage is 3d8."
 },
 {
 "id": "sf-gear-incendiary-grenade-commercial-104",
@@ -18011,7 +18058,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 5 feet, and the fire damage is 1d8.",
 "url": "https://2e.aonsrd.com/treasure/104-incendiary-grenade",
-"text": "These grenades use an ignited chemical to explode in a blast of intense heat and deal fire damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, creatures who critically fail their saving throw against incendiary grenades are knocked away from the grenade."
+"text": "These grenades use an ignited chemical to explode in a blast of intense heat and deal fire damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, creatures who critically fail their saving throw against incendiary grenades are knocked away from the grenade.",
+"version": "The burst radius is 5 feet, and the fire damage is 1d8."
 },
 {
 "id": "sf-gear-incendiary-grenade-elite-104",
@@ -18029,7 +18077,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 15 feet, and the fire damage is 10d8.",
 "url": "https://2e.aonsrd.com/treasure/104-incendiary-grenade",
-"text": "These grenades use an ignited chemical to explode in a blast of intense heat and deal fire damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, creatures who critically fail their saving throw against incendiary grenades are knocked away from the grenade."
+"text": "These grenades use an ignited chemical to explode in a blast of intense heat and deal fire damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, creatures who critically fail their saving throw against incendiary grenades are knocked away from the grenade.",
+"version": "The burst radius is 15 feet, and the fire damage is 10d8."
 },
 {
 "id": "sf-gear-incendiary-grenade-paragon-104",
@@ -18047,7 +18096,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 20 feet, and the fire damage is 14d8.",
 "url": "https://2e.aonsrd.com/treasure/104-incendiary-grenade",
-"text": "These grenades use an ignited chemical to explode in a blast of intense heat and deal fire damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, creatures who critically fail their saving throw against incendiary grenades are knocked away from the grenade."
+"text": "These grenades use an ignited chemical to explode in a blast of intense heat and deal fire damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, creatures who critically fail their saving throw against incendiary grenades are knocked away from the grenade.",
+"version": "The burst radius is 20 feet, and the fire damage is 14d8."
 },
 {
 "id": "sf-gear-incendiary-grenade-superior-104",
@@ -18065,7 +18115,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 15 feet, and the fire damage is 8d8.",
 "url": "https://2e.aonsrd.com/treasure/104-incendiary-grenade",
-"text": "These grenades use an ignited chemical to explode in a blast of intense heat and deal fire damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, creatures who critically fail their saving throw against incendiary grenades are knocked away from the grenade."
+"text": "These grenades use an ignited chemical to explode in a blast of intense heat and deal fire damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, creatures who critically fail their saving throw against incendiary grenades are knocked away from the grenade.",
+"version": "The burst radius is 15 feet, and the fire damage is 8d8."
 },
 {
 "id": "sf-gear-incendiary-grenade-tactical-104",
@@ -18083,7 +18134,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 10 feet, and the fire damage is 2d8.",
 "url": "https://2e.aonsrd.com/treasure/104-incendiary-grenade",
-"text": "These grenades use an ignited chemical to explode in a blast of intense heat and deal fire damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, creatures who critically fail their saving throw against incendiary grenades are knocked away from the grenade."
+"text": "These grenades use an ignited chemical to explode in a blast of intense heat and deal fire damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, creatures who critically fail their saving throw against incendiary grenades are knocked away from the grenade.",
+"version": "The burst radius is 10 feet, and the fire damage is 2d8."
 },
 {
 "id": "sf-gear-incendiary-grenade-ultimate-104",
@@ -18101,7 +18153,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The burst radius is 20 feet, and the fire damage is 12d8.",
 "url": "https://2e.aonsrd.com/treasure/104-incendiary-grenade",
-"text": "These grenades use an ignited chemical to explode in a blast of intense heat and deal fire damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, creatures who critically fail their saving throw against incendiary grenades are knocked away from the grenade."
+"text": "These grenades use an ignited chemical to explode in a blast of intense heat and deal fire damage with a basic Reflex save. If you have access to the critical specialization effect of grenades, creatures who critically fail their saving throw against incendiary grenades are knocked away from the grenade.",
+"version": "The burst radius is 20 feet, and the fire damage is 12d8."
 },
 {
 "id": "sf-gear-infiltrator-serum-40",
@@ -18143,7 +18196,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A tactical infiltrator's toolkit adds a +1 item bonus to checks to Pick Locks or Disable Devices.",
 "url": "https://2e.aonsrd.com/treasure/20-infiltrators-toolkit",
-"text": "You need an infiltrator's toolkit to Pick Locks or Disable Devices (of some types) using the Thievery skill."
+"text": "You need an infiltrator's toolkit to Pick Locks or Disable Devices (of some types) using the Thievery skill.",
+"version": "A tactical infiltrator's toolkit adds a +1 item bonus to checks to Pick Locks or Disable Devices."
 },
 {
 "id": "sf-gear-infinity-deck-21",
@@ -18286,7 +18340,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A tactical maker's toolkit gives you a +1 item bonus to the check.",
 "url": "https://2e.aonsrd.com/treasure/25-makers-toolkit",
-"text": "You need a maker's toolkit to create items from UPBs with the Crafting skill."
+"text": "You need a maker's toolkit to create items from UPBs with the Crafting skill.",
+"version": "A tactical maker's toolkit gives you a +1 item bonus to the check."
 },
 {
 "id": "sf-gear-medkit-commercial-26",
@@ -18312,7 +18367,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "Tactical medical toolkits provide a +1 item bonus to such checks. A medkit is a toolkit.",
 "url": "https://2e.aonsrd.com/treasure/26-medkit",
-"text": "These contain analgesics, bandages, sterile gauze, and suturing tools necessary for Medicine checks to Administer First Aid, Treat Disease, Treat Poison, or Treat Wounds."
+"text": "These contain analgesics, bandages, sterile gauze, and suturing tools necessary for Medicine checks to Administer First Aid, Treat Disease, Treat Poison, or Treat Wounds.",
+"version": "Tactical medical toolkits provide a +1 item bonus to such checks. A medkit is a toolkit."
 },
 {
 "id": "sf-gear-medpatch-advanced-35",
@@ -18329,7 +18385,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The medpatch heals 5d6+12 Hit Points, and the bonus is +2.",
 "url": "https://2e.aonsrd.com/treasure/35-medpatch",
-"text": "Medpatches accelerate the body's natural healing. You regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes."
+"text": "Medpatches accelerate the body's natural healing. You regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes.",
+"version": "The medpatch heals 5d6+12 Hit Points, and the bonus is +2."
 },
 {
 "id": "sf-gear-medpatch-commercial-35",
@@ -18346,7 +18403,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The medpatch heals 1d6 Hit Points, and the bonus is +1.",
 "url": "https://2e.aonsrd.com/treasure/35-medpatch",
-"text": "Medpatches accelerate the body's natural healing. You regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes."
+"text": "Medpatches accelerate the body's natural healing. You regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes.",
+"version": "The medpatch heals 1d6 Hit Points, and the bonus is +1."
 },
 {
 "id": "sf-gear-medpatch-elite-35",
@@ -18363,7 +18421,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The medpatch heals 8d6+21 Hit Points, and the bonus is +3.",
 "url": "https://2e.aonsrd.com/treasure/35-medpatch",
-"text": "Medpatches accelerate the body's natural healing. You regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes."
+"text": "Medpatches accelerate the body's natural healing. You regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes.",
+"version": "The medpatch heals 8d6+21 Hit Points, and the bonus is +3."
 },
 {
 "id": "sf-gear-medpatch-superior-35",
@@ -18380,7 +18439,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The medpatch heals 7d6+18 Hit Points, and the bonus is +2.",
 "url": "https://2e.aonsrd.com/treasure/35-medpatch",
-"text": "Medpatches accelerate the body's natural healing. You regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes."
+"text": "Medpatches accelerate the body's natural healing. You regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes.",
+"version": "The medpatch heals 7d6+18 Hit Points, and the bonus is +2."
 },
 {
 "id": "sf-gear-medpatch-tactical-35",
@@ -18397,7 +18457,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The medpatch heals 3d6+6 Hit Points, and the bonus is +1.",
 "url": "https://2e.aonsrd.com/treasure/35-medpatch",
-"text": "Medpatches accelerate the body's natural healing. You regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes."
+"text": "Medpatches accelerate the body's natural healing. You regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes.",
+"version": "The medpatch heals 3d6+6 Hit Points, and the bonus is +1."
 },
 {
 "id": "sf-gear-medpatch-ultimate-35",
@@ -18414,7 +18475,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The medpatch heals 10d6+27 Hit Points, and the bonus is +4.",
 "url": "https://2e.aonsrd.com/treasure/35-medpatch",
-"text": "Medpatches accelerate the body's natural healing. You regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes."
+"text": "Medpatches accelerate the body's natural healing. You regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes.",
+"version": "The medpatch heals 10d6+27 Hit Points, and the bonus is +4."
 },
 {
 "id": "sf-gear-microgoggles-27",
@@ -18479,7 +18541,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A tactical instrument gives a +1 item bonus to Performance checks using that instrument.",
 "url": "https://2e.aonsrd.com/treasure/29-musical-instrument",
-"text": "All but the most traditional instruments use modern technology to amplify their sound, provide musical accompaniment, or connect wirelessly to other instruments. Handheld instruments include autohorns, guitars, psychoactive wave plates, digital synth decks, holoflutes, and more. The GM might rule that an especially large handheld instrument has greater Bulk. Heavy instruments, such as drumdecks and theremins, are less portable and generally need to be stationary while played. Some instruments have the tech trait."
+"text": "All but the most traditional instruments use modern technology to amplify their sound, provide musical accompaniment, or connect wirelessly to other instruments. Handheld instruments include autohorns, guitars, psychoactive wave plates, digital synth decks, holoflutes, and more. The GM might rule that an especially large handheld instrument has greater Bulk. Heavy instruments, such as drumdecks and theremins, are less portable and generally need to be stationary while played. Some instruments have the tech trait.",
+"version": "A tactical instrument gives a +1 item bonus to Performance checks using that instrument."
 },
 {
 "id": "sf-gear-musical-instrument-tactical-heavy-29",
@@ -18492,7 +18555,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A tactical instrument gives a +1 item bonus to Performance checks using that instrument.",
 "url": "https://2e.aonsrd.com/treasure/29-musical-instrument",
-"text": "All but the most traditional instruments use modern technology to amplify their sound, provide musical accompaniment, or connect wirelessly to other instruments. Handheld instruments include autohorns, guitars, psychoactive wave plates, digital synth decks, holoflutes, and more. The GM might rule that an especially large handheld instrument has greater Bulk. Heavy instruments, such as drumdecks and theremins, are less portable and generally need to be stationary while played. Some instruments have the tech trait."
+"text": "All but the most traditional instruments use modern technology to amplify their sound, provide musical accompaniment, or connect wirelessly to other instruments. Handheld instruments include autohorns, guitars, psychoactive wave plates, digital synth decks, holoflutes, and more. The GM might rule that an especially large handheld instrument has greater Bulk. Heavy instruments, such as drumdecks and theremins, are less portable and generally need to be stationary while played. Some instruments have the tech trait.",
+"version": "A tactical instrument gives a +1 item bonus to Performance checks using that instrument."
 },
 {
 "id": "sf-gear-photon-commercial-89",
@@ -18522,7 +18586,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The save DC is 31, and the target is blinded for 2 rounds. Damage dealt by your solar weapon or flare while photon attuned ignores the target's…",
 "url": "https://2e.aonsrd.com/treasure/89-photon",
-"text": "A photon crystal increases the flow of photon into your solar manifestations, burning and blinding your foes. While photon attuned, your solar weapon or solar flare deals an extra 1d6 fire damage. On a critical hit while you're photon attuned, the target must succeed at a DC 23 Fortitude save or be blinded for 1 round."
+"text": "A photon crystal increases the flow of photon into your solar manifestations, burning and blinding your foes. While photon attuned, your solar weapon or solar flare deals an extra 1d6 fire damage. On a critical hit while you're photon attuned, the target must succeed at a DC 23 Fortitude save or be blinded for 1 round.",
+"version": "The save DC is 31, and the target is blinded for 2 rounds. Damage dealt by your solar weapon or flare while photon attuned ignores the target's resistance to fire."
 },
 {
 "id": "sf-gear-portable-amp-30",
@@ -18590,7 +18655,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A tactical repair toolkit gives you a +1 item bonus to the check.",
 "url": "https://2e.aonsrd.com/treasure/32-repair-toolkit",
-"text": "A repair toolkit contains a variety of delicate tools and supplies that allows you to perform simple repairs while traveling. You can use a repair toolkit to Repair items using the Crafting skill. You can draw and replace a worn repair toolkit as part of the action that uses it."
+"text": "A repair toolkit contains a variety of delicate tools and supplies that allows you to perform simple repairs while traveling. You can use a repair toolkit to Repair items using the Crafting skill. You can draw and replace a worn repair toolkit as part of the action that uses it.",
+"version": "A tactical repair toolkit gives you a +1 item bonus to the check."
 },
 {
 "id": "sf-gear-sharpshooter-serum-commercial-42",
@@ -18606,7 +18672,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Reduce your targets' circumstance bonus by 1.",
 "url": "https://2e.aonsrd.com/treasure/42-sharpshooter-serum",
-"text": "This smoky orange liquid enhances your senses and reduces the circumstance bonus to AC your targets gain from cover against your ranged Strikes for 5 minutes."
+"text": "This smoky orange liquid enhances your senses and reduces the circumstance bonus to AC your targets gain from cover against your ranged Strikes for 5 minutes.",
+"version": "Reduce your targets' circumstance bonus by 1."
 },
 {
 "id": "sf-gear-sharpshooter-serum-tactical-42",
@@ -18622,7 +18689,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Reduce your targets' circumstance bonus by 2.",
 "url": "https://2e.aonsrd.com/treasure/42-sharpshooter-serum",
-"text": "This smoky orange liquid enhances your senses and reduces the circumstance bonus to AC your targets gain from cover against your ranged Strikes for 5 minutes."
+"text": "This smoky orange liquid enhances your senses and reduces the circumstance bonus to AC your targets gain from cover against your ranged Strikes for 5 minutes.",
+"version": "Reduce your targets' circumstance bonus by 2."
 },
 {
 "id": "sf-gear-shimmerstone-serum-41",
@@ -18655,7 +18723,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Radius 15 feet",
 "url": "https://2e.aonsrd.com/treasure/105-smoke-grenade",
-"text": "This grenade unleashes a cloud of concealing smoke in the radius. Creatures within the area have the concealed condition, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dissipated by a strong wind or similar effect."
+"text": "This grenade unleashes a cloud of concealing smoke in the radius. Creatures within the area have the concealed condition, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dissipated by a strong wind or similar effect.",
+"version": "**Radius** 15 feet"
 },
 {
 "id": "sf-gear-smoke-grenade-commercial-105",
@@ -18672,7 +18741,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Radius 5 feet",
 "url": "https://2e.aonsrd.com/treasure/105-smoke-grenade",
-"text": "This grenade unleashes a cloud of concealing smoke in the radius. Creatures within the area have the concealed condition, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dissipated by a strong wind or similar effect."
+"text": "This grenade unleashes a cloud of concealing smoke in the radius. Creatures within the area have the concealed condition, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dissipated by a strong wind or similar effect.",
+"version": "**Radius** 5 feet"
 },
 {
 "id": "sf-gear-smoke-grenade-elite-105",
@@ -18689,7 +18759,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Radius 40 feet",
 "url": "https://2e.aonsrd.com/treasure/105-smoke-grenade",
-"text": "This grenade unleashes a cloud of concealing smoke in the radius. Creatures within the area have the concealed condition, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dissipated by a strong wind or similar effect."
+"text": "This grenade unleashes a cloud of concealing smoke in the radius. Creatures within the area have the concealed condition, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dissipated by a strong wind or similar effect.",
+"version": "**Radius** 40 feet"
 },
 {
 "id": "sf-gear-smoke-grenade-paragon-105",
@@ -18706,7 +18777,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Radius 100 feet",
 "url": "https://2e.aonsrd.com/treasure/105-smoke-grenade",
-"text": "This grenade unleashes a cloud of concealing smoke in the radius. Creatures within the area have the concealed condition, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dissipated by a strong wind or similar effect."
+"text": "This grenade unleashes a cloud of concealing smoke in the radius. Creatures within the area have the concealed condition, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dissipated by a strong wind or similar effect.",
+"version": "**Radius** 100 feet"
 },
 {
 "id": "sf-gear-smoke-grenade-superior-105",
@@ -18723,7 +18795,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Radius 30 feet",
 "url": "https://2e.aonsrd.com/treasure/105-smoke-grenade",
-"text": "This grenade unleashes a cloud of concealing smoke in the radius. Creatures within the area have the concealed condition, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dissipated by a strong wind or similar effect."
+"text": "This grenade unleashes a cloud of concealing smoke in the radius. Creatures within the area have the concealed condition, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dissipated by a strong wind or similar effect.",
+"version": "**Radius** 30 feet"
 },
 {
 "id": "sf-gear-smoke-grenade-tactical-105",
@@ -18740,7 +18813,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Radius 10 feet",
 "url": "https://2e.aonsrd.com/treasure/105-smoke-grenade",
-"text": "This grenade unleashes a cloud of concealing smoke in the radius. Creatures within the area have the concealed condition, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dissipated by a strong wind or similar effect."
+"text": "This grenade unleashes a cloud of concealing smoke in the radius. Creatures within the area have the concealed condition, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dissipated by a strong wind or similar effect.",
+"version": "**Radius** 10 feet"
 },
 {
 "id": "sf-gear-smoke-grenade-ultimate-105",
@@ -18757,7 +18831,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Radius 50 feet",
 "url": "https://2e.aonsrd.com/treasure/105-smoke-grenade",
-"text": "This grenade unleashes a cloud of concealing smoke in the radius. Creatures within the area have the concealed condition, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dissipated by a strong wind or similar effect."
+"text": "This grenade unleashes a cloud of concealing smoke in the radius. Creatures within the area have the concealed condition, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dissipated by a strong wind or similar effect.",
+"version": "**Radius** 50 feet"
 },
 {
 "id": "sf-gear-sprayflesh-43",
@@ -18787,7 +18862,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The solar weapon deals four weapon damage dice.",
 "url": "https://2e.aonsrd.com/treasure/84-striking",
-"text": "This gem contains the condensed matter of a star and increases the weapon damage dice of a solar weapon or flare to two instead of one. For instance, a commercial striking crystal would make a solar weapon deal 2d8 damage instead of 1d8."
+"text": "This gem contains the condensed matter of a star and increases the weapon damage dice of a solar weapon or flare to two instead of one. For instance, a commercial striking crystal would make a solar weapon deal 2d8 damage instead of 1d8.",
+"version": "The solar weapon deals four weapon damage dice."
 },
 {
 "id": "sf-gear-striking-commercial-84",
@@ -18817,7 +18893,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The solar weapon deals three weapon damage dice.",
 "url": "https://2e.aonsrd.com/treasure/84-striking",
-"text": "This gem contains the condensed matter of a star and increases the weapon damage dice of a solar weapon or flare to two instead of one. For instance, a commercial striking crystal would make a solar weapon deal 2d8 damage instead of 1d8."
+"text": "This gem contains the condensed matter of a star and increases the weapon damage dice of a solar weapon or flare to two instead of one. For instance, a commercial striking crystal would make a solar weapon deal 2d8 damage instead of 1d8.",
+"version": "The solar weapon deals three weapon damage dice."
 },
 {
 "id": "sf-gear-sunshades-commercial-33",
@@ -18843,7 +18920,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "You gain a +1 item bonus to saves against effects that cause the blinded or dazzled condition while wearing tactical sunshades.",
 "url": "https://2e.aonsrd.com/treasure/33-sunshades",
-"text": "Sunshades make everyone look cooler."
+"text": "Sunshades make everyone look cooler.",
+"version": "You gain a +1 item bonus to saves against effects that cause the blinded or dazzled condition while wearing tactical sunshades."
 },
 {
 "id": "sf-gear-weapon-potency-advanced-85",
@@ -18858,7 +18936,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The item bonus to attack rolls is +3, and the weapon or flare can benefit from three orbital crystals.",
 "url": "https://2e.aonsrd.com/treasure/85-weapon-potency",
-"text": "This item crystallizes the focus needed to replicate the actions of a star. Attack rolls with the solar weapon or flare gain a +1 item bonus, and the weapon or flare can benefit from one orbital crystal."
+"text": "This item crystallizes the focus needed to replicate the actions of a star. Attack rolls with the solar weapon or flare gain a +1 item bonus, and the weapon or flare can benefit from one orbital crystal.",
+"version": "The item bonus to attack rolls is +3, and the weapon or flare can benefit from three orbital crystals."
 },
 {
 "id": "sf-gear-weapon-potency-commercial-85",
@@ -18888,7 +18967,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The item bonus to attack rolls is +2, and the weapon or flare can benefit from two orbital crystals.",
 "url": "https://2e.aonsrd.com/treasure/85-weapon-potency",
-"text": "This item crystallizes the focus needed to replicate the actions of a star. Attack rolls with the solar weapon or flare gain a +1 item bonus, and the weapon or flare can benefit from one orbital crystal."
+"text": "This item crystallizes the focus needed to replicate the actions of a star. Attack rolls with the solar weapon or flare gain a +1 item bonus, and the weapon or flare can benefit from one orbital crystal.",
+"version": "The item bonus to attack rolls is +2, and the weapon or flare can benefit from two orbital crystals."
 },
 {
 "id": "sf-gear-wheelchair-34",

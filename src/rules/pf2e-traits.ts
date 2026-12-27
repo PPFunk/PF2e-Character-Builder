@@ -28,9 +28,17 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "This indicates abilities from the alchemist class.",
 "url": "/Traits.aspx?ID=812"
 },
+"Animal": {
+"text": "An animal is a creature with a relatively low intelligence. It typically doesn’t have an Intelligence attribute modifier over –4, can’t speak languages, and can’t be trained in Intelligence-based skills.",
+"url": "/Traits.aspx?ID=531"
+},
 "Animist": {
 "text": "This indicates abilities from the animist class.",
 "url": "/Traits.aspx?ID=836"
+},
+"Apex": {
+"text": "When you Invest an Item that has the apex trait, it improves one of your attributes, either increasing the attribute’s modifier by 1 or to a total of +4, whichever would give you a higher score. This gives you all the benefits of the new attribute modifier until the investiture runs out: increasing Intelligence lets you become trained in an additional skill and learn a new language, increasing Constitution gives you more Hit Points, and so on.\nAn apex item grants this benefit only the first time it’s invested within a 24-hour period, and you can benefit from only one apex item at a time. If you attempt to invest an apex item when you already have one invested, you don’t gain the attribute modifier increase, though you do gain any other effects of Investing the Item.",
+"url": "/Traits.aspx?ID=532"
 },
 "Arcane": {
 "text": "This magic comes from the arcane tradition, which is built on logic and rationality. Anything with this trait is magical.\nA creature with this trait is primarily constituted of or has a strong connection to arcane magic.",
@@ -39,6 +47,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Archetype": {
 "text": "This feat belongs to an archetype.",
 "url": "/Traits.aspx?ID=535"
+},
+"Artifact": {
+"text": "Items with this trait are artifacts. These magic items can't be crafted by normal means, and they can't be damaged by normal means. Artifacts are always rare or unique.",
+"url": "/Traits.aspx?ID=537"
 },
 "Attached": {
 "text": "An attached weapon must be combined with another piece of gear to be used. The trait lists what type of item the weapon must be attached to. You must be wielding or wearing the item the weapon is attached to in order to attack with it. For example, shield spikes are attached to a shield, allowing you to attack with the spikes instead of a shield bash. An attached weapon is usually bolted onto or built into the item it’s attached to, and typically an item can have only one weapon attached to it. An attached weapon can be affixed to an item with 10 minutes of work and a successful DC 10 Crafting check; this includes the time needed to remove the weapon from a previous item, if necessary. Typically the weapon can't be used if the item it's attached to is broken. If an item is destroyed, its attached weapon can usually be salvaged.",
@@ -112,6 +124,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "This trait indicates abilities from the commander class.",
 "url": "/Traits.aspx?ID=855"
 },
+"Companion": {
+"text": "An item with this trait can be worn by an animal companion or similar creature. A companion can have up to two items invested.",
+"url": "/Traits.aspx?ID=558"
+},
 "Composition": {
 "text": "To cast a composition cantrip or focus spell, you use a type of Performance. If the spell requires an auditory performance, you might recite a poem, sing a song, or perform a dramatic monologue. If the spell requires a visual performance, you might dance or pantomime. You can cast only one composition spell each turn, and you can have only one active at a time. If you cast a new composition spell, any ongoing effects from your previous composition spell end immediately.",
 "url": "/Traits.aspx?ID=559"
@@ -143,6 +159,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Cursebound": {
 "text": "Abilities with this trait tighten your oracular curse's grasp on your soul in exchange for divine insights, giving you the cursebound condition. When you use a cursebound ability, you become cursebound 1, or if you were already cursebound, you increase the value of your cursebound condition by 1. As cursebound abilities are directly linked to your oracular curse, you can't use a cursebound ability if you don't have an oracular curse or if you are already at your maximum cursebound value. You can't mitigate or bypass the drawbacks of any cursebound ability with spells or other effects, and the effects of any cursebound ability end when you Refocus and remove the cursebound condition. A cursebound ability that allows a defense uses your spell attack modifier or spell DC unless noted otherwise.",
 "url": "/Traits.aspx?ID=800"
+},
+"Cursed": {
+"text": "An item with this trait is cursed to cause trouble for its owner. A curse isn’t detected when the item is identified, though a critical success reveals both the presence and exact nature of the curse. Cursed items can’t be discarded once they’ve been triggered or invested the first time. The item can be removed only if the curse is removed.",
+"url": "/Traits.aspx?ID=567"
 },
 "Darkness": {
 "text": "Darkness effects extinguish non-magical light in the area and can counteract less powerful magical light. You must usually target light magic with your darkness magic directly to counteract it, but some darkness spells automatically attempt to counteract light.",
@@ -232,6 +252,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "This indicates abilities from the exemplar class.",
 "url": "/Traits.aspx?ID=839"
 },
+"Expandable": {
+"text": "An item with the expandable trait increases to a specific size when activated. Unless otherwise noted, this space must be adjacent to you and on the ground, and the item needs to have enough open space to expand into or else the activation has no effect. When the effect ends, the expanded item disintegrates if it's a consumable or shrinks back to its normal size if it's not a consumable.",
+"url": "/Traits.aspx?ID=475"
+},
 "Exploration": {
 "text": "An activity with this trait takes more than a turn to use, and can usually be used only during exploration mode.",
 "url": "/Traits.aspx?ID=595"
@@ -271,6 +295,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Flourish": {
 "text": "Actions with the flourish trait are special techniques that require too much exertion for you to perform frequently. You can use only one action with the flourish trait per round.",
 "url": "/Traits.aspx?ID=606"
+},
+"Focused": {
+"text": "An item with this trait can give you an additional Focus Point. This focus point is separate from your focus pool and doesn’t count toward the cap on your focus pool. You can gain this benefit only if you have a focus pool, and there might be restrictions on how the point can be used. You can’t gain more than 1 Focus Point per day from focused items.",
+"url": "/Traits.aspx?ID=609"
 },
 "Force": {
 "text": "Effects with this trait deal force damage or create objects made of pure magical force.",
@@ -376,6 +404,14 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "An injury poison is activated by applying it to a weapon or ammunition, and it affects the target of the first Strike made using the poisoned item. If that Strike is a success and deals piercing or slashing damage, the target must attempt a saving throw against the poison. On a failed Strike, the target is unaffected, but the poison remains on the weapon and you can try again. On a critical failure, or if the Strike fails to deal slashing or piercing damage for some other reason, the poison is spent but the target is unaffected. Only one injury poison can be applied to a weapon or ammunition at a time.",
 "url": "/Traits.aspx?ID=635"
 },
+"Intelligent": {
+"text": "An item with this trait is intelligent and has its own will and personality, as well as several statistics that most items don’t have. Intelligent items can’t be crafted by normal means, and they are always rare or unique.",
+"url": "/Traits.aspx?ID=636"
+},
+"Invested": {
+"text": "A character can invest only 10 magical items that have the invested trait. None of the magical effects of the item apply if the character hasn’t invested it, nor can it be activated, though the character still gains any normal benefits from wearing the physical item (like a hat keeping rain off their head).",
+"url": "/Traits.aspx?ID=637"
+},
 "Investigator": {
 "text": "This trait indicates abilities from the investigator class.",
 "url": "/Traits.aspx?ID=818"
@@ -423,6 +459,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Manipulate": {
 "text": "You must physically manipulate an item or make gestures to use an action with this trait. Creatures without a suitable appendage can’t perform actions with this trait. Manipulate actions often trigger reactions.",
 "url": "/Traits.aspx?ID=645"
+},
+"Mechanical": {
+"text": "A hazard with this trait is a constructed physical object.",
+"url": "/Traits.aspx?ID=646"
 },
 "Mental": {
 "text": "A mental effect can alter the target’s mind. It has no effect on an object or a mindless creature.",
@@ -484,6 +524,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "This magic comes from the occult tradition, calling upon bizarre and ephemeral mysteries. Anything with this trait is magical.\nA creature with this trait is primarily constituted of or has a strong connection to occult magic.",
 "url": "/Traits.aspx?ID=662"
 },
+"Oil": {
+"text": "Oils are magical gels, ointments, pastes, or salves that are typically applied to an object and are used up in the process.",
+"url": "/Traits.aspx?ID=663"
+},
 "Olfactory": {
 "text": "An olfactory effect can affect only creatures that can smell it. This applies only to olfactory parts of the effect, as determined by the GM.",
 "url": "/Traits.aspx?ID=664"
@@ -519,6 +563,14 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Possession": {
 "text": "Effects with this trait allow a creature to project its mind and spirit into a target. A creature immune to mental effects can’t use a possession effect. While possessing a target, a possessor’s true body is unconscious (and can’t wake up normally), unless the possession effect allows the creature to physically enter the target. Whenever the target takes damage, the possessor takes half that amount of damage as mental damage.\nA possessor loses the benefits of any of its active spells or abilities that affect its physical body, though it gains the benefits of the target’s active spells and abilities that affect their body. A possessor can use any of the target’s abilities that are purely physical, and it can’t use any of its own abilities except spells and purely mental abilities. The GM decides whether an ability is purely physical or purely mental. A possessor uses the target’s attack modifier, AC, Fortitude save, Reflex save, Perception, and physical skills, and its own Will save, mental skills, spell attack modifier, and spell DC; benefits of invested items apply where relevant (the possessor’s invested items apply when using its own values, and the target’s invested items apply when using the target’s values). A possessor gains no benefit from casting spells that normally affect only the caster, since it isn’t in its own body. The possessor must use its own actions to make the possessed creature act.\nIf a possessor reaches 0 Hit Points through any combination of damage to its true body and mental damage from the possession, it is knocked out as normal and the possession immediately ends. If the target reaches 0 Hit Points first, the possessor can either fall unconscious with the body and continue the possession or end the effect as a free action and return to its body. If the target dies, the possession ends immediately, and the possessor is stunned for 1 minute.",
 "url": "/Traits.aspx?ID=671"
+},
+"Potion": {
+"text": "A potion is a consumable magical liquid activated when you drink it.",
+"url": "/Traits.aspx?ID=672"
+},
+"Precious": {
+"text": "Valuable materials with special properties have the precious trait. They can be substituted for base materials when you Craft items.",
+"url": "/Traits.aspx?ID=673"
 },
 "Prediction": {
 "text": "Effects with this trait determine what is likely to happen in the near future.",
@@ -580,6 +632,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "If you are holy or unholy, your sanctified actions and spells gain the same trait.",
 "url": "/Traits.aspx?ID=519"
 },
+"Scroll": {
+"text": "A scroll contains a single spell you can cast without a spell slot.",
+"url": "/Traits.aspx?ID=688"
+},
 "Scrying": {
 "text": "A scrying effect lets you see, hear, or otherwise get sensory information from a distance using a sensor or apparatus, rather than your own eyes and ears.",
 "url": "/Traits.aspx?ID=689"
@@ -604,6 +660,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "This effect makes a creature fall asleep or get drowsy",
 "url": "/Traits.aspx?ID=696"
 },
+"Snare": {
+"text": "Traps typically made by rangers, snares follow special rules that allow them to be constructed quickly and used on the battlefield.",
+"url": "/Traits.aspx?ID=809"
+},
 "Sonic": {
 "text": "An effect with the sonic trait functions only if it makes sound, meaning it has no effect in an area of silence or in a vacuum. This is different from an auditory spell, which is effective only if the target can hear it. A sonic effect might deal sonic damage.",
 "url": "/Traits.aspx?ID=697"
@@ -623,6 +683,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Splash": {
 "text": "Some weapons and effects, such as alchemical bombs, have the splash trait. When you use a weapon or effect with the splash trait, you don’t add your Strength modifier to the damage roll. A splash weapon or effect deals any listed splash damage to the target on a failure, success, or critical success, and to all other creatures within 5 feet of the target on a success or critical success. On a critical failure, the weapon or effect misses entirely, dealing no damage. Add splash damage together with the initial damage against the target before applying the target’s resistance or weakness. You don’t multiply splash damage on a critical hit.",
 "url": "/Traits.aspx?ID=699"
+},
+"Staff": {
+"text": "This magic item holds spells of a particular theme and allows a spellcaster to cast additional spells by preparing the staff.",
+"url": "/Traits.aspx?ID=700"
 },
 "Stance": {
 "text": "A stance is a general combat strategy that you enter by using an action with the stance trait, and you remain in for some time. A stance lasts until you get knocked out, until its requirements (if any) are violated, until the encounter ends, or until you use a stance action again, whichever comes first. After you take an action with the stance trait, you can’t take another one for 1 round. You can enter or be in a stance only in encounter mode. You can Dismiss a stance.",
@@ -652,6 +716,14 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "This weapon makes wide swinging attacks. When you attack with this weapon, you gain a +1 circumstance bonus to your attack roll if you already attempted to attack a different target this turn using this weapon.",
 "url": "/Traits.aspx?ID=708"
 },
+"Talisman": {
+"text": "A talisman is a small object affixed to armor, a shield, or a weapon (called the affixed item). You must be wielding or wearing an item to activate a talisman attached to it. Once activated, a talisman burns out permanently.",
+"url": "/Traits.aspx?ID=709"
+},
+"Tech": {
+"text": "Note from Nethys: no description was provided for this trait",
+"url": "/Traits.aspx?ID=434"
+},
 "Teleportation": {
 "text": "Teleportation effects instantaneously move something from one point in space to another. Teleportation does not usually trigger reactions based on movement.",
 "url": "/Traits.aspx?ID=710"
@@ -671,6 +743,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Thrown": {
 "text": "You can throw this weapon as a ranged attack; it is a ranged weapon when thrown. You add your Strength modifier to damage as you would for a melee weapon. When this trait appears on a melee weapon, it also includes the range increment. Ranged weapons with this trait use the range increment in the weapon's Range entry.",
 "url": "/Traits.aspx?ID=711"
+},
+"Trap": {
+"text": "A hazard constructed to hinder interlopers.",
+"url": "/Traits.aspx?ID=715"
 },
 "Trip": {
 "text": "You can use this weapon to Trip with the Athletics skill even if you don't have a free hand. This uses the weapon's reach (if different from your own) and adds the weapon's item bonus to attack rolls as an item bonus to the Athletics check. If you critically fail a check to Trip using the weapon, you can drop the weapon to take the effects of a failure instead of a critical failure.",
@@ -719,6 +795,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Volley": {
 "text": "This ranged weapon is less effective at close distances. Your attacks against targets that are at a distance within the range listed take a –2 penalty.",
 "url": "/Traits.aspx?ID=730"
+},
+"Wand": {
+"text": "A wand contains a single spell which you can cast once per day.",
+"url": "/Traits.aspx?ID=731"
 },
 "Water": {
 "text": "Effects with the water trait either manipulate or conjure water. Those that manipulate water have no effect in an area without water. Creatures with this trait consist primarily of water or have a connection to magical water.\nPlanes with this trait are mostly liquid. Visitors who can’t breathe water or reach an air pocket likely drown. The rules for aquatic combat aquatic combat usually apply, including the inability to cast fire spells or use actions with the fire trait. Creatures with a weakness to water take damage equal to double their weakness at the end of each round.",

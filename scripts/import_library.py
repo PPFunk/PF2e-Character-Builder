@@ -3,6 +3,7 @@
 Run from the project folder, after import_aon.py and import_sf.py:  python3 scripts/import_library.py
 Writes src/rules/library-data.ts:
   libraryItems     equipment the character builder's shop doesn't sell (potions, staves, augmentations, services...)
+  alsoInGmCore     links of Player Core 2 items that GM Core prints too
   gearSections     which section of the book the shop's gear belongs to, by link
   rituals          the rituals at the end of the spells chapter
   ancestryLore     each ancestry's full write-up
@@ -27,6 +28,10 @@ SF_SITE = "https://2e.aonsrd.com"
 # (index, book on Archives of Nethys, book id in rules/sources.ts, books whose entries to skip)
 BOOKS = [("aon", "Player Core", "player-core", []), ("aon", "Player Core 2", "player-core-2", ["Player Core"]),
          ("aonsf", "Player Core", "sf-player-core", [])]
+# GM Core only adds equipment. What Player Core 2 also prints comes from there, and is listed in alsoInGmCore.
+GM_CORE = ("aon", "GM Core", "gm-core", ["Player Core", "Player Core 2"])
+# Sections that are split up in the app: Archives of Nethys files them under one name.
+SPLIT_SECTIONS = ("Alchemical Items", "Consumables", "Upgrades", "Runes")
 SHOP_FILES = ["src/rules/pf2e-items.ts", "src/rules/pf2e-pc2-items.ts", "src/rules/sf2e-items.ts"]
 
 
@@ -121,7 +126,7 @@ def archetypes(index, books, app_feats):
         for i in re.findall(r'<document[^>]*id="([^"]+)"', s["markdown"]):
             f = feats.get(i)
             book = next((names[b] for b in names if f and b in f["source"]), None)
-            if not book:
+            if not book or f.get("exclude_from_search"):  # another book, or an older printing listed beside the newer one
                 continue
             link = (SF_SITE if sf else "") + f["url"]
             if link not in app_feats:
@@ -136,6 +141,40 @@ def archetypes(index, books, app_feats):
                   "prerequisites": A.clean(s.get("prerequisite") or ""), "feats": sorted(list_, key=lambda x: x["level"])})
         found.append(e)
     return found, list(new.values())
+
+
+def ammo_sizes(table_text, money):
+    """The rows of a "| Battery, tactical | 2 | 20 credits | 20 | — " table as versions of the item."""
+    versions = []
+    for row in table_text.split("\n")[1:]:
+        name, level, price, magazine, bulk = [c.strip() for c in row.lstrip("| ").split(" | ")]
+        kind, _, size = name.partition(", ")
+        versions.append({"name": f"{kind} ({size.title()})" if size else name, "level": int(level), "price": int(price.split(" ")[0]) * money,
+                         "bulk": 0.1 if bulk == "L" else 0, **({"text": f"Holds {magazine} charges."} if magazine.isdigit() else {})})
+    return {"text": "", **({"versions": versions} if len(versions) > 1 else {"price": versions[0]["price"]})}
+
+
+ANIMALS = "/Rules.aspx?ID=2219"
+
+
+def animals():
+    """The animals for sale, from the table on their rules page. Each kind (Bird, Dog...) is an item with its animals as versions."""
+    md = fetch("aon", {"term": {"url": ANIMALS}})[0]["markdown"]
+    intro = text(md.split("pg. 295", 1)[1].split("## Animals", 1)[0])
+    coin = {"cp": 1, "sp": 10, "gp": 100}
+    out = []
+    for row in re.findall(r"<tr>(.*?)</tr>", md, re.S)[1:]:
+        kind = re.search(r"<th[^>]*>(.*?)</th>", row)
+        cells = [A.clean(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)]
+        if len(cells) != 3:
+            continue
+        if kind:
+            out.append({"id": f"lib-animal-{A.slug(kind.group(1))}", "name": kind.group(1), "url": ANIMALS, "source": "player-core", "level": 0, "rarity": "common",
+                        "traits": ["Animal"], "text": intro, "section": "Animals", "price": 0, "bulk": 0, "versions": []})
+        price, unit, level = re.match(r"(\d+) (\w+)(?: \(level (\d+)\))?", cells[2]).groups()
+        out[-1]["versions"].append({"name": cells[0].title(), "level": int(level or 0), "price": int(price) * coin[unit], "bulk": 0,
+                                    "text": f"Renting one costs {cells[1]}, and might need a deposit equal to the purchase price."})
+    return out
 
 
 def first(x):
@@ -164,16 +203,17 @@ def main():
         with open(path, encoding="utf-8") as f:
             shop |= set(re.findall(r'"url": "([^"]+)"', f.read()))
     items, sections, rituals, lore = [], {}, [], {}
-    for index, book, source, skip in BOOKS:
+    for index, book, source, skip in [*BOOKS, GM_CORE]:
         sf = source.startswith("sf-")
         money = 10 if sf else 1  # the app counts 1 credit as 10 copper pieces
         actions = {a["id"]: a for a in search(index, book, skip, "action")}
         by_url = {}
         for s in search(index, book, skip, "equipment"):
-            by_url.setdefault(s["url"], []).append(s)
+            if not s.get("exclude_from_search"):  # an older printing: the newer one has its own page
+                by_url.setdefault(s["url"], []).append(s)
         for url, group in by_url.items():
             head = next((s for s in group if not s.get("item_parent_id")), group[0])
-            section = head.get("item_subcategory") if head.get("item_category") in ("Alchemical Items", "Consumables", "Upgrades") else head.get("item_category")
+            section = head.get("item_subcategory") if head.get("item_category") in SPLIT_SECTIONS else head.get("item_category")
             link = (SF_SITE if sf else "") + url
             if link in shop:
                 if section != "Adventuring Gear":
@@ -202,7 +242,11 @@ def main():
         if sf:  # batteries, chem tanks and projectiles: one page each, with a table of sizes and prices
             for s in search(index, book, skip, "ammunition"):
                 e, _ = entry(s, source, actions)
-                items.append({**e, "section": "Ammunition", "price": 0, "bulk": 0})
+                items.append({**e, "section": "Ammunition", "price": 0, "bulk": 0, **ammo_sizes(e["text"], money)})
+        if source == "gm-core":
+            continue
+        if source == "player-core":
+            items.extend(animals())
         for s in search(index, book, skip, "ritual"):
             e, _ = entry(s, source, actions)
             e["text"] = text(drop_labels(re.sub(r'<title\s+level="1".*?</title>|<traits>.*?</traits>', "", s["markdown"], flags=re.S), "Source"))
@@ -228,12 +272,13 @@ def main():
                               if A.clean(t) not in ("Hit Points", "Size", "Speed", "Attribute Boosts", "Attribute Flaws", "Attribute Flaw", "Attribute Boost"))
             special = re.sub(r"(?<=## Languages\n)((?:(?!Additional |##).+\n)+)", lambda m: ", ".join(m.group(1).split("\n")).strip(", ") + ".\n", text(special))
             lore[("sf-" if sf else "") + A.slug(s["name"])] = {"story": text(story), "special": special, "url": (SF_SITE if sf else "") + s["url"]}
+    also = sorted({s["url"] for s in search("aon", "GM Core", [], "equipment") if "Player Core 2" in s["source"] and not s.get("exclude_from_search")})
     print(len(items), "items,", len(sections), "gear sections,", len(rituals), "rituals,", len(lore), "ancestries,", len(arch), "archetypes with", len(arch_feats), "new feats,", len(skills), "skills,", len(conditions), "conditions", file=sys.stderr)
     with open(OUT, "w", encoding="utf-8") as f:
-        f.write("// GENERATED by scripts/import_library.py from Archives of Nethys (Pathfinder Player Core and Player Core 2,\n"
+        f.write("// GENERATED by scripts/import_library.py from Archives of Nethys (Pathfinder Player Core, Player Core 2 and GM Core,\n"
                 "// Starfinder Player Core). Text is used under the ORC License. Do not edit by hand.\n"
                 "import type { DomainDef } from './deities';\nimport type { Archetype, LibraryEntry, LibraryItem } from './library';\nimport type { FeatDef } from './types';\n\n")
-        for name, kind, value in [("libraryItems", "LibraryItem[]", items), ("gearSections", "Record<string, string>", sections),
+        for name, kind, value in [("libraryItems", "LibraryItem[]", items), ("gearSections", "Record<string, string>", sections), ("alsoInGmCore", "string[]", also),
                                   ("rituals", "(LibraryEntry & { summary: string })[]", rituals),
                                   ("ancestryLore", "Record<string, { story: string; special: string; url: string }>", lore),
                                   ("archetypes", "Archetype[]", arch), ("archetypeFeats", "FeatDef[]", arch_feats),

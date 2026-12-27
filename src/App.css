@@ -1164,6 +1164,34 @@ button.run-name { text-decoration: underline dotted rgba(var(--gold-rgb), .5); t
 .run-conds { display: flex; flex-wrap: wrap; gap: .3rem; min-height: 0; }
 .run-conds:empty { display: none; }
 .cond-chip { padding: .15rem .55rem; border-radius: 999px; border: 1px solid #b3604c; background: rgba(122, 46, 34, .45); color: #fbe0d6; font-size: .78rem; }
+.run-grid:has(.run-spells.open) { align-items: start; }
+.run-spells { border: 1px solid var(--line); border-radius: 6px; background: rgba(0, 0, 0, .25); }
+.run-spells-head { display: flex; align-items: baseline; gap: .6rem; width: 100%; padding: .5rem .6rem; text-align: left; color: var(--gold); font-size: .85rem; }
+.run-spells-head:hover { color: var(--gold-bright); }
+.run-spells-left { margin-left: auto; color: var(--muted); }
+.run-spells-left b { font-weight: 400; color: var(--gold-bright); }
+.run-spells-arrow:nth-child(2) { margin-left: auto; }
+.run-spells-body { padding: 0 .6rem .6rem; }
+.spell-group { padding-top: .5rem; border-top: 1px solid var(--line); }
+.spell-group + .spell-group { margin-top: .6rem; }
+.spell-group-head { display: flex; flex-wrap: wrap; gap: .1rem .6rem; margin: 0 0 .2rem; font-size: .82rem; color: var(--muted); }
+.spell-group-head b { font-weight: 400; color: var(--gold); }
+.spell-rank { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .5rem; margin: 0; padding: .25rem 0; font-size: .88rem; color: var(--ink); }
+.spell-rank > small { min-width: 2.2rem; color: var(--muted); font-size: .75rem; }
+.spell-names { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .8rem; }
+.spell-name { display: inline-flex; align-items: center; gap: .15rem; }
+.spell-name em { font-style: normal; color: var(--muted); font-size: .8rem; }
+.spell-name.gone, .spell-names.gone { opacity: .5; }
+.spell-name.gone .glink, .spell-names.gone .glink { text-decoration: line-through; }
+.spell-boxes { display: inline-flex; flex-wrap: wrap; }
+.spell-box { display: inline-flex; padding: .3rem .2rem; }
+.spell-box span { display: grid; place-items: center; width: 1.15rem; height: 1.15rem; border: 1.5px solid var(--gold); border-radius: 3px; font-size: .8rem; line-height: 1; color: var(--gold-bright); }
+.spell-box:hover span { border-color: var(--gold-bright); }
+.spell-box.used span { background: rgba(var(--gold-rgb), .3); }
+.spell-guess { margin: .3rem 0 0; font-size: .78rem; color: var(--muted); }
+.spell-variant { margin-top: .6rem; font-size: .85rem; }
+.spell-variant summary { padding: .3rem 0; cursor: pointer; color: var(--gold); }
+@media (pointer: coarse) { .spell-box { padding: .5rem .3rem; } .spell-box span { width: 1.35rem; height: 1.35rem; } }
 .run-actions { display: flex; gap: .5rem; }
 .run-actions button { flex: 1; padding: .45rem 0; border: 1px solid var(--gold-dim); border-radius: 4px; font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
 .run-actions button:hover { background: rgba(var(--gold-rgb), .1); color: var(--gold-bright); }
@@ -1586,3 +1614,30 @@ button.simple-row:hover, .simple-spell-text:hover { background: rgba(var(--gold-
   .simple-mean { grid-template-columns: 1fr; gap: .55rem; }
   .simple-cols { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- Item versions (Lesser, Moderate, Greater...) ---------- */
+.lib-version p { margin: .25rem 0; }
+.lib-version .version-bonus, .lib-version .small { text-align: left; }
+.lib-version .version-bonus { color: var(--gold-bright); font-size: .92rem; }
+.shop-version { display: flex; align-items: center; gap: .8rem; }
+.shop-version > div:first-child { flex: 1; min-width: 0; }
+.shop-version .flag { margin: 0 .2rem 0 0; }
+.pop-version, .pop-versions { display: flex; flex-direction: column; gap: .3rem; border-top: 1px solid var(--line); padding-top: .4rem; }
+.pop-version-row { display: flex; flex-direction: column; gap: .1rem; padding: .3rem .45rem; border: 1px solid transparent; border-radius: 6px; }
+.pop-version-row.on { border-color: var(--gold); background: rgba(var(--gold-rgb), .1); }
+.pop-version-row small { color: var(--muted); }
+.pop-version-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 .8rem; }
+.pop-version-head b { font-weight: 400; color: var(--ink); }
+.pop-version-row.on .pop-version-head b { color: var(--gold-bright); }
+.row-sub.gear-note { display: block; margin-top: .15rem; white-space: normal; letter-spacing: normal; }
+.gear-row.no-roll .row-name { grid-column: 1 / -1; }
+
+/* Every kind of item in the shop stays in sight: the tabs wrap onto more lines instead of sliding sideways. */
+.shop-tabs { flex-wrap: wrap; overflow: visible; touch-action: auto; }
+.shop-tabs button { padding: .45rem .6rem; }
+.shop-list a { color: var(--gold-bright); }
+
+/* Runes in the inventory: what they are etched onto. */
+.etch { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--muted); }
+.etch select.text { width: auto; max-width: 14rem; padding: .3rem .5rem; font-size: .85rem; }
+.gear-note.gear-runes { color: var(--gold); }

@@ -181,6 +181,15 @@ export interface ItemDef {
   url: string;
   /** Full description from Archives of Nethys. */
   text: string;
+  /** What this version (Lesser, Greater...) adds to the shared description. */
+  version?: string;
+  /** The price in words, when it depends on something ("20,000 credits plus 2,000 per Bulk"). */
+  priceNote?: string;
+  /** Magic armor, shields and weapons: the ordinary item they are made from, and the bonuses of their runes. */
+  base?: string; /** To attack rolls. On armor: the part of `ac` that comes from its potency rune. */ potency?: number; /** To saving throws. */ resilient?: number;
+  /** Handwraps of mighty blows: weapon damage dice of unarmed attacks. */ dice?: number;
+  /** Damage dice property runes add to every hit. */ extraDamage?: { label: string; value: string }[];
+  /** Names of the runes a character etched onto it (engine/runes.ts). */ runes?: string[];
   // weapons
   damage?: string; hands?: string; category?: string; group?: string; ranged?: boolean; range?: number; reload?: string; ammunition?: string;
   /** Starfinder: charges or rounds each shot uses. */

@@ -21,6 +21,8 @@ export const SOURCE_BOOKS: SourceBook[] = [
     credit: 'Pathfinder Player Core © 2023, Paizo Inc. Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter.' },
   { id: 'player-core-2', name: 'Player Core 2', blurb: '8 ancestries and 8 classes (alchemist, barbarian, champion, investigator, monk, oracle, sorcerer, swashbuckler), plus feats, spells and alchemical items.', loaded: true,
     credit: 'Pathfinder Player Core 2 © 2024, Paizo Inc.' },
+  { id: 'gm-core', name: 'GM Core', blurb: 'Magic items: potions, scrolls, runes, staves, wands, magic weapons and armor, and much more.', loaded: true,
+    credit: 'Pathfinder GM Core © 2023, Paizo Inc. (magic items, starting wealth for characters above 1st level, encounter XP budgets, GM screen).' },
   { id: 'howl-of-the-wild', name: 'Howl of the Wild', blurb: 'Animal and wilderness ancestries, plus new archetypes.', loaded: false },
   { id: 'rage-of-elements', name: 'Rage of Elements', blurb: 'The kineticist class and elemental ancestries.', loaded: false },
   { id: 'treasure-vault', name: 'Treasure Vault', blurb: 'Hundreds of extra weapons, armor and items.', loaded: false },
@@ -35,7 +37,8 @@ export const SOURCE_BOOKS: SourceBook[] = [
 ];
 
 export const DEFAULT_SOURCES = ['player-core'];
-export const DEFAULT_SOURCES_BY_SYSTEM: Record<SystemId, string[]> = { pf2e: ['player-core'], sf2e: ['sf-player-core'] };
+/** Books that are ticked when you start a new character. */
+export const DEFAULT_SOURCES_BY_SYSTEM: Record<SystemId, string[]> = { pf2e: ['player-core', 'gm-core'], sf2e: ['sf-player-core'] };
 export const booksFor = (system: SystemId) => SOURCE_BOOKS.filter((b) => (b.system ?? 'pf2e') === system);
 
 /** Which game a character belongs to, read from its books. */

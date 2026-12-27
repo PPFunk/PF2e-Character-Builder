@@ -1,16 +1,17 @@
 // What the Player Tools pages show: the core books' content, sorted the way the books sort it, with search
 // and filters. Everything here is read-only reference; the character builder uses rules/all.ts.
 import { ancestries, backgrounds, classes, heritagesFor, versatileHeritages } from './pf2e';
-import { feats, items, spells } from './all';
+import { allPrintings, feats, items, spells } from './all';
+import { gearId } from './library-gear';
 import { deitiesFor, getDomain, type DeityDef, type DomainDef } from './deities';
-import { archetypes, conditions, faiths, gearSections, libraryItems, moreDomains, rituals } from './library-data';
+import { alsoInGmCore, archetypes, conditions, faiths, gearSections, libraryItems, moreDomains, rituals } from './library-data';
 import { aonUrl, systemOf, type SystemId } from './sources';
 import { skillsFor, type FeatDef, type Heritage, type ItemDef, type SpellDef } from './types';
 
 export interface LibraryEntry { id: string; name: string; url: string; source: string; level: number; rarity: string; traits: string[]; text: string }
 /** One version of an item (Lesser, Greater, Tactical...). `item` is set for gear the shop sells. */
 export interface ItemVersion { name: string; level: number; price: number; bulk: number; priceNote?: string; text?: string; item?: ItemDef }
-export interface LibraryItem extends LibraryEntry { section: string; price: number; bulk: number; versions?: ItemVersion[]; item?: ItemDef }
+export interface LibraryItem extends LibraryEntry { section: string; price: number; bulk: number; versions?: ItemVersion[]; item?: ItemDef; /** Other books that print it too. */ also?: string[] }
 
 /** An archetype and its feats by link, with the level the archetype gives each one at. */
 export interface Archetype extends LibraryEntry { multiclass: boolean; prerequisites: string; feats: { url: string; level: number }[] }
@@ -70,17 +71,21 @@ export const SECTIONS: [section: string, type: string][] = [
   ['Shields', 'Shields'],
   ['Simple weapons', 'Weapons'], ['Martial weapons', 'Weapons'], ['Advanced weapons', 'Weapons'],
   ['Ammunition', 'Ammunition'], ['Grenades', 'Grenades'],
-  ['Adventuring gear', 'Adventuring gear'], ['Assistive items', 'Adventuring gear'], ['Medical items', 'Medical items'],
+  ['Adventuring gear', 'Adventuring gear'], ['Assistive items', 'Adventuring gear'], ['Animals', 'Animals'], ['Medical items', 'Medical items'],
   ['Alchemical bombs', 'Alchemical items'], ['Alchemical elixirs', 'Alchemical items'], ['Alchemical poisons', 'Alchemical items'], ['Alchemical tools', 'Alchemical items'],
   ['Armor upgrades', 'Upgrades'], ['Environmental protection upgrades', 'Upgrades'], ['Weapon upgrades', 'Upgrades'],
   ['Solarian crystals', 'Solarian crystals'], ['Precious materials', 'Precious materials'],
   ['Magical ammunition', 'Magical consumables'], ['Oils', 'Magical consumables'], ['Potions', 'Magical consumables'], ['Talismans', 'Magical consumables'], ['Other consumables', 'Magical consumables'],
+  ['Scrolls', 'Scrolls'],
   ['Snares', 'Snares'],
-  ['Special armor', 'Magic items'], ['Special shields', 'Magic items'], ['Special weapons', 'Magic items'], ['Staves', 'Magic items'], ['Wands', 'Magic items'], ['Held items', 'Magic items'], ['Worn items', 'Magic items'], ['Magic items', 'Magic items'],
+  ['Fundamental weapon runes', 'Runes'], ['Weapon property runes', 'Runes'], ['Fundamental armor runes', 'Runes'], ['Armor property runes', 'Runes'], ['Shield runes', 'Runes'],
+  ['Special armor', 'Magic items'], ['Special shields', 'Magic items'], ['Special weapons', 'Magic items'], ['Staves', 'Magic items'], ['Wands', 'Magic items'], ['Held items', 'Magic items'], ['Worn items', 'Magic items'], ['Structures', 'Magic items'], ['Magic items', 'Magic items'],
+  ['Artifacts', 'Magic items'], ['Cursed items', 'Magic items'], ['Intelligent items', 'Magic items'],
   ['Augmentations', 'Augmentations'], ['Services', 'Services'], ['Other', 'Other'],
 ];
 /** Archives of Nethys' names for sections that are called something else here. */
-const RENAMED: Record<string, string> = { Armor: 'Special armor', Shields: 'Special shields', Weapons: 'Special weapons', Materials: 'Precious materials' };
+const RENAMED: Record<string, string> = { Armor: 'Special armor', Shields: 'Special shields', Weapons: 'Special weapons', Materials: 'Precious materials',
+  Other: 'Magic items' /* the walking cauldron */ };
 const sectionName = (aon: string) => {
   const name = RENAMED[aon] ?? aon.charAt(0) + aon.slice(1).toLowerCase();
   return SECTIONS.some(([s]) => s === name) ? name : 'Other';
@@ -95,30 +100,44 @@ function shopSection(i: ItemDef): string {
   return sectionName(gearSections[aonUrl(i.url)] ?? gearSections[i.url] ?? 'Adventuring gear');
 }
 
-/** What a version adds to the shared description, if its summary says more than the start of that description. */
-const versionNote = (i: ItemDef) => (i.summary && !i.text.replace(/\s+/g, ' ').startsWith(i.summary.replace(/…$/, '').trim()) ? i.summary : '');
-
+const GEAR = new Map(allPrintings.map((i) => [i.id, i]));
 const itemCache = new Map<SystemId, LibraryItem[]>();
 /** All equipment of a game. Versions of one item (Lesser, Moderate, Greater) are one entry. */
 export function equipmentOf(system: SystemId): LibraryItem[] {
   const cached = itemCache.get(system);
   if (cached) return cached;
   const groups = new Map<string, ItemDef[]>();
-  for (const i of items.filter(inGame(system))) groups.set(i.url, [...(groups.get(i.url) ?? []), i]);
+  const inLibrary = new Set(libraryItems.map((i) => i.url));
+  for (const i of items.filter(inGame(system))) if (!inLibrary.has(i.url)) groups.set(i.url, [...(groups.get(i.url) ?? []), i]);
   const shop = [...groups.values()].map((group): LibraryItem => {
     const list = [...group].sort((a, b) => a.level - b.level || a.price - b.price);
     const [i] = list;
     return {
       id: i.id, name: list.length > 1 ? i.name.replace(/ \([^)]*\)$/, '') : i.name, url: i.url, source: i.source ?? 'player-core', level: i.level, rarity: i.rarity.toLowerCase(),
       traits: [...new Set(list.flatMap((x) => x.traits))].filter((t) => t.toLowerCase() !== i.rarity.toLowerCase()), text: i.text || (list.length > 1 ? '' : i.summary), section: shopSection(i), price: i.price, bulk: i.bulk, item: i,
-      ...(list.length > 1 && { versions: list.map((x) => ({ name: x.name, level: x.level, price: x.price, bulk: x.bulk, text: x.kind === 'gear' ? versionNote(x) : '', item: x })) }),
+      ...(list.length > 1 && { versions: list.map((x) => ({ name: x.name, level: x.level, price: x.price, bulk: x.bulk, text: x.version ?? '', item: x })) }),
     };
   });
-  const more = libraryItems.filter(inGame(system)).map((i) => ({ ...i, section: sectionName(i.section) }));
-  const all = [...shop, ...more].sort(byName);
+  const more = libraryItems.filter(inGame(system)).map((i): LibraryItem => ({
+    ...i, section: sectionName(i.section), item: GEAR.get(gearId(i, i.versions?.[0])),
+    ...(i.versions && { versions: i.versions.map((v) => ({ ...v, item: GEAR.get(gearId(i, v)) })) }),
+  }));
+  const both = new Set(alsoInGmCore);
+  const all = [...shop, ...more].map((i) => (both.has(i.url) ? { ...i, also: ['gm-core'] } : i)).sort(byName);
   itemCache.set(system, all);
   return all;
 }
+
+/** Every version of an item a character has (Lesser, Moderate, Greater...), lowest level first. Just the item itself if there is only one. */
+export function versionsOf(item: ItemDef): ItemDef[] {
+  versionCache ??= new Map((['pf2e', 'sf2e'] as const).flatMap((s) => equipmentOf(s)).flatMap((e) => {
+    const list = (e.versions ?? []).map((v) => v.item).filter((v) => v !== undefined);
+    return list.map((v): [string, ItemDef[]] => [v.id, list]);
+  }));
+  // An older printing of an item counts as its newest one.
+  return versionCache.get(item.id) ?? versionCache.get(items.find((i) => i.name === item.name && i.kind === item.kind && i.source === item.source)?.id ?? '') ?? [item];
+}
+let versionCache: Map<string, ItemDef[]> | undefined;
 
 // ---------- Spells ----------
 
@@ -155,7 +174,7 @@ export interface Filters { q: string; type: string; min: string; max: string; tr
 export const NO_FILTERS: Filters = { q: '', type: '', min: '', max: '', tradition: '', rarity: '', book: '', tags: [] };
 export const filtering = (f: Filters) => Object.values(f).some((v) => v.length > 0);
 
-export interface Filterable { name: string; level: number; rarity: string; traits: string[]; source: string; text: string; type: string; traditions?: string[]; levels?: number[]; /** Entries inside this one (an archetype's feats): it matches when one of them does. */ parts?: Filterable[] }
+export interface Filterable { also?: string[]; name: string; level: number; rarity: string; traits: string[]; source: string; text: string; type: string; traditions?: string[]; levels?: number[]; /** Entries inside this one (an archetype's feats): it matches when one of them does. */ parts?: Filterable[] }
 
 /** Whether an entry passes every filter that is set. An item with several versions passes if one is in the level range. */
 export function matches(x: Filterable, f: Filters): boolean {
@@ -166,7 +185,7 @@ export function matches(x: Filterable, f: Filters): boolean {
   const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
   const hay = words.length ? `${x.name} ${x.traits.join(' ')} ${x.text}`.toLowerCase() : '';
   return (!f.type || x.type === f.type) && (x.levels ?? [x.level]).some((l) => l >= lo && l <= hi)
-    && (!f.tradition || Boolean(x.traditions?.includes(f.tradition))) && (!f.rarity || x.rarity === f.rarity) && (!f.book || x.source === f.book)
+    && (!f.tradition || Boolean(x.traditions?.includes(f.tradition))) && (!f.rarity || x.rarity === f.rarity) && (!f.book || x.source === f.book || Boolean(x.also?.includes(f.book)))
     && f.tags.every((t) => tags.includes(t)) && words.every((w) => hay.includes(w));
 }
 
