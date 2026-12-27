@@ -121,7 +121,7 @@ def archetypes(index, books, app_feats):
         for i in re.findall(r'<document[^>]*id="([^"]+)"', s["markdown"]):
             f = feats.get(i)
             book = next((names[b] for b in names if f and b in f["source"]), None)
-            if not book:
+            if not book or f.get("exclude_from_search"):  # another book, or an older printing listed beside the newer one
                 continue
             link = (SF_SITE if sf else "") + f["url"]
             if link not in app_feats:
@@ -136,6 +136,40 @@ def archetypes(index, books, app_feats):
                   "prerequisites": A.clean(s.get("prerequisite") or ""), "feats": sorted(list_, key=lambda x: x["level"])})
         found.append(e)
     return found, list(new.values())
+
+
+def ammo_sizes(table_text, money):
+    """The rows of a "| Battery, tactical | 2 | 20 credits | 20 | — " table as versions of the item."""
+    versions = []
+    for row in table_text.split("\n")[1:]:
+        name, level, price, magazine, bulk = [c.strip() for c in row.lstrip("| ").split(" | ")]
+        kind, _, size = name.partition(", ")
+        versions.append({"name": f"{kind} ({size.title()})" if size else name, "level": int(level), "price": int(price.split(" ")[0]) * money,
+                         "bulk": 0.1 if bulk == "L" else 0, **({"text": f"Holds {magazine} charges."} if magazine.isdigit() else {})})
+    return {"text": "", **({"versions": versions} if len(versions) > 1 else {"price": versions[0]["price"]})}
+
+
+ANIMALS = "/Rules.aspx?ID=2219"
+
+
+def animals():
+    """The animals for sale, from the table on their rules page. Each kind (Bird, Dog...) is an item with its animals as versions."""
+    md = fetch("aon", {"term": {"url": ANIMALS}})[0]["markdown"]
+    intro = text(md.split("pg. 295", 1)[1].split("## Animals", 1)[0])
+    coin = {"cp": 1, "sp": 10, "gp": 100}
+    out = []
+    for row in re.findall(r"<tr>(.*?)</tr>", md, re.S)[1:]:
+        kind = re.search(r"<th[^>]*>(.*?)</th>", row)
+        cells = [A.clean(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)]
+        if len(cells) != 3:
+            continue
+        if kind:
+            out.append({"id": f"lib-animal-{A.slug(kind.group(1))}", "name": kind.group(1), "url": ANIMALS, "source": "player-core", "level": 0, "rarity": "common",
+                        "traits": ["Animal"], "text": intro, "section": "Animals", "price": 0, "bulk": 0, "versions": []})
+        price, unit, level = re.match(r"(\d+) (\w+)(?: \(level (\d+)\))?", cells[2]).groups()
+        out[-1]["versions"].append({"name": cells[0].title(), "level": int(level or 0), "price": int(price) * coin[unit], "bulk": 0,
+                                    "text": f"Renting one costs {cells[1]}, and might need a deposit equal to the purchase price."})
+    return out
 
 
 def first(x):
@@ -170,7 +204,8 @@ def main():
         actions = {a["id"]: a for a in search(index, book, skip, "action")}
         by_url = {}
         for s in search(index, book, skip, "equipment"):
-            by_url.setdefault(s["url"], []).append(s)
+            if not s.get("exclude_from_search"):  # an older printing: the newer one has its own page
+                by_url.setdefault(s["url"], []).append(s)
         for url, group in by_url.items():
             head = next((s for s in group if not s.get("item_parent_id")), group[0])
             section = head.get("item_subcategory") if head.get("item_category") in ("Alchemical Items", "Consumables", "Upgrades") else head.get("item_category")
@@ -202,7 +237,9 @@ def main():
         if sf:  # batteries, chem tanks and projectiles: one page each, with a table of sizes and prices
             for s in search(index, book, skip, "ammunition"):
                 e, _ = entry(s, source, actions)
-                items.append({**e, "section": "Ammunition", "price": 0, "bulk": 0})
+                items.append({**e, "section": "Ammunition", "price": 0, "bulk": 0, **ammo_sizes(e["text"], money)})
+        if source == "player-core":
+            items.extend(animals())
         for s in search(index, book, skip, "ritual"):
             e, _ = entry(s, source, actions)
             e["text"] = text(drop_labels(re.sub(r'<title\s+level="1".*?</title>|<traits>.*?</traits>', "", s["markdown"], flags=re.S), "Source"))

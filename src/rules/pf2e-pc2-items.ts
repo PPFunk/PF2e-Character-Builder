@@ -492,7 +492,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The solvent counteracts at 9th-rank and has a counteract modifier of +28.",
 "url": "/Equipment.aspx?ID=3351",
-"text": "Originally formulated as a means of dissolving everlasting adhesive, this powerful solvent can break almost any adhesive's grip. As absolute solvent is particularly effective against everlasting adhesive, it automatically dissolves everlasting adhesive. It attempts to counteract any other adhesives, such as glue bombs, with a counteract modifier depending on the type."
+"text": "Originally formulated as a means of dissolving everlasting adhesive, this powerful solvent can break almost any adhesive's grip. As absolute solvent is particularly effective against everlasting adhesive, it automatically dissolves everlasting adhesive. It attempts to counteract any other adhesives, such as glue bombs, with a counteract modifier depending on the type.",
+"version": "The solvent counteracts at 9th-rank and has a counteract modifier of +28."
 },
 {
 "id": "gear-absolute-solvent-lesser-3351",
@@ -508,7 +509,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The solvent counteracts at 3rd-rank and has a counteract modifier of +9.",
 "url": "/Equipment.aspx?ID=3351",
-"text": "Originally formulated as a means of dissolving everlasting adhesive, this powerful solvent can break almost any adhesive's grip. As absolute solvent is particularly effective against everlasting adhesive, it automatically dissolves everlasting adhesive. It attempts to counteract any other adhesives, such as glue bombs, with a counteract modifier depending on the type."
+"text": "Originally formulated as a means of dissolving everlasting adhesive, this powerful solvent can break almost any adhesive's grip. As absolute solvent is particularly effective against everlasting adhesive, it automatically dissolves everlasting adhesive. It attempts to counteract any other adhesives, such as glue bombs, with a counteract modifier depending on the type.",
+"version": "The solvent counteracts at 3rd-rank and has a counteract modifier of +9."
 },
 {
 "id": "gear-absolute-solvent-moderate-3351",
@@ -524,7 +526,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The solvent counteracts at 6th-rank and has a counteract modifier of +19.",
 "url": "/Equipment.aspx?ID=3351",
-"text": "Originally formulated as a means of dissolving everlasting adhesive, this powerful solvent can break almost any adhesive's grip. As absolute solvent is particularly effective against everlasting adhesive, it automatically dissolves everlasting adhesive. It attempts to counteract any other adhesives, such as glue bombs, with a counteract modifier depending on the type."
+"text": "Originally formulated as a means of dissolving everlasting adhesive, this powerful solvent can break almost any adhesive's grip. As absolute solvent is particularly effective against everlasting adhesive, it automatically dissolves everlasting adhesive. It attempts to counteract any other adhesives, such as glue bombs, with a counteract modifier depending on the type.",
+"version": "The solvent counteracts at 6th-rank and has a counteract modifier of +19."
 },
 {
 "id": "gear-acid-flask-greater-3286",
@@ -543,7 +546,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +2 item bonus to attack rolls. The bomb deals 3d6 persistent acid damage and 3 acid splash damage.",
 "url": "/Equipment.aspx?ID=3286",
-"text": "This flask filled with corrosive acid deals 1 acid damage, the listed persistent acid damage, and the listed acid splash damage. Many types grant an item bonus to attack rolls."
+"text": "This flask filled with corrosive acid deals 1 acid damage, the listed persistent acid damage, and the listed acid splash damage. Many types grant an item bonus to attack rolls.",
+"version": "You gain a +2 item bonus to attack rolls. The bomb deals 3d6 persistent acid damage and 3 acid splash damage."
 },
 {
 "id": "gear-acid-flask-lesser-3286",
@@ -562,7 +566,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bomb deals 1d6 persistent acid damage and 1 acid splash damage.",
 "url": "/Equipment.aspx?ID=3286",
-"text": "This flask filled with corrosive acid deals 1 acid damage, the listed persistent acid damage, and the listed acid splash damage. Many types grant an item bonus to attack rolls."
+"text": "This flask filled with corrosive acid deals 1 acid damage, the listed persistent acid damage, and the listed acid splash damage. Many types grant an item bonus to attack rolls.",
+"version": "The bomb deals 1d6 persistent acid damage and 1 acid splash damage."
 },
 {
 "id": "gear-acid-flask-major-3286",
@@ -581,7 +586,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +3 item bonus to attack rolls. The bomb deals 4d6 persistent acid damage and 4 acid splash damage.",
 "url": "/Equipment.aspx?ID=3286",
-"text": "This flask filled with corrosive acid deals 1 acid damage, the listed persistent acid damage, and the listed acid splash damage. Many types grant an item bonus to attack rolls."
+"text": "This flask filled with corrosive acid deals 1 acid damage, the listed persistent acid damage, and the listed acid splash damage. Many types grant an item bonus to attack rolls.",
+"version": "You gain a +3 item bonus to attack rolls. The bomb deals 4d6 persistent acid damage and 4 acid splash damage."
 },
 {
 "id": "gear-acid-flask-moderate-3286",
@@ -600,7 +606,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +1 item bonus to attack rolls. The bomb deals 2d6 persistent acid damage and 2 acid splash damage.",
 "url": "/Equipment.aspx?ID=3286",
-"text": "This flask filled with corrosive acid deals 1 acid damage, the listed persistent acid damage, and the listed acid splash damage. Many types grant an item bonus to attack rolls."
+"text": "This flask filled with corrosive acid deals 1 acid damage, the listed persistent acid damage, and the listed acid splash damage. Many types grant an item bonus to attack rolls.",
+"version": "You gain a +1 item bonus to attack rolls. The bomb deals 2d6 persistent acid damage and 2 acid splash damage."
 },
 {
 "id": "gear-alchemist-s-fire-greater-3287",
@@ -619,7 +626,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +2 item bonus to attack rolls. The bomb deals 3d8 fire damage, 3 persistent fire damage, and 3 fire splash damage.",
 "url": "/Equipment.aspx?ID=3287",
-"text": "Alchemist's fire is a combination of volatile liquids that ignite when exposed to air. Alchemist's fire deals the listed fire damage, persistent fire damage, and splash damage. Many types grant an item bonus to attack rolls."
+"text": "Alchemist's fire is a combination of volatile liquids that ignite when exposed to air. Alchemist's fire deals the listed fire damage, persistent fire damage, and splash damage. Many types grant an item bonus to attack rolls.",
+"version": "You gain a +2 item bonus to attack rolls. The bomb deals 3d8 fire damage, 3 persistent fire damage, and 3 fire splash damage."
 },
 {
 "id": "gear-alchemist-s-fire-lesser-3287",
@@ -638,7 +646,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bomb deals 1d8 fire damage, 1 persistent fire damage, and 1 fire splash damage.",
 "url": "/Equipment.aspx?ID=3287",
-"text": "Alchemist's fire is a combination of volatile liquids that ignite when exposed to air. Alchemist's fire deals the listed fire damage, persistent fire damage, and splash damage. Many types grant an item bonus to attack rolls."
+"text": "Alchemist's fire is a combination of volatile liquids that ignite when exposed to air. Alchemist's fire deals the listed fire damage, persistent fire damage, and splash damage. Many types grant an item bonus to attack rolls.",
+"version": "The bomb deals 1d8 fire damage, 1 persistent fire damage, and 1 fire splash damage."
 },
 {
 "id": "gear-alchemist-s-fire-major-3287",
@@ -657,7 +666,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +3 item bonus to attack rolls. The bomb deals 4d8 fire damage, 4 persistent fire damage, and 4 fire splash damage.",
 "url": "/Equipment.aspx?ID=3287",
-"text": "Alchemist's fire is a combination of volatile liquids that ignite when exposed to air. Alchemist's fire deals the listed fire damage, persistent fire damage, and splash damage. Many types grant an item bonus to attack rolls."
+"text": "Alchemist's fire is a combination of volatile liquids that ignite when exposed to air. Alchemist's fire deals the listed fire damage, persistent fire damage, and splash damage. Many types grant an item bonus to attack rolls.",
+"version": "You gain a +3 item bonus to attack rolls. The bomb deals 4d8 fire damage, 4 persistent fire damage, and 4 fire splash damage."
 },
 {
 "id": "gear-alchemist-s-fire-moderate-3287",
@@ -676,7 +686,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +1 item bonus to attack rolls. The bomb deals 2d8 fire damage, 2 persistent fire damage, and 2 fire splash damage.",
 "url": "/Equipment.aspx?ID=3287",
-"text": "Alchemist's fire is a combination of volatile liquids that ignite when exposed to air. Alchemist's fire deals the listed fire damage, persistent fire damage, and splash damage. Many types grant an item bonus to attack rolls."
+"text": "Alchemist's fire is a combination of volatile liquids that ignite when exposed to air. Alchemist's fire deals the listed fire damage, persistent fire damage, and splash damage. Many types grant an item bonus to attack rolls.",
+"version": "You gain a +1 item bonus to attack rolls. The bomb deals 2d8 fire damage, 2 persistent fire damage, and 2 fire splash damage."
 },
 {
 "id": "gear-antidote-greater-3296",
@@ -694,7 +705,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +4 item bonus.",
 "url": "/Equipment.aspx?ID=3296",
-"text": "An antidote protects you against toxins. Upon drinking an antidote, you gain an item bonus to Fortitude saving throws against poisons for 6 hours."
+"text": "An antidote protects you against toxins. Upon drinking an antidote, you gain an item bonus to Fortitude saving throws against poisons for 6 hours.",
+"version": "You gain a +4 item bonus."
 },
 {
 "id": "gear-antidote-lesser-3296",
@@ -712,7 +724,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +2 item bonus.",
 "url": "/Equipment.aspx?ID=3296",
-"text": "An antidote protects you against toxins. Upon drinking an antidote, you gain an item bonus to Fortitude saving throws against poisons for 6 hours."
+"text": "An antidote protects you against toxins. Upon drinking an antidote, you gain an item bonus to Fortitude saving throws against poisons for 6 hours.",
+"version": "You gain a +2 item bonus."
 },
 {
 "id": "gear-antidote-major-3296",
@@ -730,7 +743,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +4 item bonus, and when you drink the antidote, you can immediately attempt a save against one poison of 14th level or lower affecting…",
 "url": "/Equipment.aspx?ID=3296",
-"text": "An antidote protects you against toxins. Upon drinking an antidote, you gain an item bonus to Fortitude saving throws against poisons for 6 hours."
+"text": "An antidote protects you against toxins. Upon drinking an antidote, you gain an item bonus to Fortitude saving throws against poisons for 6 hours.",
+"version": "You gain a +4 item bonus, and when you drink the antidote, you can immediately attempt a save against one poison of 14th level or lower affecting you. If you succeed, the poison is neutralized."
 },
 {
 "id": "gear-antidote-moderate-3296",
@@ -748,7 +762,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +3 item bonus.",
 "url": "/Equipment.aspx?ID=3296",
-"text": "An antidote protects you against toxins. Upon drinking an antidote, you gain an item bonus to Fortitude saving throws against poisons for 6 hours."
+"text": "An antidote protects you against toxins. Upon drinking an antidote, you gain an item bonus to Fortitude saving throws against poisons for 6 hours.",
+"version": "You gain a +3 item bonus."
 },
 {
 "id": "gear-antiplague-greater-3297",
@@ -766,7 +781,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +4 item bonus.",
 "url": "/Equipment.aspx?ID=3297",
-"text": "Antiplague can fortify the body's defenses against diseases. Upon drinking an antiplague, you gain an item bonus to Fortitude saving throws against diseases for 24 hours; this applies to your daily save against a disease's progression."
+"text": "Antiplague can fortify the body's defenses against diseases. Upon drinking an antiplague, you gain an item bonus to Fortitude saving throws against diseases for 24 hours; this applies to your daily save against a disease's progression.",
+"version": "You gain a +4 item bonus."
 },
 {
 "id": "gear-antiplague-lesser-3297",
@@ -784,7 +800,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +2 item bonus.",
 "url": "/Equipment.aspx?ID=3297",
-"text": "Antiplague can fortify the body's defenses against diseases. Upon drinking an antiplague, you gain an item bonus to Fortitude saving throws against diseases for 24 hours; this applies to your daily save against a disease's progression."
+"text": "Antiplague can fortify the body's defenses against diseases. Upon drinking an antiplague, you gain an item bonus to Fortitude saving throws against diseases for 24 hours; this applies to your daily save against a disease's progression.",
+"version": "You gain a +2 item bonus."
 },
 {
 "id": "gear-antiplague-major-3297",
@@ -802,7 +819,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +4 item bonus, and when you drink the antiplague, you can immediately attempt a saving throw against one disease of 14th level or lower…",
 "url": "/Equipment.aspx?ID=3297",
-"text": "Antiplague can fortify the body's defenses against diseases. Upon drinking an antiplague, you gain an item bonus to Fortitude saving throws against diseases for 24 hours; this applies to your daily save against a disease's progression."
+"text": "Antiplague can fortify the body's defenses against diseases. Upon drinking an antiplague, you gain an item bonus to Fortitude saving throws against diseases for 24 hours; this applies to your daily save against a disease's progression.",
+"version": "You gain a +4 item bonus, and when you drink the antiplague, you can immediately attempt a saving throw against one disease of 14th level or lower affecting you. If you succeed, you’re cured of the disease."
 },
 {
 "id": "gear-antiplague-moderate-3297",
@@ -820,7 +838,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +3 item bonus.",
 "url": "/Equipment.aspx?ID=3297",
-"text": "Antiplague can fortify the body's defenses against diseases. Upon drinking an antiplague, you gain an item bonus to Fortitude saving throws against diseases for 24 hours; this applies to your daily save against a disease's progression."
+"text": "Antiplague can fortify the body's defenses against diseases. Upon drinking an antiplague, you gain an item bonus to Fortitude saving throws against diseases for 24 hours; this applies to your daily save against a disease's progression.",
+"version": "You gain a +3 item bonus."
 },
 {
 "id": "gear-arsenic-2891",
@@ -839,6 +858,24 @@ export const items: ItemDef[] = [
 "summary": "This toxin is a compound of arsenic and other substances. You can't reduce your sickened condition while affected. Saving Throw DC 18 Fortitude;…",
 "url": "/Equipment.aspx?ID=2891",
 "text": "This toxin is a compound of arsenic and other substances. You can't reduce your sickened condition while affected. Saving Throw DC 18 Fortitude; **Onset** 10 minutes; **Maximum Duration** 5 minutes; **Stage 1** 1d4 poison damage and sickened 1 (1 minute); **Stage 2** 1d6 poison damage and sickened 2 (1 minute); **Stage 3** 1d8 poison damage and sickened 3 (1 minute)"
+},
+{
+"id": "gear-arsenic-3322",
+"name": "Arsenic",
+"kind": "gear",
+"price": 300,
+"bulk": 0.1,
+"level": 1,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Ingested",
+"Poison"
+],
+"summary": "This toxin is a compound of arsenic and other substances. You can't reduce your sickened condition while affected. Saving Throw DC 18 Fortitude;…",
+"url": "/Equipment.aspx?ID=3322",
+"text": "This toxin is a compound of arsenic and other substances. You can't reduce your sickened condition while affected.\n**Saving Throw** DC 18 Fortitude; **Onset** 10 minutes; **Maximum Duration** 5 minutes; **Stage 1** 1d4 poison damage and sickened 1 (1 minute); **Stage 2** 1d6 poison damage and sickened 2 (1 minute); **Stage 3** 1d8 poison damage and sickened 3 (1 minute)"
 },
 {
 "id": "gear-belladonna-3323",
@@ -875,7 +912,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +3 item bonus, your claw deals 3d8 slashing damage, your jaws deal 3d10 piercing damage, and the duration is 1 hour.",
 "url": "/Equipment.aspx?ID=3315",
-"text": "Your features transform into something bestial and lumbering.\n**Benefit** You gain an item bonus to Athletics checks and unarmed attack rolls. You gain a claw unarmed attack with the agile trait and a jaws unarmed attack. Striking runes don't modify the damage caused by these attacks.\n**Drawback** You take a –2 penalty to Reflex saves, Acrobatics checks, and Stealth checks."
+"text": "Your features transform into something bestial and lumbering.\n**Benefit** You gain an item bonus to Athletics checks and unarmed attack rolls. You gain a claw unarmed attack with the agile trait and a jaws unarmed attack. Striking runes don't modify the damage caused by these attacks.\n**Drawback** You take a –2 penalty to Reflex saves, Acrobatics checks, and Stealth checks.",
+"version": "You gain a +3 item bonus, your claw deals 3d8 slashing damage, your jaws deal 3d10 piercing damage, and the duration is 1 hour."
 },
 {
 "id": "gear-bestial-mutagen-lesser-3315",
@@ -894,7 +932,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +1 item bonus, your claw deals 1d4 slashing damage, your jaws deal 1d6 piercing damage, and the duration is 1 minute.",
 "url": "/Equipment.aspx?ID=3315",
-"text": "Your features transform into something bestial and lumbering.\n**Benefit** You gain an item bonus to Athletics checks and unarmed attack rolls. You gain a claw unarmed attack with the agile trait and a jaws unarmed attack. Striking runes don't modify the damage caused by these attacks.\n**Drawback** You take a –2 penalty to Reflex saves, Acrobatics checks, and Stealth checks."
+"text": "Your features transform into something bestial and lumbering.\n**Benefit** You gain an item bonus to Athletics checks and unarmed attack rolls. You gain a claw unarmed attack with the agile trait and a jaws unarmed attack. Striking runes don't modify the damage caused by these attacks.\n**Drawback** You take a –2 penalty to Reflex saves, Acrobatics checks, and Stealth checks.",
+"version": "You gain a +1 item bonus, your claw deals 1d4 slashing damage, your jaws deal 1d6 piercing damage, and the duration is 1 minute."
 },
 {
 "id": "gear-bestial-mutagen-major-3315",
@@ -913,7 +952,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +4 item bonus, your claw deals 4d8 slashing damage, your jaws deal 4d10 piercing damage, and the duration is 1 hour. You gain weapon…",
 "url": "/Equipment.aspx?ID=3315",
-"text": "Your features transform into something bestial and lumbering.\n**Benefit** You gain an item bonus to Athletics checks and unarmed attack rolls. You gain a claw unarmed attack with the agile trait and a jaws unarmed attack. Striking runes don't modify the damage caused by these attacks.\n**Drawback** You take a –2 penalty to Reflex saves, Acrobatics checks, and Stealth checks."
+"text": "Your features transform into something bestial and lumbering.\n**Benefit** You gain an item bonus to Athletics checks and unarmed attack rolls. You gain a claw unarmed attack with the agile trait and a jaws unarmed attack. Striking runes don't modify the damage caused by these attacks.\n**Drawback** You take a –2 penalty to Reflex saves, Acrobatics checks, and Stealth checks.",
+"version": "You gain a +4 item bonus, your claw deals 4d8 slashing damage, your jaws deal 4d10 piercing damage, and the duration is 1 hour. You gain weapon specialization with the claw and jaws, or greater weapon specialization if you already have weapon specialization with these unarmed attacks."
 },
 {
 "id": "gear-bestial-mutagen-moderate-3315",
@@ -932,7 +972,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +2 item bonus, your claw deals 2d6 slashing damage, your jaws deal 2d8 piercing damage, and the duration is 10 minutes.",
 "url": "/Equipment.aspx?ID=3315",
-"text": "Your features transform into something bestial and lumbering.\n**Benefit** You gain an item bonus to Athletics checks and unarmed attack rolls. You gain a claw unarmed attack with the agile trait and a jaws unarmed attack. Striking runes don't modify the damage caused by these attacks.\n**Drawback** You take a –2 penalty to Reflex saves, Acrobatics checks, and Stealth checks."
+"text": "Your features transform into something bestial and lumbering.\n**Benefit** You gain an item bonus to Athletics checks and unarmed attack rolls. You gain a claw unarmed attack with the agile trait and a jaws unarmed attack. Striking runes don't modify the damage caused by these attacks.\n**Drawback** You take a –2 penalty to Reflex saves, Acrobatics checks, and Stealth checks.",
+"version": "You gain a +2 item bonus, your claw deals 2d6 slashing damage, your jaws deal 2d8 piercing damage, and the duration is 10 minutes."
 },
 {
 "id": "gear-black-adder-venom-2892",
@@ -951,6 +992,24 @@ export const items: ItemDef[] = [
 "summary": "Adder venom is a simple but effective way to enhance a weapon. Saving Throw DC 18 Fortitude; Maximum Duration 3 rounds; Stage 1 1d4 poison…",
 "url": "/Equipment.aspx?ID=2892",
 "text": "Adder venom is a simple but effective way to enhance a weapon. **Saving Throw** DC 18 Fortitude; **Maximum Duration** 3 rounds; **Stage 1** 1d4 poison damage (1 round); **Stage 2** 1d6 poison damage (1 round); **Stage 3** 1d8 poison damage (1 round)"
+},
+{
+"id": "gear-black-adder-venom-3324",
+"name": "Black Adder Venom",
+"kind": "gear",
+"price": 600,
+"bulk": 0.1,
+"level": 2,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Injury",
+"Poison"
+],
+"summary": "Adder venom is a simple but effective way to enhance a weapon. Saving Throw DC 18 Fortitude; Maximum Duration 3 rounds; Stage 1 1d4 poison…",
+"url": "/Equipment.aspx?ID=3324",
+"text": "Adder venom is a simple but effective way to enhance a weapon.\n**Saving Throw** DC 18 Fortitude; **Maximum Duration** 3 rounds; **Stage 1** 1d4 poison damage (1 round); **Stage 2** 1d6 poison damage (1 round); **Stage 3** 1d8 poison damage (1 round)"
 },
 {
 "id": "gear-black-lotus-extract-2893",
@@ -972,6 +1031,25 @@ export const items: ItemDef[] = [
 "text": "Black lotus extract causes severe internal bleeding. **Saving Throw** DC 42 Fortitude; **Onset** 1 minute; **Maximum Duration** 6 rounds; **Stage 1** 13d6 poison damage and drained 1 (1 round); **Stage 2** 15d6 poison damage and drained 1 (1 round); **Stage 3** 17d6 poison damage and drained 2 (1 round)"
 },
 {
+"id": "gear-black-lotus-extract-3325",
+"name": "Black Lotus Extract",
+"kind": "gear",
+"price": 650000,
+"bulk": 0.1,
+"level": 19,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Contact",
+"Poison",
+"Virulent"
+],
+"summary": "Black lotus extract causes severe internal bleeding. Saving Throw DC 42 Fortitude; Onset 1 minute; Maximum Duration 6 rounds; Stage 1 13d6…",
+"url": "/Equipment.aspx?ID=3325",
+"text": "Black lotus extract causes severe internal bleeding.\n**Saving Throw** DC 42 Fortitude; **Onset** 1 minute; **Maximum Duration** 6 rounds; **Stage 1** 13d6 poison damage and drained 1 (1 round); **Stage 2** 15d6 poison damage and drained 1 (1 round); **Stage 3** 17d6 poison damage and drained 2 (1 round)"
+},
+{
 "id": "gear-blasting-stone-greater-3288",
 "name": "Blasting Stone (Greater)",
 "kind": "gear",
@@ -988,7 +1066,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +2 item bonus to attack rolls. The bomb deals 3d4 sonic damage and 3 sonic splash damage, and the DC is 28.",
 "url": "/Equipment.aspx?ID=3288",
-"text": "When this pebble hits a creature or a hard surface, it explodes with a deafening bang. A blasting stone deals the listed sonic damage and sonic splash damage, and each creature within 10 feet of the space in which the stone exploded must succeed at a Fortitude saving throw with the listed DC or be deafened until the end of its next turn. Many types of blasting stones grant an item bonus to attack rolls."
+"text": "When this pebble hits a creature or a hard surface, it explodes with a deafening bang. A blasting stone deals the listed sonic damage and sonic splash damage, and each creature within 10 feet of the space in which the stone exploded must succeed at a Fortitude saving throw with the listed DC or be deafened until the end of its next turn. Many types of blasting stones grant an item bonus to attack rolls.",
+"version": "You gain a +2 item bonus to attack rolls. The bomb deals 3d4 sonic damage and 3 sonic splash damage, and the DC is 28."
 },
 {
 "id": "gear-blasting-stone-lesser-3288",
@@ -1007,7 +1086,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bomb deals 1d4 sonic damage and 1 sonic splash damage, and the DC is 17.",
 "url": "/Equipment.aspx?ID=3288",
-"text": "When this pebble hits a creature or a hard surface, it explodes with a deafening bang. A blasting stone deals the listed sonic damage and sonic splash damage, and each creature within 10 feet of the space in which the stone exploded must succeed at a Fortitude saving throw with the listed DC or be deafened until the end of its next turn. Many types of blasting stones grant an item bonus to attack rolls."
+"text": "When this pebble hits a creature or a hard surface, it explodes with a deafening bang. A blasting stone deals the listed sonic damage and sonic splash damage, and each creature within 10 feet of the space in which the stone exploded must succeed at a Fortitude saving throw with the listed DC or be deafened until the end of its next turn. Many types of blasting stones grant an item bonus to attack rolls.",
+"version": "The bomb deals 1d4 sonic damage and 1 sonic splash damage, and the DC is 17."
 },
 {
 "id": "gear-blasting-stone-major-3288",
@@ -1026,7 +1106,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +3 item bonus to attack rolls. The bomb deals 4d4 sonic damage and 4 sonic splash damage, and the DC is 36.",
 "url": "/Equipment.aspx?ID=3288",
-"text": "When this pebble hits a creature or a hard surface, it explodes with a deafening bang. A blasting stone deals the listed sonic damage and sonic splash damage, and each creature within 10 feet of the space in which the stone exploded must succeed at a Fortitude saving throw with the listed DC or be deafened until the end of its next turn. Many types of blasting stones grant an item bonus to attack rolls."
+"text": "When this pebble hits a creature or a hard surface, it explodes with a deafening bang. A blasting stone deals the listed sonic damage and sonic splash damage, and each creature within 10 feet of the space in which the stone exploded must succeed at a Fortitude saving throw with the listed DC or be deafened until the end of its next turn. Many types of blasting stones grant an item bonus to attack rolls.",
+"version": "You gain a +3 item bonus to attack rolls. The bomb deals 4d4 sonic damage and 4 sonic splash damage, and the DC is 36."
 },
 {
 "id": "gear-blasting-stone-moderate-3288",
@@ -1045,7 +1126,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +1 item bonus to attack rolls. The bomb deals 2d4 sonic damage and 2 sonic splash damage, and the DC is 20.",
 "url": "/Equipment.aspx?ID=3288",
-"text": "When this pebble hits a creature or a hard surface, it explodes with a deafening bang. A blasting stone deals the listed sonic damage and sonic splash damage, and each creature within 10 feet of the space in which the stone exploded must succeed at a Fortitude saving throw with the listed DC or be deafened until the end of its next turn. Many types of blasting stones grant an item bonus to attack rolls."
+"text": "When this pebble hits a creature or a hard surface, it explodes with a deafening bang. A blasting stone deals the listed sonic damage and sonic splash damage, and each creature within 10 feet of the space in which the stone exploded must succeed at a Fortitude saving throw with the listed DC or be deafened until the end of its next turn. Many types of blasting stones grant an item bonus to attack rolls.",
+"version": "You gain a +1 item bonus to attack rolls. The bomb deals 2d4 sonic damage and 2 sonic splash damage, and the DC is 20."
 },
 {
 "id": "gear-blight-bomb-greater-3289",
@@ -1064,7 +1146,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +2 item bonus to attack rolls. The bomb deals 3d4 poison damage, 3d4 persistent poison damage, and 3 poison splash damage.",
 "url": "/Equipment.aspx?ID=3289",
-"text": "Blight bombs contain volatile toxic chemicals that rot flesh. A blight bomb deals the listed poison damage, persistent poison damage, and splash damage. Many types grant an item bonus to attack rolls."
+"text": "Blight bombs contain volatile toxic chemicals that rot flesh. A blight bomb deals the listed poison damage, persistent poison damage, and splash damage. Many types grant an item bonus to attack rolls.",
+"version": "You gain a +2 item bonus to attack rolls. The bomb deals 3d4 poison damage, 3d4 persistent poison damage, and 3 poison splash damage."
 },
 {
 "id": "gear-blight-bomb-lesser-3289",
@@ -1083,7 +1166,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bomb deals 1d4 poison damage, 1d4 persistent poison damage, and 1 poison splash damage.",
 "url": "/Equipment.aspx?ID=3289",
-"text": "Blight bombs contain volatile toxic chemicals that rot flesh. A blight bomb deals the listed poison damage, persistent poison damage, and splash damage. Many types grant an item bonus to attack rolls."
+"text": "Blight bombs contain volatile toxic chemicals that rot flesh. A blight bomb deals the listed poison damage, persistent poison damage, and splash damage. Many types grant an item bonus to attack rolls.",
+"version": "The bomb deals 1d4 poison damage, 1d4 persistent poison damage, and 1 poison splash damage."
 },
 {
 "id": "gear-blight-bomb-major-3289",
@@ -1102,7 +1186,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +3 item bonus to attack rolls. The bomb deals 4d4 poison damage, 4d4 persistent poison damage, and 4 poison splash damage.",
 "url": "/Equipment.aspx?ID=3289",
-"text": "Blight bombs contain volatile toxic chemicals that rot flesh. A blight bomb deals the listed poison damage, persistent poison damage, and splash damage. Many types grant an item bonus to attack rolls."
+"text": "Blight bombs contain volatile toxic chemicals that rot flesh. A blight bomb deals the listed poison damage, persistent poison damage, and splash damage. Many types grant an item bonus to attack rolls.",
+"version": "You gain a +3 item bonus to attack rolls. The bomb deals 4d4 poison damage, 4d4 persistent poison damage, and 4 poison splash damage."
 },
 {
 "id": "gear-blight-bomb-moderate-3289",
@@ -1121,7 +1206,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +1 item bonus to attack rolls. The bomb deals 2d4 poison damage, 2d4 persistent poison damage, and 2 poison splash damage.",
 "url": "/Equipment.aspx?ID=3289",
-"text": "Blight bombs contain volatile toxic chemicals that rot flesh. A blight bomb deals the listed poison damage, persistent poison damage, and splash damage. Many types grant an item bonus to attack rolls."
+"text": "Blight bombs contain volatile toxic chemicals that rot flesh. A blight bomb deals the listed poison damage, persistent poison damage, and splash damage. Many types grant an item bonus to attack rolls.",
+"version": "You gain a +1 item bonus to attack rolls. The bomb deals 2d4 poison damage, 2d4 persistent poison damage, and 2 poison splash damage."
 },
 {
 "id": "gear-blightburn-resin-2894",
@@ -1142,6 +1228,24 @@ export const items: ItemDef[] = [
 "text": "This tacky, hardened sap is harvested from trees infected by fungal blights and exposed to open flames. **Saving Throw** DC 30 Fortitude; **Onset** 1 minute; **Maximum Duration** 6 rounds; **Stage 1** 6d6 poison damage (1 round); **Stage 2** 7d6 poison damage (1 round); **Stage 3** 9d6 poison damage (1 round)"
 },
 {
+"id": "gear-blightburn-resin-3326",
+"name": "Blightburn Resin",
+"kind": "gear",
+"price": 22500,
+"bulk": 0.1,
+"level": 11,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Contact",
+"Poison"
+],
+"summary": "This tacky, hardened sap is harvested from trees infected by fungal blights and exposed to open flames. Saving Throw DC 30 Fortitude; Onset 1…",
+"url": "/Equipment.aspx?ID=3326",
+"text": "This tacky, hardened sap is harvested from trees infected by fungal blights and exposed to open flames.\n**Saving Throw** DC 30 Fortitude; **Onset** 1 minute; **Maximum Duration** 6 rounds; **Stage 1** 6d6 poison damage (1 round); **Stage 2** 7d6 poison damage (1 round); **Stage 3** 9d6 poison damage (1 round)"
+},
+{
 "id": "gear-bomber-s-eye-elixir-greater-3298",
 "name": "Bomber's Eye Elixir (Greater)",
 "kind": "gear",
@@ -1156,7 +1260,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Reduce your targets’ circumstance bonus by 2.",
 "url": "/Equipment.aspx?ID=3298",
-"text": "This tincture lets you pinpoint your foes. For the next 5 minutes, your alchemical bomb Strikes reduce the circumstance bonus to AC your targets gain from cover."
+"text": "This tincture lets you pinpoint your foes. For the next 5 minutes, your alchemical bomb Strikes reduce the circumstance bonus to AC your targets gain from cover.",
+"version": "Reduce your targets’ circumstance bonus by 2."
 },
 {
 "id": "gear-bomber-s-eye-elixir-lesser-3298",
@@ -1173,7 +1278,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Reduce your targets’ circumstance bonus by 1.",
 "url": "/Equipment.aspx?ID=3298",
-"text": "This tincture lets you pinpoint your foes. For the next 5 minutes, your alchemical bomb Strikes reduce the circumstance bonus to AC your targets gain from cover."
+"text": "This tincture lets you pinpoint your foes. For the next 5 minutes, your alchemical bomb Strikes reduce the circumstance bonus to AC your targets gain from cover.",
+"version": "Reduce your targets’ circumstance bonus by 1."
 },
 {
 "id": "gear-bottled-catharsis-greater-3299",
@@ -1191,7 +1297,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir counteracts at 6th-rank and has a +19 counteract modifier.",
 "url": "/Equipment.aspx?ID=3299",
-"text": "This drink unlocks a flood of emotions that helps reset your mental state. When you drink this elixir, the elixir attempts to counteract each effect on you that has the emotion trait or is inflicting the stupefied condition on you, using the listed counteract rank and modifier."
+"text": "This drink unlocks a flood of emotions that helps reset your mental state. When you drink this elixir, the elixir attempts to counteract each effect on you that has the emotion trait or is inflicting the stupefied condition on you, using the listed counteract rank and modifier.",
+"version": "The elixir counteracts at 6th-rank and has a +19 counteract modifier."
 },
 {
 "id": "gear-bottled-catharsis-lesser-3299",
@@ -1209,7 +1316,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir counteracts at 2nd-rank and has a +8 counteract modifier.",
 "url": "/Equipment.aspx?ID=3299",
-"text": "This drink unlocks a flood of emotions that helps reset your mental state. When you drink this elixir, the elixir attempts to counteract each effect on you that has the emotion trait or is inflicting the stupefied condition on you, using the listed counteract rank and modifier."
+"text": "This drink unlocks a flood of emotions that helps reset your mental state. When you drink this elixir, the elixir attempts to counteract each effect on you that has the emotion trait or is inflicting the stupefied condition on you, using the listed counteract rank and modifier.",
+"version": "The elixir counteracts at 2nd-rank and has a +8 counteract modifier."
 },
 {
 "id": "gear-bottled-catharsis-major-3299",
@@ -1227,7 +1335,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir counteracts at 9th-rank and has a +28 counteract modifier.",
 "url": "/Equipment.aspx?ID=3299",
-"text": "This drink unlocks a flood of emotions that helps reset your mental state. When you drink this elixir, the elixir attempts to counteract each effect on you that has the emotion trait or is inflicting the stupefied condition on you, using the listed counteract rank and modifier."
+"text": "This drink unlocks a flood of emotions that helps reset your mental state. When you drink this elixir, the elixir attempts to counteract each effect on you that has the emotion trait or is inflicting the stupefied condition on you, using the listed counteract rank and modifier.",
+"version": "The elixir counteracts at 9th-rank and has a +28 counteract modifier."
 },
 {
 "id": "gear-bottled-catharsis-minor-3299",
@@ -1245,7 +1354,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir counteracts at 1st-rank and has a +6 counteract modifier.",
 "url": "/Equipment.aspx?ID=3299",
-"text": "This drink unlocks a flood of emotions that helps reset your mental state. When you drink this elixir, the elixir attempts to counteract each effect on you that has the emotion trait or is inflicting the stupefied condition on you, using the listed counteract rank and modifier."
+"text": "This drink unlocks a flood of emotions that helps reset your mental state. When you drink this elixir, the elixir attempts to counteract each effect on you that has the emotion trait or is inflicting the stupefied condition on you, using the listed counteract rank and modifier.",
+"version": "The elixir counteracts at 1st-rank and has a +6 counteract modifier."
 },
 {
 "id": "gear-bottled-catharsis-moderate-3299",
@@ -1263,7 +1373,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir counteracts at 4th-rank and has a +14 counteract modifier.",
 "url": "/Equipment.aspx?ID=3299",
-"text": "This drink unlocks a flood of emotions that helps reset your mental state. When you drink this elixir, the elixir attempts to counteract each effect on you that has the emotion trait or is inflicting the stupefied condition on you, using the listed counteract rank and modifier."
+"text": "This drink unlocks a flood of emotions that helps reset your mental state. When you drink this elixir, the elixir attempts to counteract each effect on you that has the emotion trait or is inflicting the stupefied condition on you, using the listed counteract rank and modifier.",
+"version": "The elixir counteracts at 4th-rank and has a +14 counteract modifier."
 },
 {
 "id": "gear-bottled-lightning-greater-3290",
@@ -1282,7 +1393,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +2 item bonus to attack rolls. The bomb deals 3d6 electricity damage and 3 electricity splash damage.",
 "url": "/Equipment.aspx?ID=3290",
-"text": "Bottled lightning is packed with volatile reagents that create a blast of electricity when they're exposed to air. Bottled lightning deals the listed electricity damage and electricity splash damage. On a hit, the target becomes off-guard until the start of your next turn. Many types grant an item bonus to attack rolls."
+"text": "Bottled lightning is packed with volatile reagents that create a blast of electricity when they're exposed to air. Bottled lightning deals the listed electricity damage and electricity splash damage. On a hit, the target becomes off-guard until the start of your next turn. Many types grant an item bonus to attack rolls.",
+"version": "You gain a +2 item bonus to attack rolls. The bomb deals 3d6 electricity damage and 3 electricity splash damage."
 },
 {
 "id": "gear-bottled-lightning-lesser-3290",
@@ -1301,7 +1413,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bomb deals 1d6 electricity damage and 1 electricity splash damage.",
 "url": "/Equipment.aspx?ID=3290",
-"text": "Bottled lightning is packed with volatile reagents that create a blast of electricity when they're exposed to air. Bottled lightning deals the listed electricity damage and electricity splash damage. On a hit, the target becomes off-guard until the start of your next turn. Many types grant an item bonus to attack rolls."
+"text": "Bottled lightning is packed with volatile reagents that create a blast of electricity when they're exposed to air. Bottled lightning deals the listed electricity damage and electricity splash damage. On a hit, the target becomes off-guard until the start of your next turn. Many types grant an item bonus to attack rolls.",
+"version": "The bomb deals 1d6 electricity damage and 1 electricity splash damage."
 },
 {
 "id": "gear-bottled-lightning-major-3290",
@@ -1320,7 +1433,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +3 item bonus to attack rolls. The bomb deals 4d6 electricity damage and 4 electricity splash damage.",
 "url": "/Equipment.aspx?ID=3290",
-"text": "Bottled lightning is packed with volatile reagents that create a blast of electricity when they're exposed to air. Bottled lightning deals the listed electricity damage and electricity splash damage. On a hit, the target becomes off-guard until the start of your next turn. Many types grant an item bonus to attack rolls."
+"text": "Bottled lightning is packed with volatile reagents that create a blast of electricity when they're exposed to air. Bottled lightning deals the listed electricity damage and electricity splash damage. On a hit, the target becomes off-guard until the start of your next turn. Many types grant an item bonus to attack rolls.",
+"version": "You gain a +3 item bonus to attack rolls. The bomb deals 4d6 electricity damage and 4 electricity splash damage."
 },
 {
 "id": "gear-bottled-lightning-moderate-3290",
@@ -1339,7 +1453,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +1 item bonus to attack rolls. The bomb deals 2d6 electricity damage and 2 electricity splash damage.",
 "url": "/Equipment.aspx?ID=3290",
-"text": "Bottled lightning is packed with volatile reagents that create a blast of electricity when they're exposed to air. Bottled lightning deals the listed electricity damage and electricity splash damage. On a hit, the target becomes off-guard until the start of your next turn. Many types grant an item bonus to attack rolls."
+"text": "Bottled lightning is packed with volatile reagents that create a blast of electricity when they're exposed to air. Bottled lightning deals the listed electricity damage and electricity splash damage. On a hit, the target becomes off-guard until the start of your next turn. Many types grant an item bonus to attack rolls.",
+"version": "You gain a +1 item bonus to attack rolls. The bomb deals 2d6 electricity damage and 2 electricity splash damage."
 },
 {
 "id": "gear-bravo-s-brew-greater-3300",
@@ -1357,7 +1472,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus on Will saves is +3, or +4 against fear. If you roll a success on a save against fear, you get a critical success instead.",
 "url": "/Equipment.aspx?ID=3300",
-"text": "This flask of foaming beer grants courage. For the next hour after drinking this elixir, you gain an item bonus to Will saves, which is greater when attempting Will saves against fear."
+"text": "This flask of foaming beer grants courage. For the next hour after drinking this elixir, you gain an item bonus to Will saves, which is greater when attempting Will saves against fear.",
+"version": "The bonus on Will saves is +3, or +4 against fear. If you roll a success on a save against fear, you get a critical success instead."
 },
 {
 "id": "gear-bravo-s-brew-lesser-3300",
@@ -1375,7 +1491,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus on Will saves is +1, or +2 against fear.",
 "url": "/Equipment.aspx?ID=3300",
-"text": "This flask of foaming beer grants courage. For the next hour after drinking this elixir, you gain an item bonus to Will saves, which is greater when attempting Will saves against fear."
+"text": "This flask of foaming beer grants courage. For the next hour after drinking this elixir, you gain an item bonus to Will saves, which is greater when attempting Will saves against fear.",
+"version": "The bonus on Will saves is +1, or +2 against fear."
 },
 {
 "id": "gear-bravo-s-brew-moderate-3300",
@@ -1393,7 +1510,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus on Will saves is +2, or +3 against fear.",
 "url": "/Equipment.aspx?ID=3300",
-"text": "This flask of foaming beer grants courage. For the next hour after drinking this elixir, you gain an item bonus to Will saves, which is greater when attempting Will saves against fear."
+"text": "This flask of foaming beer grants courage. For the next hour after drinking this elixir, you gain an item bonus to Will saves, which is greater when attempting Will saves against fear.",
+"version": "The bonus on Will saves is +2, or +3 against fear."
 },
 {
 "id": "gear-brimstone-fumes-2895",
@@ -1414,6 +1532,24 @@ export const items: ItemDef[] = [
 "text": "Fumes from the forges of Hell drain health and strength alike. **Saving Throw** DC 36 Fortitude; **Onset** 1 round; **Maximum Duration** 6 rounds; **Stage 1** 7d8 poison damage and enfeebled 1 (1 round); **Stage 2** 8d8 poison damage and enfeebled 2 (1 round); **Stage 3** 10d8 poison damage and enfeebled 3 (1 round)"
 },
 {
+"id": "gear-brimstone-fumes-3327",
+"name": "Brimstone Fumes",
+"kind": "gear",
+"price": 150000,
+"bulk": 0.1,
+"level": 16,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Inhaled",
+"Poison"
+],
+"summary": "Fumes from the forges of Hell drain health and strength alike. Saving Throw DC 36 Fortitude; Onset 1 round; Maximum Duration 6 rounds ; Stage…",
+"url": "/Equipment.aspx?ID=3327",
+"text": "Fumes from the forges of Hell drain health and strength alike.\n**Saving Throw** DC 36 Fortitude; **Onset** 1 round; **Maximum Duration** 6 rounds**; Stage 1** 7d8 poison damage and enfeebled 1 (1 round); **Stage 2** 8d8 poison damage and enfeebled 2 (1 round); **Stage 3** 10d8 poison damage and enfeebled 3 (1 round)"
+},
+{
 "id": "gear-cat-s-eye-elixir-2883",
 "name": "Cat's Eye Elixir",
 "kind": "gear",
@@ -1429,6 +1565,23 @@ export const items: ItemDef[] = [
 "summary": "After you consume this elixir, your vision sharpens and you become sensitive to even the most minute movements. For the next minute, you reduce the…",
 "url": "/Equipment.aspx?ID=2883",
 "text": "After you consume this elixir, your vision sharpens and you become sensitive to even the most minute movements. For the next minute, you reduce the flat check to target hidden creatures to 5, and you don't need to attempt a flat check to target concealed creatures. These benefits apply only against creatures within 30 feet of you."
+},
+{
+"id": "gear-cat-s-eye-elixir-3301",
+"name": "Cat's Eye Elixir",
+"kind": "gear",
+"price": 700,
+"bulk": 0.1,
+"level": 2,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Elixir"
+],
+"summary": "After you consume this elixir, your vision sharpens, and you become sensitive to even the most minute movements. For the next minute, you reduce the…",
+"url": "/Equipment.aspx?ID=3301",
+"text": "After you consume this elixir, your vision sharpens, and you become sensitive to even the most minute movements. For the next minute, you reduce the flat check to target hidden creatures to 5, and you don't need to attempt a flat check to target concealed creatures. These benefits apply only against creatures within 30 feet of you."
 },
 {
 "id": "gear-cave-worm-venom-3328",
@@ -1481,7 +1634,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +10 feet, and the duration is 1 hour.",
 "url": "/Equipment.aspx?ID=3302",
-"text": "Enzymatic compounds in this elixir strengthen and excite the muscles in your legs. You gain a status bonus to your Speed for the listed duration."
+"text": "Enzymatic compounds in this elixir strengthen and excite the muscles in your legs. You gain a status bonus to your Speed for the listed duration.",
+"version": "The bonus is +10 feet, and the duration is 1 hour."
 },
 {
 "id": "gear-cheetah-s-elixir-lesser-3302",
@@ -1498,7 +1652,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +5 feet, and the duration is 1 minute.",
 "url": "/Equipment.aspx?ID=3302",
-"text": "Enzymatic compounds in this elixir strengthen and excite the muscles in your legs. You gain a status bonus to your Speed for the listed duration."
+"text": "Enzymatic compounds in this elixir strengthen and excite the muscles in your legs. You gain a status bonus to your Speed for the listed duration.",
+"version": "The bonus is +5 feet, and the duration is 1 minute."
 },
 {
 "id": "gear-cheetah-s-elixir-moderate-3302",
@@ -1515,7 +1670,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +10 feet, and the duration is 10 minutes.",
 "url": "/Equipment.aspx?ID=3302",
-"text": "Enzymatic compounds in this elixir strengthen and excite the muscles in your legs. You gain a status bonus to your Speed for the listed duration."
+"text": "Enzymatic compounds in this elixir strengthen and excite the muscles in your legs. You gain a status bonus to your Speed for the listed duration.",
+"version": "The bonus is +10 feet, and the duration is 10 minutes."
 },
 {
 "id": "gear-cognitive-mutagen-greater-3316",
@@ -1534,7 +1690,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +3, and the duration is 1 hour. You become trained in one Intelligence-based skill, chosen at creation.",
 "url": "/Equipment.aspx?ID=3316",
-"text": "Your mind becomes clear, but physical matters seem ephemeral.\n**Benefit** You gain an item bonus to Arcana, Crafting, Lore, Occultism, and Society checks and all checks to Recall Knowledge. Your critical failures on Recall Knowledge checks become failures instead.\n**Drawback** You take a –2 penalty to weapon and unarmed attack rolls, Athletics checks, and Acrobatics checks. You can carry 2 less Bulk than normal before becoming encumbered, and the maximum Bulk you can carry is reduced by 4."
+"text": "Your mind becomes clear, but physical matters seem ephemeral.\n**Benefit** You gain an item bonus to Arcana, Crafting, Lore, Occultism, and Society checks and all checks to Recall Knowledge. Your critical failures on Recall Knowledge checks become failures instead.\n**Drawback** You take a –2 penalty to weapon and unarmed attack rolls, Athletics checks, and Acrobatics checks. You can carry 2 less Bulk than normal before becoming encumbered, and the maximum Bulk you can carry is reduced by 4.",
+"version": "The bonus is +3, and the duration is 1 hour. You become trained in one Intelligence-based skill, chosen at creation."
 },
 {
 "id": "gear-cognitive-mutagen-lesser-3316",
@@ -1553,7 +1710,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +1, and the duration is 1 minute.",
 "url": "/Equipment.aspx?ID=3316",
-"text": "Your mind becomes clear, but physical matters seem ephemeral.\n**Benefit** You gain an item bonus to Arcana, Crafting, Lore, Occultism, and Society checks and all checks to Recall Knowledge. Your critical failures on Recall Knowledge checks become failures instead.\n**Drawback** You take a –2 penalty to weapon and unarmed attack rolls, Athletics checks, and Acrobatics checks. You can carry 2 less Bulk than normal before becoming encumbered, and the maximum Bulk you can carry is reduced by 4."
+"text": "Your mind becomes clear, but physical matters seem ephemeral.\n**Benefit** You gain an item bonus to Arcana, Crafting, Lore, Occultism, and Society checks and all checks to Recall Knowledge. Your critical failures on Recall Knowledge checks become failures instead.\n**Drawback** You take a –2 penalty to weapon and unarmed attack rolls, Athletics checks, and Acrobatics checks. You can carry 2 less Bulk than normal before becoming encumbered, and the maximum Bulk you can carry is reduced by 4.",
+"version": "The bonus is +1, and the duration is 1 minute."
 },
 {
 "id": "gear-cognitive-mutagen-major-3316",
@@ -1572,7 +1730,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +4, and the duration is 1 hour. You become trained in one skill, chosen at creation.",
 "url": "/Equipment.aspx?ID=3316",
-"text": "Your mind becomes clear, but physical matters seem ephemeral.\n**Benefit** You gain an item bonus to Arcana, Crafting, Lore, Occultism, and Society checks and all checks to Recall Knowledge. Your critical failures on Recall Knowledge checks become failures instead.\n**Drawback** You take a –2 penalty to weapon and unarmed attack rolls, Athletics checks, and Acrobatics checks. You can carry 2 less Bulk than normal before becoming encumbered, and the maximum Bulk you can carry is reduced by 4."
+"text": "Your mind becomes clear, but physical matters seem ephemeral.\n**Benefit** You gain an item bonus to Arcana, Crafting, Lore, Occultism, and Society checks and all checks to Recall Knowledge. Your critical failures on Recall Knowledge checks become failures instead.\n**Drawback** You take a –2 penalty to weapon and unarmed attack rolls, Athletics checks, and Acrobatics checks. You can carry 2 less Bulk than normal before becoming encumbered, and the maximum Bulk you can carry is reduced by 4.",
+"version": "The bonus is +4, and the duration is 1 hour. You become trained in one skill, chosen at creation."
 },
 {
 "id": "gear-cognitive-mutagen-moderate-3316",
@@ -1591,7 +1750,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +2, and the duration is 10 minutes.",
 "url": "/Equipment.aspx?ID=3316",
-"text": "Your mind becomes clear, but physical matters seem ephemeral.\n**Benefit** You gain an item bonus to Arcana, Crafting, Lore, Occultism, and Society checks and all checks to Recall Knowledge. Your critical failures on Recall Knowledge checks become failures instead.\n**Drawback** You take a –2 penalty to weapon and unarmed attack rolls, Athletics checks, and Acrobatics checks. You can carry 2 less Bulk than normal before becoming encumbered, and the maximum Bulk you can carry is reduced by 4."
+"text": "Your mind becomes clear, but physical matters seem ephemeral.\n**Benefit** You gain an item bonus to Arcana, Crafting, Lore, Occultism, and Society checks and all checks to Recall Knowledge. Your critical failures on Recall Knowledge checks become failures instead.\n**Drawback** You take a –2 penalty to weapon and unarmed attack rolls, Athletics checks, and Acrobatics checks. You can carry 2 less Bulk than normal before becoming encumbered, and the maximum Bulk you can carry is reduced by 4.",
+"version": "The bonus is +2, and the duration is 10 minutes."
 },
 {
 "id": "gear-comprehension-elixir-greater-3303",
@@ -1609,7 +1769,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The duration is 10 minutes.",
 "url": "/Equipment.aspx?ID=3303",
-"text": "This bitter draft opens your mind to the potential of the written word. For the listed duration after drinking this elixir, you can understand any words you read, as long as they're written in a common language. This elixir doesn't automatically allow you to understand codes or extremely esoteric passages—you still need to attempt a skill check to Decipher Writing."
+"text": "This bitter draft opens your mind to the potential of the written word. For the listed duration after drinking this elixir, you can understand any words you read, as long as they're written in a common language. This elixir doesn't automatically allow you to understand codes or extremely esoteric passages—you still need to attempt a skill check to Decipher Writing.",
+"version": "The duration is 10 minutes."
 },
 {
 "id": "gear-comprehension-elixir-lesser-3303",
@@ -1627,7 +1788,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The duration is 1 minute.",
 "url": "/Equipment.aspx?ID=3303",
-"text": "This bitter draft opens your mind to the potential of the written word. For the listed duration after drinking this elixir, you can understand any words you read, as long as they're written in a common language. This elixir doesn't automatically allow you to understand codes or extremely esoteric passages—you still need to attempt a skill check to Decipher Writing."
+"text": "This bitter draft opens your mind to the potential of the written word. For the listed duration after drinking this elixir, you can understand any words you read, as long as they're written in a common language. This elixir doesn't automatically allow you to understand codes or extremely esoteric passages—you still need to attempt a skill check to Decipher Writing.",
+"version": "The duration is 1 minute."
 },
 {
 "id": "gear-cooling-elixir-greater-3304",
@@ -1644,7 +1806,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You’re also protected from extreme and incredible heat.",
 "url": "/Equipment.aspx?ID=3304",
-"text": "This elixir is made to help you withstand extreme environments. For 24 hours, you're protected from the effects of severe heat."
+"text": "This elixir is made to help you withstand extreme environments. For 24 hours, you're protected from the effects of severe heat.",
+"version": "You’re also protected from extreme and incredible heat."
 },
 {
 "id": "gear-cooling-elixir-lesser-3304",
@@ -1678,7 +1841,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You’re also protected from extreme heat.",
 "url": "/Equipment.aspx?ID=3304",
-"text": "This elixir is made to help you withstand extreme environments. For 24 hours, you're protected from the effects of severe heat."
+"text": "This elixir is made to help you withstand extreme environments. For 24 hours, you're protected from the effects of severe heat.",
+"version": "You’re also protected from extreme heat."
 },
 {
 "id": "gear-crystal-shards-greater-3291",
@@ -1697,7 +1861,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The item bonus is +2. The bomb deals 3d4 piercing damage and 5 piercing splash damage.",
 "url": "/Equipment.aspx?ID=3291",
-"text": "This flask holds a pressurized red-brown gas flecked with bits of sublimated crystal. You gain the listed item bonus to attack rolls. When the bomb explodes, it deals the listed piercing damage and piercing splash damage as the mixture suddenly turns into solid crystals flying at high speeds. On a hit, the target takes 1 persistent bleed damage from the crystals embedded in its flesh. As long as the bleed damage persists, the target also takes a –5-foot penalty to its speed. The target can spend an Interact action to remove the crystals, reducing the DC to stop the bleeding."
+"text": "This flask holds a pressurized red-brown gas flecked with bits of sublimated crystal. You gain the listed item bonus to attack rolls. When the bomb explodes, it deals the listed piercing damage and piercing splash damage as the mixture suddenly turns into solid crystals flying at high speeds. On a hit, the target takes 1 persistent bleed damage from the crystals embedded in its flesh. As long as the bleed damage persists, the target also takes a –5-foot penalty to its speed. The target can spend an Interact action to remove the crystals, reducing the DC to stop the bleeding.",
+"version": "The item bonus is +2. The bomb deals 3d4 piercing damage and 5 piercing splash damage."
 },
 {
 "id": "gear-crystal-shards-major-3291",
@@ -1716,7 +1881,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The item bonus is +3. The bomb deals 4d4 piercing damage and 6 piercing splash damage.",
 "url": "/Equipment.aspx?ID=3291",
-"text": "This flask holds a pressurized red-brown gas flecked with bits of sublimated crystal. You gain the listed item bonus to attack rolls. When the bomb explodes, it deals the listed piercing damage and piercing splash damage as the mixture suddenly turns into solid crystals flying at high speeds. On a hit, the target takes 1 persistent bleed damage from the crystals embedded in its flesh. As long as the bleed damage persists, the target also takes a –5-foot penalty to its speed. The target can spend an Interact action to remove the crystals, reducing the DC to stop the bleeding."
+"text": "This flask holds a pressurized red-brown gas flecked with bits of sublimated crystal. You gain the listed item bonus to attack rolls. When the bomb explodes, it deals the listed piercing damage and piercing splash damage as the mixture suddenly turns into solid crystals flying at high speeds. On a hit, the target takes 1 persistent bleed damage from the crystals embedded in its flesh. As long as the bleed damage persists, the target also takes a –5-foot penalty to its speed. The target can spend an Interact action to remove the crystals, reducing the DC to stop the bleeding.",
+"version": "The item bonus is +3. The bomb deals 4d4 piercing damage and 6 piercing splash damage."
 },
 {
 "id": "gear-crystal-shards-moderate-3291",
@@ -1735,7 +1901,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The item bonus is +1. The bomb deals 2d4 piercing damage and 4 piercing splash damage.",
 "url": "/Equipment.aspx?ID=3291",
-"text": "This flask holds a pressurized red-brown gas flecked with bits of sublimated crystal. You gain the listed item bonus to attack rolls. When the bomb explodes, it deals the listed piercing damage and piercing splash damage as the mixture suddenly turns into solid crystals flying at high speeds. On a hit, the target takes 1 persistent bleed damage from the crystals embedded in its flesh. As long as the bleed damage persists, the target also takes a –5-foot penalty to its speed. The target can spend an Interact action to remove the crystals, reducing the DC to stop the bleeding."
+"text": "This flask holds a pressurized red-brown gas flecked with bits of sublimated crystal. You gain the listed item bonus to attack rolls. When the bomb explodes, it deals the listed piercing damage and piercing splash damage as the mixture suddenly turns into solid crystals flying at high speeds. On a hit, the target takes 1 persistent bleed damage from the crystals embedded in its flesh. As long as the bleed damage persists, the target also takes a –5-foot penalty to its speed. The target can spend an Interact action to remove the crystals, reducing the DC to stop the bleeding.",
+"version": "The item bonus is +1. The bomb deals 2d4 piercing damage and 4 piercing splash damage."
 },
 {
 "id": "gear-cytillesh-oil-3330",
@@ -1770,7 +1937,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The duration is 24 hours.",
 "url": "/Equipment.aspx?ID=3305",
-"text": "After you drink this elixir, your sight becomes sharper in darkness. You gain darkvision for the listed duration."
+"text": "After you drink this elixir, your sight becomes sharper in darkness. You gain darkvision for the listed duration.",
+"version": "The duration is 24 hours."
 },
 {
 "id": "gear-darkvision-elixir-lesser-3305",
@@ -1787,7 +1955,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The duration is 10 minutes.",
 "url": "/Equipment.aspx?ID=3305",
-"text": "After you drink this elixir, your sight becomes sharper in darkness. You gain darkvision for the listed duration."
+"text": "After you drink this elixir, your sight becomes sharper in darkness. You gain darkvision for the listed duration.",
+"version": "The duration is 10 minutes."
 },
 {
 "id": "gear-darkvision-elixir-moderate-3305",
@@ -1804,7 +1973,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The duration is 1 hour.",
 "url": "/Equipment.aspx?ID=3305",
-"text": "After you drink this elixir, your sight becomes sharper in darkness. You gain darkvision for the listed duration."
+"text": "After you drink this elixir, your sight becomes sharper in darkness. You gain darkvision for the listed duration.",
+"version": "The duration is 1 hour."
 },
 {
 "id": "gear-deathcap-powder-2896",
@@ -1825,6 +1995,24 @@ export const items: ItemDef[] = [
 "text": "The toxic deathcap mushroom can be dried, ground, and treated to form a flavorless powder with accelerated effects. **Saving Throw** DC 33 Fortitude; **Onset** 10 minutes; **Maximum Duration** 6 minutes; **Stage 1** 7d8 poison damage (1 minute); **Stage 2** 9d6 poison damage and sickened 2 (1 minute); **Stage 3** 8d10 poison damage and sickened 3 (1 minute)"
 },
 {
+"id": "gear-deathcap-powder-3331",
+"name": "Deathcap Powder",
+"kind": "gear",
+"price": 45000,
+"bulk": 0.1,
+"level": 13,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Ingested",
+"Poison"
+],
+"summary": "The toxic deathcap mushroom can be dried, ground, and treated to form a flavorless powder with accelerated effects. Saving Throw DC 33 Fortitude;…",
+"url": "/Equipment.aspx?ID=3331",
+"text": "The toxic deathcap mushroom can be dried, ground, and treated to form a flavorless powder with accelerated effects.\n**Saving Throw** DC 33 Fortitude; **Onset** 10 minutes; **Maximum Duration** 6 minutes; **Stage 1** 7d8 poison damage (1 minute); **Stage 2** 9d6 poison damage and sickened 2 (1 minute); **Stage 3** 8d10 poison damage and sickened 3 (1 minute)"
+},
+{
 "id": "gear-drakeheart-mutagen-greater-3317",
 "name": "Drakeheart Mutagen (Greater)",
 "kind": "gear",
@@ -1841,7 +2029,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The item bonus to AC is +6, the item bonus to Perception is +3, and the duration is 1 hour or until you use Final Surge, whichever comes first.",
 "url": "/Equipment.aspx?ID=3317",
-"text": "Your skin grows scales like a drake, and your eyesight become sharp and your pupils slitted, but your mind and reflexes slow.\n**Benefit** You gain the listed bonus to AC, a Dexterity cap of +2 (as usual, use your lowest Dexterity cap if you have more than one), and an item bonus to Perception checks. If you're wearing armor, you still calculate your proficiency bonus to AC based on your proficiency in the armor you're wearing, even if the drakeheart mutagen has a higher item bonus. You also gain the Final Surge action.\n**Activate—Final Surge** ; **Effect** You Stride twice. The drakeheart mutagen's duration ends.\n**Drawback** You take a –1 penalty to Will saves, Reflex saves, and all skill checks to Recall Knowledge."
+"text": "Your skin grows scales like a drake, and your eyesight become sharp and your pupils slitted, but your mind and reflexes slow.\n**Benefit** You gain the listed bonus to AC, a Dexterity cap of +2 (as usual, use your lowest Dexterity cap if you have more than one), and an item bonus to Perception checks. If you're wearing armor, you still calculate your proficiency bonus to AC based on your proficiency in the armor you're wearing, even if the drakeheart mutagen has a higher item bonus. You also gain the Final Surge action.\n**Activate—Final Surge** ; **Effect** You Stride twice. The drakeheart mutagen's duration ends.\n**Drawback** You take a –1 penalty to Will saves, Reflex saves, and all skill checks to Recall Knowledge.",
+"version": "The item bonus to AC is +6, the item bonus to Perception is +3, and the duration is 1 hour or until you use Final Surge, whichever comes first."
 },
 {
 "id": "gear-drakeheart-mutagen-lesser-3317",
@@ -1860,7 +2049,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The item bonus to AC is +4, the item bonus to Perception is +1, and the duration is 1 minute or until you use Final Surge, whichever comes first.",
 "url": "/Equipment.aspx?ID=3317",
-"text": "Your skin grows scales like a drake, and your eyesight become sharp and your pupils slitted, but your mind and reflexes slow.\n**Benefit** You gain the listed bonus to AC, a Dexterity cap of +2 (as usual, use your lowest Dexterity cap if you have more than one), and an item bonus to Perception checks. If you're wearing armor, you still calculate your proficiency bonus to AC based on your proficiency in the armor you're wearing, even if the drakeheart mutagen has a higher item bonus. You also gain the Final Surge action.\n**Activate—Final Surge** ; **Effect** You Stride twice. The drakeheart mutagen's duration ends.\n**Drawback** You take a –1 penalty to Will saves, Reflex saves, and all skill checks to Recall Knowledge."
+"text": "Your skin grows scales like a drake, and your eyesight become sharp and your pupils slitted, but your mind and reflexes slow.\n**Benefit** You gain the listed bonus to AC, a Dexterity cap of +2 (as usual, use your lowest Dexterity cap if you have more than one), and an item bonus to Perception checks. If you're wearing armor, you still calculate your proficiency bonus to AC based on your proficiency in the armor you're wearing, even if the drakeheart mutagen has a higher item bonus. You also gain the Final Surge action.\n**Activate—Final Surge** ; **Effect** You Stride twice. The drakeheart mutagen's duration ends.\n**Drawback** You take a –1 penalty to Will saves, Reflex saves, and all skill checks to Recall Knowledge.",
+"version": "The item bonus to AC is +4, the item bonus to Perception is +1, and the duration is 1 minute or until you use Final Surge, whichever comes first."
 },
 {
 "id": "gear-drakeheart-mutagen-major-3317",
@@ -1879,7 +2069,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The item bonus to AC is +7, the item bonus to Perception is +4, and the duration is 1 hour or until you use Final Surge, whichever comes first.",
 "url": "/Equipment.aspx?ID=3317",
-"text": "Your skin grows scales like a drake, and your eyesight become sharp and your pupils slitted, but your mind and reflexes slow.\n**Benefit** You gain the listed bonus to AC, a Dexterity cap of +2 (as usual, use your lowest Dexterity cap if you have more than one), and an item bonus to Perception checks. If you're wearing armor, you still calculate your proficiency bonus to AC based on your proficiency in the armor you're wearing, even if the drakeheart mutagen has a higher item bonus. You also gain the Final Surge action.\n**Activate—Final Surge** ; **Effect** You Stride twice. The drakeheart mutagen's duration ends.\n**Drawback** You take a –1 penalty to Will saves, Reflex saves, and all skill checks to Recall Knowledge."
+"text": "Your skin grows scales like a drake, and your eyesight become sharp and your pupils slitted, but your mind and reflexes slow.\n**Benefit** You gain the listed bonus to AC, a Dexterity cap of +2 (as usual, use your lowest Dexterity cap if you have more than one), and an item bonus to Perception checks. If you're wearing armor, you still calculate your proficiency bonus to AC based on your proficiency in the armor you're wearing, even if the drakeheart mutagen has a higher item bonus. You also gain the Final Surge action.\n**Activate—Final Surge** ; **Effect** You Stride twice. The drakeheart mutagen's duration ends.\n**Drawback** You take a –1 penalty to Will saves, Reflex saves, and all skill checks to Recall Knowledge.",
+"version": "The item bonus to AC is +7, the item bonus to Perception is +4, and the duration is 1 hour or until you use Final Surge, whichever comes first."
 },
 {
 "id": "gear-drakeheart-mutagen-moderate-3317",
@@ -1898,7 +2089,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The item bonus to AC is +5, the item bonus to Perception is +2, and the duration is 10 minutes or until you use Final Surge, whichever comes first.",
 "url": "/Equipment.aspx?ID=3317",
-"text": "Your skin grows scales like a drake, and your eyesight become sharp and your pupils slitted, but your mind and reflexes slow.\n**Benefit** You gain the listed bonus to AC, a Dexterity cap of +2 (as usual, use your lowest Dexterity cap if you have more than one), and an item bonus to Perception checks. If you're wearing armor, you still calculate your proficiency bonus to AC based on your proficiency in the armor you're wearing, even if the drakeheart mutagen has a higher item bonus. You also gain the Final Surge action.\n**Activate—Final Surge** ; **Effect** You Stride twice. The drakeheart mutagen's duration ends.\n**Drawback** You take a –1 penalty to Will saves, Reflex saves, and all skill checks to Recall Knowledge."
+"text": "Your skin grows scales like a drake, and your eyesight become sharp and your pupils slitted, but your mind and reflexes slow.\n**Benefit** You gain the listed bonus to AC, a Dexterity cap of +2 (as usual, use your lowest Dexterity cap if you have more than one), and an item bonus to Perception checks. If you're wearing armor, you still calculate your proficiency bonus to AC based on your proficiency in the armor you're wearing, even if the drakeheart mutagen has a higher item bonus. You also gain the Final Surge action.\n**Activate—Final Surge** ; **Effect** You Stride twice. The drakeheart mutagen's duration ends.\n**Drawback** You take a –1 penalty to Will saves, Reflex saves, and all skill checks to Recall Knowledge.",
+"version": "The item bonus to AC is +5, the item bonus to Perception is +2, and the duration is 10 minutes or until you use Final Surge, whichever comes first."
 },
 {
 "id": "gear-dread-ampoule-greater-3292",
@@ -1920,7 +2112,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +2 item bonus to attack rolls. The bomb deals 3d6 mental damage and 3 mental splash damage.",
 "url": "/Equipment.aspx?ID=3292",
-"text": "This flask is filled with a murky purple gas that briefly interferes with normal brain activity. A dread ampoule deals the listed mental damage and mental splash damage. On a hit, the target becomes frightened 1, or frightened 2 on a critical hit. Many types also grant an item bonus to attack rolls."
+"text": "This flask is filled with a murky purple gas that briefly interferes with normal brain activity. A dread ampoule deals the listed mental damage and mental splash damage. On a hit, the target becomes frightened 1, or frightened 2 on a critical hit. Many types also grant an item bonus to attack rolls.",
+"version": "You gain a +2 item bonus to attack rolls. The bomb deals 3d6 mental damage and 3 mental splash damage."
 },
 {
 "id": "gear-dread-ampoule-lesser-3292",
@@ -1942,7 +2135,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bomb deals 1d6 mental damage and 1 mental splash damage.",
 "url": "/Equipment.aspx?ID=3292",
-"text": "This flask is filled with a murky purple gas that briefly interferes with normal brain activity. A dread ampoule deals the listed mental damage and mental splash damage. On a hit, the target becomes frightened 1, or frightened 2 on a critical hit. Many types also grant an item bonus to attack rolls."
+"text": "This flask is filled with a murky purple gas that briefly interferes with normal brain activity. A dread ampoule deals the listed mental damage and mental splash damage. On a hit, the target becomes frightened 1, or frightened 2 on a critical hit. Many types also grant an item bonus to attack rolls.",
+"version": "The bomb deals 1d6 mental damage and 1 mental splash damage."
 },
 {
 "id": "gear-dread-ampoule-major-3292",
@@ -1964,7 +2158,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +3 item bonus to attack rolls. The bomb deals 4d6 mental damage and 4 mental splash damage.",
 "url": "/Equipment.aspx?ID=3292",
-"text": "This flask is filled with a murky purple gas that briefly interferes with normal brain activity. A dread ampoule deals the listed mental damage and mental splash damage. On a hit, the target becomes frightened 1, or frightened 2 on a critical hit. Many types also grant an item bonus to attack rolls."
+"text": "This flask is filled with a murky purple gas that briefly interferes with normal brain activity. A dread ampoule deals the listed mental damage and mental splash damage. On a hit, the target becomes frightened 1, or frightened 2 on a critical hit. Many types also grant an item bonus to attack rolls.",
+"version": "You gain a +3 item bonus to attack rolls. The bomb deals 4d6 mental damage and 4 mental splash damage."
 },
 {
 "id": "gear-dread-ampoule-moderate-3292",
@@ -1986,7 +2181,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +1 item bonus to attack rolls. The bomb deals 2d6 mental damage and 2 mental splash damage.",
 "url": "/Equipment.aspx?ID=3292",
-"text": "This flask is filled with a murky purple gas that briefly interferes with normal brain activity. A dread ampoule deals the listed mental damage and mental splash damage. On a hit, the target becomes frightened 1, or frightened 2 on a critical hit. Many types also grant an item bonus to attack rolls."
+"text": "This flask is filled with a murky purple gas that briefly interferes with normal brain activity. A dread ampoule deals the listed mental damage and mental splash damage. On a hit, the target becomes frightened 1, or frightened 2 on a critical hit. Many types also grant an item bonus to attack rolls.",
+"version": "You gain a +1 item bonus to attack rolls. The bomb deals 2d6 mental damage and 2 mental splash damage."
 },
 {
 "id": "gear-eagle-eye-elixir-greater-3306",
@@ -2003,7 +2199,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +3, or +4 to find secret doors and traps.",
 "url": "/Equipment.aspx?ID=3306",
-"text": "After you drink this elixir, you notice subtle visual details. For the next hour, you gain an item bonus to Perception checks that's greater when attempting to find secret doors and traps."
+"text": "After you drink this elixir, you notice subtle visual details. For the next hour, you gain an item bonus to Perception checks that's greater when attempting to find secret doors and traps.",
+"version": "The bonus is +3, or +4 to find secret doors and traps."
 },
 {
 "id": "gear-eagle-eye-elixir-lesser-3306",
@@ -2020,7 +2217,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +1, or +2 to find secret doors and traps.",
 "url": "/Equipment.aspx?ID=3306",
-"text": "After you drink this elixir, you notice subtle visual details. For the next hour, you gain an item bonus to Perception checks that's greater when attempting to find secret doors and traps."
+"text": "After you drink this elixir, you notice subtle visual details. For the next hour, you gain an item bonus to Perception checks that's greater when attempting to find secret doors and traps.",
+"version": "The bonus is +1, or +2 to find secret doors and traps."
 },
 {
 "id": "gear-eagle-eye-elixir-major-3306",
@@ -2037,7 +2235,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +3, or +4 to find secret doors and traps. Each time you pass within 10 feet of a secret door or trap, the GM automatically rolls a…",
 "url": "/Equipment.aspx?ID=3306",
-"text": "After you drink this elixir, you notice subtle visual details. For the next hour, you gain an item bonus to Perception checks that's greater when attempting to find secret doors and traps."
+"text": "After you drink this elixir, you notice subtle visual details. For the next hour, you gain an item bonus to Perception checks that's greater when attempting to find secret doors and traps.",
+"version": "The bonus is +3, or +4 to find secret doors and traps. Each time you pass within 10 feet of a secret door or trap, the GM automatically rolls a secret check for you to find it."
 },
 {
 "id": "gear-eagle-eye-elixir-moderate-3306",
@@ -2054,7 +2253,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +2, or +3 to find secret doors and traps.",
 "url": "/Equipment.aspx?ID=3306",
-"text": "After you drink this elixir, you notice subtle visual details. For the next hour, you gain an item bonus to Perception checks that's greater when attempting to find secret doors and traps."
+"text": "After you drink this elixir, you notice subtle visual details. For the next hour, you gain an item bonus to Perception checks that's greater when attempting to find secret doors and traps.",
+"version": "The bonus is +2, or +3 to find secret doors and traps."
 },
 {
 "id": "gear-elixir-of-gender-transformation-greater-3307",
@@ -2071,7 +2271,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir must be taken once, and changes occur over the course of 6 months.",
 "url": "/Equipment.aspx?ID=3307",
-"text": "This clear, bitter liquid can be ingested to change certain secondary sex characteristics. Different formulations create different changes—for example, one variety might cause the voice to deepen and promote body and facial hair growth, while another might cause fat redistribution around the hips and the growth of breasts. These changes tend to be accompanied by shifting of the fat in the face, sometimes dramatically or sometimes more subtly changing the user's appearance. Changes from this elixir take place gradually over the course of months or years, depending on the type."
+"text": "This clear, bitter liquid can be ingested to change certain secondary sex characteristics. Different formulations create different changes—for example, one variety might cause the voice to deepen and promote body and facial hair growth, while another might cause fat redistribution around the hips and the growth of breasts. These changes tend to be accompanied by shifting of the fat in the face, sometimes dramatically or sometimes more subtly changing the user's appearance. Changes from this elixir take place gradually over the course of months or years, depending on the type.",
+"version": "The elixir must be taken once, and changes occur over the course of 6 months."
 },
 {
 "id": "gear-elixir-of-gender-transformation-lesser-3307",
@@ -2088,7 +2289,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir must be taken every week, and changes occur over the course of a year or more.",
 "url": "/Equipment.aspx?ID=3307",
-"text": "This clear, bitter liquid can be ingested to change certain secondary sex characteristics. Different formulations create different changes—for example, one variety might cause the voice to deepen and promote body and facial hair growth, while another might cause fat redistribution around the hips and the growth of breasts. These changes tend to be accompanied by shifting of the fat in the face, sometimes dramatically or sometimes more subtly changing the user's appearance. Changes from this elixir take place gradually over the course of months or years, depending on the type."
+"text": "This clear, bitter liquid can be ingested to change certain secondary sex characteristics. Different formulations create different changes—for example, one variety might cause the voice to deepen and promote body and facial hair growth, while another might cause fat redistribution around the hips and the growth of breasts. These changes tend to be accompanied by shifting of the fat in the face, sometimes dramatically or sometimes more subtly changing the user's appearance. Changes from this elixir take place gradually over the course of months or years, depending on the type.",
+"version": "The elixir must be taken every week, and changes occur over the course of a year or more."
 },
 {
 "id": "gear-elixir-of-gender-transformation-moderate-3307",
@@ -2105,7 +2307,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir must be taken once a month, and changes occur over the course of a year.",
 "url": "/Equipment.aspx?ID=3307",
-"text": "This clear, bitter liquid can be ingested to change certain secondary sex characteristics. Different formulations create different changes—for example, one variety might cause the voice to deepen and promote body and facial hair growth, while another might cause fat redistribution around the hips and the growth of breasts. These changes tend to be accompanied by shifting of the fat in the face, sometimes dramatically or sometimes more subtly changing the user's appearance. Changes from this elixir take place gradually over the course of months or years, depending on the type."
+"text": "This clear, bitter liquid can be ingested to change certain secondary sex characteristics. Different formulations create different changes—for example, one variety might cause the voice to deepen and promote body and facial hair growth, while another might cause fat redistribution around the hips and the growth of breasts. These changes tend to be accompanied by shifting of the fat in the face, sometimes dramatically or sometimes more subtly changing the user's appearance. Changes from this elixir take place gradually over the course of months or years, depending on the type.",
+"version": "The elixir must be taken once a month, and changes occur over the course of a year."
 },
 {
 "id": "gear-elixir-of-life-greater-3308",
@@ -2123,7 +2326,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir restores 7d6+18 Hit Points, and the bonus is +2.",
 "url": "/Equipment.aspx?ID=3308",
-"text": "Elixirs of life accelerate a living creature's natural healing processes and immune system. Upon drinking this elixir, you regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes."
+"text": "Elixirs of life accelerate a living creature's natural healing processes and immune system. Upon drinking this elixir, you regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes.",
+"version": "The elixir restores 7d6+18 Hit Points, and the bonus is +2."
 },
 {
 "id": "gear-elixir-of-life-lesser-3308",
@@ -2141,7 +2345,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir restores 3d6+6 Hit Points, and the bonus is +1.",
 "url": "/Equipment.aspx?ID=3308",
-"text": "Elixirs of life accelerate a living creature's natural healing processes and immune system. Upon drinking this elixir, you regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes."
+"text": "Elixirs of life accelerate a living creature's natural healing processes and immune system. Upon drinking this elixir, you regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes.",
+"version": "The elixir restores 3d6+6 Hit Points, and the bonus is +1."
 },
 {
 "id": "gear-elixir-of-life-major-3308",
@@ -2159,7 +2364,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir restores 8d6+21 Hit Points, and the bonus is +3.",
 "url": "/Equipment.aspx?ID=3308",
-"text": "Elixirs of life accelerate a living creature's natural healing processes and immune system. Upon drinking this elixir, you regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes."
+"text": "Elixirs of life accelerate a living creature's natural healing processes and immune system. Upon drinking this elixir, you regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes.",
+"version": "The elixir restores 8d6+21 Hit Points, and the bonus is +3."
 },
 {
 "id": "gear-elixir-of-life-minor-3308",
@@ -2177,7 +2383,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir restores 1d6 Hit Points, and the bonus is +1.",
 "url": "/Equipment.aspx?ID=3308",
-"text": "Elixirs of life accelerate a living creature's natural healing processes and immune system. Upon drinking this elixir, you regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes."
+"text": "Elixirs of life accelerate a living creature's natural healing processes and immune system. Upon drinking this elixir, you regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes.",
+"version": "The elixir restores 1d6 Hit Points, and the bonus is +1."
 },
 {
 "id": "gear-elixir-of-life-moderate-3308",
@@ -2195,7 +2402,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir restores 5d6+12 Hit Points, and the bonus is +2.",
 "url": "/Equipment.aspx?ID=3308",
-"text": "Elixirs of life accelerate a living creature's natural healing processes and immune system. Upon drinking this elixir, you regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes."
+"text": "Elixirs of life accelerate a living creature's natural healing processes and immune system. Upon drinking this elixir, you regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes.",
+"version": "The elixir restores 5d6+12 Hit Points, and the bonus is +2."
 },
 {
 "id": "gear-elixir-of-life-true-3308",
@@ -2213,7 +2421,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir restores 10d6+27 Hit Points, and the bonus is +4.",
 "url": "/Equipment.aspx?ID=3308",
-"text": "Elixirs of life accelerate a living creature's natural healing processes and immune system. Upon drinking this elixir, you regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes."
+"text": "Elixirs of life accelerate a living creature's natural healing processes and immune system. Upon drinking this elixir, you regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes.",
+"version": "The elixir restores 10d6+27 Hit Points, and the bonus is +4."
 },
 {
 "id": "gear-elixir-of-rejuvenation-3309",
@@ -2287,6 +2496,24 @@ export const items: ItemDef[] = [
 "text": "The nectar of a night-blooming desert flower attacks a victim's central nervous system and causes feelings of panic. **Saving Throw** DC 21 Fortitude; **Maximum Duration** 6 rounds; **Stage 1** 1d6 poison damage and frightened 1 (1 round); **Stage 2** 1d6 poison damage and frightened 2 (1 round); **Stage 3** 1d6 poison damage and frightened 3 (1 round)"
 },
 {
+"id": "gear-fearflower-nectar-3333",
+"name": "Fearflower Nectar",
+"kind": "gear",
+"price": 1600,
+"bulk": 0.1,
+"level": 4,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Injury",
+"Poison"
+],
+"summary": "The nectar of a night-blooming desert flower attacks a victim's central nervous system and causes feelings of panic. Saving Throw DC 21…",
+"url": "/Equipment.aspx?ID=3333",
+"text": "The nectar of a night-blooming desert flower attacks a victim's central nervous system and causes feelings of panic.\n**Saving Throw** DC 21 Fortitude; **Maximum Duration** 6 rounds; **Stage 1** 1d6 poison damage and frightened 1 (1 round); **Stage 2** 1d6 poison damage and frightened 2 (1 round); **Stage 3** 1d6 poison damage and frightened 3 (1 round)"
+},
+{
 "id": "gear-forensic-dye-3353",
 "name": "Forensic Dye",
 "kind": "gear",
@@ -2319,7 +2546,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +2 item bonus to attack rolls. The bomb deals 3d6 cold damage and 3 cold splash damage, and the target takes a –10-foot penalty.",
 "url": "/Equipment.aspx?ID=3293",
-"text": "The bright blue liquid reagents in this vial rapidly absorb heat when exposed to air. A frost vial deals the listed cold damage and cold splash damage. On a hit, the target takes a status penalty to its Speeds until the end of its next turn. Many types of frost vial also grant an item bonus to attack rolls."
+"text": "The bright blue liquid reagents in this vial rapidly absorb heat when exposed to air. A frost vial deals the listed cold damage and cold splash damage. On a hit, the target takes a status penalty to its Speeds until the end of its next turn. Many types of frost vial also grant an item bonus to attack rolls.",
+"version": "You gain a +2 item bonus to attack rolls. The bomb deals 3d6 cold damage and 3 cold splash damage, and the target takes a –10-foot penalty."
 },
 {
 "id": "gear-frost-vial-lesser-3293",
@@ -2338,7 +2566,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bomb deals 1d6 cold damage and 1 cold splash damage, and the target takes a –5-foot penalty.",
 "url": "/Equipment.aspx?ID=3293",
-"text": "The bright blue liquid reagents in this vial rapidly absorb heat when exposed to air. A frost vial deals the listed cold damage and cold splash damage. On a hit, the target takes a status penalty to its Speeds until the end of its next turn. Many types of frost vial also grant an item bonus to attack rolls."
+"text": "The bright blue liquid reagents in this vial rapidly absorb heat when exposed to air. A frost vial deals the listed cold damage and cold splash damage. On a hit, the target takes a status penalty to its Speeds until the end of its next turn. Many types of frost vial also grant an item bonus to attack rolls.",
+"version": "The bomb deals 1d6 cold damage and 1 cold splash damage, and the target takes a –5-foot penalty."
 },
 {
 "id": "gear-frost-vial-major-3293",
@@ -2357,7 +2586,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +3 item bonus to attack rolls. The bomb deals 4d6 cold damage and 4 cold splash damage, and the target takes a –15-foot penalty.",
 "url": "/Equipment.aspx?ID=3293",
-"text": "The bright blue liquid reagents in this vial rapidly absorb heat when exposed to air. A frost vial deals the listed cold damage and cold splash damage. On a hit, the target takes a status penalty to its Speeds until the end of its next turn. Many types of frost vial also grant an item bonus to attack rolls."
+"text": "The bright blue liquid reagents in this vial rapidly absorb heat when exposed to air. A frost vial deals the listed cold damage and cold splash damage. On a hit, the target takes a status penalty to its Speeds until the end of its next turn. Many types of frost vial also grant an item bonus to attack rolls.",
+"version": "You gain a +3 item bonus to attack rolls. The bomb deals 4d6 cold damage and 4 cold splash damage, and the target takes a –15-foot penalty."
 },
 {
 "id": "gear-frost-vial-moderate-3293",
@@ -2376,7 +2606,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +1 item bonus to attack rolls. The bomb deals 2d6 cold damage and 2 cold splash damage, and the target takes a –10-foot penalty.",
 "url": "/Equipment.aspx?ID=3293",
-"text": "The bright blue liquid reagents in this vial rapidly absorb heat when exposed to air. A frost vial deals the listed cold damage and cold splash damage. On a hit, the target takes a status penalty to its Speeds until the end of its next turn. Many types of frost vial also grant an item bonus to attack rolls."
+"text": "The bright blue liquid reagents in this vial rapidly absorb heat when exposed to air. A frost vial deals the listed cold damage and cold splash damage. On a hit, the target takes a status penalty to its Speeds until the end of its next turn. Many types of frost vial also grant an item bonus to attack rolls.",
+"version": "You gain a +1 item bonus to attack rolls. The bomb deals 2d6 cold damage and 2 cold splash damage, and the target takes a –10-foot penalty."
 },
 {
 "id": "gear-ghost-charge-greater-3294",
@@ -2395,7 +2626,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +2 item bonus to attack rolls. The bomb deals 3d8 vitality damage and 3 vitality splash damage, and the target is enfeebled 2 until the…",
 "url": "/Equipment.aspx?ID=3294",
-"text": "These spring-loaded metal canisters contain a mixture of chemicals and salts that drain and disintegrate nearby undead creatures. A ghost charge deals the listed vitality damage and splash damage, though as usual for vitality damage, this damage harms only undead and creatures with void healing. Ghost charges are designed to explode even on contact with a spiritual substance, making them ideal for damaging incorporeal undead. A primary target that takes damage from a ghost charge becomes enfeebled until the start of your next turn. Many types grant an item bonus to attack rolls."
+"text": "These spring-loaded metal canisters contain a mixture of chemicals and salts that drain and disintegrate nearby undead creatures. A ghost charge deals the listed vitality damage and splash damage, though as usual for vitality damage, this damage harms only undead and creatures with void healing. Ghost charges are designed to explode even on contact with a spiritual substance, making them ideal for damaging incorporeal undead. A primary target that takes damage from a ghost charge becomes enfeebled until the start of your next turn. Many types grant an item bonus to attack rolls.",
+"version": "You gain a +2 item bonus to attack rolls. The bomb deals 3d8 vitality damage and 3 vitality splash damage, and the target is enfeebled 2 until the start of your next turn."
 },
 {
 "id": "gear-ghost-charge-lesser-3294",
@@ -2414,7 +2646,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bomb deals 1d8 vitality damage and 1 vitality splash damage, and the target is enfeebled 1 until the start of your next turn.",
 "url": "/Equipment.aspx?ID=3294",
-"text": "These spring-loaded metal canisters contain a mixture of chemicals and salts that drain and disintegrate nearby undead creatures. A ghost charge deals the listed vitality damage and splash damage, though as usual for vitality damage, this damage harms only undead and creatures with void healing. Ghost charges are designed to explode even on contact with a spiritual substance, making them ideal for damaging incorporeal undead. A primary target that takes damage from a ghost charge becomes enfeebled until the start of your next turn. Many types grant an item bonus to attack rolls."
+"text": "These spring-loaded metal canisters contain a mixture of chemicals and salts that drain and disintegrate nearby undead creatures. A ghost charge deals the listed vitality damage and splash damage, though as usual for vitality damage, this damage harms only undead and creatures with void healing. Ghost charges are designed to explode even on contact with a spiritual substance, making them ideal for damaging incorporeal undead. A primary target that takes damage from a ghost charge becomes enfeebled until the start of your next turn. Many types grant an item bonus to attack rolls.",
+"version": "The bomb deals 1d8 vitality damage and 1 vitality splash damage, and the target is enfeebled 1 until the start of your next turn."
 },
 {
 "id": "gear-ghost-charge-major-3294",
@@ -2433,7 +2666,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +3 item bonus to attack rolls. The bomb deals 4d8 vitality damage and 4 vitality splash damage, and the target is enfeebled 2 until the…",
 "url": "/Equipment.aspx?ID=3294",
-"text": "These spring-loaded metal canisters contain a mixture of chemicals and salts that drain and disintegrate nearby undead creatures. A ghost charge deals the listed vitality damage and splash damage, though as usual for vitality damage, this damage harms only undead and creatures with void healing. Ghost charges are designed to explode even on contact with a spiritual substance, making them ideal for damaging incorporeal undead. A primary target that takes damage from a ghost charge becomes enfeebled until the start of your next turn. Many types grant an item bonus to attack rolls."
+"text": "These spring-loaded metal canisters contain a mixture of chemicals and salts that drain and disintegrate nearby undead creatures. A ghost charge deals the listed vitality damage and splash damage, though as usual for vitality damage, this damage harms only undead and creatures with void healing. Ghost charges are designed to explode even on contact with a spiritual substance, making them ideal for damaging incorporeal undead. A primary target that takes damage from a ghost charge becomes enfeebled until the start of your next turn. Many types grant an item bonus to attack rolls.",
+"version": "You gain a +3 item bonus to attack rolls. The bomb deals 4d8 vitality damage and 4 vitality splash damage, and the target is enfeebled 2 until the start of your next turn."
 },
 {
 "id": "gear-ghost-charge-moderate-3294",
@@ -2452,7 +2686,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +1 item bonus to attack rolls. The bomb deals 2d8 vitality damage and 2 vitality splash damage, and the target is enfeebled 1 until the…",
 "url": "/Equipment.aspx?ID=3294",
-"text": "These spring-loaded metal canisters contain a mixture of chemicals and salts that drain and disintegrate nearby undead creatures. A ghost charge deals the listed vitality damage and splash damage, though as usual for vitality damage, this damage harms only undead and creatures with void healing. Ghost charges are designed to explode even on contact with a spiritual substance, making them ideal for damaging incorporeal undead. A primary target that takes damage from a ghost charge becomes enfeebled until the start of your next turn. Many types grant an item bonus to attack rolls."
+"text": "These spring-loaded metal canisters contain a mixture of chemicals and salts that drain and disintegrate nearby undead creatures. A ghost charge deals the listed vitality damage and splash damage, though as usual for vitality damage, this damage harms only undead and creatures with void healing. Ghost charges are designed to explode even on contact with a spiritual substance, making them ideal for damaging incorporeal undead. A primary target that takes damage from a ghost charge becomes enfeebled until the start of your next turn. Many types grant an item bonus to attack rolls.",
+"version": "You gain a +1 item bonus to attack rolls. The bomb deals 2d8 vitality damage and 2 vitality splash damage, and the target is enfeebled 1 until the start of your next turn."
 },
 {
 "id": "gear-ghost-ink-3354",
@@ -2489,6 +2724,24 @@ export const items: ItemDef[] = [
 "text": "Giant centipede venom causes severe muscle stiffness. **Saving Throw** DC 17 Fortitude; **Maximum Duration** 6 rounds; **Stage 1** 1d4 poison damage (1 round); **Stage 2** 1d4 poison damage and fatigued (1 round); **Stage 3** 1d4 poison damage, clumsy 1, and fatigued (1 round)"
 },
 {
+"id": "gear-giant-centipede-venom-3334",
+"name": "Giant Centipede Venom",
+"kind": "gear",
+"price": 400,
+"bulk": 0.1,
+"level": 1,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Injury",
+"Poison"
+],
+"summary": "Giant centipede venom causes severe muscle stiffness and general fatigue. Saving Throw DC 17 Fortitude; Maximum Duration 6 rounds; Stage 1…",
+"url": "/Equipment.aspx?ID=3334",
+"text": "Giant centipede venom causes severe muscle stiffness and general fatigue.\n**Saving Throw** DC 17 Fortitude; **Maximum Duration** 6 rounds; **Stage 1** 1d4 poison damage (1 round); **Stage 2** 1d4 poison damage and fatigued (1 round); **Stage 3** 1d4 poison damage, clumsy 1, and fatigued (1 round)"
+},
+{
 "id": "gear-giant-scorpion-venom-2899",
 "name": "Giant Scorpion Venom",
 "kind": "gear",
@@ -2505,6 +2758,24 @@ export const items: ItemDef[] = [
 "summary": "Scorpion venom is excruciating and its effects are somewhat debilitating. Saving Throw DC 22 Fortitude; Maximum Duration 6 rounds; Stage 1 2d6…",
 "url": "/Equipment.aspx?ID=2899",
 "text": "Scorpion venom is excruciating and its effects are somewhat debilitating. **Saving Throw** DC 22 Fortitude; **Maximum Duration** 6 rounds; **Stage 1** 2d6 poison damage and enfeebled 1 (1 round); **Stage 2** 2d8 poison damage and enfeebled 1 (1 round); **Stage 3** 2d10 poison damage and enfeebled 2 (1 round)"
+},
+{
+"id": "gear-giant-scorpion-venom-3335",
+"name": "Giant Scorpion Venom",
+"kind": "gear",
+"price": 4000,
+"bulk": 0.1,
+"level": 6,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Injury",
+"Poison"
+],
+"summary": "The venom of a giant scorpion is excruciating and its effects are somewhat debilitating. Saving Throw DC 22 Fortitude; Maximum Duration 6…",
+"url": "/Equipment.aspx?ID=3335",
+"text": "The venom of a giant scorpion is excruciating and its effects are somewhat debilitating.\n**Saving Throw** DC 22 Fortitude; **Maximum Duration** 6 rounds; **Stage 1** 2d6 poison damage and enfeebled 1 (1 round); **Stage 2** 2d8 poison damage and enfeebled 1 (1 round); **Stage 3** 2d10 poison damage and enfeebled 2 (1 round)"
 },
 {
 "id": "gear-glow-rod-2910",
@@ -2524,6 +2795,22 @@ export const items: ItemDef[] = [
 "text": "This 1-foot-long, gold-tipped rod glows after it's struck on a hard surface. For the next 6 hours, it sheds bright light in a 20-foot radius (and dim light to the next 40 feet)."
 },
 {
+"id": "gear-glow-rod-3355",
+"name": "Glow Rod",
+"kind": "gear",
+"price": 300,
+"bulk": 0.1,
+"level": 1,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable"
+],
+"summary": "This 1-foot-long, gold-tipped rod glows after it's struck on a hard surface. For the next 6 hours, it sheds bright light in a 20-foot radius (and dim…",
+"url": "/Equipment.aspx?ID=3355",
+"text": "This 1-foot-long, gold-tipped rod glows after it's struck on a hard surface. For the next 6 hours, it sheds bright light in a 20-foot radius (and dim light to the next 40 feet)."
+},
+{
 "id": "gear-glue-bomb-greater-3295",
 "name": "Glue Bomb (Greater)",
 "kind": "gear",
@@ -2538,7 +2825,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +2 item bonus to attack rolls. The target takes a –15-foot penalty, and the Escape DC is 28.",
 "url": "/Equipment.aspx?ID=3295",
-"text": "A glue bomb is a harmless explosive mechanism bursting with sticky substances. When you hit a creature with a glue bomb, that creature takes a status penalty to its Speeds for 1 minute. Many types of glue bomb also grant an item bonus to attack rolls. On a critical hit, a creature in contact with a solid surface becomes stuck to the surface and immobilized for 1 round, and a creature flying via wings has its wings tangled, causing it to fall safely to the ground and become unable to Fly again for 1 round. Glue bombs aren't effective when used on a creature that's in water. The target can end any effects by Escaping or spending a total of 3 manipulate actions to carefully remove the sticky substances. These manipulate actions don't have to be consecutive, and other creatures can provide the actions as well."
+"text": "A glue bomb is a harmless explosive mechanism bursting with sticky substances. When you hit a creature with a glue bomb, that creature takes a status penalty to its Speeds for 1 minute. Many types of glue bomb also grant an item bonus to attack rolls. On a critical hit, a creature in contact with a solid surface becomes stuck to the surface and immobilized for 1 round, and a creature flying via wings has its wings tangled, causing it to fall safely to the ground and become unable to Fly again for 1 round. Glue bombs aren't effective when used on a creature that's in water. The target can end any effects by Escaping or spending a total of 3 manipulate actions to carefully remove the sticky substances. These manipulate actions don't have to be consecutive, and other creatures can provide the actions as well.",
+"version": "You gain a +2 item bonus to attack rolls. The target takes a –15-foot penalty, and the Escape DC is 28."
 },
 {
 "id": "gear-glue-bomb-lesser-3295",
@@ -2555,7 +2843,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The target takes a –10-foot penalty, and the Escape DC is 17.",
 "url": "/Equipment.aspx?ID=3295",
-"text": "A glue bomb is a harmless explosive mechanism bursting with sticky substances. When you hit a creature with a glue bomb, that creature takes a status penalty to its Speeds for 1 minute. Many types of glue bomb also grant an item bonus to attack rolls. On a critical hit, a creature in contact with a solid surface becomes stuck to the surface and immobilized for 1 round, and a creature flying via wings has its wings tangled, causing it to fall safely to the ground and become unable to Fly again for 1 round. Glue bombs aren't effective when used on a creature that's in water. The target can end any effects by Escaping or spending a total of 3 manipulate actions to carefully remove the sticky substances. These manipulate actions don't have to be consecutive, and other creatures can provide the actions as well."
+"text": "A glue bomb is a harmless explosive mechanism bursting with sticky substances. When you hit a creature with a glue bomb, that creature takes a status penalty to its Speeds for 1 minute. Many types of glue bomb also grant an item bonus to attack rolls. On a critical hit, a creature in contact with a solid surface becomes stuck to the surface and immobilized for 1 round, and a creature flying via wings has its wings tangled, causing it to fall safely to the ground and become unable to Fly again for 1 round. Glue bombs aren't effective when used on a creature that's in water. The target can end any effects by Escaping or spending a total of 3 manipulate actions to carefully remove the sticky substances. These manipulate actions don't have to be consecutive, and other creatures can provide the actions as well.",
+"version": "The target takes a –10-foot penalty, and the Escape DC is 17."
 },
 {
 "id": "gear-glue-bomb-major-3295",
@@ -2572,7 +2861,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +3 item bonus to attack rolls. The target takes a –20-foot penalty, and the Escape DC is 37.",
 "url": "/Equipment.aspx?ID=3295",
-"text": "A glue bomb is a harmless explosive mechanism bursting with sticky substances. When you hit a creature with a glue bomb, that creature takes a status penalty to its Speeds for 1 minute. Many types of glue bomb also grant an item bonus to attack rolls. On a critical hit, a creature in contact with a solid surface becomes stuck to the surface and immobilized for 1 round, and a creature flying via wings has its wings tangled, causing it to fall safely to the ground and become unable to Fly again for 1 round. Glue bombs aren't effective when used on a creature that's in water. The target can end any effects by Escaping or spending a total of 3 manipulate actions to carefully remove the sticky substances. These manipulate actions don't have to be consecutive, and other creatures can provide the actions as well."
+"text": "A glue bomb is a harmless explosive mechanism bursting with sticky substances. When you hit a creature with a glue bomb, that creature takes a status penalty to its Speeds for 1 minute. Many types of glue bomb also grant an item bonus to attack rolls. On a critical hit, a creature in contact with a solid surface becomes stuck to the surface and immobilized for 1 round, and a creature flying via wings has its wings tangled, causing it to fall safely to the ground and become unable to Fly again for 1 round. Glue bombs aren't effective when used on a creature that's in water. The target can end any effects by Escaping or spending a total of 3 manipulate actions to carefully remove the sticky substances. These manipulate actions don't have to be consecutive, and other creatures can provide the actions as well.",
+"version": "You gain a +3 item bonus to attack rolls. The target takes a –20-foot penalty, and the Escape DC is 37."
 },
 {
 "id": "gear-glue-bomb-moderate-3295",
@@ -2589,7 +2879,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You gain a +1 item bonus to attack rolls. The target takes a –15-foot penalty, and the Escape DC is 19.",
 "url": "/Equipment.aspx?ID=3295",
-"text": "A glue bomb is a harmless explosive mechanism bursting with sticky substances. When you hit a creature with a glue bomb, that creature takes a status penalty to its Speeds for 1 minute. Many types of glue bomb also grant an item bonus to attack rolls. On a critical hit, a creature in contact with a solid surface becomes stuck to the surface and immobilized for 1 round, and a creature flying via wings has its wings tangled, causing it to fall safely to the ground and become unable to Fly again for 1 round. Glue bombs aren't effective when used on a creature that's in water. The target can end any effects by Escaping or spending a total of 3 manipulate actions to carefully remove the sticky substances. These manipulate actions don't have to be consecutive, and other creatures can provide the actions as well."
+"text": "A glue bomb is a harmless explosive mechanism bursting with sticky substances. When you hit a creature with a glue bomb, that creature takes a status penalty to its Speeds for 1 minute. Many types of glue bomb also grant an item bonus to attack rolls. On a critical hit, a creature in contact with a solid surface becomes stuck to the surface and immobilized for 1 round, and a creature flying via wings has its wings tangled, causing it to fall safely to the ground and become unable to Fly again for 1 round. Glue bombs aren't effective when used on a creature that's in water. The target can end any effects by Escaping or spending a total of 3 manipulate actions to carefully remove the sticky substances. These manipulate actions don't have to be consecutive, and other creatures can provide the actions as well.",
+"version": "You gain a +1 item bonus to attack rolls. The target takes a –15-foot penalty, and the Escape DC is 19."
 },
 {
 "id": "gear-graveroot-2900",
@@ -2610,6 +2901,24 @@ export const items: ItemDef[] = [
 "text": "The opaque white sap from the graveroot shrub clouds the mind. **Saving Throw** DC 19 Fortitude; **Maximum Duration** 4 rounds; **Stage 1** 1d8 poison damage (1 round); **Stage 2** 1d10 poison damage and stupefied 1 (1 round); **Stage 3** 2d6 poison damage and stupefied 2 (1 round)"
 },
 {
+"id": "gear-graveroot-3336",
+"name": "Graveroot",
+"kind": "gear",
+"price": 1000,
+"bulk": 0.1,
+"level": 3,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Injury",
+"Poison"
+],
+"summary": "The opaque white sap from the graveroot shrub clouds the mind. Saving Throw DC 19 Fortitude; Maximum Duration 4 rounds; Stage 1 1d8 poison…",
+"url": "/Equipment.aspx?ID=3336",
+"text": "The opaque white sap from the graveroot shrub clouds the mind.\n**Saving Throw** DC 19 Fortitude; **Maximum Duration** 4 rounds; **Stage 1** 1d8 poison damage (1 round); **Stage 2** 1d10 poison damage and stupefied 1 (1 round); Stage 3 2d6 poison damage and stupefied 2 (1 round)"
+},
+{
 "id": "gear-hemlock-2901",
 "name": "Hemlock",
 "kind": "gear",
@@ -2628,6 +2937,24 @@ export const items: ItemDef[] = [
 "text": "Concentrated hemlock is a particularly deadly toxin that halts muscle action—including that of the victim's heart. **Saving Throw** DC 38 Fortitude; **Onset** 30 minutes; **Maximum Duration** 60 minutes; **Stage 1** 16d6 poison damage and enfeebled 2 (10 minutes); **Stage 2** 17d6 poison damage and enfeebled 3 (10 minutes); **Stage 3** 16d6 poison damage and enfeebled 4 (10 minutes)"
 },
 {
+"id": "gear-hemlock-3337",
+"name": "Hemlock",
+"kind": "gear",
+"price": 225000,
+"bulk": 0.1,
+"level": 17,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Ingested",
+"Poison"
+],
+"summary": "Concentrated hemlock is a particularly deadly toxin that halts muscle action—including that of the victim's heart. Saving Throw DC 38 Fortitude;…",
+"url": "/Equipment.aspx?ID=3337",
+"text": "Concentrated hemlock is a particularly deadly toxin that halts muscle action—including that of the victim's heart.\n**Saving Throw** DC 38 Fortitude; **Onset** 30 minutes; **Maximum Duration** 60 minutes; **Stage 1** 16d6 poison damage and enfeebled 2 (10 minutes); **Stage 2** 17d6 poison damage and enfeebled 3 (10 minutes); **Stage 3** 18d6 poison damage and enfeebled 4 (10 minutes)"
+},
+{
 "id": "gear-juggernaut-mutagen-greater-3318",
 "name": "Juggernaut Mutagen (Greater)",
 "kind": "gear",
@@ -2644,7 +2971,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +3, you gain 30 temporary Hit Points, and the duration is 1 hour. When you roll a success on a Fortitude save, you get a critical…",
 "url": "/Equipment.aspx?ID=3318",
-"text": "Your body becomes sturdy and ponderous.\n**Benefit** You gain an item bonus to Fortitude saves and the listed number of temporary Hit Points. Whenever you're at maximum Hit Points for at least 1 minute, you regain the temporary Hit Points.\n**Drawback** You take a –2 penalty to Will saves, Perception checks, and initiative rolls."
+"text": "Your body becomes sturdy and ponderous.\n**Benefit** You gain an item bonus to Fortitude saves and the listed number of temporary Hit Points. Whenever you're at maximum Hit Points for at least 1 minute, you regain the temporary Hit Points.\n**Drawback** You take a –2 penalty to Will saves, Perception checks, and initiative rolls.",
+"version": "The bonus is +3, you gain 30 temporary Hit Points, and the duration is 1 hour. When you roll a success on a Fortitude save, you get a critical success instead."
 },
 {
 "id": "gear-juggernaut-mutagen-lesser-3318",
@@ -2663,7 +2991,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +1, you gain 5 temporary Hit Points, and the duration is 1 minute.",
 "url": "/Equipment.aspx?ID=3318",
-"text": "Your body becomes sturdy and ponderous.\n**Benefit** You gain an item bonus to Fortitude saves and the listed number of temporary Hit Points. Whenever you're at maximum Hit Points for at least 1 minute, you regain the temporary Hit Points.\n**Drawback** You take a –2 penalty to Will saves, Perception checks, and initiative rolls."
+"text": "Your body becomes sturdy and ponderous.\n**Benefit** You gain an item bonus to Fortitude saves and the listed number of temporary Hit Points. Whenever you're at maximum Hit Points for at least 1 minute, you regain the temporary Hit Points.\n**Drawback** You take a –2 penalty to Will saves, Perception checks, and initiative rolls.",
+"version": "The bonus is +1, you gain 5 temporary Hit Points, and the duration is 1 minute."
 },
 {
 "id": "gear-juggernaut-mutagen-major-3318",
@@ -2682,7 +3011,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +4, you gain 45 temporary Hit Points, and the duration is 1 hour. When you roll a success on a Fortitude save, you get a critical…",
 "url": "/Equipment.aspx?ID=3318",
-"text": "Your body becomes sturdy and ponderous.\n**Benefit** You gain an item bonus to Fortitude saves and the listed number of temporary Hit Points. Whenever you're at maximum Hit Points for at least 1 minute, you regain the temporary Hit Points.\n**Drawback** You take a –2 penalty to Will saves, Perception checks, and initiative rolls."
+"text": "Your body becomes sturdy and ponderous.\n**Benefit** You gain an item bonus to Fortitude saves and the listed number of temporary Hit Points. Whenever you're at maximum Hit Points for at least 1 minute, you regain the temporary Hit Points.\n**Drawback** You take a –2 penalty to Will saves, Perception checks, and initiative rolls.",
+"version": "The bonus is +4, you gain 45 temporary Hit Points, and the duration is 1 hour. When you roll a success on a Fortitude save, you get a critical success instead, and your critical failures on Fortitude saves become failures instead."
 },
 {
 "id": "gear-juggernaut-mutagen-moderate-3318",
@@ -2701,7 +3031,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +2, you gain 10 temporary Hit Points, and the duration is 10 minutes.",
 "url": "/Equipment.aspx?ID=3318",
-"text": "Your body becomes sturdy and ponderous.\n**Benefit** You gain an item bonus to Fortitude saves and the listed number of temporary Hit Points. Whenever you're at maximum Hit Points for at least 1 minute, you regain the temporary Hit Points.\n**Drawback** You take a –2 penalty to Will saves, Perception checks, and initiative rolls."
+"text": "Your body becomes sturdy and ponderous.\n**Benefit** You gain an item bonus to Fortitude saves and the listed number of temporary Hit Points. Whenever you're at maximum Hit Points for at least 1 minute, you regain the temporary Hit Points.\n**Drawback** You take a –2 penalty to Will saves, Perception checks, and initiative rolls.",
+"version": "The bonus is +2, you gain 10 temporary Hit Points, and the duration is 10 minutes."
 },
 {
 "id": "gear-king-s-sleep-3338",
@@ -2761,6 +3092,27 @@ export const items: ItemDef[] = [
 "text": "Lethargy poison is commonly used in hit-and-run tactics by attackers who want their victims alive; the ambusher retreats until the poison sets in and the victim falls unconscious. Further exposure to lethargy poison does not require the target to attempt additional saving throws; only failing an saving throw against an ongoing exposure can progress its stage. **Saving Throw** DC 18 Fortitude; **Maximum Duration** 4 hours; **Stage 1** slowed 1 (1 round); **Stage 2** slowed 1 (1 minute); **Stage 3** unconscious with no Perception check to wake up (1 round); **Stage 4** unconscious with no Perception check to wake up (1d4 hours)"
 },
 {
+"id": "gear-lethargy-poison-3340",
+"name": "Lethargy Poison",
+"kind": "gear",
+"price": 700,
+"bulk": 0.1,
+"level": 2,
+"rarity": "uncommon",
+"traits": [
+"Alchemical",
+"Consumable",
+"Incapacitation",
+"Injury",
+"Poison",
+"Sleep",
+"Uncommon"
+],
+"summary": "Lethargy poison is commonly used in hit-and-run tactics by attackers who want their victims alive; the ambusher retreats until the poison sets in and…",
+"url": "/Equipment.aspx?ID=3340",
+"text": "Lethargy poison is commonly used in hit-and-run tactics by attackers who want their victims alive; the ambusher retreats until the poison sets in and the victim falls unconscious. Further exposure to lethargy poison doesn't require the target to attempt additional saving throws; only failing a saving throw against an ongoing exposure can progress its stage.\n**Saving Throw** DC 18 Fortitude; Maximum Duration 4 hours; **Stage 1** slowed 1 (1 round); **Stage 2** slowed 1 (1 minute); **Stage 3** unconscious with no Perception check to wake up (1 round) **Stage 4** unconscious with no Perception check to wake up (1d4 hours)"
+},
+{
 "id": "gear-matchstick-2911",
 "name": "Matchstick",
 "kind": "gear",
@@ -2776,6 +3128,22 @@ export const items: ItemDef[] = [
 "summary": "An alchemical substance applied to one end of this tiny wooden stick ignites when struck against a rough surface. Creating a flame with a matchstick…",
 "url": "/Equipment.aspx?ID=2911",
 "text": "An alchemical substance applied to one end of this tiny wooden stick ignites when struck against a rough surface. Creating a flame with a matchstick is much faster than creating a flame with flint and steel. You can ignite the matchstick and touch it to a flammable object as part of the same Interact action."
+},
+{
+"id": "gear-matchstick-3356",
+"name": "Matchstick",
+"kind": "gear",
+"price": 20,
+"bulk": 0,
+"level": 1,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable"
+],
+"summary": "An alchemical substance applied to one end of this tiny wooden stick ignites when struck against a rough surface. Creating a flame with a matchstick…",
+"url": "/Equipment.aspx?ID=3356",
+"text": "An alchemical substance applied to one end of this tiny wooden stick ignites when struck against a rough surface. Creating a flame with a matchstick is much faster than creating a flame with flint and steel. You can ignite it and touch it to a flammable object as part of the same Interact action. A matchstick remains lit for 1 round, after which it's consumed and extinguished."
 },
 {
 "id": "gear-mindfog-mist-2903",
@@ -2796,6 +3164,24 @@ export const items: ItemDef[] = [
 "text": "Mindfog mist can be used to undermine spellcasters, as its effect on a victim's mental faculties is swift and powerful. **Saving Throw** DC 35 Fortitude; **Onset** 1 round; **Maximum Duration** 6 rounds; **Stage 1** stupefied 2 (1 round); **Stage 2** confused and stupefied 3 (1 round); **Stage 3** confused and stupefied 4 (1 round)"
 },
 {
+"id": "gear-mindfog-mist-3341",
+"name": "Mindfog Mist",
+"kind": "gear",
+"price": 100000,
+"bulk": 0.1,
+"level": 15,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Inhaled",
+"Poison"
+],
+"summary": "Mindfog mist can be used to undermine spellcasters, as its effect on a victim's mental faculties are swift and powerful. Saving Throw DC 35…",
+"url": "/Equipment.aspx?ID=3341",
+"text": "Mindfog mist can be used to undermine spellcasters, as its effect on a victim's mental faculties are swift and powerful.\n**Saving Throw** DC 35 Fortitude; **Onset** 1 round; **Maximum Duration** 6 rounds; **Stage 1** stupefied 2 (1 round); **Stage 2** confused and stupefied 3 (1 round); **Stage 3** confused and stupefied 4 (1 round)"
+},
+{
 "id": "gear-mistform-elixir-greater-3310",
 "name": "Mistform Elixir (Greater)",
 "kind": "gear",
@@ -2812,7 +3198,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The duration is 5 minutes.",
 "url": "/Equipment.aspx?ID=3310",
-"text": "A faint mist emanates from your skin, making you concealed for the listed duration. As usual, if you become concealed when your position is still obvious, you can't use this concealment to Hide or Sneak."
+"text": "A faint mist emanates from your skin, making you concealed for the listed duration. As usual, if you become concealed when your position is still obvious, you can't use this concealment to Hide or Sneak.",
+"version": "The duration is 5 minutes."
 },
 {
 "id": "gear-mistform-elixir-lesser-3310",
@@ -2831,7 +3218,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The duration is 3 rounds.",
 "url": "/Equipment.aspx?ID=3310",
-"text": "A faint mist emanates from your skin, making you concealed for the listed duration. As usual, if you become concealed when your position is still obvious, you can't use this concealment to Hide or Sneak."
+"text": "A faint mist emanates from your skin, making you concealed for the listed duration. As usual, if you become concealed when your position is still obvious, you can't use this concealment to Hide or Sneak.",
+"version": "The duration is 3 rounds."
 },
 {
 "id": "gear-mistform-elixir-moderate-3310",
@@ -2850,7 +3238,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The duration is 1 minute.",
 "url": "/Equipment.aspx?ID=3310",
-"text": "A faint mist emanates from your skin, making you concealed for the listed duration. As usual, if you become concealed when your position is still obvious, you can't use this concealment to Hide or Sneak."
+"text": "A faint mist emanates from your skin, making you concealed for the listed duration. As usual, if you become concealed when your position is still obvious, you can't use this concealment to Hide or Sneak.",
+"version": "The duration is 1 minute."
 },
 {
 "id": "gear-nethershade-3342",
@@ -2907,6 +3296,23 @@ export const items: ItemDef[] = [
 "text": "An alchemist with the Craft Philosopher's Stone feat can create a philosopher's stone once per month by spending 1 batch of infused reagents during their daily preparations using the advanced alchemy class feature. This is the only way to create a philosopher's stone.\nAt a glance, a philosopher's stone appears to be an ordinary, sooty piece of natural rock. Breaking the rock open with a Force Open action (DC 35) reveals a cavity at the stone's heart. The cavity is lined with a rare type of quicksilver that can transmute base metals into precious metals or create an elixir of rejuvenation.\nTo use the quicksilver, you must be legendary in Crafting and have the Alchemical Crafting feat. You can then use the stone's quicksilver for one of two effects:\nYou can apply the stone's quicksilver to an infused true elixir of life using an Interact action. This turns the elixir into an infused elixir of rejuvenation instantaneously. This doesn't require any crafting time or additional materials. You can spend up to a month of downtime applying the quicksilver either to iron to create silver or to lead to create gold. Treat this as a 20th-level task to Earn Income using Crafting, except that you create 500 gp worth of your chosen metal per day on a success or 750 gp worth per day on a critical success."
 },
 {
+"id": "gear-philosopher-s-stone-3357",
+"name": "Philosopher's Stone",
+"kind": "gear",
+"price": 0,
+"bulk": 2,
+"level": 20,
+"rarity": "uncommon",
+"traits": [
+"Alchemical",
+"Consumable",
+"Uncommon"
+],
+"summary": "An alchemist with the Craft Philosopher's Stone feat adds the formula for this item to their formula book. This allows them to create a philosopher's…",
+"url": "/Equipment.aspx?ID=3357",
+"text": "An alchemist with the Craft Philosopher's Stone feat adds the formula for this item to their formula book. This allows them to create a philosopher's stone once per month during their daily preparations using advanced alchemy. Unlike other items created with advanced alchemy, the philosopher's stone remains potent for 1 month or until the alchemist creates a new one. This is the only way to create a philosopher's stone.\nAt a glance, a philosopher's stone appears to be an ordinary, sooty piece of natural rock. Breaking the rock open with a Force Open action (DC 35) reveals a cavity at the stone's heart. The cavity is lined with a rare type of quicksilver that can transmute base metals into precious metals or create an elixir of rejuvenation. To use the quicksilver, you must be legendary in Crafting and have the Alchemical Crafting feat. You can then use the stone's quicksilver for one of two effects.\nYou can apply the stone's quicksilver to an infused true elixir of life using an Interact action. This turns the elixir into an infused elixir of rejuvenation instantaneously. This doesn't require any crafting time or additional materials. You can spend up to a month of downtime applying the quicksilver either to iron to create silver or to lead to create gold. Treat this as a 20th-level task to Earn Income using Crafting, except that you create 500 gp worth of your chosen metal per day on a success or 750 gp worth per day on a critical success."
+},
+{
 "id": "gear-quicksilver-mutagen-greater-3319",
 "name": "Quicksilver Mutagen (Greater)",
 "kind": "gear",
@@ -2923,7 +3329,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus to rolls is +3, the bonus to Speed is +15 feet, and the duration is 1 hour.",
 "url": "/Equipment.aspx?ID=3319",
-"text": "You become swifter and nimbler but also fragile.\n**Benefit** You gain an item bonus to Acrobatics checks, Stealth checks, Thievery checks, Reflex saves, and Dexterity-based attack rolls, and you gain the listed status bonus to your Speed.\n**Drawback** You take damage equal to twice your level; you can't recover Hit Points lost in this way by any means while the mutagen lasts. You take a –2 penalty to Fortitude saves."
+"text": "You become swifter and nimbler but also fragile.\n**Benefit** You gain an item bonus to Acrobatics checks, Stealth checks, Thievery checks, Reflex saves, and Dexterity-based attack rolls, and you gain the listed status bonus to your Speed.\n**Drawback** You take damage equal to twice your level; you can't recover Hit Points lost in this way by any means while the mutagen lasts. You take a –2 penalty to Fortitude saves.",
+"version": "The bonus to rolls is +3, the bonus to Speed is +15 feet, and the duration is 1 hour."
 },
 {
 "id": "gear-quicksilver-mutagen-lesser-3319",
@@ -2942,7 +3349,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus to rolls is +1, the bonus to Speed is +5 feet, and the duration is 1 minute.",
 "url": "/Equipment.aspx?ID=3319",
-"text": "You become swifter and nimbler but also fragile.\n**Benefit** You gain an item bonus to Acrobatics checks, Stealth checks, Thievery checks, Reflex saves, and Dexterity-based attack rolls, and you gain the listed status bonus to your Speed.\n**Drawback** You take damage equal to twice your level; you can't recover Hit Points lost in this way by any means while the mutagen lasts. You take a –2 penalty to Fortitude saves."
+"text": "You become swifter and nimbler but also fragile.\n**Benefit** You gain an item bonus to Acrobatics checks, Stealth checks, Thievery checks, Reflex saves, and Dexterity-based attack rolls, and you gain the listed status bonus to your Speed.\n**Drawback** You take damage equal to twice your level; you can't recover Hit Points lost in this way by any means while the mutagen lasts. You take a –2 penalty to Fortitude saves.",
+"version": "The bonus to rolls is +1, the bonus to Speed is +5 feet, and the duration is 1 minute."
 },
 {
 "id": "gear-quicksilver-mutagen-major-3319",
@@ -2961,7 +3369,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus to rolls is +4, the bonus to Speed is +20 feet, and the duration is 1 hour.",
 "url": "/Equipment.aspx?ID=3319",
-"text": "You become swifter and nimbler but also fragile.\n**Benefit** You gain an item bonus to Acrobatics checks, Stealth checks, Thievery checks, Reflex saves, and Dexterity-based attack rolls, and you gain the listed status bonus to your Speed.\n**Drawback** You take damage equal to twice your level; you can't recover Hit Points lost in this way by any means while the mutagen lasts. You take a –2 penalty to Fortitude saves."
+"text": "You become swifter and nimbler but also fragile.\n**Benefit** You gain an item bonus to Acrobatics checks, Stealth checks, Thievery checks, Reflex saves, and Dexterity-based attack rolls, and you gain the listed status bonus to your Speed.\n**Drawback** You take damage equal to twice your level; you can't recover Hit Points lost in this way by any means while the mutagen lasts. You take a –2 penalty to Fortitude saves.",
+"version": "The bonus to rolls is +4, the bonus to Speed is +20 feet, and the duration is 1 hour."
 },
 {
 "id": "gear-quicksilver-mutagen-moderate-3319",
@@ -2980,7 +3389,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus to rolls is +2, the bonus to Speed is +10 feet, and the duration is 10 minutes.",
 "url": "/Equipment.aspx?ID=3319",
-"text": "You become swifter and nimbler but also fragile.\n**Benefit** You gain an item bonus to Acrobatics checks, Stealth checks, Thievery checks, Reflex saves, and Dexterity-based attack rolls, and you gain the listed status bonus to your Speed.\n**Drawback** You take damage equal to twice your level; you can't recover Hit Points lost in this way by any means while the mutagen lasts. You take a –2 penalty to Fortitude saves."
+"text": "You become swifter and nimbler but also fragile.\n**Benefit** You gain an item bonus to Acrobatics checks, Stealth checks, Thievery checks, Reflex saves, and Dexterity-based attack rolls, and you gain the listed status bonus to your Speed.\n**Drawback** You take damage equal to twice your level; you can't recover Hit Points lost in this way by any means while the mutagen lasts. You take a –2 penalty to Fortitude saves.",
+"version": "The bonus to rolls is +2, the bonus to Speed is +10 feet, and the duration is 10 minutes."
 },
 {
 "id": "gear-sea-touch-elixir-greater-3311",
@@ -2998,7 +3408,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The duration is 24 hours, and you can breathe underwater.",
 "url": "/Equipment.aspx?ID=3311",
-"text": "This briny concoction alters the skin on your hands and feet. The spaces between your fingers and toes become webbed, granting you a swim Speed of 20 feet for the listed duration."
+"text": "This briny concoction alters the skin on your hands and feet. The spaces between your fingers and toes become webbed, granting you a swim Speed of 20 feet for the listed duration.",
+"version": "The duration is 24 hours, and you can breathe underwater."
 },
 {
 "id": "gear-sea-touch-elixir-lesser-3311",
@@ -3016,7 +3427,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The duration is 10 minutes.",
 "url": "/Equipment.aspx?ID=3311",
-"text": "This briny concoction alters the skin on your hands and feet. The spaces between your fingers and toes become webbed, granting you a swim Speed of 20 feet for the listed duration."
+"text": "This briny concoction alters the skin on your hands and feet. The spaces between your fingers and toes become webbed, granting you a swim Speed of 20 feet for the listed duration.",
+"version": "The duration is 10 minutes."
 },
 {
 "id": "gear-sea-touch-elixir-moderate-3311",
@@ -3034,7 +3446,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The duration is 1 hour, and you can breathe underwater.",
 "url": "/Equipment.aspx?ID=3311",
-"text": "This briny concoction alters the skin on your hands and feet. The spaces between your fingers and toes become webbed, granting you a swim Speed of 20 feet for the listed duration."
+"text": "This briny concoction alters the skin on your hands and feet. The spaces between your fingers and toes become webbed, granting you a swim Speed of 20 feet for the listed duration.",
+"version": "The duration is 1 hour, and you can breathe underwater."
 },
 {
 "id": "gear-serene-mutagen-greater-3320",
@@ -3053,7 +3466,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +3, or +4 vs. mental, and the duration is 1 hour. When you roll a success on a Will save against a mental effect, you get a critical…",
 "url": "/Equipment.aspx?ID=3320",
-"text": "You gain inner serenity, but you find violence off-putting.\n**Benefit** You gain an item bonus to Will saves and Perception, Medicine, Nature, Religion, and Survival checks. This bonus improves when you attempt Will saves against mental effects.\n**Drawback** You take a –1 penalty to attack rolls and save DCs of offensive spells, and a –1 penalty per damage die to all weapon, unarmed attack, and spell damage."
+"text": "You gain inner serenity, but you find violence off-putting.\n**Benefit** You gain an item bonus to Will saves and Perception, Medicine, Nature, Religion, and Survival checks. This bonus improves when you attempt Will saves against mental effects.\n**Drawback** You take a –1 penalty to attack rolls and save DCs of offensive spells, and a –1 penalty per damage die to all weapon, unarmed attack, and spell damage.",
+"version": "The bonus is +3, or +4 vs. mental, and the duration is 1 hour. When you roll a success on a Will save against a mental effect, you get a critical success instead."
 },
 {
 "id": "gear-serene-mutagen-lesser-3320",
@@ -3072,7 +3486,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +1, or +2 vs. mental, and the duration is 1 minute.",
 "url": "/Equipment.aspx?ID=3320",
-"text": "You gain inner serenity, but you find violence off-putting.\n**Benefit** You gain an item bonus to Will saves and Perception, Medicine, Nature, Religion, and Survival checks. This bonus improves when you attempt Will saves against mental effects.\n**Drawback** You take a –1 penalty to attack rolls and save DCs of offensive spells, and a –1 penalty per damage die to all weapon, unarmed attack, and spell damage."
+"text": "You gain inner serenity, but you find violence off-putting.\n**Benefit** You gain an item bonus to Will saves and Perception, Medicine, Nature, Religion, and Survival checks. This bonus improves when you attempt Will saves against mental effects.\n**Drawback** You take a –1 penalty to attack rolls and save DCs of offensive spells, and a –1 penalty per damage die to all weapon, unarmed attack, and spell damage.",
+"version": "The bonus is +1, or +2 vs. mental, and the duration is 1 minute."
 },
 {
 "id": "gear-serene-mutagen-major-3320",
@@ -3091,7 +3506,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +4, and the duration is 1 hour. When you roll a success on a Will save against a mental effect, you get a critical success instead, and…",
 "url": "/Equipment.aspx?ID=3320",
-"text": "You gain inner serenity, but you find violence off-putting.\n**Benefit** You gain an item bonus to Will saves and Perception, Medicine, Nature, Religion, and Survival checks. This bonus improves when you attempt Will saves against mental effects.\n**Drawback** You take a –1 penalty to attack rolls and save DCs of offensive spells, and a –1 penalty per damage die to all weapon, unarmed attack, and spell damage."
+"text": "You gain inner serenity, but you find violence off-putting.\n**Benefit** You gain an item bonus to Will saves and Perception, Medicine, Nature, Religion, and Survival checks. This bonus improves when you attempt Will saves against mental effects.\n**Drawback** You take a –1 penalty to attack rolls and save DCs of offensive spells, and a –1 penalty per damage die to all weapon, unarmed attack, and spell damage.",
+"version": "The bonus is +4, and the duration is 1 hour. When you roll a success on a Will save against a mental effect, you get a critical success instead, and your critical failures on Will saves against mental effects become failures instead."
 },
 {
 "id": "gear-serene-mutagen-moderate-3320",
@@ -3110,7 +3526,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +2, or +3 vs. mental, and the duration is 10 minutes.",
 "url": "/Equipment.aspx?ID=3320",
-"text": "You gain inner serenity, but you find violence off-putting.\n**Benefit** You gain an item bonus to Will saves and Perception, Medicine, Nature, Religion, and Survival checks. This bonus improves when you attempt Will saves against mental effects.\n**Drawback** You take a –1 penalty to attack rolls and save DCs of offensive spells, and a –1 penalty per damage die to all weapon, unarmed attack, and spell damage."
+"text": "You gain inner serenity, but you find violence off-putting.\n**Benefit** You gain an item bonus to Will saves and Perception, Medicine, Nature, Religion, and Survival checks. This bonus improves when you attempt Will saves against mental effects.\n**Drawback** You take a –1 penalty to attack rolls and save DCs of offensive spells, and a –1 penalty per damage die to all weapon, unarmed attack, and spell damage.",
+"version": "The bonus is +2, or +3 vs. mental, and the duration is 10 minutes."
 },
 {
 "id": "gear-silver-salve-2912",
@@ -3129,6 +3546,22 @@ export const items: ItemDef[] = [
 "text": "You can slather this silvery paste onto one melee weapon, one thrown weapon, or 10 pieces of ammunition. Silver salve spoils quickly, so once you open a vial, you must use it all at once, rather than saving it. For the next hour, the weapon or ammunition counts as silver instead of its normal material (such as cold iron) for any physical damage it deals."
 },
 {
+"id": "gear-silver-salve-3358",
+"name": "Silver Salve",
+"kind": "gear",
+"price": 600,
+"bulk": 0.1,
+"level": 2,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable"
+],
+"summary": "You can slather this silvery paste onto one melee or ranged weapon, or 10 pieces of ammunition. Silver salve spoils quickly, so you must use a vial…",
+"url": "/Equipment.aspx?ID=3358",
+"text": "You can slather this silvery paste onto one melee or ranged weapon, or 10 pieces of ammunition. Silver salve spoils quickly, so you must use a vial all at once. For the next hour, the weapon or ammunition counts as silver instead of its normal precious material (such as cold iron) for any physical damage it deals."
+},
+{
 "id": "gear-silvertongue-mutagen-greater-3321",
 "name": "Silvertongue Mutagen (Greater)",
 "kind": "gear",
@@ -3145,7 +3578,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +3, and the duration is 1 hour.",
 "url": "/Equipment.aspx?ID=3321",
-"text": "Your features become striking, and your voice becomes musical and commanding, though emotion clouds your reason.\n**Benefit** You gain an item bonus to Deception, Diplomacy, Intimidation, and Performance checks. Your critical failures with any of these skills become failures instead.\n**Drawback** You take a –2 penalty to Arcana, Crafting, Lore, Occultism, and Society checks. Choose one skill in which you're trained; for the duration, you become untrained in that skill."
+"text": "Your features become striking, and your voice becomes musical and commanding, though emotion clouds your reason.\n**Benefit** You gain an item bonus to Deception, Diplomacy, Intimidation, and Performance checks. Your critical failures with any of these skills become failures instead.\n**Drawback** You take a –2 penalty to Arcana, Crafting, Lore, Occultism, and Society checks. Choose one skill in which you're trained; for the duration, you become untrained in that skill.",
+"version": "The bonus is +3, and the duration is 1 hour."
 },
 {
 "id": "gear-silvertongue-mutagen-lesser-3321",
@@ -3164,7 +3598,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +1, and the duration is 1 minute.",
 "url": "/Equipment.aspx?ID=3321",
-"text": "Your features become striking, and your voice becomes musical and commanding, though emotion clouds your reason.\n**Benefit** You gain an item bonus to Deception, Diplomacy, Intimidation, and Performance checks. Your critical failures with any of these skills become failures instead.\n**Drawback** You take a –2 penalty to Arcana, Crafting, Lore, Occultism, and Society checks. Choose one skill in which you're trained; for the duration, you become untrained in that skill."
+"text": "Your features become striking, and your voice becomes musical and commanding, though emotion clouds your reason.\n**Benefit** You gain an item bonus to Deception, Diplomacy, Intimidation, and Performance checks. Your critical failures with any of these skills become failures instead.\n**Drawback** You take a –2 penalty to Arcana, Crafting, Lore, Occultism, and Society checks. Choose one skill in which you're trained; for the duration, you become untrained in that skill.",
+"version": "The bonus is +1, and the duration is 1 minute."
 },
 {
 "id": "gear-silvertongue-mutagen-major-3321",
@@ -3183,7 +3618,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +4, and the duration is 1 hour.",
 "url": "/Equipment.aspx?ID=3321",
-"text": "Your features become striking, and your voice becomes musical and commanding, though emotion clouds your reason.\n**Benefit** You gain an item bonus to Deception, Diplomacy, Intimidation, and Performance checks. Your critical failures with any of these skills become failures instead.\n**Drawback** You take a –2 penalty to Arcana, Crafting, Lore, Occultism, and Society checks. Choose one skill in which you're trained; for the duration, you become untrained in that skill."
+"text": "Your features become striking, and your voice becomes musical and commanding, though emotion clouds your reason.\n**Benefit** You gain an item bonus to Deception, Diplomacy, Intimidation, and Performance checks. Your critical failures with any of these skills become failures instead.\n**Drawback** You take a –2 penalty to Arcana, Crafting, Lore, Occultism, and Society checks. Choose one skill in which you're trained; for the duration, you become untrained in that skill.",
+"version": "The bonus is +4, and the duration is 1 hour."
 },
 {
 "id": "gear-silvertongue-mutagen-moderate-3321",
@@ -3202,7 +3638,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The bonus is +2, and the duration is 10 minutes.",
 "url": "/Equipment.aspx?ID=3321",
-"text": "Your features become striking, and your voice becomes musical and commanding, though emotion clouds your reason.\n**Benefit** You gain an item bonus to Deception, Diplomacy, Intimidation, and Performance checks. Your critical failures with any of these skills become failures instead.\n**Drawback** You take a –2 penalty to Arcana, Crafting, Lore, Occultism, and Society checks. Choose one skill in which you're trained; for the duration, you become untrained in that skill."
+"text": "Your features become striking, and your voice becomes musical and commanding, though emotion clouds your reason.\n**Benefit** You gain an item bonus to Deception, Diplomacy, Intimidation, and Performance checks. Your critical failures with any of these skills become failures instead.\n**Drawback** You take a –2 penalty to Arcana, Crafting, Lore, Occultism, and Society checks. Choose one skill in which you're trained; for the duration, you become untrained in that skill.",
+"version": "The bonus is +2, and the duration is 10 minutes."
 },
 {
 "id": "gear-skinstitch-salve-3359",
@@ -3241,6 +3678,25 @@ export const items: ItemDef[] = [
 "text": "Slumber wine sees its greatest use in games of intrigue, where an absence can be more devastating than injury. Characters unconscious from slumber wine can't wake up by any means while the poison lasts, don't need to eat or drink while unconscious in this way, and appear to be recently dead unless an examiner succeeds at a DC 40 Medicine check. **Saving Throw** DC 32 Fortitude; **Onset** 1 hour; **Maximum Duration** 7 days; **Stage 1** unconscious (1 day); **Stage 2** unconscious (2 days); **Stage 3** unconscious (3 days)"
 },
 {
+"id": "gear-slumber-wine-3344",
+"name": "Slumber Wine",
+"kind": "gear",
+"price": 32500,
+"bulk": 0.1,
+"level": 12,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Ingested",
+"Poison",
+"Sleep"
+],
+"summary": "Slumber wine sees its greatest use in matters of social intrigue, where an absence can be more devastating than injury. Characters unconscious from…",
+"url": "/Equipment.aspx?ID=3344",
+"text": "Slumber wine sees its greatest use in matters of social intrigue, where an absence can be more devastating than injury. Characters unconscious from slumber wine can't wake up by any means while the poison lasts, don't need to eat or drink while unconscious in this way, and appear to be recently dead unless an examiner succeeds at a DC 40 Medicine check.\n**Saving Throw** DC 32 Fortitude; **Onset 1** hour; **Maximum Duration** 7 days; **Stage 1** unconscious (1 day); **Stage 2** unconscious (2 days); **Stage 3** unconscious (3 days)"
+},
+{
 "id": "gear-smoke-ball-greater-3360",
 "name": "Smoke Ball (Greater)",
 "kind": "gear",
@@ -3254,7 +3710,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The radius of the burst is 20 feet.",
 "url": "/Equipment.aspx?ID=3360",
-"text": "With a sharp twist of this item, you instantly create a screen of thick, opaque smoke in a burst centered on one corner of your space. All creatures within that area are concealed, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dispersed by a strong wind."
+"text": "With a sharp twist of this item, you instantly create a screen of thick, opaque smoke in a burst centered on one corner of your space. All creatures within that area are concealed, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dispersed by a strong wind.",
+"version": "The radius of the burst is 20 feet."
 },
 {
 "id": "gear-smoke-ball-lesser-3360",
@@ -3270,7 +3727,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The radius of the burst is 5 feet.",
 "url": "/Equipment.aspx?ID=3360",
-"text": "With a sharp twist of this item, you instantly create a screen of thick, opaque smoke in a burst centered on one corner of your space. All creatures within that area are concealed, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dispersed by a strong wind."
+"text": "With a sharp twist of this item, you instantly create a screen of thick, opaque smoke in a burst centered on one corner of your space. All creatures within that area are concealed, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dispersed by a strong wind.",
+"version": "The radius of the burst is 5 feet."
 },
 {
 "id": "gear-snake-oil-2914",
@@ -3287,6 +3745,22 @@ export const items: ItemDef[] = [
 "summary": "You can apply snake oil onto a wound or other outward symptom of an affliction or condition (such as sores from a disease or discoloration from a…",
 "url": "/Equipment.aspx?ID=2914",
 "text": "You can apply snake oil onto a wound or other outward symptom of an affliction or condition (such as sores from a disease or discoloration from a poison). For the next hour, the symptom disappears and the wounded or afflicted creature doesn't feel as if it still has the wound or affliction, though all effects remain. A creature can uncover the ruse by succeeding at a DC 17 Perception check, but only if it uses a Seek action to specifically examine the snake oil's effects."
+},
+{
+"id": "gear-snake-oil-3361",
+"name": "Snake Oil",
+"kind": "gear",
+"price": 200,
+"bulk": 0.1,
+"level": 1,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable"
+],
+"summary": "You can apply snake oil on a wound or other outward symptom of an affliction or condition (such as sores from a disease or discoloration from a…",
+"url": "/Equipment.aspx?ID=3361",
+"text": "You can apply snake oil on a wound or other outward symptom of an affliction or condition (such as sores from a disease or discoloration from a poison). For the next hour, the symptom disappears, and the wounded or afflicted creature doesn't feel as if it still has the wound or affliction, though all effects remain. A creature can uncover the ruse by succeeding at a DC 17 Perception check, but only if it uses a Seek action to specifically examine the snake oil's effects."
 },
 {
 "id": "gear-spider-root-2905",
@@ -3307,6 +3781,24 @@ export const items: ItemDef[] = [
 "text": "A paste made by mashing the fine, threadlike roots of a certain creeper vine, spider root renders a victim clumsy and maladroit. **Saving Throw** DC 28 Fortitude; **Onset** 1 minute; **Maximum Duration** 6 minutes; **Stage 1** 3d6 poison damage and clumsy 1 (1 minute); **Stage 2** 4d6 poison damage and clumsy 2 (1 minute); **Stage 3** 6d6 poison damage and clumsy 3 (1 minute)"
 },
 {
+"id": "gear-spider-root-3345",
+"name": "Spider Root",
+"kind": "gear",
+"price": 11000,
+"bulk": 0.1,
+"level": 9,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Contact",
+"Poison"
+],
+"summary": "A paste made by mashing the fine, threadlike roots of a certain creeper vine, spider root renders a victim clumsy and maladroit. Saving Throw DC…",
+"url": "/Equipment.aspx?ID=3345",
+"text": "A paste made by mashing the fine, threadlike roots of a certain creeper vine, spider root renders a victim clumsy and maladroit.\n**Saving Throw** DC 28 Fortitude; **Onset 1** minute; **Maximum Duration** 6 minutes; **Stage 1** 3d6 poison damage and clumsy 1 (1 minute); **Stage 2** 4d6 poison damage and clumsy 2 (1 minute); **Stage 3** 6d6 poison damage and clumsy 3 (1 minute)"
+},
+{
 "id": "gear-spider-venom-2906",
 "name": "Spider Venom",
 "kind": "gear",
@@ -3323,6 +3815,24 @@ export const items: ItemDef[] = [
 "summary": "This venom erodes its target's defenses, aiding the spider in securing prey. Saving Throw DC 22 Fortitude; Maximum Duration 6 rounds; Stage 1…",
 "url": "/Equipment.aspx?ID=2906",
 "text": "This venom erodes its target's defenses, aiding the spider in securing prey. **Saving Throw** DC 22 Fortitude; **Maximum Duration** 6 rounds; **Stage 1** 1d10 poison damage and sickened 1 (1 round); **Stage 2** 1d12 poison damage, clumsy 1, and sickened 2 (1 round); **Stage 3** 2d6 poison damage, clumsy 2, and sickened 3 (1 round)"
+},
+{
+"id": "gear-spider-venom-3346",
+"name": "Spider Venom",
+"kind": "gear",
+"price": 2500,
+"bulk": 0.1,
+"level": 5,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Injury",
+"Poison"
+],
+"summary": "This spider venom erodes a target's defenses. Saving Throw DC 22 Fortitude; Maximum Duration 6 rounds; Stage 1 1d10 poison damage and…",
+"url": "/Equipment.aspx?ID=3346",
+"text": "This spider venom erodes a target's defenses.\n**Saving Throw** DC 22 Fortitude; **Maximum Duration** 6 rounds; **Stage 1** 1d10 poison damage and sickened 1 (1 round); **Stage 2** 1d12 poison damage, clumsy 1, and sickened 2 (1 round); **Stage 3** 2d6 poison damage, clumsy 2, and sickened 3 (1 round)"
 },
 {
 "id": "gear-stone-fist-elixir-2890",
@@ -3343,6 +3853,24 @@ export const items: ItemDef[] = [
 "text": "Your fists become hard as stone. For 1 hour, your fists deal 1d6 bludgeoning damage and lose the nonlethal trait."
 },
 {
+"id": "gear-stone-fist-elixir-3312",
+"name": "Stone Fist Elixir",
+"kind": "gear",
+"price": 1300,
+"bulk": 0.1,
+"level": 4,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Elixir",
+"Morph"
+],
+"summary": "Your fists become hard as stone. For 1 hour, your fists deal 1d6 bludgeoning damage and lose the nonlethal trait.",
+"url": "/Equipment.aspx?ID=3312",
+"text": "Your fists become hard as stone. For 1 hour, your fists deal 1d6 bludgeoning damage and lose the nonlethal trait."
+},
+{
 "id": "gear-surging-serum-greater-3313",
 "name": "Surging Serum (Greater)",
 "kind": "gear",
@@ -3358,7 +3886,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir counteracts at 6th-rank and has a +19 counteract modifier.",
 "url": "/Equipment.aspx?ID=3313",
-"text": "Involuntary jolts and surges of energy move through the drinker's body as it restores normal muscle control. When you drink this elixir, it attempts to counteract each effect that's inflicting the clumsy or enfeebled condition on you, using the listed counteract rank and modifier."
+"text": "Involuntary jolts and surges of energy move through the drinker's body as it restores normal muscle control. When you drink this elixir, it attempts to counteract each effect that's inflicting the clumsy or enfeebled condition on you, using the listed counteract rank and modifier.",
+"version": "The elixir counteracts at 6th-rank and has a +19 counteract modifier."
 },
 {
 "id": "gear-surging-serum-lesser-3313",
@@ -3376,7 +3905,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir counteracts at 2nd-rank and has a +8 counteract modifier.",
 "url": "/Equipment.aspx?ID=3313",
-"text": "Involuntary jolts and surges of energy move through the drinker's body as it restores normal muscle control. When you drink this elixir, it attempts to counteract each effect that's inflicting the clumsy or enfeebled condition on you, using the listed counteract rank and modifier."
+"text": "Involuntary jolts and surges of energy move through the drinker's body as it restores normal muscle control. When you drink this elixir, it attempts to counteract each effect that's inflicting the clumsy or enfeebled condition on you, using the listed counteract rank and modifier.",
+"version": "The elixir counteracts at 2nd-rank and has a +8 counteract modifier."
 },
 {
 "id": "gear-surging-serum-major-3313",
@@ -3394,7 +3924,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir counteracts at 9th-rank and has a +28 counteract modifier.",
 "url": "/Equipment.aspx?ID=3313",
-"text": "Involuntary jolts and surges of energy move through the drinker's body as it restores normal muscle control. When you drink this elixir, it attempts to counteract each effect that's inflicting the clumsy or enfeebled condition on you, using the listed counteract rank and modifier."
+"text": "Involuntary jolts and surges of energy move through the drinker's body as it restores normal muscle control. When you drink this elixir, it attempts to counteract each effect that's inflicting the clumsy or enfeebled condition on you, using the listed counteract rank and modifier.",
+"version": "The elixir counteracts at 9th-rank and has a +28 counteract modifier."
 },
 {
 "id": "gear-surging-serum-minor-3313",
@@ -3412,7 +3943,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir counteracts at 1st-rank and has a +6 counteract modifier.",
 "url": "/Equipment.aspx?ID=3313",
-"text": "Involuntary jolts and surges of energy move through the drinker's body as it restores normal muscle control. When you drink this elixir, it attempts to counteract each effect that's inflicting the clumsy or enfeebled condition on you, using the listed counteract rank and modifier."
+"text": "Involuntary jolts and surges of energy move through the drinker's body as it restores normal muscle control. When you drink this elixir, it attempts to counteract each effect that's inflicting the clumsy or enfeebled condition on you, using the listed counteract rank and modifier.",
+"version": "The elixir counteracts at 1st-rank and has a +6 counteract modifier."
 },
 {
 "id": "gear-surging-serum-moderate-3313",
@@ -3430,7 +3962,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "The elixir counteracts at 4th-rank and has a +14 counteract modifier.",
 "url": "/Equipment.aspx?ID=3313",
-"text": "Involuntary jolts and surges of energy move through the drinker's body as it restores normal muscle control. When you drink this elixir, it attempts to counteract each effect that's inflicting the clumsy or enfeebled condition on you, using the listed counteract rank and modifier."
+"text": "Involuntary jolts and surges of energy move through the drinker's body as it restores normal muscle control. When you drink this elixir, it attempts to counteract each effect that's inflicting the clumsy or enfeebled condition on you, using the listed counteract rank and modifier.",
+"version": "The elixir counteracts at 4th-rank and has a +14 counteract modifier."
 },
 {
 "id": "gear-tangle-root-toxin-3347",
@@ -3470,6 +4003,25 @@ export const items: ItemDef[] = [
 "text": "Tears of death are among the most powerful of alchemical poisons, distilled from extracts of five other deadly poisons in just the right ratios. **Saving Throw** DC 44 Fortitude; **Onset** 1 minute; **Maximum Duration** 10 minutes; **Stage 1** 20d6 poison damage and paralyzed (1 round); **Stage 2** 22d6 poison damage and paralyzed (1 minute); **Stage 3** 24d6 poison damage and paralyzed (1 minute)"
 },
 {
+"id": "gear-tears-of-death-3348",
+"name": "Tears of Death",
+"kind": "gear",
+"price": 1200000,
+"bulk": 0.1,
+"level": 20,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Contact",
+"Poison",
+"Virulent"
+],
+"summary": "Tears of death are among the most powerful of alchemical poisons, distilled from extracts of five other deadly poisons in just the right ratios.…",
+"url": "/Equipment.aspx?ID=3348",
+"text": "Tears of death are among the most powerful of alchemical poisons, distilled from extracts of five other deadly poisons in just the right ratios.\n**Saving Throw** DC 44 Fortitude; **Onset** 1 minute; **Maximum Duration** 10 minutes; Stage 1 20d6 poison damage and paralyzed (1 round); **Stage 2** 22d6 poison damage and paralyzed (1 minute); **Stage 3** 24d6 poison damage and paralyzed (1 minute)"
+},
+{
 "id": "gear-timeless-salts-3362",
 "name": "Timeless Salts",
 "kind": "gear",
@@ -3500,7 +4052,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You’re also protected from extreme and incredible cold.",
 "url": "/Equipment.aspx?ID=3314",
-"text": "This elixir warms your core and improves your circulation. For 24 hours, you're protected from the effects of severe cold."
+"text": "This elixir warms your core and improves your circulation. For 24 hours, you're protected from the effects of severe cold.",
+"version": "You’re also protected from extreme and incredible cold."
 },
 {
 "id": "gear-witchwarg-elixir-lesser-3314",
@@ -3534,7 +4087,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "You’re also protected from extreme cold.",
 "url": "/Equipment.aspx?ID=3314",
-"text": "This elixir warms your core and improves your circulation. For 24 hours, you're protected from the effects of severe cold."
+"text": "This elixir warms your core and improves your circulation. For 24 hours, you're protected from the effects of severe cold.",
+"version": "You’re also protected from extreme cold."
 },
 {
 "id": "gear-wolfsbane-2908",
@@ -3555,6 +4109,24 @@ export const items: ItemDef[] = [
 "text": "Wolfsbane appears in folklore for its link to werecreatures. If you are afflicted with the curse of a werecreature and survive stage 3 of wolfsbane, you're immediately cured of the curse. **Saving Throw** DC 30 Fortitude; **Onset** 10 minutes; **Maximum Duration** 6 minutes; **Stage 1** 3d10 poison damage (1 minute); **Stage 2** 4d10 poison damage (1 minute); **Stage 3** 5d10 poison damage (1 minute)"
 },
 {
+"id": "gear-wolfsbane-3349",
+"name": "Wolfsbane",
+"kind": "gear",
+"price": 15500,
+"bulk": 0.1,
+"level": 10,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Ingested",
+"Poison"
+],
+"summary": "Wolfsbane appears in folklore for its link to werecreature. If you are afflicted with the curse of a werecreature and survive stage 3 of wolfsbane,…",
+"url": "/Equipment.aspx?ID=3349",
+"text": "Wolfsbane appears in folklore for its link to werecreature. If you are afflicted with the curse of a werecreature and survive stage 3 of wolfsbane, you're immediately cured of the curse.\n**Saving Throw** DC 30 Fortitude; **Onset** 10 minutes; **Maximum Duration** 6 minutes; **Stage 1** 3d10 poison damage (1 minute); **Stage 2** 4d10 poison damage (1 minute); **Stage 3** 5d10 poison damage (1 minute)"
+},
+{
 "id": "gear-wyvern-poison-2909",
 "name": "Wyvern Poison",
 "kind": "gear",
@@ -3571,5 +4143,23 @@ export const items: ItemDef[] = [
 "summary": "Properly harvested and preserved, the poison from a wyvern's sting is effective and direct. Saving Throw DC 26 Fortitude; Maximum Duration 6…",
 "url": "/Equipment.aspx?ID=2909",
 "text": "Properly harvested and preserved, the poison from a wyvern's sting is effective and direct. **Saving Throw** DC 26 Fortitude; **Maximum Duration** 6 rounds; **Stage 1** 3d6 poison damage (1 round); **Stage 2** 3d8 poison damage (1 round); **Stage 3** 3d10 poison damage (1 round)"
+},
+{
+"id": "gear-wyvern-poison-3350",
+"name": "Wyvern Poison",
+"kind": "gear",
+"price": 8000,
+"bulk": 0.1,
+"level": 8,
+"rarity": "common",
+"traits": [
+"Alchemical",
+"Consumable",
+"Injury",
+"Poison"
+],
+"summary": "Properly harvested, distilled, and preserved, the poison from a wyvern's sting is effective and direct. Saving Throw DC 26 Fortitude; Maximum…",
+"url": "/Equipment.aspx?ID=3350",
+"text": "Properly harvested, distilled, and preserved, the poison from a wyvern's sting is effective and direct.\n**Saving Throw** DC 26 Fortitude; **Maximum Duration** 6 rounds; **Stage 1** 3d6 poison damage (1 round); **Stage 2** 3d8 poison damage (1 round); **Stage 3** 3d10 poison damage (1 round)"
 }
 ];

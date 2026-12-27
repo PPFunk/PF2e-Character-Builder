@@ -141,6 +141,7 @@ def items():
             "rarity": s.get("rarity", "common"), "traits": s.get("trait_raw") or [],
             "summary": A.clean(s.get("summary") or "").replace(" …", "…"), "url": url(s["url"]),
             "text": A.spell_body(s["markdown"].partition("\n---\n")[2]),
+            **({"version": v} if (v := A.version_text(s)) else {}),
         }
     # Each base item has better grades (Tactical, Advanced...) as their own entries. Commercial is the base item again.
     for s in search("weapon"):
@@ -236,6 +237,9 @@ def traits():
 
 
 if __name__ == "__main__":
+    if "--items" in sys.argv:
+        items()
+        sys.exit()
     text()
     feats()
     spells()

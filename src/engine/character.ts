@@ -4,7 +4,7 @@ import { ATTRIBUTES, SKILLS, SKILL_ATTRIBUTE, skillsFor } from '../rules/types';
 import type { Ancestry, Attribute, Background, ClassDef, Heritage, Rank, Skill } from '../rules/types';
 import type { FeatDef } from '../rules/types';
 import { ancestries, backgroundFeat, backgrounds, classes, heritages } from '../rules/pf2e';
-import { feats as ALL_FEATS, classFeatures, items as ALL_ITEMS } from '../rules/all';
+import { allFeatPrintings, feats as ALL_FEATS, classFeatures, items as ALL_ITEMS } from '../rules/all';
 import {
   ANCESTRY_FEAT_LEVELS, BOOST_LEVELS, DOCTRINES, GENERAL_FEAT_LEVELS, PROGRESSION, WEAPON_SPEC,
   classFeatLevels, maxSkillRank, skillFeatLevels, skillIncreaseLevels,
@@ -491,7 +491,7 @@ export function featSlots(c: Choices, upTo = c.level): FeatSlot[] {
   return out;
 }
 
-const FEAT_BY_ID = new Map(ALL_FEATS.map((f) => [f.id, f]));
+const FEAT_BY_ID = new Map(allFeatPrintings.map((f) => [f.id, f]));
 export const getFeat = (id: string | undefined) => (id ? FEAT_BY_ID.get(id) : undefined);
 
 /** Looks up a granted feat by name, preferring the version for this class (some names repeat across classes). */
@@ -838,7 +838,7 @@ const solarStrikes = (c: Choices) => [
 ];
 
 /** What decides how well a character uses a weapon. `rank` sets a lowest proficiency rank. */
-type ArmedWith = { name?: string; category?: string; ranged?: boolean; group?: string; hands?: string; traits?: string[]; rank?: Rank };
+type ArmedWith = { name?: string; /** The ordinary weapon a magic one is made from. */ base?: string; category?: string; ranged?: boolean; group?: string; hands?: string; traits?: string[]; rank?: Rank };
 
 /** Weapons in hand. Older saves without this list wield weapons in order until both hands are full. */
 export type Strike = { name: string; attack: number; damage: string; traits: string[]; range?: string; map: string; trained: boolean;
@@ -941,6 +941,10 @@ export function buildSheet(c: Choices): Sheet | null {
   const trainedArmor = armorCategories(c);
   const acRank = armorRank(c, worn?.category, pr.unarmored);
   const armorProf = P(acRank);
+  // Resilient armor adds an item bonus to saves (automatic bonuses replace it).
+  const resilient = !worn || auto.on ? 0 : worn.resilient ?? Number(worn.traits.find((x) => /^Resilient \d/.test(x))?.split(' ')[1] ?? 0);
+  const saveBonus = auto.saves + resilient;
+  const saveParts: Part[] = [...potency(auto.saves), ...(resilient ? [{ label: `Item bonus (${worn!.name})`, value: resilient }] : [])];
   const wornAc = armorAc(c, worn);
   const strongEnough = !worn?.strength || a.str >= worn.strength;
   const armorSpeed = Math.min(0, (worn?.speedPenalty ?? 0) + (strongEnough && worn?.speedPenalty ? 5 : 0)) + (shield?.speedPenalty ?? 0);
@@ -980,7 +984,7 @@ export function buildSheet(c: Choices): Sheet | null {
     }
     if (w.category === 'Unarmed') return pr.weapons;
     // Clerics: trained in their deity's favored weapon; warpriests go up with it (expert at 7th, master at 19th).
-    if (cls.id === 'cleric' && w.name && isFavoredWeapon(c, w.name)) return Math.max(pr.weapons, doctrineOf(c) === 'warpriest' && L >= 19 ? 3 : 0, 1) as Rank;
+    if (cls.id === 'cleric' && w.name && isFavoredWeapon(c, w.base ?? w.name)) return Math.max(pr.weapons, doctrineOf(c) === 'warpriest' && L >= 19 ? 3 : 0, 1) as Rank;
     if (!weaponCats.includes(w.category ?? '')) return 0;
     return cls.id === 'fighter' && w.category === 'Advanced' ? (Math.max(1, pr.weapons - 1) as Rank) : pr.weapons;
   };
@@ -992,7 +996,7 @@ export function buildSheet(c: Choices): Sheet | null {
   const apprentice = apprenticeKind(c);
   const solar = apprentice !== 'solarian' ? [] : solarStrikes(c).filter((w) => (c.apprenticeSolar === 'weapon' ? w.name === 'Solar weapon' : c.apprenticeSolar === 'flare' && w.name !== 'Solar weapon'));
   const flurry = cls.id === 'ranger' && info.subclassIds.includes('hunters-edge-flurry') && bctx.active?.has('hunt-prey');
-  const strike = (w: ArmedWith & { name: string; damage?: string; traits: string[]; range?: number; rage?: boolean }, hands = 1) => {
+  const strike = (w: ArmedWith & { name: string; damage?: string; traits: string[]; range?: number; rage?: boolean; potency?: number }, hands = 1) => {
     const base = w.traits.map((t) => t.split(' ')[0]);
     const rank = weaponRank(w);
     const attr = w.ranged ? a.dex : base.includes('Finesse') ? Math.max(a.str, a.dex) : a.str;
@@ -1002,7 +1006,7 @@ export function buildSheet(c: Choices): Sheet | null {
     const bonus = strDmg + specDmg;
     let [die, type] = (w.damage ?? '1d4 B').split(' ');
     // Deadly Simplicity: the deity's simple (or unarmed) favored weapon gets a bigger die.
-    const simplicity = deadlySimplicity && isFavoredWeapon(c, w.name) && (w.category === 'Simple' || w.category === 'Unarmed');
+    const simplicity = deadlySimplicity && isFavoredWeapon(c, w.base ?? w.name) && (w.category === 'Simple' || w.category === 'Unarmed');
     const baseDie = die;
     if (simplicity) die = w.category === 'Unarmed' && /d4$/.test(die) ? die.replace(/d4$/, 'd6') : stepDie(die);
     // Two-Hand dX: the damage die grows when you hold the weapon in two hands.
@@ -1011,8 +1015,8 @@ export function buildSheet(c: Choices): Sheet | null {
     // Devastating attacks (automatic bonuses): the character's level sets the number of dice, not the weapon's grade.
     const dieBefore = die;
     if (auto.on) die = die.replace(/^\d+/, String(auto.dice));
-    // Starfinder weapon grades: Tracking N is an item bonus to attack rolls (automatic bonuses replace it).
-    const tracking = auto.on ? 0 : Number(w.traits.find((x) => /^Tracking \d/.test(x))?.split(' ')[1] ?? 0);
+    // Item bonus to attack rolls: a magic weapon's potency, or Tracking N on Starfinder weapon grades (automatic bonuses replace it).
+    const tracking = auto.on ? 0 : w.potency ?? Number(w.traits.find((x) => /^Tracking \d/.test(x))?.split(' ')[1] ?? 0);
     const agile = base.includes('Agile');
     const usesDex = w.ranged || (base.includes('Finesse') && a.dex > a.str);
     const kind = [w.ranged ? 'ranged' : 'melee', ...(agile ? ['agile'] : [])];
@@ -1026,7 +1030,7 @@ export function buildSheet(c: Choices): Sheet | null {
       ...extra.applied,
     ];
     const attrName = w.ranged ? 'Dexterity' : base.includes('Finesse') && a.dex > a.str ? 'Dexterity (finesse)' : 'Strength';
-    const attackParts: Part[] = [{ label: attrName, value: attr }, profPart(rank, PL), ...(tracking ? [{ label: 'Item bonus (tracking)', value: tracking }] : []), ...potency(auto.attack), ...hitFx.parts];
+    const attackParts: Part[] = [{ label: attrName, value: attr }, profPart(rank, PL), ...(tracking ? [{ label: w.potency ? 'Item bonus (magic weapon)' : 'Item bonus (tracking)', value: tracking }] : []), ...potency(auto.attack), ...hitFx.parts];
     const damageParts = [{ label: `${w.name} damage die`, value: `${die} ${DMG[type] ?? type}` },
       ...(simplicity ? [{ label: "Deadly Simplicity (deity's favored weapon)", value: `${baseDie} → ${dieBefore}` }] : []),
       ...(auto.dice > 1 ? [{ label: 'Devastating attacks (automatic bonus)', value: `${auto.dice} dice` }] : []),
@@ -1085,9 +1089,9 @@ export function buildSheet(c: Choices): Sheet | null {
     perception: a.wis + P(pr.perception) + auto.perception, perceptionRank: pr.perception,
     perceptionParts: [{ label: 'Wisdom', value: a.wis }, profPart(pr.perception, PL), ...potency(auto.perception)],
     saves: [
-      { name: 'Fortitude', rank: pr.fortitude, total: a.con + P(pr.fortitude) + auto.saves, parts: [{ label: 'Constitution', value: a.con }, profPart(pr.fortitude, PL), ...potency(auto.saves)] },
-      { name: 'Reflex', rank: pr.reflex, total: a.dex + P(pr.reflex) + auto.saves, parts: [{ label: 'Dexterity', value: a.dex }, profPart(pr.reflex, PL), ...potency(auto.saves)] },
-      { name: 'Will', rank: pr.will, total: a.wis + P(pr.will) + auto.saves, parts: [{ label: 'Wisdom', value: a.wis }, profPart(pr.will, PL), ...potency(auto.saves)] },
+      { name: 'Fortitude', rank: pr.fortitude, total: a.con + P(pr.fortitude) + saveBonus, parts: [{ label: 'Constitution', value: a.con }, profPart(pr.fortitude, PL), ...saveParts] },
+      { name: 'Reflex', rank: pr.reflex, total: a.dex + P(pr.reflex) + saveBonus, parts: [{ label: 'Dexterity', value: a.dex }, profPart(pr.reflex, PL), ...saveParts] },
+      { name: 'Will', rank: pr.will, total: a.wis + P(pr.will) + saveBonus, parts: [{ label: 'Wisdom', value: a.wis }, profPart(pr.will, PL), ...saveParts] },
     ],
     classDC: 10 + key + P(pr.classDC), classDCRank: pr.classDC,
     otherDCs: archetypeClassDCs(c).map((x) => {

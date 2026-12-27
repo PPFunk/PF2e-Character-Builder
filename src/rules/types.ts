@@ -181,6 +181,12 @@ export interface ItemDef {
   url: string;
   /** Full description from Archives of Nethys. */
   text: string;
+  /** What this version (Lesser, Greater...) adds to the shared description. */
+  version?: string;
+  /** The price in words, when it depends on something ("20,000 credits plus 2,000 per Bulk"). */
+  priceNote?: string;
+  /** Magic armor, shields and weapons: the ordinary item they are made from, and the bonuses of their runes. */
+  base?: string; /** To attack rolls. (Armor has it in `ac`.) */ potency?: number; /** To saving throws. */ resilient?: number;
   // weapons
   damage?: string; hands?: string; category?: string; group?: string; ranged?: boolean; range?: number; reload?: string; ammunition?: string;
   /** Starfinder: charges or rounds each shot uses. */

@@ -1,6 +1,6 @@
 // Spellcasting: how many cantrips and spell slots a caster has, which spells fit each one,
 // and the spells a class or subclass hands out for free.
-import { spells as ALL_SPELLS } from '../rules/all';
+import { allSpellPrintings, spells as ALL_SPELLS } from '../rules/all';
 import type { SpellDef } from '../rules/types';
 import { activeSystem, bookOn } from '../rules/sources';
 import { featsAt, getClass, getSubclasses } from './character';
@@ -10,7 +10,7 @@ import { archetypeFocusSpells, castings, firstFocusSpell, fromArchetype } from '
 import { CASTING } from '../rules/archetypes';
 import type { Choices } from './character';
 
-const BY_ID = new Map(ALL_SPELLS.map((s) => [s.id, s]));
+const BY_ID = new Map(allSpellPrintings.map((s) => [s.id, s]));
 // Spell names repeat between Pathfinder and Starfinder (Heal, Daze...): look in the game on screen first.
 const BY_NAME = new Map<string, SpellDef>();
 const BY_NAME_SF = new Map<string, SpellDef>();

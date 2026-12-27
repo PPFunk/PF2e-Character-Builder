@@ -164,7 +164,7 @@ export function archetypeArmor(c: Choices, own: string[], unarmored: Rank): Reco
   return out;
 }
 
-type Weapon = { name?: string; category?: string; ranged?: boolean; group?: string; hands?: string; traits?: string[] };
+type Weapon = { name?: string; base?: string; category?: string; ranged?: boolean; group?: string; hands?: string; traits?: string[] };
 /** How archetypes change weapon training: familiarity moves a weapon down a category, and some feats set a lowest rank. */
 export function weaponTraining(c: Choices): { category: (w: Weapon) => string | undefined; least: (w: Weapon) => Rank } {
   const names = new Set(taken(c).map((x) => x.feat.name));
@@ -174,7 +174,7 @@ export function weaponTraining(c: Choices): { category: (w: Weapon) => string | 
     category: (w) => {
       if (names.has('Archer Dedication') && /^(Bow|Crossbow)$/.test(w.group ?? '')) return down(w.category);
       if (names.has('Mauler Dedication') && !w.ranged && (w.hands === '2' || w.traits?.some((t) => t.startsWith('Two-Hand')))) return down(w.category);
-      return w.category === 'Martial' && familiar.has(w.name ?? '') ? 'Simple' : w.category;
+      return w.category === 'Martial' && familiar.has(w.base ?? w.name ?? '') ? 'Simple' : w.category;
     },
     least: (w) => {
       const basic = w.category === 'Simple' || w.category === 'Martial';

@@ -274,23 +274,142 @@ export const libraryItems: LibraryItem[] = [
 ]
 },
 {
-"id": "lib-player-core-2-equipment-aspx-id-2875",
-"name": "Acid Flask",
-"url": "/Equipment.aspx?ID=2875",
-"source": "player-core-2",
+"id": "lib-animal-bird",
+"name": "Bird",
+"url": "/Rules.aspx?ID=2219",
+"source": "player-core",
 "level": 0,
 "rarity": "common",
 "traits": [
-"Acid",
-"Alchemical",
-"Bomb",
-"Consumable",
-"Splash"
+"Animal"
 ],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] Strike\nThis flask filled with corrosive acid deals 1 acid damage, the listed persistent acid damage, and the listed acid splash damage. Many types grant an item bonus to attack rolls.",
-"section": "Alchemical Bombs",
+"text": "The Prices for animals are listed both for renting and for purchasing them outright. You usually need to pay for animal rentals up front, and if the vendor believes the animal might be put in danger, they typically require a deposit equal to the purchase Price.\nMost animals panic in battle unless specifically trained otherwise. When combat begins, they become frightened 4 and fleeing as long as they're frightened. If you successfully Command an Animal using Nature, you can keep it from fleeing, though this doesn't remove its frightened condition. If the animal is attacked or damaged, it returns to frightened 4 and fleeing, with the same exceptions.\nWarhorses and warponies are combat trained. They don't become frightened or fleeing during encounters in this way.\nStatistics for the animals appear in Monster Core.",
+"section": "Animals",
 "price": 0,
-"bulk": 0.1
+"bulk": 0,
+"versions": [
+{
+"name": "Messenger Raven",
+"level": 0,
+"price": 400,
+"bulk": 0,
+"text": "Renting one costs 8 cp per day, and might need a deposit equal to the purchase price."
+},
+{
+"name": "Hunting Eagle",
+"level": 0,
+"price": 800,
+"bulk": 0,
+"text": "Renting one costs 8 sp per day, and might need a deposit equal to the purchase price."
+}
+]
+},
+{
+"id": "lib-animal-dog",
+"name": "Dog",
+"url": "/Rules.aspx?ID=2219",
+"source": "player-core",
+"level": 0,
+"rarity": "common",
+"traits": [
+"Animal"
+],
+"text": "The Prices for animals are listed both for renting and for purchasing them outright. You usually need to pay for animal rentals up front, and if the vendor believes the animal might be put in danger, they typically require a deposit equal to the purchase Price.\nMost animals panic in battle unless specifically trained otherwise. When combat begins, they become frightened 4 and fleeing as long as they're frightened. If you successfully Command an Animal using Nature, you can keep it from fleeing, though this doesn't remove its frightened condition. If the animal is attacked or damaged, it returns to frightened 4 and fleeing, with the same exceptions.\nWarhorses and warponies are combat trained. They don't become frightened or fleeing during encounters in this way.\nStatistics for the animals appear in Monster Core.",
+"section": "Animals",
+"price": 0,
+"bulk": 0,
+"versions": [
+{
+"name": "Guard Dog",
+"level": 0,
+"price": 20,
+"bulk": 0,
+"text": "Renting one costs 1 cp per day, and might need a deposit equal to the purchase price."
+},
+{
+"name": "Service Dog",
+"level": 0,
+"price": 400,
+"bulk": 0,
+"text": "Renting one costs 6 cp per day, and might need a deposit equal to the purchase price."
+},
+{
+"name": "Riding Dog",
+"level": 0,
+"price": 400,
+"bulk": 0,
+"text": "Renting one costs 6 cp per day, and might need a deposit equal to the purchase price."
+}
+]
+},
+{
+"id": "lib-animal-horse",
+"name": "Horse",
+"url": "/Rules.aspx?ID=2219",
+"source": "player-core",
+"level": 0,
+"rarity": "common",
+"traits": [
+"Animal"
+],
+"text": "The Prices for animals are listed both for renting and for purchasing them outright. You usually need to pay for animal rentals up front, and if the vendor believes the animal might be put in danger, they typically require a deposit equal to the purchase Price.\nMost animals panic in battle unless specifically trained otherwise. When combat begins, they become frightened 4 and fleeing as long as they're frightened. If you successfully Command an Animal using Nature, you can keep it from fleeing, though this doesn't remove its frightened condition. If the animal is attacked or damaged, it returns to frightened 4 and fleeing, with the same exceptions.\nWarhorses and warponies are combat trained. They don't become frightened or fleeing during encounters in this way.\nStatistics for the animals appear in Monster Core.",
+"section": "Animals",
+"price": 0,
+"bulk": 0,
+"versions": [
+{
+"name": "Riding Horse",
+"level": 0,
+"price": 800,
+"bulk": 0,
+"text": "Renting one costs 1 sp per day, and might need a deposit equal to the purchase price."
+},
+{
+"name": "Warhorse",
+"level": 2,
+"price": 3000,
+"bulk": 0,
+"text": "Renting one costs 1 gp per day, and might need a deposit equal to the purchase price."
+},
+{
+"name": "Pack Animal",
+"level": 0,
+"price": 200,
+"bulk": 0,
+"text": "Renting one costs 2 cp per day, and might need a deposit equal to the purchase price."
+}
+]
+},
+{
+"id": "lib-animal-pony",
+"name": "Pony",
+"url": "/Rules.aspx?ID=2219",
+"source": "player-core",
+"level": 0,
+"rarity": "common",
+"traits": [
+"Animal"
+],
+"text": "The Prices for animals are listed both for renting and for purchasing them outright. You usually need to pay for animal rentals up front, and if the vendor believes the animal might be put in danger, they typically require a deposit equal to the purchase Price.\nMost animals panic in battle unless specifically trained otherwise. When combat begins, they become frightened 4 and fleeing as long as they're frightened. If you successfully Command an Animal using Nature, you can keep it from fleeing, though this doesn't remove its frightened condition. If the animal is attacked or damaged, it returns to frightened 4 and fleeing, with the same exceptions.\nWarhorses and warponies are combat trained. They don't become frightened or fleeing during encounters in this way.\nStatistics for the animals appear in Monster Core.",
+"section": "Animals",
+"price": 0,
+"bulk": 0,
+"versions": [
+{
+"name": "Riding Pony",
+"level": 0,
+"price": 700,
+"bulk": 0,
+"text": "Renting one costs 8 cp per day, and might need a deposit equal to the purchase price."
+},
+{
+"name": "Warpony",
+"level": 2,
+"price": 2400,
+"bulk": 0,
+"text": "Renting one costs 8 sp per day, and might need a deposit equal to the purchase price."
+}
+]
 },
 {
 "id": "lib-player-core-2-equipment-aspx-id-3363",
@@ -350,61 +469,6 @@ export const libraryItems: LibraryItem[] = [
 ]
 },
 {
-"id": "lib-player-core-2-equipment-aspx-id-2876",
-"name": "Alchemist's Fire",
-"url": "/Equipment.aspx?ID=2876",
-"source": "player-core-2",
-"level": 0,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Bomb",
-"Consumable",
-"Fire",
-"Splash"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] Strike\nAlchemist's fire is a combination of volatile liquids that ignite when exposed to air. Alchemist's fire deals the listed fire damage, persistent fire damage, and splash damage. Many types grant an item bonus to attack rolls.",
-"section": "Alchemical Bombs",
-"price": 0,
-"bulk": 0.1
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-2879",
-"name": "Antidote",
-"url": "/Equipment.aspx?ID=2879",
-"source": "player-core-2",
-"level": 0,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Elixir",
-"Healing"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nAn antidote protects you against toxins. Upon drinking an antidote, you gain an item bonus to Fortitude saving throws against poisons for 6 hours.",
-"section": "Alchemical Elixirs",
-"price": 0,
-"bulk": 0.1
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-2880",
-"name": "Antiplague",
-"url": "/Equipment.aspx?ID=2880",
-"source": "player-core-2",
-"level": 0,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Elixir",
-"Healing"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nAntiplague can fortify the body's defenses against diseases. Upon drinking an antiplague, you gain an item bonus to Fortitude saving throws against diseases for 24 hours; this applies to your daily save against a disease's progression.",
-"section": "Alchemical Elixirs",
-"price": 0,
-"bulk": 0.1
-},
-{
 "id": "lib-player-core-2-equipment-aspx-id-3390",
 "name": "Antler Arrow",
 "url": "/Equipment.aspx?ID=3390",
@@ -419,24 +483,6 @@ export const libraryItems: LibraryItem[] = [
 "section": "Magical Ammunition",
 "price": 700,
 "bulk": 0
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-3322",
-"name": "Arsenic",
-"url": "/Equipment.aspx?ID=3322",
-"source": "player-core-2",
-"level": 1,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Ingested",
-"Poison"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nThis toxin is a compound of arsenic and other substances. You can't reduce your sickened condition while affected.\n**Saving Throw** DC 18 Fortitude; **Onset** 10 minutes; **Maximum Duration** 5 minutes; **Stage 1** 1d4 poison damage and sickened 1 (1 minute); **Stage 2** 1d6 poison damage and sickened 2 (1 minute); **Stage 3** 1d8 poison damage and sickened 3 (1 minute)",
-"section": "Alchemical Poisons",
-"price": 300,
-"bulk": 0.1
 },
 {
 "id": "lib-player-core-2-equipment-aspx-id-3406",
@@ -521,43 +567,6 @@ export const libraryItems: LibraryItem[] = [
 "bulk": 0
 },
 {
-"id": "lib-player-core-2-equipment-aspx-id-3324",
-"name": "Black Adder Venom",
-"url": "/Equipment.aspx?ID=3324",
-"source": "player-core-2",
-"level": 2,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Injury",
-"Poison"
-],
-"text": "**Usage** held in 2 hands\n**Activate** [[Two Actions]] (manipulate)\nAdder venom is a simple but effective way to enhance a weapon.\n**Saving Throw** DC 18 Fortitude; **Maximum Duration** 3 rounds; **Stage 1** 1d4 poison damage (1 round); **Stage 2** 1d6 poison damage (1 round); **Stage 3** 1d8 poison damage (1 round)",
-"section": "Alchemical Poisons",
-"price": 600,
-"bulk": 0.1
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-3325",
-"name": "Black Lotus Extract",
-"url": "/Equipment.aspx?ID=3325",
-"source": "player-core-2",
-"level": 19,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Contact",
-"Poison",
-"Virulent"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nBlack lotus extract causes severe internal bleeding.\n**Saving Throw** DC 42 Fortitude; **Onset** 1 minute; **Maximum Duration** 6 rounds; **Stage 1** 13d6 poison damage and drained 1 (1 round); **Stage 2** 15d6 poison damage and drained 1 (1 round); **Stage 3** 17d6 poison damage and drained 2 (1 round)",
-"section": "Alchemical Poisons",
-"price": 650000,
-"bulk": 0.1
-},
-{
 "id": "lib-player-core-2-equipment-aspx-id-3365",
 "name": "Bleeding Spines Snare",
 "url": "/Equipment.aspx?ID=3365",
@@ -576,24 +585,6 @@ export const libraryItems: LibraryItem[] = [
 "bulk": 0
 },
 {
-"id": "lib-player-core-2-equipment-aspx-id-3326",
-"name": "Blightburn Resin",
-"url": "/Equipment.aspx?ID=3326",
-"source": "player-core-2",
-"level": 11,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Contact",
-"Poison"
-],
-"text": "**Usage** held in 2 hands\n**Activate** [[Single Action]] (manipulate)\nThis tacky, hardened sap is harvested from trees infected by fungal blights and exposed to open flames.\n**Saving Throw** DC 30 Fortitude; **Onset** 1 minute; **Maximum Duration** 6 rounds; **Stage 1** 6d6 poison damage (1 round); **Stage 2** 7d6 poison damage (1 round); **Stage 3** 9d6 poison damage (1 round)",
-"section": "Alchemical Poisons",
-"price": 22500,
-"bulk": 0.1
-},
-{
 "id": "lib-player-core-2-equipment-aspx-id-3366",
 "name": "Bomb Snare",
 "url": "/Equipment.aspx?ID=3366",
@@ -610,59 +601,6 @@ export const libraryItems: LibraryItem[] = [
 "section": "Snares",
 "price": 4000,
 "bulk": 0
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-2881",
-"name": "Bomber's Eye Elixir",
-"url": "/Equipment.aspx?ID=2881",
-"source": "player-core-2",
-"level": 0,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Elixir"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nThis tincture lets you pinpoint your foes. For the next 5 minutes, your alchemical bomb Strikes reduce the circumstance bonus to AC your targets gain from cover.",
-"section": "Alchemical Elixirs",
-"price": 0,
-"bulk": 0.1
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-2882",
-"name": "Bravo's Brew",
-"url": "/Equipment.aspx?ID=2882",
-"source": "player-core-2",
-"level": 0,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Elixir",
-"Mental"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nThis flask of foaming beer grants courage. For the next hour after drinking this elixir, you gain an item bonus to Will saves, which is greater when attempting Will saves against fear.",
-"section": "Alchemical Elixirs",
-"price": 0,
-"bulk": 0.1
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-3327",
-"name": "Brimstone Fumes",
-"url": "/Equipment.aspx?ID=3327",
-"source": "player-core-2",
-"level": 16,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Inhaled",
-"Poison"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nFumes from the forges of Hell drain health and strength alike.\n**Saving Throw** DC 36 Fortitude; **Onset** 1 round; **Maximum Duration** 6 rounds**; Stage 1** 7d8 poison damage and enfeebled 1 (1 round); **Stage 2** 8d8 poison damage and enfeebled 2 (1 round); **Stage 3** 10d8 poison damage and enfeebled 3 (1 round)",
-"section": "Alchemical Poisons",
-"price": 150000,
-"bulk": 0.1
 },
 {
 "id": "lib-player-core-2-equipment-aspx-id-3367",
@@ -699,23 +637,6 @@ export const libraryItems: LibraryItem[] = [
 "bulk": 0
 },
 {
-"id": "lib-player-core-2-equipment-aspx-id-3301",
-"name": "Cat's Eye Elixir",
-"url": "/Equipment.aspx?ID=3301",
-"source": "player-core-2",
-"level": 2,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Elixir"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nAfter you consume this elixir, your vision sharpens, and you become sensitive to even the most minute movements. For the next minute, you reduce the flat check to target hidden creatures to 5, and you don't need to attempt a flat check to target concealed creatures. These benefits apply only against creatures within 30 feet of you.",
-"section": "Alchemical Elixirs",
-"price": 700,
-"bulk": 0.1
-},
-{
 "id": "lib-player-core-2-equipment-aspx-id-3281",
 "name": "Chalice of Justice",
 "url": "/Equipment.aspx?ID=3281",
@@ -730,23 +651,6 @@ export const libraryItems: LibraryItem[] = [
 "section": "Weapons",
 "price": 450000,
 "bulk": 1
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-2884",
-"name": "Cheetah's Elixir",
-"url": "/Equipment.aspx?ID=2884",
-"source": "player-core-2",
-"level": 0,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Elixir"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nEnzymatic compounds in this elixir strengthen and excite the muscles in your legs. You gain a status bonus to your Speed for the listed duration.",
-"section": "Alchemical Elixirs",
-"price": 0,
-"bulk": 0.1
 },
 {
 "id": "lib-player-core-2-equipment-aspx-id-3416",
@@ -781,23 +685,6 @@ export const libraryItems: LibraryItem[] = [
 "bulk": 0
 },
 {
-"id": "lib-player-core-2-equipment-aspx-id-2885",
-"name": "Darkvision Elixir",
-"url": "/Equipment.aspx?ID=2885",
-"source": "player-core-2",
-"level": 0,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Elixir"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nAfter you drink this elixir, your sight becomes sharper in darkness. You gain darkvision for the listed duration.",
-"section": "Alchemical Elixirs",
-"price": 0,
-"bulk": 0.1
-},
-{
 "id": "lib-player-core-2-equipment-aspx-id-3368",
 "name": "Deadweight Snare",
 "url": "/Equipment.aspx?ID=3368",
@@ -815,24 +702,6 @@ export const libraryItems: LibraryItem[] = [
 "section": "Snares",
 "price": 600,
 "bulk": 0
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-3331",
-"name": "Deathcap Powder",
-"url": "/Equipment.aspx?ID=3331",
-"source": "player-core-2",
-"level": 13,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Ingested",
-"Poison"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nThe toxic deathcap mushroom can be dried, ground, and treated to form a flavorless powder with accelerated effects.\n**Saving Throw** DC 33 Fortitude; **Onset** 10 minutes; **Maximum Duration** 6 minutes; **Stage 1** 7d8 poison damage (1 minute); **Stage 2** 9d6 poison damage and sickened 2 (1 minute); **Stage 3** 8d10 poison damage and sickened 3 (1 minute)",
-"section": "Alchemical Poisons",
-"price": 45000,
-"bulk": 0.1
 },
 {
 "id": "lib-player-core-2-equipment-aspx-id-3392",
@@ -972,28 +841,6 @@ export const libraryItems: LibraryItem[] = [
 "bulk": 4
 },
 {
-"id": "lib-player-core-2-equipment-aspx-id-2877",
-"name": "Dread Ampoule",
-"url": "/Equipment.aspx?ID=2877",
-"source": "player-core-2",
-"level": 0,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Bomb",
-"Consumable",
-"Emotion",
-"Fear",
-"Mental",
-"Poison",
-"Splash"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] Strike\nThis flask is filled with a murky purple gas that briefly interferes with normal brain activity. A dread ampoule deals the listed mental damage and mental splash damage. On a hit, the target becomes frightened 1, or frightened 2 on a critical hit. Many types also grant an item bonus to attack rolls.",
-"section": "Alchemical Bombs",
-"price": 0,
-"bulk": 0.1
-},
-{
 "id": "lib-player-core-2-equipment-aspx-id-3413",
 "name": "Dust of Corpse Animation",
 "url": "/Equipment.aspx?ID=3413",
@@ -1025,23 +872,6 @@ export const libraryItems: LibraryItem[] = [
 ]
 },
 {
-"id": "lib-player-core-2-equipment-aspx-id-2886",
-"name": "Eagle-Eye Elixir",
-"url": "/Equipment.aspx?ID=2886",
-"source": "player-core-2",
-"level": 0,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Elixir"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nAfter you drink this elixir, you notice subtle visual details. For the next hour, you gain an item bonus to Perception checks that is greater when attempting to find secret doors and traps.",
-"section": "Alchemical Elixirs",
-"price": 0,
-"bulk": 0.1
-},
-{
 "id": "lib-player-core-2-equipment-aspx-id-3417",
 "name": "Earthsight Box",
 "url": "/Equipment.aspx?ID=3417",
@@ -1055,24 +885,6 @@ export const libraryItems: LibraryItem[] = [
 "text": "**Usage** held in 1 hand\nThis fine wooden box is inlaid with Dwarven runes, with hinges and a clasp of iron. The box contains handfuls of fine sand.\n**Activate—Replicate Earth** 1 minute (concentrate, manipulate) **Frequency** once per day; **Effect** You hold the box closed and, while envisioning the terrain, turn the box clockwise three times. When you open the box, the sand reveals, in miniature, the stone terrain surrounding you, to a range of 60 feet. This shows details of paths, hills, embankments, boulders, and even artificial structures like walls and ditches, as long as they're made of stone and earth. If you're underground, it reveals tunnels and voids in the earth within 60 feet at your current depth. The sand maintains its shape until you close the box.",
 "section": "Held Items",
 "price": 57500,
-"bulk": 0.1
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-2887",
-"name": "Elixir of Life",
-"url": "/Equipment.aspx?ID=2887",
-"source": "player-core-2",
-"level": 0,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Elixir",
-"Healing"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nElixirs of life accelerate a living creature's natural healing processes and immune system. Upon drinking this elixir, you regain the listed number of Hit Points and gain an item bonus to saving throws against diseases and poisons for 10 minutes.",
-"section": "Alchemical Elixirs",
-"price": 0,
 "bulk": 0.1
 },
 {
@@ -1107,24 +919,6 @@ export const libraryItems: LibraryItem[] = [
 "section": "Shields",
 "price": 2500,
 "bulk": 1
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-3333",
-"name": "Fearflower Nectar",
-"url": "/Equipment.aspx?ID=3333",
-"source": "player-core-2",
-"level": 4,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Injury",
-"Poison"
-],
-"text": "**Usage** held in 2 hands\n**Activate** [[Two Actions]] (manipulate)\nThe nectar of a night-blooming desert flower attacks a victim's central nervous system and causes feelings of panic.\n**Saving Throw** DC 21 Fortitude; **Maximum Duration** 6 rounds; **Stage 1** 1d6 poison damage and frightened 1 (1 round); **Stage 2** 1d6 poison damage and frightened 2 (1 round); **Stage 3** 1d6 poison damage and frightened 3 (1 round)",
-"section": "Alchemical Poisons",
-"price": 1600,
-"bulk": 0.1
 },
 {
 "id": "lib-player-core-2-equipment-aspx-id-3433",
@@ -1249,42 +1043,6 @@ export const libraryItems: LibraryItem[] = [
 "bulk": 2
 },
 {
-"id": "lib-player-core-2-equipment-aspx-id-3334",
-"name": "Giant Centipede Venom",
-"url": "/Equipment.aspx?ID=3334",
-"source": "player-core-2",
-"level": 1,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Injury",
-"Poison"
-],
-"text": "**Usage** held in 2 hands\n**Activate** [[Two Actions]] (manipulate)\nGiant centipede venom causes severe muscle stiffness and general fatigue.\n**Saving Throw** DC 17 Fortitude; **Maximum Duration** 6 rounds; **Stage 1** 1d4 poison damage (1 round); **Stage 2** 1d4 poison damage and fatigued (1 round); **Stage 3** 1d4 poison damage, clumsy 1, and fatigued (1 round)",
-"section": "Alchemical Poisons",
-"price": 400,
-"bulk": 0.1
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-3335",
-"name": "Giant Scorpion Venom",
-"url": "/Equipment.aspx?ID=3335",
-"source": "player-core-2",
-"level": 6,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Injury",
-"Poison"
-],
-"text": "**Usage** held in 2 hands\n**Activate** [[Two Actions]] (manipulate)\nThe venom of a giant scorpion is excruciating and its effects are somewhat debilitating.\n**Saving Throw** DC 22 Fortitude; **Maximum Duration** 6 rounds; **Stage 1** 2d6 poison damage and enfeebled 1 (1 round); **Stage 2** 2d8 poison damage and enfeebled 1 (1 round); **Stage 3** 2d10 poison damage and enfeebled 2 (1 round)",
-"section": "Alchemical Poisons",
-"price": 4000,
-"bulk": 0.1
-},
-{
 "id": "lib-player-core-2-equipment-aspx-id-3279",
 "name": "Glamorous Buckler",
 "url": "/Equipment.aspx?ID=3279",
@@ -1298,39 +1056,6 @@ export const libraryItems: LibraryItem[] = [
 "text": "**Usage** strapped to 1 hand\n**Base Shield** Buckler\nA glamorous buckler is lavishly decorated with gilding and inset gemstones that glitter in the light. While you have it raised, the glamorous buckler grants you a +1 item bonus to Deception checks to Feint.\n**Activate—Dazzling Feint** [[Free Action]] (concentrate) **Frequency** once per day; **Trigger** You Feint; **Requirements** You have the glamorous buckler raised; **Effect** As you Feint, the glamorous buckler sparkles mightily. On a successful Feint, the target is dazzled for 1 round.",
 "section": "Shields",
 "price": 3500,
-"bulk": 0.1
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-3355",
-"name": "Glow Rod",
-"url": "/Equipment.aspx?ID=3355",
-"source": "player-core-2",
-"level": 1,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nThis 1-foot-long, gold-tipped rod glows after it's struck on a hard surface. For the next 6 hours, it sheds bright light in a 20-foot radius (and dim light to the next 40 feet).",
-"section": "Alchemical Tools",
-"price": 300,
-"bulk": 0.1
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-2878",
-"name": "Glue Bomb",
-"url": "/Equipment.aspx?ID=2878",
-"source": "player-core-2",
-"level": 0,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Bomb",
-"Consumable"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] Strike\nA glue bomb is a harmless explosive mechanism bursting with sticky substances. When you hit a creature with a glue bomb, that creature takes a status penalty to its Speeds for 1 minute. Many types of glue bomb also grant an item bonus on attack rolls.\nOn a critical hit, a creature in contact with a solid surface becomes stuck to the surface and immobilized for 1 round, and a creature flying via wings has its wings tangled, causing it to fall safely to the ground and become unable to Fly again for 1 round. Glue bombs are not effective when used on a creature that is in water.\nThe target can end any effects by Escaping or spending a total of 3 Interact actions to carefully remove the sticky substances. These Interact actions don't have to be consecutive, and other creatures can provide the actions as well.",
-"section": "Alchemical Bombs",
-"price": 0,
 "bulk": 0.1
 },
 {
@@ -1350,24 +1075,6 @@ export const libraryItems: LibraryItem[] = [
 "section": "Snares",
 "price": 7500,
 "bulk": 0
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-3336",
-"name": "Graveroot",
-"url": "/Equipment.aspx?ID=3336",
-"source": "player-core-2",
-"level": 3,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Injury",
-"Poison"
-],
-"text": "**Usage** held in 2 hands\n**Activate** [[Two Actions]] (manipulate)\nThe opaque white sap from the graveroot shrub clouds the mind.\n**Saving Throw** DC 19 Fortitude; **Maximum Duration** 4 rounds; **Stage 1** 1d8 poison damage (1 round); **Stage 2** 1d10 poison damage and stupefied 1 (1 round); Stage 3 2d6 poison damage and stupefied 2 (1 round)",
-"section": "Alchemical Poisons",
-"price": 1000,
-"bulk": 0.1
 },
 {
 "id": "lib-player-core-2-equipment-aspx-id-3434",
@@ -1469,24 +1176,6 @@ export const libraryItems: LibraryItem[] = [
 "text": "The item bonus to the deity's Divine Skill is +3. You can activate Divine Fervor once per hour."
 }
 ]
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-3337",
-"name": "Hemlock",
-"url": "/Equipment.aspx?ID=3337",
-"source": "player-core-2",
-"level": 17,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Ingested",
-"Poison"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nConcentrated hemlock is a particularly deadly toxin that halts muscle action—including that of the victim's heart.\n**Saving Throw** DC 38 Fortitude; **Onset** 30 minutes; **Maximum Duration** 60 minutes; **Stage 1** 16d6 poison damage and enfeebled 2 (10 minutes); **Stage 2** 17d6 poison damage and enfeebled 3 (10 minutes); **Stage 3** 18d6 poison damage and enfeebled 4 (10 minutes)",
-"section": "Alchemical Poisons",
-"price": 225000,
-"bulk": 0.1
 },
 {
 "id": "lib-player-core-2-equipment-aspx-id-3375",
@@ -1645,26 +1334,6 @@ export const libraryItems: LibraryItem[] = [
 "bulk": 0
 },
 {
-"id": "lib-player-core-2-equipment-aspx-id-3340",
-"name": "Lethargy Poison",
-"url": "/Equipment.aspx?ID=3340",
-"source": "player-core-2",
-"level": 2,
-"rarity": "uncommon",
-"traits": [
-"Alchemical",
-"Consumable",
-"Incapacitation",
-"Injury",
-"Poison",
-"Sleep"
-],
-"text": "**Usage** held in 2 hands\n**Activate** [[Two Actions]] (manipulate)\nLethargy poison is commonly used in hit-and-run tactics by attackers who want their victims alive; the ambusher retreats until the poison sets in and the victim falls unconscious. Further exposure to lethargy poison doesn't require the target to attempt additional saving throws; only failing a saving throw against an ongoing exposure can progress its stage.\n**Saving Throw** DC 18 Fortitude; Maximum Duration 4 hours; **Stage 1** slowed 1 (1 round); **Stage 2** slowed 1 (1 minute); **Stage 3** unconscious with no Perception check to wake up (1 round) **Stage 4** unconscious with no Perception check to wake up (1d4 hours)",
-"section": "Alchemical Poisons",
-"price": 700,
-"bulk": 0.1
-},
-{
 "id": "lib-player-core-2-equipment-aspx-id-3274",
 "name": "Mariner's Splint",
 "url": "/Equipment.aspx?ID=3274",
@@ -1699,22 +1368,6 @@ export const libraryItems: LibraryItem[] = [
 "bulk": 0
 },
 {
-"id": "lib-player-core-2-equipment-aspx-id-3356",
-"name": "Matchstick",
-"url": "/Equipment.aspx?ID=3356",
-"source": "player-core-2",
-"level": 1,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nAn alchemical substance applied to one end of this tiny wooden stick ignites when struck against a rough surface. Creating a flame with a matchstick is much faster than creating a flame with flint and steel. You can ignite it and touch it to a flammable object as part of the same Interact action. A matchstick remains lit for 1 round, after which it's consumed and extinguished.",
-"section": "Alchemical Tools",
-"price": 20,
-"bulk": 0
-},
-{
 "id": "lib-player-core-2-equipment-aspx-id-3280",
 "name": "Medusa's Scream",
 "url": "/Equipment.aspx?ID=3280",
@@ -1743,43 +1396,6 @@ export const libraryItems: LibraryItem[] = [
 "text": "A greater medusa's scream (Hardness 15, HP 60, BT 30) has a frequency of once per hour for its activation instead of once per day, and the DC is 35."
 }
 ]
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-3341",
-"name": "Mindfog Mist",
-"url": "/Equipment.aspx?ID=3341",
-"source": "player-core-2",
-"level": 15,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Inhaled",
-"Poison"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nMindfog mist can be used to undermine spellcasters, as its effect on a victim's mental faculties are swift and powerful.\n**Saving Throw** DC 35 Fortitude; **Onset** 1 round; **Maximum Duration** 6 rounds; **Stage 1** stupefied 2 (1 round); **Stage 2** confused and stupefied 3 (1 round); **Stage 3** confused and stupefied 4 (1 round)",
-"section": "Alchemical Poisons",
-"price": 100000,
-"bulk": 0.1
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-2888",
-"name": "Mistform Elixir",
-"url": "/Equipment.aspx?ID=2888",
-"source": "player-core-2",
-"level": 0,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Elixir",
-"Illusion",
-"Visual"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nA faint mist emanates from your skin, making you concealed for the listed duration. As usual, if you become concealed when your position is still obvious, you can't use this concealment to Hide or Sneak.",
-"section": "Alchemical Elixirs",
-"price": 0,
-"bulk": 0.1
 },
 {
 "id": "lib-player-core-2-equipment-aspx-id-3378",
@@ -1903,22 +1519,6 @@ export const libraryItems: LibraryItem[] = [
 "bulk": 2
 },
 {
-"id": "lib-player-core-2-equipment-aspx-id-3357",
-"name": "Philosopher's Stone",
-"url": "/Equipment.aspx?ID=3357",
-"source": "player-core-2",
-"level": 20,
-"rarity": "uncommon",
-"traits": [
-"Alchemical",
-"Consumable"
-],
-"text": "**Usage** held in 2 hands\n**Activate** [[Single Action]] (concentrate) or 1 or more days\nAn alchemist with the Craft Philosopher's Stone feat adds the formula for this item to their formula book. This allows them to create a philosopher's stone once per month during their daily preparations using advanced alchemy. Unlike other items created with advanced alchemy, the philosopher's stone remains potent for 1 month or until the alchemist creates a new one. This is the only way to create a philosopher's stone.\nAt a glance, a philosopher's stone appears to be an ordinary, sooty piece of natural rock. Breaking the rock open with a Force Open action (DC 35) reveals a cavity at the stone's heart. The cavity is lined with a rare type of quicksilver that can transmute base metals into precious metals or create an elixir of rejuvenation. To use the quicksilver, you must be legendary in Crafting and have the Alchemical Crafting feat. You can then use the stone's quicksilver for one of two effects.\n• You can apply the stone's quicksilver to an infused true elixir of life using an Interact action. This turns the elixir into an infused elixir of rejuvenation instantaneously. This doesn't require any crafting time or additional materials.\n• You can spend up to a month of downtime applying the quicksilver either to iron to create silver or to lead to create gold. Treat this as a 20th-level task to Earn Income using Crafting, except that you create 500 gp worth of your chosen metal per day on a success or 750 gp worth per day on a critical success.",
-"section": "Alchemical Tools",
-"price": 0,
-"bulk": 2
-},
-{
 "id": "lib-player-core-2-equipment-aspx-id-3402",
 "name": "Potion of Disguise",
 "url": "/Equipment.aspx?ID=3402",
@@ -1958,23 +1558,6 @@ export const libraryItems: LibraryItem[] = [
 "text": "While drinking a greater potion of disguise, if you picture the specific form you want to transform into, the potion will change you into that form. You can attempt to Impersonate a specific individual, though you still need to roll Deception."
 }
 ]
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-2947",
-"name": "Potion of Emergency Escape",
-"url": "/Equipment.aspx?ID=2947",
-"source": "player-core-2",
-"level": 1,
-"rarity": "common",
-"traits": [
-"Consumable",
-"Magical",
-"Potion"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nThe stopper for a potion of emergency escape is crafted to easily snap open in dire circumstances. When you drink this potion, you become fleeing for 1 minute, and you gain a +40- foot status bonus to all your Speeds for the duration as long as you are fleeing. You immediately Stride.",
-"section": "Potions",
-"price": 300,
-"bulk": 0.1
 },
 {
 "id": "lib-player-core-2-equipment-aspx-id-3403",
@@ -2259,24 +1842,6 @@ export const libraryItems: LibraryItem[] = [
 "bulk": 0
 },
 {
-"id": "lib-player-core-2-equipment-aspx-id-2889",
-"name": "Sea Touch Elixir",
-"url": "/Equipment.aspx?ID=2889",
-"source": "player-core-2",
-"level": 0,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Elixir",
-"Polymorph"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nhis briny concoction alters the skin on your hands and feet. The spaces between your fingers and toes become webbed, granting you a swim Speed of 20 feet for the listed duration.",
-"section": "Alchemical Elixirs",
-"price": 0,
-"bulk": 0.1
-},
-{
 "id": "lib-player-core-2-equipment-aspx-id-3400",
 "name": "Shielding Salve",
 "url": "/Equipment.aspx?ID=3400",
@@ -2312,22 +1877,6 @@ export const libraryItems: LibraryItem[] = [
 "bulk": 0
 },
 {
-"id": "lib-player-core-2-equipment-aspx-id-3358",
-"name": "Silver Salve",
-"url": "/Equipment.aspx?ID=3358",
-"source": "player-core-2",
-"level": 2,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable"
-],
-"text": "**Usage** held in 2 hands\n**Activate** [[Single Action]] (manipulate)\nYou can slather this silvery paste onto one melee or ranged weapon, or 10 pieces of ammunition. Silver salve spoils quickly, so you must use a vial all at once. For the next hour, the weapon or ammunition counts as silver instead of its normal precious material (such as cold iron) for any physical damage it deals.",
-"section": "Alchemical Tools",
-"price": 600,
-"bulk": 0.1
-},
-{
 "id": "lib-player-core-2-equipment-aspx-id-3394",
 "name": "Slumber Arrow",
 "url": "/Equipment.aspx?ID=3394",
@@ -2344,41 +1893,6 @@ export const libraryItems: LibraryItem[] = [
 "section": "Magical Ammunition",
 "price": 1000,
 "bulk": 0
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-3344",
-"name": "Slumber Wine",
-"url": "/Equipment.aspx?ID=3344",
-"source": "player-core-2",
-"level": 12,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Ingested",
-"Poison",
-"Sleep"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nSlumber wine sees its greatest use in matters of social intrigue, where an absence can be more devastating than injury. Characters unconscious from slumber wine can't wake up by any means while the poison lasts, don't need to eat or drink while unconscious in this way, and appear to be recently dead unless an examiner succeeds at a DC 40 Medicine check.\n**Saving Throw** DC 32 Fortitude; **Onset 1** hour; **Maximum Duration** 7 days; **Stage 1** unconscious (1 day); **Stage 2** unconscious (2 days); **Stage 3** unconscious (3 days)",
-"section": "Alchemical Poisons",
-"price": 32500,
-"bulk": 0.1
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-2913",
-"name": "Smoke Ball",
-"url": "/Equipment.aspx?ID=2913",
-"source": "player-core-2",
-"level": 0,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable"
-],
-"text": "**Usage** held in 2 hands\n**Activate** [[Single Action]] (manipulate)\nUpon smashing this ball on the ground, you instantly create a screen of thick, opaque smoke in a burst centered on one corner of your space. All creatures within that area are concealed, and all other creatures are concealed to them. The smoke lasts for 1 minute or until dispersed by a strong wind.",
-"section": "Alchemical Tools",
-"price": 0,
-"bulk": 0.1
 },
 {
 "id": "lib-player-core-2-equipment-aspx-id-3384",
@@ -2399,22 +1913,6 @@ export const libraryItems: LibraryItem[] = [
 "bulk": 0
 },
 {
-"id": "lib-player-core-2-equipment-aspx-id-3361",
-"name": "Snake Oil",
-"url": "/Equipment.aspx?ID=3361",
-"source": "player-core-2",
-"level": 1,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable"
-],
-"text": "**Usage** held in 2 hands\n**Activate** [[Single Action]] (manipulate)\nYou can apply snake oil on a wound or other outward symptom of an affliction or condition (such as sores from a disease or discoloration from a poison). For the next hour, the symptom disappears, and the wounded or afflicted creature doesn't feel as if it still has the wound or affliction, though all effects remain. A creature can uncover the ruse by succeeding at a DC 17 Perception check, but only if it uses a Seek action to specifically examine the snake oil's effects.",
-"section": "Alchemical Tools",
-"price": 200,
-"bulk": 0.1
-},
-{
 "id": "lib-player-core-2-equipment-aspx-id-3284",
 "name": "Spellguard Blade",
 "url": "/Equipment.aspx?ID=3284",
@@ -2427,42 +1925,6 @@ export const libraryItems: LibraryItem[] = [
 "text": "**Usage** held in 1 hand\n**Base Weapon** Main-gauche\nThe guard of this +1 striking main-gauche is inscribed with eldritch glyphs that guard against magic. When you're benefiting from the circumstance bonus to AC from this weapon's parry trait, you also apply that circumstance bonus to your saving throws against spells that target you.",
 "section": "Weapons",
 "price": 32000,
-"bulk": 0.1
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-3345",
-"name": "Spider Root",
-"url": "/Equipment.aspx?ID=3345",
-"source": "player-core-2",
-"level": 9,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Contact",
-"Poison"
-],
-"text": "**Usage** held in 2 hands\n**Activate** [[Single Action]] (manipulate)\nA paste made by mashing the fine, threadlike roots of a certain creeper vine, spider root renders a victim clumsy and maladroit.\n**Saving Throw** DC 28 Fortitude; **Onset 1** minute; **Maximum Duration** 6 minutes; **Stage 1** 3d6 poison damage and clumsy 1 (1 minute); **Stage 2** 4d6 poison damage and clumsy 2 (1 minute); **Stage 3** 6d6 poison damage and clumsy 3 (1 minute)",
-"section": "Alchemical Poisons",
-"price": 11000,
-"bulk": 0.1
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-3346",
-"name": "Spider Venom",
-"url": "/Equipment.aspx?ID=3346",
-"source": "player-core-2",
-"level": 5,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Injury",
-"Poison"
-],
-"text": "**Usage** held in 2 hands\n**Activate** [[Two Actions]] (manipulate)\nThis spider venom erodes a target's defenses.\n**Saving Throw** DC 22 Fortitude; **Maximum Duration** 6 rounds; **Stage 1** 1d10 poison damage and sickened 1 (1 round); **Stage 2** 1d12 poison damage, clumsy 1, and sickened 2 (1 round); **Stage 3** 2d6 poison damage, clumsy 2, and sickened 3 (1 round)",
-"section": "Alchemical Poisons",
-"price": 2500,
 "bulk": 0.1
 },
 {
@@ -2648,24 +2110,6 @@ export const libraryItems: LibraryItem[] = [
 "bulk": 0
 },
 {
-"id": "lib-player-core-2-equipment-aspx-id-3312",
-"name": "Stone Fist Elixir",
-"url": "/Equipment.aspx?ID=3312",
-"source": "player-core-2",
-"level": 4,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Elixir",
-"Morph"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nYour fists become hard as stone. For 1 hour, your fists deal 1d6 bludgeoning damage and lose the nonlethal trait.",
-"section": "Alchemical Elixirs",
-"price": 1300,
-"bulk": 0.1
-},
-{
 "id": "lib-player-core-2-equipment-aspx-id-3395",
 "name": "Storm Arrow",
 "url": "/Equipment.aspx?ID=3395",
@@ -2734,25 +2178,6 @@ export const libraryItems: LibraryItem[] = [
 "section": "Other Consumables",
 "price": 60000,
 "bulk": 0
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-3348",
-"name": "Tears of Death",
-"url": "/Equipment.aspx?ID=3348",
-"source": "player-core-2",
-"level": 20,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Contact",
-"Poison",
-"Virulent"
-],
-"text": "**Usage** held in 2 hands\n**Activate** [[Single Action]] (manipulate)\nTears of death are among the most powerful of alchemical poisons, distilled from extracts of five other deadly poisons in just the right ratios.\n**Saving Throw** DC 44 Fortitude; **Onset** 1 minute; **Maximum Duration** 10 minutes; Stage 1 20d6 poison damage and paralyzed (1 round); **Stage 2** 22d6 poison damage and paralyzed (1 minute); **Stage 3** 24d6 poison damage and paralyzed (1 minute)",
-"section": "Alchemical Poisons",
-"price": 1200000,
-"bulk": 0.1
 },
 {
 "id": "lib-player-core-2-equipment-aspx-id-3396",
@@ -3202,42 +2627,6 @@ export const libraryItems: LibraryItem[] = [
 "text": "The armor is a +2 greater resilient breastplate. The item bonus and penalty increase to +3 and –3, respectively."
 }
 ]
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-3349",
-"name": "Wolfsbane",
-"url": "/Equipment.aspx?ID=3349",
-"source": "player-core-2",
-"level": 10,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Ingested",
-"Poison"
-],
-"text": "**Usage** held in 1 hand\n**Activate** [[Single Action]] (manipulate)\nWolfsbane appears in folklore for its link to werecreature. If you are afflicted with the curse of a werecreature and survive stage 3 of wolfsbane, you're immediately cured of the curse.\n**Saving Throw** DC 30 Fortitude; **Onset** 10 minutes; **Maximum Duration** 6 minutes; **Stage 1** 3d10 poison damage (1 minute); **Stage 2** 4d10 poison damage (1 minute); **Stage 3** 5d10 poison damage (1 minute)",
-"section": "Alchemical Poisons",
-"price": 15500,
-"bulk": 0.1
-},
-{
-"id": "lib-player-core-2-equipment-aspx-id-3350",
-"name": "Wyvern Poison",
-"url": "/Equipment.aspx?ID=3350",
-"source": "player-core-2",
-"level": 8,
-"rarity": "common",
-"traits": [
-"Alchemical",
-"Consumable",
-"Injury",
-"Poison"
-],
-"text": "**Usage** held in 2 hands\n**Activate** [[Two Actions]] (manipulate)\nProperly harvested, distilled, and preserved, the poison from a wyvern's sting is effective and direct.\n**Saving Throw** DC 26 Fortitude; **Maximum Duration** 6 rounds; **Stage 1** 3d6 poison damage (1 round); **Stage 2** 3d8 poison damage (1 round); **Stage 3** 3d10 poison damage (1 round)",
-"section": "Alchemical Poisons",
-"price": 8000,
-"bulk": 0.1
 },
 {
 "id": "lib-sf-player-core-treasure-119-spell-gem",
@@ -5270,21 +4659,6 @@ export const libraryItems: LibraryItem[] = [
 "bulk": 0
 },
 {
-"id": "lib-sf-player-core-treasure-63-mobility-enhancer",
-"name": "Mobility Enhancer",
-"url": "https://2e.aonsrd.com/treasure/63-mobility-enhancer",
-"source": "sf-player-core",
-"level": 0,
-"rarity": "common",
-"traits": [
-"Tech"
-],
-"text": "**Usage** installed in armor\nAutomated braces help you to move faster in bulky armor. Reduce your armor's penalty to Speeds by 5 feet.",
-"section": "Armor Upgrades",
-"price": 0,
-"bulk": 0.1
-},
-{
 "id": "lib-sf-player-core-treasure-143-moodskin",
 "name": "Moodskin",
 "url": "https://2e.aonsrd.com/treasure/143-moodskin",
@@ -6485,10 +5859,47 @@ export const libraryItems: LibraryItem[] = [
 "level": 0,
 "rarity": "common",
 "traits": [],
-"text": "| Ammunition | Level | Price | Magazine | Bulk\n| Battery, commercial | 0 | 10 credits | 10 | —\n| Battery, tactical | 2 | 20 credits | 20 | —\n| Battery, advanced | 4 | 40 credits | 40 | —\n| Battery, superior | 10 | 60 credits | 60 | L\n| Battery, elite | 12 | 100 credits | 100 | L",
+"text": "",
 "section": "Ammunition",
 "price": 0,
-"bulk": 0
+"bulk": 0,
+"versions": [
+{
+"name": "Battery (Commercial)",
+"level": 0,
+"price": 100,
+"bulk": 0,
+"text": "Holds 10 charges."
+},
+{
+"name": "Battery (Tactical)",
+"level": 2,
+"price": 200,
+"bulk": 0,
+"text": "Holds 20 charges."
+},
+{
+"name": "Battery (Advanced)",
+"level": 4,
+"price": 400,
+"bulk": 0,
+"text": "Holds 40 charges."
+},
+{
+"name": "Battery (Superior)",
+"level": 10,
+"price": 600,
+"bulk": 0.1,
+"text": "Holds 60 charges."
+},
+{
+"name": "Battery (Elite)",
+"level": 12,
+"price": 1000,
+"bulk": 0.1,
+"text": "Holds 100 charges."
+}
+]
 },
 {
 "id": "lib-sf-player-core-equipment-ammunition-3-chem-tanks",
@@ -6498,10 +5909,47 @@ export const libraryItems: LibraryItem[] = [
 "level": 0,
 "rarity": "common",
 "traits": [],
-"text": "| Ammunition | Level | Price | Magazine | Bulk\n| Chem tank, commercial | 0 | 5 credits | 8 | —\n| Chem tank, tactical | 2 | 10 credits | 16 | —\n| Chem tank, advanced | 4 | 20 credits | 40 | —\n| Chem tank, superior | 10 | 30 credits | 48 | L\n| Chem tank, elite | 12 | 50 credits | 64 | L",
+"text": "",
 "section": "Ammunition",
 "price": 0,
-"bulk": 0
+"bulk": 0,
+"versions": [
+{
+"name": "Chem tank (Commercial)",
+"level": 0,
+"price": 50,
+"bulk": 0,
+"text": "Holds 8 charges."
+},
+{
+"name": "Chem tank (Tactical)",
+"level": 2,
+"price": 100,
+"bulk": 0,
+"text": "Holds 16 charges."
+},
+{
+"name": "Chem tank (Advanced)",
+"level": 4,
+"price": 200,
+"bulk": 0,
+"text": "Holds 40 charges."
+},
+{
+"name": "Chem tank (Superior)",
+"level": 10,
+"price": 300,
+"bulk": 0.1,
+"text": "Holds 48 charges."
+},
+{
+"name": "Chem tank (Elite)",
+"level": 12,
+"price": 500,
+"bulk": 0.1,
+"text": "Holds 64 charges."
+}
+]
 },
 {
 "id": "lib-sf-player-core-equipment-ammunition-1-projectile-ammo",
@@ -6511,9 +5959,9 @@ export const libraryItems: LibraryItem[] = [
 "level": 0,
 "rarity": "common",
 "traits": [],
-"text": "| Ammunition | Level | Price | Magazine | Bulk\n| Projectile Ammo (10) | 0 | 1 credits | — | —",
+"text": "",
 "section": "Ammunition",
-"price": 0,
+"price": 10,
 "bulk": 0
 }
 ];
@@ -6529,20 +5977,20 @@ export const gearSections: Record<string, string> = {
 "/Equipment.aspx?ID=3287": "Alchemical Bombs",
 "/Equipment.aspx?ID=3296": "Alchemical Elixirs",
 "/Equipment.aspx?ID=3297": "Alchemical Elixirs",
-"/Equipment.aspx?ID=2891": "Alchemical Poisons",
+"/Equipment.aspx?ID=3322": "Alchemical Poisons",
 "/Equipment.aspx?ID=3323": "Alchemical Poisons",
 "/Equipment.aspx?ID=3315": "Alchemical Elixirs",
-"/Equipment.aspx?ID=2892": "Alchemical Poisons",
-"/Equipment.aspx?ID=2893": "Alchemical Poisons",
+"/Equipment.aspx?ID=3324": "Alchemical Poisons",
+"/Equipment.aspx?ID=3325": "Alchemical Poisons",
 "/Equipment.aspx?ID=3288": "Alchemical Bombs",
 "/Equipment.aspx?ID=3289": "Alchemical Bombs",
-"/Equipment.aspx?ID=2894": "Alchemical Poisons",
+"/Equipment.aspx?ID=3326": "Alchemical Poisons",
 "/Equipment.aspx?ID=3298": "Alchemical Elixirs",
 "/Equipment.aspx?ID=3299": "Alchemical Elixirs",
 "/Equipment.aspx?ID=3290": "Alchemical Bombs",
 "/Equipment.aspx?ID=3300": "Alchemical Elixirs",
-"/Equipment.aspx?ID=2895": "Alchemical Poisons",
-"/Equipment.aspx?ID=2883": "Alchemical Elixirs",
+"/Equipment.aspx?ID=3327": "Alchemical Poisons",
+"/Equipment.aspx?ID=3301": "Alchemical Elixirs",
 "/Equipment.aspx?ID=3328": "Alchemical Poisons",
 "/Equipment.aspx?ID=3329": "Alchemical Poisons",
 "/Equipment.aspx?ID=3302": "Alchemical Elixirs",
@@ -6552,7 +6000,7 @@ export const gearSections: Record<string, string> = {
 "/Equipment.aspx?ID=3291": "Alchemical Bombs",
 "/Equipment.aspx?ID=3330": "Alchemical Poisons",
 "/Equipment.aspx?ID=3305": "Alchemical Elixirs",
-"/Equipment.aspx?ID=2896": "Alchemical Poisons",
+"/Equipment.aspx?ID=3331": "Alchemical Poisons",
 "/Equipment.aspx?ID=3317": "Alchemical Elixirs",
 "/Equipment.aspx?ID=3292": "Alchemical Bombs",
 "/Equipment.aspx?ID=3306": "Alchemical Elixirs",
@@ -6561,46 +6009,46 @@ export const gearSections: Record<string, string> = {
 "/Equipment.aspx?ID=3309": "Alchemical Elixirs",
 "/Equipment.aspx?ID=3332": "Alchemical Poisons",
 "/Equipment.aspx?ID=3352": "Alchemical Tools",
-"/Equipment.aspx?ID=2897": "Alchemical Poisons",
+"/Equipment.aspx?ID=3333": "Alchemical Poisons",
 "/Equipment.aspx?ID=3353": "Alchemical Tools",
 "/Equipment.aspx?ID=3293": "Alchemical Bombs",
 "/Equipment.aspx?ID=3294": "Alchemical Bombs",
 "/Equipment.aspx?ID=3354": "Alchemical Tools",
-"/Equipment.aspx?ID=2898": "Alchemical Poisons",
-"/Equipment.aspx?ID=2899": "Alchemical Poisons",
-"/Equipment.aspx?ID=2910": "Alchemical Tools",
+"/Equipment.aspx?ID=3334": "Alchemical Poisons",
+"/Equipment.aspx?ID=3335": "Alchemical Poisons",
+"/Equipment.aspx?ID=3355": "Alchemical Tools",
 "/Equipment.aspx?ID=3295": "Alchemical Bombs",
-"/Equipment.aspx?ID=2900": "Alchemical Poisons",
-"/Equipment.aspx?ID=2901": "Alchemical Poisons",
+"/Equipment.aspx?ID=3336": "Alchemical Poisons",
+"/Equipment.aspx?ID=3337": "Alchemical Poisons",
 "/Equipment.aspx?ID=3318": "Alchemical Elixirs",
 "/Equipment.aspx?ID=3338": "Alchemical Poisons",
 "/Equipment.aspx?ID=3339": "Alchemical Poisons",
-"/Equipment.aspx?ID=2902": "Alchemical Poisons",
-"/Equipment.aspx?ID=2911": "Alchemical Tools",
-"/Equipment.aspx?ID=2903": "Alchemical Poisons",
+"/Equipment.aspx?ID=3340": "Alchemical Poisons",
+"/Equipment.aspx?ID=3356": "Alchemical Tools",
+"/Equipment.aspx?ID=3341": "Alchemical Poisons",
 "/Equipment.aspx?ID=3310": "Alchemical Elixirs",
 "/Equipment.aspx?ID=3342": "Alchemical Poisons",
 "/Equipment.aspx?ID=3343": "Alchemical Poisons",
-"/Equipment.aspx?ID=133": "Alchemical Tools",
+"/Equipment.aspx?ID=3357": "Alchemical Tools",
 "/Equipment.aspx?ID=3319": "Alchemical Elixirs",
 "/Equipment.aspx?ID=3311": "Alchemical Elixirs",
 "/Equipment.aspx?ID=3320": "Alchemical Elixirs",
-"/Equipment.aspx?ID=2912": "Alchemical Tools",
+"/Equipment.aspx?ID=3358": "Alchemical Tools",
 "/Equipment.aspx?ID=3321": "Alchemical Elixirs",
 "/Equipment.aspx?ID=3359": "Alchemical Tools",
-"/Equipment.aspx?ID=2904": "Alchemical Poisons",
+"/Equipment.aspx?ID=3344": "Alchemical Poisons",
 "/Equipment.aspx?ID=3360": "Alchemical Tools",
-"/Equipment.aspx?ID=2914": "Alchemical Tools",
-"/Equipment.aspx?ID=2905": "Alchemical Poisons",
-"/Equipment.aspx?ID=2906": "Alchemical Poisons",
-"/Equipment.aspx?ID=2890": "Alchemical Elixirs",
+"/Equipment.aspx?ID=3361": "Alchemical Tools",
+"/Equipment.aspx?ID=3345": "Alchemical Poisons",
+"/Equipment.aspx?ID=3346": "Alchemical Poisons",
+"/Equipment.aspx?ID=3312": "Alchemical Elixirs",
 "/Equipment.aspx?ID=3313": "Alchemical Elixirs",
 "/Equipment.aspx?ID=3347": "Alchemical Poisons",
-"/Equipment.aspx?ID=2907": "Alchemical Poisons",
+"/Equipment.aspx?ID=3348": "Alchemical Poisons",
 "/Equipment.aspx?ID=3362": "Alchemical Tools",
 "/Equipment.aspx?ID=3314": "Alchemical Elixirs",
-"/Equipment.aspx?ID=2908": "Alchemical Poisons",
-"/Equipment.aspx?ID=2909": "Alchemical Poisons",
+"/Equipment.aspx?ID=3349": "Alchemical Poisons",
+"/Equipment.aspx?ID=3350": "Alchemical Poisons",
 "https://2e.aonsrd.com/treasure/37-bone-serum": "Medical Items",
 "https://2e.aonsrd.com/treasure/38-celebrity-serum": "Medical Items",
 "https://2e.aonsrd.com/treasure/39-commando-serum": "Medical Items",
@@ -8935,10 +8383,6 @@ export const archetypes: Archetype[] = [
 {
 "url": "/Feats.aspx?ID=6365",
 "level": 6
-},
-{
-"url": "/Feats.aspx?ID=5997",
-"level": 8
 },
 {
 "url": "/Feats.aspx?ID=7108",

@@ -2,7 +2,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ACTION_GLYPH, ActionText, actionGlyph, costLabel } from './ActionChoices';
-import { FeatDetail, GrantedFeatNames, RulesText, SpellDetail, TileGrid, TraitTag, itemStats } from './App';
+import { FeatDetail, GrantedFeatNames, RulesText, SpellDetail, TileGrid, TraitTag, VersionBody, itemPrice, itemStats } from './App';
 import { AccountButton } from './Account';
 import { DeityCard } from './Deity';
 import { emptyChoices } from './engine/character';
@@ -518,7 +518,6 @@ function EquipmentSection({ system }: { system: SystemId }) {
   return <Catalog system={system} list={list} groupOrder={EQUIPMENT_ORDER} what="items" typeLabel="Type" types={types} levelLabel="Level" levels={[0, 20]} row={(x) => itemRow(x.entry)} />;
 }
 
-const cost = (x: { price: number; priceNote?: string }) => x.priceNote || (x.price ? coins(x.price) : '—');
 
 function itemRow(i: LibraryItem): Row {
   const levels = i.versions ? [Math.min(...i.versions.map((v) => v.level)), Math.max(...i.versions.map((v) => v.level))] : [i.level, i.level];
@@ -527,7 +526,7 @@ function itemRow(i: LibraryItem): Row {
   const stats = i.item && i.item.kind !== 'gear' ? itemStats(i.item) : '';
   return {
     id: i.id, name: i.name, badge: levels[0] === levels[1] ? levels[0] : `${levels[0]}+`, badgeTitle: levels[0] === levels[1] ? `Level ${levels[0]}` : `Levels ${levels[0]} to ${levels[1]}`,
-    sub: stats || i.traits.join(', '), rarity: i.rarity,
+    sub: [i.versions && `${i.versions.length} versions`, stats || i.traits.join(', ')].filter(Boolean).join(' · '), rarity: i.rarity,
     right: <span className="price">{from ? `${prices.length > 1 ? 'from ' : ''}${coins(from)}` : '—'}<small>{bulkText(i.bulk)} Bulk</small></span>,
     areas: i.item ? itemAreas(i.item) : areasIn([i.text, ...(i.versions ?? []).map((v) => v.text ?? '')].join('\n')),
     body: () => <ItemBody i={i} />,
@@ -552,9 +551,8 @@ function ItemBody({ i }: { i: LibraryItem }) {
 function Version({ v }: { v: ItemVersion }) {
   return (
     <div className="lib-version">
-      <div className="lib-version-head"><b>{v.name}</b><span>Level {v.level} · {cost(v)}{v.bulk ? ` · ${bulkText(v.bulk)} Bulk` : ''}</span></div>
-      {v.item && v.item.kind !== 'gear' && <p className="small">{itemStats(v.item)}{v.item.traits.length ? ` · ${v.item.traits.join(', ')}` : ''}</p>}
-      {v.text && <LibraryText text={v.text} />}
+      <div className="lib-version-head"><b>{v.name}</b><span>Level {v.level} · {itemPrice(v)}{v.bulk ? ` · ${bulkText(v.bulk)} Bulk` : ''}</span></div>
+      {v.item ? <VersionBody v={v.item} /> : v.text && <LibraryText text={v.text} />}
     </div>
   );
 }

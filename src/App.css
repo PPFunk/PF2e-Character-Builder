@@ -1586,3 +1586,25 @@ button.simple-row:hover, .simple-spell-text:hover { background: rgba(var(--gold-
   .simple-mean { grid-template-columns: 1fr; gap: .55rem; }
   .simple-cols { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- Item versions (Lesser, Moderate, Greater...) ---------- */
+.lib-version p { margin: .25rem 0; }
+.lib-version .version-bonus, .lib-version .small { text-align: left; }
+.lib-version .version-bonus { color: var(--gold-bright); font-size: .92rem; }
+.shop-version { display: flex; align-items: center; gap: .8rem; }
+.shop-version > div:first-child { flex: 1; min-width: 0; }
+.shop-version .flag { margin: 0 .2rem 0 0; }
+.pop-version, .pop-versions { display: flex; flex-direction: column; gap: .3rem; border-top: 1px solid var(--line); padding-top: .4rem; }
+.pop-version-row { display: flex; flex-direction: column; gap: .1rem; padding: .3rem .45rem; border: 1px solid transparent; border-radius: 6px; }
+.pop-version-row.on { border-color: var(--gold); background: rgba(var(--gold-rgb), .1); }
+.pop-version-row small { color: var(--muted); }
+.pop-version-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 .8rem; }
+.pop-version-head b { font-weight: 400; color: var(--ink); }
+.pop-version-row.on .pop-version-head b { color: var(--gold-bright); }
+.row-sub.gear-note { display: block; margin-top: .15rem; white-space: normal; letter-spacing: normal; }
+.gear-row.no-roll .row-name { grid-column: 1 / -1; }
+
+/* Every kind of item in the shop stays in sight: the tabs wrap onto more lines instead of sliding sideways. */
+.shop-tabs { flex-wrap: wrap; overflow: visible; touch-action: auto; }
+.shop-tabs button { padding: .45rem .6rem; }
+.shop-list a { color: var(--gold-bright); }

@@ -2275,7 +2275,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "An expanded alchemist's lab gives a +1 item bonus to Crafting checks to create alchemical items.",
 "url": "/Equipment.aspx?ID=2701",
-"text": "You need an alchemist's lab to Craft alchemical items during downtime."
+"text": "You need an alchemist's lab to Craft alchemical items during downtime.",
+"version": "An expanded alchemist's lab gives a +1 item bonus to Crafting checks to create alchemical items."
 },
 {
 "id": "gear-alchemist-s-toolkit-2702",
@@ -2314,7 +2315,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A sterling artisan's toolkit gives you a +1 item bonus to the check.",
 "url": "/Equipment.aspx?ID=2703",
-"text": "You need this toolkit to create items from raw materials with the Craft skill. Different sets are needed for different work, as determined by the GM; for example, a blacksmith's toolkit differs from a woodworker's toolkit. If you wear your artisan's toolkit, you can draw and replace it as part of the action that uses it.\nYou can use a toolkit with 1 hand if you’re wearing it or 2 if you’re holding it. See here for details."
+"text": "You need this toolkit to create items from raw materials with the Craft skill. Different sets are needed for different work, as determined by the GM; for example, a blacksmith's toolkit differs from a woodworker's toolkit. If you wear your artisan's toolkit, you can draw and replace it as part of the action that uses it.\nYou can use a toolkit with 1 hand if you’re wearing it or 2 if you’re holding it. See here for details.",
+"version": "A sterling artisan's toolkit gives you a +1 item bonus to the check."
 },
 {
 "id": "gear-backpack-2704",
@@ -2522,7 +2524,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "You gain a +1 item bonus to Athletics checks to Climb while using an extreme climbing kit.",
 "url": "/Equipment.aspx?ID=2713",
-"text": "This satchel includes 50 feet of rope, pulleys, a dozen pitons, a hammer, a grappling hook, and one set of crampons. Climbing kits allow you to attach yourself to the wall you're Climbing, moving half as quickly as usual (minimum 5 feet) but letting you attempt a DC 5 flat check whenever you critically fail to prevent a fall. A single kit has only enough materials for one climber; each climber needs their own kit. If you wear your climbing kit, you can access it as part of a Climb action."
+"text": "This satchel includes 50 feet of rope, pulleys, a dozen pitons, a hammer, a grappling hook, and one set of crampons. Climbing kits allow you to attach yourself to the wall you're Climbing, moving half as quickly as usual (minimum 5 feet) but letting you attempt a DC 5 flat check whenever you critically fail to prevent a fall. A single kit has only enough materials for one climber; each climber needs their own kit. If you wear your climbing kit, you can access it as part of a Climb action.",
+"version": "You gain a +1 item bonus to Athletics checks to Climb while using an extreme climbing kit."
 },
 {
 "id": "gear-clothing-cold-weather-2715",
@@ -2600,7 +2603,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A lensatic compass gives you a +1 item bonus to these checks.",
 "url": "/Equipment.aspx?ID=2716",
-"text": "A compass helps you Sense Direction or navigate, provided you're in a location with uniform magnetic fields. Without a compass, you take a –2 item penalty to these checks (similar to using a shoddy item)."
+"text": "A compass helps you Sense Direction or navigate, provided you're in a location with uniform magnetic fields. Without a compass, you take a –2 item penalty to these checks (similar to using a shoddy item).",
+"version": "A lensatic compass gives you a +1 item bonus to these checks."
 },
 {
 "id": "gear-concealed-sheath-2714",
@@ -2665,7 +2669,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A levered crowbar grants you a +1 item bonus to Athletics checks to Force Open anything that can be pried open.",
 "url": "/Equipment.aspx?ID=2718",
-"text": "When Forcing Open an object that doesn't have an easy grip, a crowbar makes it easier to gain the necessary leverage. Without a crowbar, prying something open takes a –2 item penalty to the Athletics check to Force Open."
+"text": "When Forcing Open an object that doesn't have an easy grip, a crowbar makes it easier to gain the necessary leverage. Without a crowbar, prying something open takes a –2 item penalty to the Athletics check to Force Open.",
+"version": "A levered crowbar grants you a +1 item bonus to Athletics checks to Force Open anything that can be pried open."
 },
 {
 "id": "gear-crutch-2774",
@@ -2730,7 +2735,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "An elite disguise kit adds a +1 item bonus to relevant checks.",
 "url": "/Equipment.aspx?ID=2720",
-"text": "This small wooden box contains cosmetics, false facial hair, spirit gum, and a few simple wigs. You usually need a disguise kit to set up a disguise in order to Impersonate someone using the Deception skill. If you've crafted a large number of disguises, you can replenish your cosmetics supply with replacement cosmetics suitable for the type of your disguise kit. You can draw and replace a worn disguise kit as part of the action that uses it."
+"text": "This small wooden box contains cosmetics, false facial hair, spirit gum, and a few simple wigs. You usually need a disguise kit to set up a disguise in order to Impersonate someone using the Deception skill. If you've crafted a large number of disguises, you can replenish your cosmetics supply with replacement cosmetics suitable for the type of your disguise kit. You can draw and replace a worn disguise kit as part of the action that uses it.",
+"version": "An elite disguise kit adds a +1 item bonus to relevant checks."
 },
 {
 "id": "gear-disguise-kit-replacement-cosmetics-2720",
@@ -2782,7 +2788,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "Professional fishing tackle grants a +1 item bonus to checks to fish.",
 "url": "/Equipment.aspx?ID=2722",
-"text": "This kit include a collapsible fishing pole, fishhooks, line, lures, and a fishing net."
+"text": "This kit include a collapsible fishing pole, fishhooks, line, lures, and a fishing net.",
+"version": "Professional fishing tackle grants a +1 item bonus to checks to fish."
 },
 {
 "id": "gear-flint-and-steel-2723",
@@ -2860,7 +2867,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "Expanded healer's toolkits provide a +1 item bonus to such checks.",
 "url": "/Equipment.aspx?ID=2727",
-"text": "This kit of bandages, herbs, and suturing tools is necessary for Medicine checks to Administer First Aid, Treat Disease, Treat Poison, or Treat Wounds. If you wear your healer's toolkit, you can draw and replace them as part of the action that uses them.\nYou can use a toolkit with 1 hand if you’re wearing it or 2 if you’re holding it. See here for details."
+"text": "This kit of bandages, herbs, and suturing tools is necessary for Medicine checks to Administer First Aid, Treat Disease, Treat Poison, or Treat Wounds. If you wear your healer's toolkit, you can draw and replace them as part of the action that uses them.\nYou can use a toolkit with 1 hand if you’re wearing it or 2 if you’re holding it. See here for details.",
+"version": "Expanded healer's toolkits provide a +1 item bonus to such checks."
 },
 {
 "id": "gear-hearing-aid-2775",
@@ -2886,7 +2894,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A magical hearing aid has the magical trait. With its curved shape, it hooks over the top and sits behind your ear, with a receiver that fits into…",
 "url": "/Equipment.aspx?ID=2775",
-"text": "A hearing aid is worn in the ear and is made from carved wood, shaped metal, or even small clockwork pieces. The shape of the device aids those who are hard of hearing, and you can wear one or two depending on your hearing loss. You can attach or remove your hearing aids as an Interact action."
+"text": "A hearing aid is worn in the ear and is made from carved wood, shaped metal, or even small clockwork pieces. The shape of the device aids those who are hard of hearing, and you can wear one or two depending on your hearing loss. You can attach or remove your hearing aids as an Interact action.",
+"version": "A magical hearing aid has the magical trait. With its curved shape, it hooks over the top and sits behind your ear, with a receiver that fits into the ear opening. The external part of the device detects sound waves and, using magic, transfers them down the receiver and into your ear. You can wear one or two depending on your hearing loss, and you can turn your hearing aids on or off using an Interact action."
 },
 {
 "id": "gear-hourglass-2728",
@@ -2925,7 +2934,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A bull's-eye lantern emits its light in a 60-foot cone (and dim light in the next 60 feet).",
 "url": "/Equipment.aspx?ID=2730",
-"text": "A lantern sheds bright light and requires 1 pint of oil to function for 6 hours."
+"text": "A lantern sheds bright light and requires 1 pint of oil to function for 6 hours.",
+"version": "A bull's-eye lantern emits its light in a 60-foot cone (and dim light in the next 60 feet)."
 },
 {
 "id": "gear-lantern-hooded-2730",
@@ -2938,7 +2948,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A hooded lantern sheds light in a 30-foot radius (and dim light in the next 30 feet) and is equipped with shutters, which you can close to block the…",
 "url": "/Equipment.aspx?ID=2730",
-"text": "A lantern sheds bright light and requires 1 pint of oil to function for 6 hours."
+"text": "A lantern sheds bright light and requires 1 pint of oil to function for 6 hours.",
+"version": "A hooded lantern sheds light in a 30-foot radius (and dim light in the next 30 feet) and is equipped with shutters, which you can close to block the light. Closing or opening the shutters takes an Interact action."
 },
 {
 "id": "gear-lock-average-2731",
@@ -3341,7 +3352,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A superb repair kit gives you a +1 item bonus to the check.",
 "url": "/Equipment.aspx?ID=2747",
-"text": "A repair toolkit allows you to perform simple repairs while traveling. It contains a portable anvil, tongs, woodworking tools, a whetstone, and oils for conditioning leather and wood. You can use a repair toolkit to Repair items using the Crafting skill. You can draw and replace a worn repair toolkit as part of the action that uses it."
+"text": "A repair toolkit allows you to perform simple repairs while traveling. It contains a portable anvil, tongs, woodworking tools, a whetstone, and oils for conditioning leather and wood. You can use a repair toolkit to Repair items using the Crafting skill. You can draw and replace a worn repair toolkit as part of the action that uses it.",
+"version": "A superb repair kit gives you a +1 item bonus to the check."
 },
 {
 "id": "gear-rope-2748",
@@ -3475,7 +3487,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A fine spyglass adds a +1 item bonus to Perception checks to notice details at a distance.",
 "url": "/Equipment.aspx?ID=2754",
-"text": "A typical spyglass lets you see eight times farther than normal."
+"text": "A typical spyglass lets you see eight times farther than normal.",
+"version": "A fine spyglass adds a +1 item bonus to Perception checks to notice details at a distance."
 },
 {
 "id": "gear-survey-map-2764",
@@ -3490,7 +3503,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Maps are uncommon. Most maps you can find are simple and functional. A survey map details a single location in excellent detail. One of these maps…",
 "url": "/Equipment.aspx?ID=2764",
-"text": "Maps are uncommon. Most maps you can find are simple and functional. A survey map details a single location in excellent detail. One of these maps gives you a +1 item bonus to Survival checks and any skill checks to Recall Knowledge, provided the checks are related to the location detailed on the map. Maps sometimes come in atlases, containing a number of maps of the same quality, often on similar topics. An atlas costs five times as much as a single map and requires both hands to use. The GM determines what maps are available in any location."
+"text": "Maps are uncommon. Most maps you can find are simple and functional. A survey map details a single location in excellent detail. One of these maps gives you a +1 item bonus to Survival checks and any skill checks to Recall Knowledge, provided the checks are related to the location detailed on the map. Maps sometimes come in atlases, containing a number of maps of the same quality, often on similar topics. An atlas costs five times as much as a single map and requires both hands to use. The GM determines what maps are available in any location.",
+"version": "**PFS Note** All characters have access to the scholarly journal, scholarly journal compendium, survey map, and survey map atlas"
 },
 {
 "id": "gear-survey-map-atlas-2764",
@@ -3505,7 +3519,8 @@ export const items: ItemDef[] = [
 ],
 "summary": "Maps are uncommon. Most maps you can find are simple and functional. A survey map details a single location in excellent detail. One of these maps…",
 "url": "/Equipment.aspx?ID=2764",
-"text": "Maps are uncommon. Most maps you can find are simple and functional. A survey map details a single location in excellent detail. One of these maps gives you a +1 item bonus to Survival checks and any skill checks to Recall Knowledge, provided the checks are related to the location detailed on the map. Maps sometimes come in atlases, containing a number of maps of the same quality, often on similar topics. An atlas costs five times as much as a single map and requires both hands to use. The GM determines what maps are available in any location."
+"text": "Maps are uncommon. Most maps you can find are simple and functional. A survey map details a single location in excellent detail. One of these maps gives you a +1 item bonus to Survival checks and any skill checks to Recall Knowledge, provided the checks are related to the location detailed on the map. Maps sometimes come in atlases, containing a number of maps of the same quality, often on similar topics. An atlas costs five times as much as a single map and requires both hands to use. The GM determines what maps are available in any location.",
+"version": "**PFS Note** All characters have access to the scholarly journal, scholarly journal compendium, survey map, and survey map atlas"
 },
 {
 "id": "gear-tack-2755",
@@ -3609,7 +3624,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "An infiltrator thieves' toolkit adds a +1 item bonus to checks to Pick Locks and Disable Devices.",
 "url": "/Equipment.aspx?ID=2758",
-"text": "You need a thieves' toolkit to Pick Locks or Disable Devices (of some types) using the Thievery skill. If your thieves' toolkit is broken, you can repair it by replacing the lock picks with replacement picks appropriate to your toolkit; this doesn't require using the Repair action. If you wear your thieves' toolkit, you can draw and replace it as part of the action that uses it.\nYou can use a toolkit with 1 hand if you’re wearing it or 2 if you’re holding it. See here for details."
+"text": "You need a thieves' toolkit to Pick Locks or Disable Devices (of some types) using the Thievery skill. If your thieves' toolkit is broken, you can repair it by replacing the lock picks with replacement picks appropriate to your toolkit; this doesn't require using the Repair action. If you wear your thieves' toolkit, you can draw and replace it as part of the action that uses it.\nYou can use a toolkit with 1 hand if you’re wearing it or 2 if you’re holding it. See here for details.",
+"version": "An infiltrator thieves' toolkit adds a +1 item bonus to checks to Pick Locks and Disable Devices."
 },
 {
 "id": "gear-thieves-toolkit-replacement-picks-2758",
@@ -3687,7 +3703,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "Chair storage can be purchased and applied to any wheelchair. This reduces the amount of Bulk the items weigh when stored within the chair, much like…",
 "url": "/Equipment.aspx?ID=2777",
-"text": "A common wheelchair is ideal for everyday use but isn't designed for strenuous activity. These wheelchairs are most common among non-adventurers. Wheelchairs come in a variety of sizes to suit every person regardless of height or body type."
+"text": "A common wheelchair is ideal for everyday use but isn't designed for strenuous activity. These wheelchairs are most common among non-adventurers. Wheelchairs come in a variety of sizes to suit every person regardless of height or body type.",
+"version": "Chair storage can be purchased and applied to any wheelchair. This reduces the amount of Bulk the items weigh when stored within the chair, much like a backpack. The first 2 Bulk of items stowed in your chair don't count against your Bulk limit. If you use both chair storage and a backpack at the same time, only 2 Bulk total isn't counted against your limit, much like if you used multiple backpacks or similar items at the same time."
 },
 {
 "id": "gear-wheelchair-2777",
@@ -3700,7 +3717,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A common wheelchair is ideal for everyday use but isn't designed for strenuous activity. These wheelchairs are most common among non-adventurers.…",
 "url": "/Equipment.aspx?ID=2777",
-"text": "A common wheelchair is ideal for everyday use but isn't designed for strenuous activity. These wheelchairs are most common among non-adventurers. Wheelchairs come in a variety of sizes to suit every person regardless of height or body type."
+"text": "A common wheelchair is ideal for everyday use but isn't designed for strenuous activity. These wheelchairs are most common among non-adventurers. Wheelchairs come in a variety of sizes to suit every person regardless of height or body type.",
+"version": "**Usage** see text"
 },
 {
 "id": "gear-wheelchair-traveler-s-chair-2777",
@@ -3713,7 +3731,8 @@ export const items: ItemDef[] = [
 "traits": [],
 "summary": "A traveler's chair is tailored for frequent adventures and travels. The design is sleek and fashionable to provide excellent comfort and support. A…",
 "url": "/Equipment.aspx?ID=2777",
-"text": "A common wheelchair is ideal for everyday use but isn't designed for strenuous activity. These wheelchairs are most common among non-adventurers. Wheelchairs come in a variety of sizes to suit every person regardless of height or body type."
+"text": "A common wheelchair is ideal for everyday use but isn't designed for strenuous activity. These wheelchairs are most common among non-adventurers. Wheelchairs come in a variety of sizes to suit every person regardless of height or body type.",
+"version": "**Usage** see text\nA traveler's chair is tailored for frequent adventures and travels. The design is sleek and fashionable to provide excellent comfort and support. A traveler's chair has small mechanisms, either made from interlocking wood pieces, clockwork, or other devices, that allow the chair to traverse up or down stairs without any additional difficulty (moving up stairs is still difficult terrain, just like for other characters), and move through other common adventuring terrain without any additional difficulty, such as ladders and uneven ground."
 },
 {
 "id": "gear-writing-set-2762",
