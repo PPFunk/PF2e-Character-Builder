@@ -11,6 +11,12 @@ export function actionGlyph(actions: string): string {
   return actions;
 }
 const COST_LABEL: Record<string, string> = { 'Single Action': '1 action', 'Two Actions': '2 actions', 'Three Actions': '3 actions', Reaction: 'Reaction', 'Free Action': 'Free action' };
+/** A cost in words for tooltips and screen readers: "1 to 3 actions", "2 or 3 actions", "Reaction". */
+export function costWords(actions: string): string {
+  const parts = actions.split(/ (to|or) /);
+  if (!parts.every((x, i) => i % 2 || COST_LABEL[x])) return actions;
+  return parts.map((x, i) => (i % 2 ? ` ${x} ` : i < parts.length - 1 ? COST_LABEL[x].replace(/ actions?$/, '') : COST_LABEL[x])).join('');
+}
 const COSTS = ['Single Action', 'Two Actions', 'Three Actions'];
 
 export interface ActionChoice { cost: string; traits?: string; text: string }

@@ -31,6 +31,10 @@ export interface EffectInfo {
   feats?: Set<string>;
   /** Instinct ability gained by an archetype barbarian, as an option id. */
   archetypeInstinct?: string;
+  /** Focus spells and other spells from class, deity and feats. */
+  spells?: Set<string>;
+  /** Skills at master rank or better (Masterful Hunter). */
+  masterSkills?: Set<string>;
   /** No armor worn (Monk Moves). */
   unarmored?: boolean;
 }
@@ -80,11 +84,14 @@ export function availableEffects(info: EffectInfo): EffectDef[] {
   }
   if (info.classId === 'ranger') {
     const flurry = sub.includes('hunters-edge-flurry'), outwit = sub.includes('hunters-edge-outwit'), precision = sub.includes('hunters-edge-precision');
-    const extra = flurry ? ' Your multiple attack penalty is -3/-6 (-2/-4 agile).' : outwit ? ' +2 to Deception, Intimidation and Stealth, and +1 AC, against your prey.' : precision ? ` Your first hit each round deals +${L >= 19 ? 3 : L >= 11 ? 2 : 1}d8 precision damage.` : '';
+    const masterful = L >= 17;
+    const outwitAc = L >= 19 ? 2 : 1; // Masterful Hunter with master armor proficiency, which rangers get at 19th level
+    const outwitSkill = (skill: string) => (masterful && info.masterSkills?.has(skill) ? 4 : 2);
+    const extra = flurry ? ` Your multiple attack penalty is ${masterful ? '-2/-4 (-1/-2 agile) with weapons you are a master of' : '-3/-6 (-2/-4 agile)'}.` : outwit ? ` +2 to Deception, Intimidation and Stealth${masterful ? ' (+4 in the ones you are a master of)' : ''}, and +${outwitAc} AC, against your prey.` : precision ? ` Your first hit each round deals +${L >= 19 ? 3 : L >= 11 ? 2 : 1}d8 precision damage.` : '';
     out.push({ id: 'hunt-prey', name: 'Hunting prey', group: 'class', text: `Numbers below are against the creature you're hunting.${extra}`,
       mods: () => outwit ? [
-        { label: 'Outwit (vs prey)', type: 'circumstance', value: 2, when: has('skill:Deception', 'skill:Intimidation', 'skill:Stealth') },
-        { label: 'Outwit (vs prey)', type: 'circumstance', value: 1, when: has('ac') },
+        ...['Deception', 'Intimidation', 'Stealth'].map((x): Mod => ({ label: 'Outwit (vs prey)', type: 'circumstance', value: outwitSkill(x), when: has(`skill:${x}`) })),
+        { label: 'Outwit (vs prey)', type: 'circumstance', value: outwitAc, when: has('ac') },
       ] : [] });
   }
   if (info.classId !== 'ranger' && (has1('Ranger Dedication') || has1('Bounty Hunter Dedication'))) out.push({ id: 'hunt-prey', name: 'Hunting prey', group: 'class',
@@ -98,8 +105,28 @@ export function availableEffects(info: EffectInfo): EffectDef[] {
     mods: () => [{ label: 'Inspiring Marshal Stance', type: 'status', value: 1, when: has('attack') }] });
   if (info.classId === 'rogue') out.push({ id: 'off-guard-target', name: 'Target off-guard', group: 'class', text: `Your target is off-guard (flanked, hidden from it, and so on): your agile, finesse and ranged Strikes add Sneak Attack damage.`, mods: () => [] });
   if (info.classId === 'investigator') out.push({ id: 'stratagem', name: 'Devise a Stratagem', group: 'class', text: 'Your agile, finesse and ranged Strikes against the chosen creature add Strategic Strike damage.', mods: () => [] });
-  if (info.classId === 'operative') out.push({ id: 'aim', name: 'Aim', group: 'class', text: 'You Aimed at this target: your ranged Strikes add precision damage.', mods: () => [] });
+  if (info.classId === 'operative') out.push({ id: 'aim', name: 'Aim', group: 'class', text: `You Aimed at this target: your ranged Strikes add precision damage.${L >= 17 ? ' Your multiple attack penalty against it is -3/-6 (-2/-4 agile).' : ''}`, mods: () => [] });
   if (info.classId === 'solarian') out.push({ id: 'photon', name: 'Photon attuned', group: 'class', text: 'Your solar weapon deals extra fire damage equal to half your level.', mods: () => [] });
+
+  // Stances and other abilities that change attack rolls for a while. Ones for a single Strike are in attacks.ts.
+  if (has1('Point Blank Stance')) out.push({ id: 'point-blank', name: 'Point Blank Stance', group: 'class',
+    text: "+2 circumstance bonus to damage with ranged weapons against targets in the first range increment. Weapons with the volley trait don't get it, but ignore the volley penalty instead.",
+    mods: () => [{ label: 'Point Blank Stance', type: 'circumstance', value: 2, when: (t) => t.has('damage') && t.has('weapon') && t.has('ranged') && !t.has('volley') }] });
+  if (has1('Multishot Stance')) out.push({ id: 'multishot-stance', name: 'Multishot Stance', group: 'class', text: 'Double Shot takes only a -1 penalty, or -2 when you make three Strikes with Triple Shot. Ends if you move.', mods: () => [] });
+  if (has1('Desperate Wrath')) out.push({ id: 'desperate-wrath', name: 'Desperate Wrath', group: 'class', text: '+2 circumstance bonus to attack rolls, -1 to AC and -1 to saves, until your Rage ends or you are above half your Hit Points.',
+    mods: () => [{ label: 'Desperate Wrath', type: 'circumstance', value: 2, when: all('attack', 'check') }, { label: 'Desperate Wrath', type: 'untyped', value: -1, when: has('ac', 'save') }] });
+  const knows = (spell: string) => Boolean(info.spells?.has(spell));
+  const attackOrSkill = (t: Set<string>) => t.has('check') && (t.has('attack') || t.has('skill'));
+  if (knows('Competitive Edge')) out.push({ id: 'competitive-edge', name: 'Competitive Edge', group: 'class', max: 2, valueName: (n) => (n === 2 ? 'Competitive Edge (raised)' : 'Competitive Edge'),
+    text: `+${L >= 13 ? 2 : 1} status bonus to attack rolls and skill checks. Raise the value to 2 for the round after an enemy within 20 feet critically succeeds: +${L >= 13 ? 4 : 3}, only for the kind of roll it critically succeeded at.`,
+    mods: (n) => [{ label: 'Competitive Edge', type: 'status', value: (L >= 13 ? 2 : 1) + (n === 2 ? 2 : 0), when: attackOrSkill }] });
+  if (knows('Savor the Sting')) out.push({ id: 'savor-the-sting', name: 'Savor the Sting', group: 'class', text: '+1 status bonus to attack rolls and skill checks against the target while it takes persistent damage from the spell.',
+    mods: () => [{ label: 'Savor the Sting', type: 'status', value: 1, when: attackOrSkill }] });
+  if (knows('Celestial Brand')) out.push({ id: 'celestial-brand', name: 'Celestial Brand', group: 'class', text: '+1 status bonus to attack rolls and skill checks against the branded target.',
+    mods: () => [{ label: 'Celestial Brand', type: 'status', value: 1, when: attackOrSkill }] });
+  if (knows('Touch of the Moon')) out.push({ id: 'touch-of-the-moon', name: 'Touch of the Moon', group: 'class', max: 2, valueName: (n) => (n === 2 ? 'Full moon' : 'Waxing moon'),
+    text: 'Waxing moon: +1 status bonus to attack rolls and +4 to damage. Full moon: also +1 to AC and saves. Use + and − as the moon changes.',
+    mods: (n) => [{ label: 'Touch of the Moon', type: 'status', value: 1, when: (t) => all('attack', 'check')(t) || (n === 2 && (t.has('ac') || t.has('save'))) }, { label: 'Touch of the Moon', type: 'status', value: 4, when: has('damage') }] });
 
   // Help from allies. An envoy's Get 'Em is their own ability; anyone else in Starfinder gets it from an envoy ally.
   if (info.sf) out.push({ id: 'get-em', name: "Get 'Em", group: info.classId === 'envoy' || info.feats?.has('Envoy Dedication') ? 'class' : 'help',
@@ -112,6 +139,20 @@ export function availableEffects(info: EffectInfo): EffectDef[] {
   out.push({ id: 'heroism', name: 'Heroism', group: 'help', max: 3, valueName: (n) => `Heroism +${n}`,
     text: 'Status bonus to attack rolls, Perception, saves and skill checks: +1 (3rd rank), +2 (6th rank), +3 (9th rank). Use + and − to change it.',
     mods: (n) => [{ label: `Heroism`, type: 'status', value: n, when: (t) => t.has('check') && (t.has('attack') || t.has('perception') || t.has('save') || t.has('skill')) }] });
+
+  out.push({ id: 'guidance', name: 'Guidance', group: 'help', text: '+1 status bonus to one attack roll, Perception check, saving throw or skill check. Turn it off after that roll.',
+    mods: () => [{ label: 'Guidance', type: 'status', value: 1, when: (t) => t.has('check') && (t.has('attack') || t.has('perception') || t.has('save') || t.has('skill')) }] });
+  out.push({ id: 'aid', name: 'Aid', group: 'help', max: 4, valueName: (n) => `Aid +${n}`,
+    text: 'An ally Aids your next attack roll or skill check: +1 circumstance bonus on a success, +2 on a critical success (+3 if they are a master, +4 if legendary). Use + and − to change it, and turn it off after that roll.',
+    mods: (n) => [{ label: 'Aid', type: 'circumstance', value: n, when: attackOrSkill }] });
+  if (info.sf) out.push({ id: 'anthem', name: 'Anthem', group: 'help', text: "+1 status bonus to attack rolls and damage rolls, and to saves against effects that fascinate or confuse (not added below), from a mystic's anthem.",
+    mods: () => [{ label: 'Anthem', type: 'status', value: 1, when: has('attack', 'damage') }] });
+  // The better of these and the weapon's own bonus and dice counts: worked out with the weapon in character.ts.
+  const grade = (n: number) => `+${n} to hit, ${n + 1} dice`;
+  out.push({ id: 'runic-weapon', name: info.sf ? 'Enhance Weapon' : 'Runic Weapon', group: 'help', max: 3, valueName: (n) => `${info.sf ? 'Enhance Weapon' : 'Runic Weapon'} (${grade(n)})`,
+    text: 'Your weapon gets a +1 item bonus to attack rolls and two damage dice; +2 and three dice when cast at 6th rank, +3 and four dice at 9th. It counts for every weapon below that is not already better, so use it with the weapon the spell is on. Use + and − to change it.', mods: () => [] });
+  if (!info.sf) out.push({ id: 'runic-body', name: 'Runic Body', group: 'help', max: 3, valueName: (n) => `Runic Body (${grade(n)})`,
+    text: 'Your unarmed attacks get a +1 item bonus to attack rolls and two damage dice; +2 and three dice when cast at 6th rank, +3 and four dice at 9th. Use + and − to change it.', mods: () => [] });
 
   // Position.
   if (info.shieldAc) out.push({ id: 'shield-raised', name: 'Shield raised', group: 'position', text: `+${info.shieldAc} circumstance bonus to AC from your ${info.shieldName ?? 'shield'} until your next turn.`,

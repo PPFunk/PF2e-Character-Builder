@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { creaturesFor } from '../rules/creatures';
+import { creaturesFor, glossaryFor } from '../rules/creatures';
 import type { SystemId } from '../rules/sources';
-import { creatureSpells, setSpent, spellPools, spellsLeft } from './creaturespells';
+import { creatureSpells, setSpent, spellPools, spellsLeft, withCost, withCosts } from './creaturespells';
 import { applyDamage, applyHeal, applyTemp, freshState } from './conditions';
 
 const spells = (system: SystemId, name: string) => creatureSpells(creaturesFor(system).find((c) => c.name === name)!);
@@ -73,5 +73,35 @@ describe('creature spells', () => {
     const s = { ...freshState(), spent: setSpent({}, pool, 5) };
     expect(applyTemp(applyHeal(applyDamage(s, 5), 2), 3).spent).toEqual({ x: 2 });
     expect(setSpent(s.spent, pool, 0)).toEqual({});
+  });
+  it('puts the casting cost after each spell', () => {
+    const g = glossaryFor('pf2e');
+    const line = (name: string, start: string) => withCosts(creaturesFor('pf2e').find((c) => c.name === name)!.block.split('\n').find((l) => l.startsWith(start))!, g).replace(/\{\{([^|{}]*)\|[^}]*\}\}/g, '$1').replaceAll('\u00a0', ' ');
+    expect(line('Lich', '• **1st**')).toBe('• **1st** Enfeeble [[Two Actions]] (×2), Fleet Step [[Two Actions]], Sure Strike [[Single Action]]');
+    expect(line('Lich', '• **Cantrips')).toContain('Shield [[Single Action]]');
+    expect(withCosts('**Arcane Prepared Spells** DC 28, attack +20; **1st** alarm, heal (×2); **Constant (5th)** haste', g).replaceAll('\u00a0', ' '))
+      .toBe('**Arcane Prepared Spells** DC 28, attack +20; **1st** alarm [[10 minutes]], heal [[Single Action to Three Actions]] (×2); **Constant (5th)** haste');
+    // Always-on spells aren't cast, unknown names stay as they are, and spells named in other lines are left alone.
+    expect(withCost('haste (constant)', g)).toBe('haste (constant)');
+    expect(withCost('vibe check', g)).toBe('vibe check');
+    expect(line('Lich', '**Items**')).not.toContain('[[');
+  });
+  it('knows the casting cost of nearly every spell creatures cast', () => {
+    const unknown = (['pf2e', 'sf2e'] as const).flatMap((system) => creaturesFor(system).flatMap((c) => creatureSpells(c).flatMap((s) => s.ranks).flatMap((r) => r.spells)
+      .filter((s) => !/constant/i.test(s.note ?? '') && !withCost(s.text, glossaryFor(system)).includes('[[')).map((s) => `${c.name}: ${s.text}`)));
+    // One is a rule, not a spell; the other isn't on Archives of Nethys as a linked spell.
+    expect(unknown).toEqual(["Soulbound Doll: One spell based on donor soul's personality trait", 'Obrhinnshee: Enhance weapon']);
+  });
+  it('shows the cost of every listed spell in the full stat block', () => {
+    const missed: string[] = [];
+    for (const system of ['pf2e', 'sf2e'] as const) for (const c of creaturesFor(system)) {
+      const shown = c.block.split('\n').map((l) => withCosts(l, glossaryFor(system))).join('\n');
+      for (const r of creatureSpells(c).flatMap((g) => g.ranks)) for (const s of r.spells) {
+        if (r.rank.startsWith('Constant')) continue;
+        const want = withCost(s.text, glossaryFor(system));
+        if (want !== s.text && !shown.toLowerCase().includes(want.toLowerCase())) missed.push(`${c.name} ${r.rank}: ${want}`);
+      }
+    }
+    expect(missed).toEqual([]);
   });
 });

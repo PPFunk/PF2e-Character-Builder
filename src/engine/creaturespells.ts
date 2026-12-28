@@ -2,7 +2,7 @@
 // Prepared and innate spells are used up one by one, spontaneous casters share slots for each rank, and focus spells
 // share Focus Points. Cantrips, constant spells and "at will" spells never run out. Rituals are left out: they take far
 // longer than a fight.
-import type { Creature } from '../rules/creatures';
+import type { Creature, GlossaryEntry } from '../rules/creatures';
 
 /** Something that can be used up: `total` boxes, saved under `key` in CreatureState.spent. */
 export interface SpellPool { key: string; total: number }
@@ -44,6 +44,34 @@ function usualSlots(rank: number, level: number, listed: number[]): number {
   if (rank > top && listed.length) return 1;
   if (listed.length) return Math.max(...listed);
   return rank >= top && level % 2 ? 2 : 3;
+}
+
+const spellNames = new WeakMap<Record<string, GlossaryEntry>, Map<string, GlossaryEntry>>();
+/** A spell by name, for the few the book data lists without a link. */
+function spellNamed(name: string, glossary: Record<string, GlossaryEntry>): GlossaryEntry | undefined {
+  let names = spellNames.get(glossary);
+  if (!names) spellNames.set(glossary, names = new Map(Object.values(glossary).filter((g) => g.kind === 'spell').map((g) => [g.name.toLowerCase(), g])));
+  return names.get(name.toLowerCase());
+}
+
+/** One spell from a list with its casting cost after the name, kept on the same line: "{{Heal|address}} [[Single Action to Three Actions]] (×2)". */
+export function withCost(spell: string, glossary: Record<string, GlossaryEntry>): string {
+  const m = spell.match(/^(\s*)(\{\{[^|{}]*\|([^}]*)\}\}|[^{}()*;.]*[^{}()*;.\s])(.*)$/s);
+  // A spell that is always on isn't cast.
+  if (!m || /^\s*\([^)]*constant/i.test(m[4])) return spell;
+  const cost = (m[3] ? glossary[m[3]] : spellNamed(m[2], glossary))?.actions;
+  return cost ? `${m[1]}${m[2]}\u00a0[[${cost}]]${m[4]}` : spell;
+}
+
+/** A stat block line with the casting cost after each spell, when the line is a list of spells. Other lines stay as they are. */
+export function withCosts(line: string, glossary: Record<string, GlossaryEntry>): string {
+  if (!BULLET.test(line) && !HEADING.test(line) && !/following innate spells: /.test(line)) return line;
+  // A few entries have their first rank stuck to the heading, not in bold.
+  const stuck = line.match(HEADING)?.[3].match(/^ \d+(?:st|nd|rd|th) (?:\(\d+ slots?\) )?/)?.[0];
+  const bits = stuck ? [line.slice(0, line.indexOf(stuck)), stuck, line.slice(line.indexOf(stuck) + stuck.length)]
+    : line.split(new RegExp(String.raw`(\*\*(?:${RANK})\*\*)`));
+  return bits.map((bit, i) => (i === 0 || i % 2 || bits[i - 1].startsWith('**Constant') ? bit
+    : bit.split(/(,(?![^(]*\)))/).map((s, k) => (k % 2 ? s : withCost(s, glossary))).join(''))).join('');
 }
 
 type Kind = 'spontaneous' | 'focus' | 'each';
