@@ -237,15 +237,17 @@ export function pickOptions(c: Choices, owner: string, def: PickDef): { id: stri
   switch (pk.kind) {
     case 'skill': {
       const ranks = skillRanksAt(c, c.level);
-      const list = pk.only ?? skillsFor(isSf(c.sources));
       const own = pickValue(c, owner, def.key);
+      // Every skill on offer already trained by something else: any other skill instead, so the choice never gets stuck.
+      const only = pk.trains && pk.only?.every((s) => s !== own && ranks[s] >= 1) ? undefined : pk.only;
+      const list = only ?? skillsFor(isSf(c.sources));
       if (pk.increase) return list.map((s) => ({ id: s, name: s, note: ['untrained', 'trained', 'expert', 'master', 'legendary'][ranks[s]], disabled: s !== own && ranks[s] >= maxSkillRank(def.level ?? c.level) }));
       if (pk.temporary) return list.map((s) => ({ id: s, name: s, disabled: ranks[s] !== pk.temporary! - 1, note: ranks[s] >= pk.temporary! ? `already ${pk.temporary === 1 ? 'trained' : 'expert'}` : ranks[s] < pk.temporary! - 1 ? 'not trained' : undefined }));
       const options = list.map((s) => {
         const blocked = pk.need ? ranks[s] < (pk.need === 'expert' ? 2 : 1) : pk.trains ? ranks[s] >= 1 && s !== own : false;
         return { id: s, name: s, note: pk.need ? (blocked ? `not ${pk.need}` : undefined) : pk.trains && ranks[s] && s !== own ? 'already trained' : undefined, disabled: blocked && !(pk.need && s === own) };
       });
-      return pk.trains && !pk.only ? [...options, { id: LORE_PICK, name: 'A Lore skill you name' }] : options;
+      return pk.trains && !only ? [...options, { id: LORE_PICK, name: 'A Lore skill you name' }] : options;
     }
     case 'save': {
       const prev = (keys?: string[]) => (keys ?? []).map((k) => pickValue(c, owner, k)).filter(Boolean) as string[];

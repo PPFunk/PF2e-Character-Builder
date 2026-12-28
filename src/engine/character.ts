@@ -27,6 +27,7 @@ import { deityBackground, deityFeatProblems, deityProblems, deitySkillGrants, ge
 import { deityAttributes } from '../rules/deities';
 import { activePicks, classPicks, pickFeats, pickValue, solarWeapon } from './picks';
 import { featSkills, featTraining, loreSkills, todaysSkills, type LoreSkill } from './training';
+import { remembered } from './memo';
 import { adoptedAncestries, assuranceSkills, pickProblems, dragonDamageType, pickedGroups, pickMovement, pickSaveRanks, pickSpeed, pickStrikes, pickTrainedSkills } from './picks';
 import {
   archetypeArmor, archetypeClassDCs, archetypeElements, archetypeFocusSpells, archetypeGrantedFeats, archetypeInstinct, archetypeOffers, archetypePrereq, archetypeProblems, archetypeSaves, archetypeSkillRanks,
@@ -707,21 +708,25 @@ const RANK_WORDS = ['untrained', 'trained', 'expert', 'master', 'legendary'];
 const ATTR_WORDS: Record<string, Attribute> = { strength: 'str', dexterity: 'dex', constitution: 'con', intelligence: 'int', wisdom: 'wis', charisma: 'cha' };
 const norm = (s: string) => s.toLowerCase().replace(/\s*\([^)]*\)\s*/g, ' ').replace(/[’']/g, "'").trim();
 
+const KNOWN_FEATS = new Set(ALL_FEATS.map((x) => norm(x.name)));
+
+/** What prerequisites are checked against. The same for every feat in a list, so it is worked out once. */
+const prereqFacts = remembered((c: Choices, level: number, excludeKey?: string) => {
+  const ranks = skillRanksAt(c, level);
+  const granted = new Set(grantedFeatNames(c).map(norm));
+  return {
+    ranks, profs: profsAt(c, level), attrs: attributesAt(c, level), granted,
+    taken: new Set([...featSlots(c, level).filter((s) => s.key !== excludeKey).map((s) => getFeat(c.feats[s.key])?.name).filter(Boolean).map((n) => norm(n!)), ...granted]),
+    lores: loreSkills(c, level, ranks), heritage: getHeritage(c)?.name.toLowerCase(), senses: buildSheetBasics(c).senses,
+  };
+});
+
 /** Checks a feat's prerequisites at a level. Things the app cannot check yet come back as 'unknown'. */
 export function prereqStatus(c: Choices, f: FeatDef, level: number, excludeKey?: string): { status: PrereqStatus; unmet: string[]; unknown: string[] } {
   const rules = archetypeProblems(c, f, level, excludeKey);
   const res = { status: (rules.unmet.length ? 'unmet' : rules.unknown.length ? 'unknown' : 'met') as PrereqStatus, ...rules };
   if (!f.prerequisites) return res;
-  const ranks = skillRanksAt(c, level);
-  const profs = profsAt(c, level);
-  const attrs = attributesAt(c, level);
-  const taken = new Set([
-    ...featSlots(c, level).filter((s) => s.key !== excludeKey).map((s) => getFeat(c.feats[s.key])?.name).filter(Boolean).map((n) => norm(n!)),
-    ...grantedFeatNames(c).map(norm),
-  ]);
-  const lores = loreSkills(c, level, ranks);
-  const heritage = getHeritage(c)?.name.toLowerCase();
-  const sheet = buildSheetBasics(c);
+  const { ranks, profs, attrs, granted, taken, lores, heritage, senses } = prereqFacts(c, level, excludeKey);
   const atom = (raw: string): PrereqStatus => {
     const t = raw.trim().replace(/^or\s+/i, '').replace(/\.$/, '');
     if (!t) return 'met';
@@ -741,10 +746,10 @@ export function prereqStatus(c: Choices, f: FeatDef, level: number, excludeKey?:
     if (m) return attrs[ATTR_WORDS[m[1].toLowerCase()]] >= Number(m[2]) ? 'met' : 'unmet';
     const n = norm(t);
     if (taken.has(n)) return 'met';
-    if (ALL_FEATS.some((x) => norm(x.name) === n) || grantedFeatNames(c).some((g) => norm(g) === n)) return 'unmet';
+    if (KNOWN_FEATS.has(n) || granted.has(n)) return 'unmet';
     if (heritage && (n === heritage || n === `${heritage} heritage`)) return 'met';
     if (ancestries.some((a) => n.startsWith(a.name.toLowerCase() + ' ')) && heritages.some((h) => n.startsWith(h.name.toLowerCase()))) return 'unmet';
-    if (n === 'darkvision' || n === 'low-light vision') return sheet.senses.toLowerCase().includes(n) || (n === 'low-light vision' && sheet.senses.includes('Darkvision')) ? 'met' : 'unmet';
+    if (n === 'darkvision' || n === 'low-light vision') return senses.toLowerCase().includes(n) || (n === 'low-light vision' && senses.includes('Darkvision')) ? 'met' : 'unmet';
     return 'unknown';
   };
   const combine = (xs: PrereqStatus[], any: boolean): PrereqStatus =>

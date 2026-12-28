@@ -154,6 +154,22 @@ const animal = (id: string, name: string, attacks: [string, string, string[]][])
   id, name, note: attacks.map(([n, d]) => `${n} ${d}`).join(', '),
   strikes: attacks.map(([n, d, t]) => ({ name: n, damage: d, traits: [...t, 'Unarmed'], rage: true })),
 });
+/** Animal instincts from Howl of the Wild. The spider's web isn't an attack here: it deals no damage. */
+const HOWL_ANIMALS = [
+  animal('ankylosaurus', 'Ankylosaurus', [['Tail', '1d10 B', ['Razing']]]),
+  animal('ant', 'Ant', [['Mandibles', '1d10 P', ['Grapple']]]),
+  animal('bat', 'Bat', [['Fangs', '1d10 P', []], ['Wings', '1d4 P', ['Parry']]]),
+  animal('bird', 'Bird', [['Beak', '1d10 P', []], ['Talon', '1d6 S', ['Agile']]]),
+  animal('brontosaurus', 'Brontosaurus', [['Tail', '1d10 B', ['Trip']]]),
+  animal('crab', 'Crab', [['Big claw', '1d10 B', ['Razing']], ['Claw', '1d4 S', ['Parry']]]),
+  animal('crocodile', 'Crocodile', [['Jaws', '1d10 P', []], ['Tail', '1d6 B', ['Agile']]]),
+  animal('orca', 'Orca', [['Jaws', '1d8 P', ['Forceful']]]),
+  animal('scorpion', 'Scorpion', [['Stinger', '1d6 P', ['Reach', 'Venomous']], ['Pincer', '1d4 S', ['Parry']]]),
+  animal('seal', 'Seal', [['Jaws', '1d10 P', ['Grapple']]]),
+  { ...animal('spider', 'Spider', [['Fangs', '1d8 P', ['Grapple', 'Venomous']]]), note: 'Fangs 1d8 P, and a web that slows (range 15 feet)' },
+  animal('tyrannosaurus', 'Tyrannosaurus', [['Jaws', '1d8 P', ['Deadly d12']], ['Tail', '1d6 B', ['Agile']]]),
+  animal('wasp', 'Wasp', [['Stinger', '1d4 P', ['Backstabber', 'Deadly d8', 'Venomous']]]),
+];
 const dragon = (id: string, name: string, tradition: string, type: string): PickOption =>
   ({ id, name, note: `${tradition}, ${type} breath`, damageType: type.toLowerCase() });
 
@@ -185,6 +201,7 @@ export const SUBCLASS_PICKS: Record<string, PickDef[]> = {
     animal('shark', 'Shark', [['Jaws', '1d10 P', ['Grapple']]]),
     animal('snake', 'Snake', [['Fangs', '1d10 P', ['Grapple']]]),
     animal('wolf', 'Wolf', [['Jaws', '1d10 P', ['Trip']]]),
+    ...HOWL_ANIMALS.map((o) => ({ ...o, source: 'howl-of-the-wild' })),
   ] } }],
   'instinct-dragon': [{ key: 'dragon', label: 'Dragon type', pick: { kind: 'list', options: [
     dragon('adamantine', 'Adamantine', 'Primal', 'Bludgeoning'), dragon('conspirator', 'Conspirator', 'Occult', 'Poison'),

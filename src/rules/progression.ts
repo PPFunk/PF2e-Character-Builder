@@ -33,7 +33,7 @@ export const PROGRESSION: Record<string, Step[]> = {
   oracle: [...caster, [7, 'will', 3], [9, 'fortitude', 2], [11, 'weapons', 2], [11, 'perception', 2], [13, 'unarmored', 2], [13, 'reflex', 2], [17, 'will', 4]],
   sorcerer: [...caster, [5, 'fortitude', 2], [9, 'reflex', 2], [11, 'perception', 2], [11, 'weapons', 2], [13, 'unarmored', 2], [17, 'will', 3]],
   swashbuckler: [[3, 'fortitude', 2], [5, 'weapons', 2], [7, 'reflex', 3], [9, 'classDC', 2], [11, 'perception', 3], [13, 'unarmored', 2],
-    [13, 'weapons', 3], [13, 'reflex', 4], [17, 'will', 3], [19, 'unarmored', 3]],
+    [13, 'weapons', 3], [13, 'reflex', 4], [17, 'will', 3], [19, 'unarmored', 3], [19, 'classDC', 3]],
   // War of Immortals
   animist: [[3, 'fortitude', 2], ...caster, [9, 'perception', 2], [11, 'unarmored', 2], [11, 'reflex', 2], [11, 'weapons', 2], [13, 'will', 3]],
   exemplar: [[5, 'weapons', 2], [7, 'will', 3], [9, 'reflex', 2], [9, 'classDC', 2], [9, 'perception', 2], [13, 'unarmored', 2], [13, 'weapons', 3], [13, 'will', 4],
@@ -57,12 +57,12 @@ export const PROGRESSION: Record<string, Step[]> = {
     [17, 'fortitude', 3], [17, 'classDC', 3], [19, 'unarmored', 3]],
   // Starfinder Player Core (operative 'weapons' is the gun rank; other weapons follow it a step behind)
   envoy: [[5, 'perception', 2], [5, 'weapons', 2], [7, 'fortitude', 2], [9, 'classDC', 2], [11, 'perception', 3], [11, 'will', 3], [13, 'unarmored', 2],
-    [13, 'weapons', 3], [15, 'reflex', 3], [17, 'will', 4], [17, 'perception', 4], [19, 'unarmored', 3]],
+    [13, 'weapons', 3], [15, 'reflex', 3], [17, 'will', 4], [17, 'perception', 4], [19, 'unarmored', 3], [19, 'classDC', 3]],
   mystic: [[3, 'reflex', 2], [5, 'fortitude', 2], [7, 'spell', 2], [9, 'will', 3], [11, 'perception', 2], [11, 'weapons', 2], [13, 'unarmored', 2],
     [15, 'spell', 3], [19, 'spell', 4]],
-  operative: [[5, 'weapons', 3], [7, 'reflex', 3], [9, 'fortitude', 2], [11, 'classDC', 2], [13, 'weapons', 4], [13, 'unarmored', 2], [17, 'will', 3],
-    [19, 'perception', 4], [19, 'unarmored', 3]],
-  solarian: [[3, 'fortitude', 2], [5, 'weapons', 2], [7, 'perception', 3], [9, 'classDC', 2], [11, 'unarmored', 2], [13, 'weapons', 3], [15, 'reflex', 3],
+  operative: [[5, 'weapons', 3], [7, 'perception', 3], [7, 'reflex', 3], [9, 'fortitude', 2], [11, 'classDC', 2], [13, 'weapons', 4], [13, 'unarmored', 2], [17, 'will', 3],
+    [19, 'perception', 4], [19, 'unarmored', 3], [19, 'classDC', 3]],
+  solarian: [[3, 'fortitude', 2], [5, 'weapons', 2], [7, 'perception', 3], [9, 'classDC', 2], [9, 'will', 3], [11, 'unarmored', 2], [13, 'weapons', 3], [15, 'reflex', 3],
     [17, 'unarmored', 3], [17, 'classDC', 3]],
   soldier: [[3, 'reflex', 2], [5, 'perception', 2], [5, 'weapons', 2], [7, 'unarmored', 2], [7, 'classDC', 2], [7, 'fortitude', 3], [11, 'will', 3],
     [13, 'unarmored', 3], [15, 'classDC', 3], [15, 'weapons', 3], [15, 'fortitude', 4], [17, 'unarmored', 4], [19, 'classDC', 4]],
@@ -100,7 +100,7 @@ const FEAT_AT_1 = ['fighter', 'ranger', 'rogue', 'alchemist', 'barbarian', 'cham
 export const classFeatLevels = (classId: string) => (FEAT_AT_1.includes(classId) ? [1, ...even] : even);
 // Operatives get extra skill feats at 3, 7 and 15 (Specialized Skill Set).
 export const skillFeatLevels = (classId: string) => (classId === 'rogue' ? every(1) : classId === 'operative' ? [...even, 3, 7, 15].sort((a, b) => a - b) : even);
-export const skillIncreaseLevels = (classId: string) => (['rogue', 'investigator'].includes(classId) ? every(2) : [3, 5, 7, 9, 11, 13, 15, 17, 19]);
+export const skillIncreaseLevels = (classId: string) => (['rogue', 'investigator', 'envoy'].includes(classId) ? every(2) : [3, 5, 7, 9, 11, 13, 15, 17, 19]);
 
 /** Highest rank a skill increase can reach at a level: expert any time, master from 7, legendary from 15. */
 export const maxSkillRank = (level: number): Rank => (level >= 15 ? 4 : level >= 7 ? 3 : 2);

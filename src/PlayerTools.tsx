@@ -237,7 +237,7 @@ function BackgroundsSection({ system }: { system: SystemId }) {
   return <>
     <Search value={q} onChange={setQ} label="Search backgrounds, skills or feats" />
     {list.length === 0 && <NothingFound />}
-    <Rows rows={list.map((b) => ({ id: b.id, name: b.name, sub: backgroundFacts(b), body: () => <><p>{b.summary}</p><p>{b.rules}</p><div className="bg-feat"><b>Skill feat</b> <GrantedFeatNames names={backgroundFeats(b, null)} sources={b.source ? [b.source] : undefined} /></div><Source source={b.source} /></> }))} />
+    <Rows rows={list.map((b) => ({ id: b.id, name: b.name, sub: backgroundFacts(b), body: () => <><p>{b.summary}</p><p>{inline(b.rules)}</p><div className="bg-feat"><b>Skill feat</b> <GrantedFeatNames names={backgroundFeats(b, null)} sources={b.source ? [b.source] : undefined} /></div><Source source={b.source} /></> }))} />
   </>;
 }
 

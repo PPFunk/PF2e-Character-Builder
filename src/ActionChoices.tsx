@@ -1,3 +1,4 @@
+import { layOutTables } from './rules/tables';
 import type { ReactNode } from 'react';
 import { ACTION_CHOICES } from './rules/action-choices';
 import { AreaText } from './AreaShapes';
@@ -105,8 +106,9 @@ export function ActionChoiceList({ choices, note }: { choices: ActionChoice[]; n
 
 /** Rules text where any action choices are pulled out into the list above. `render` draws the rest as usual. */
 export function ActionText({ text, name, actions, render }: { text: string; name?: string; actions?: string; render: (text: string) => ReactNode }) {
-  const p = splitActionChoices(text, name, actions);
-  if (!p.choices.length) return <>{render(text)}</>;
+  const laidOut = layOutTables(text);
+  const p = splitActionChoices(laidOut, name, actions);
+  if (!p.choices.length) return <>{render(laidOut)}</>;
   return (
     <>
       {p.before && render(p.before)}

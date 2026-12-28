@@ -7,6 +7,7 @@ import type { Attribute, Rank, Skill } from '../rules/types';
 import { optionOf, taken, TRADITION_SKILL, type Taken } from './archetypes';
 import { backgroundLore, getHeritage, grantedFeatNames, grantedSkills, skillRanksAt, type Choices } from './character';
 import { getDeity } from './deity';
+import { remembered } from './memo';
 import { pickLores, pickValue, temporaryPicks } from './picks';
 
 export interface FeatTraining {
@@ -35,7 +36,8 @@ function namedSkills(c: Choices, x: Taken, rule: Skill | 'sub' | 'deity' | 'trad
 }
 
 /** What every feat trains, in the order they were taken, since each depends on what came before. */
-export function featTraining(c: Choices, upTo = c.level): FeatTraining[] {
+export const featTraining = (c: Choices, upTo = c.level): FeatTraining[] => trainingUpTo(c, upTo);
+const trainingUpTo = remembered((c: Choices, upTo: number): FeatTraining[] => {
   const known = new Set<Skill>([...grantedSkills(c), ...c.extraSkills]);
   return taken(c, upTo).map((x) => {
     const out: FeatTraining = { slotKey: x.slot.key, level: x.slot.level, name: x.feat.name, skills: [], defs: [], feats: [], repeats: [] };
@@ -70,7 +72,7 @@ export function featTraining(c: Choices, upTo = c.level): FeatTraining[] {
     }
     return out;
   });
-}
+});
 
 /** Skills trained by feats without a choice (the choices are picks). */
 export const featSkills = (c: Choices, upTo: number): Skill[] => featTraining(c, upTo).flatMap((x) => x.skills);

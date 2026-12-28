@@ -73,7 +73,7 @@ def text(md):
     md = re.sub(r"<li[^>]*>", "\n• ", md)
     md = re.sub(r"</li>|<br\s*/?>", "\n", md)
     md = re.sub(r"\[([^\[\]]+)\]\([^)]*\)", r"\1", md)
-    md = re.sub(r"<[^>]+>", " ", md).replace("_", "")
+    md = html.unescape(re.sub(r"<[^>]+>", " ", md)).replace("_", "").replace("%%> ", "")
     lines = [re.sub(r" ([.,;)])", r"\1", " ".join(line.split())) for line in md.split("\n")]
     return "\n".join(line for line in lines if line and line not in ("---", "•", "##") and not line.startswith("**PFS Note**"))
 

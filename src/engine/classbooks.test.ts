@@ -1,11 +1,12 @@
 // War of Immortals, Battlecry!, Rage of Elements, Dark Archive, and Guns & Gears: their nine classes, and what their choices do.
 import { describe, expect, it } from 'vitest';
-import { items } from '../rules/all';
+import { classFeatures, items } from '../rules/all';
 import { classes, heritages } from '../rules/pf2e';
+import { skillIncreaseLevels, type ProfStat } from '../rules/progression';
 import { subclassGroups } from '../rules/subclasses';
 import { archetypeActions, archetypeFocusSpells, castings, mindWeapon } from './archetypes';
 import { apparitionSlots } from './apparitions';
-import { buildSheet, emptyChoices, featSlots, featsForSlot, getFeatByName, grantedFeatNames, prereqStatus, skillRanksAt, type Choices } from './character';
+import { buildSheet, emptyChoices, featSlots, featsForSlot, getFeatByName, grantedFeatNames, prereqStatus, profsAt, skillRanksAt, type Choices } from './character';
 import { pickKey, pickOptions, pickProblems, pickSources, pickValue, pruneClassPicks } from './picks';
 import { resistances } from './resistances';
 import { focusPool, grantedSpells } from './spells';
@@ -138,5 +139,24 @@ describe('their ancestries', () => {
     const slot = featSlots(c).find((s) => s.type === 'ancestry' && s.level === 5)!.key;
     const tough = { ...c, feats: { [slot]: getFeatByName('Planar Resilience', null, BOOKS)!.id }, picks: { [pickKey(slot, 'resist')]: 'cold' } };
     expect(resistances(tough)).toContainEqual(expect.objectContaining({ type: 'Cold', value: 2 }));
+  });
+});
+
+describe('class level-ups follow the rules text', () => {
+  const RANK: Record<string, number> = { expert: 2, master: 3, legendary: 4 };
+  const STATS: [ProfStat, RegExp][] = [['fortitude', /fortitude/i], ['reflex', /reflex/i], ['will', /\bwill\b/i], ['perception', /perception/i], ['classDC', /class DC/i]];
+  it.each(classes.filter((x) => (classFeatures[x.id] ?? []).length).map((x) => x.id))('%s: saves, Perception and class DC', (id) => {
+    const c = { ...emptyChoices(), classId: id, level: 20 };
+    for (const f of classFeatures[id].filter((x) => x.level > 1)) {
+      for (const [, what, word] of f.text.matchAll(/([^.\n]*?proficiency[^.\n]*?)(?:increases?|becomes?|improves?) to (expert|master|legendary)/gi)) {
+        for (const [stat, re] of STATS) if (re.test(what)) expect([f.name, stat, profsAt(c, f.level)[stat]]).toEqual([f.name, stat, RANK[word.toLowerCase()]]);
+      }
+    }
+  });
+  it('envoys, investigators and rogues raise a skill at every level', () => {
+    for (const { id } of classes) {
+      const every = /every level thereafter/.test((classFeatures[id] ?? []).find((f) => f.name === 'Skill Increases')?.text ?? '');
+      expect([id, skillIncreaseLevels(id).includes(4)]).toEqual([id, every]);
+    }
   });
 });

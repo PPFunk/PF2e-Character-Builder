@@ -48,6 +48,7 @@ import { AddGear } from './AddGear';
 import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
 import { featTraining, trainingNote } from './engine/training';
 import { clearOwner, PickControls } from './Picks';
+import { layOutTables } from './rules/tables';
 import { heritageActions, heritageText } from './rules/heritageactions';
 import { ANCESTRY_PICKS, APPRENTICE_SOLAR_PICKS, HERITAGE_PICKS, SUBCLASS_PICKS } from './rules/picks';
 import { resistances, type Resistance } from './engine/resistances';
@@ -645,7 +646,7 @@ function ClassStep({ c, set }: StepProps) {
 }
 export function RulesText({ text }: { text: string }) {
   // "- **Cantrip** Shield" stays one bullet line; a label alone on a line ("**Tradition**") joins the value under it.
-  const lines = text.replace(/(^|\n)- /g, '$1• ').replace(/([^•\n]) (\*\*[^*]+\*\*)/g, '$1\n$2').split('\n')
+  const lines = layOutTables(text).replace(/(^|\n)- /g, '$1• ').replace(/([^•\n]) (\*\*[^*]+\*\*)/g, '$1\n$2').split('\n')
     .filter((l) => l.trim() && !l.startsWith('**PFS Note**'));
   const joined: string[] = [];
   for (const l of lines) {
@@ -1236,7 +1237,7 @@ function GrantedFeatures({ feat }: { feat: string }) {
     <div key={x.name} className="granted-feature">
       <button className="link" aria-expanded={open === x.name} onClick={() => setOpen(open === x.name ? null : x.name)}>{open === x.name ? '▾' : '▸'} {x.cls} class feature: {x.name}</button>
       {open === x.name && <><p className="small">This is the full {x.cls.toLowerCase()} version. Where the feat above says something different, the feat wins.</p>
-        {x.text.split('\n').map((line, i) => <p key={i}><AreaText text={line.replace(/\*\*/g, '')} /></p>)}</>}
+        {layOutTables(x.text).split('\n').map((line, i) => <p key={i}><AreaText text={line.replace(/\*\*/g, '')} /></p>)}</>}
     </div>
   ));
 }
@@ -2293,7 +2294,7 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
       {focusMax > 0 && (
         <div className="cast-rank">
           <h4>{focusSpells.length ? 'Focus spells' : 'Focus Points'} <Pips total={focusMax} used={Math.min(used.focus, focusMax)} onTap={(i) => setUsed({ focus: focusMax - i - 1 < 0 ? 0 : Math.max(0, focusMax - (i + 1)) })} /></h4>
-          {focusSpells.length === 0 && <p className="small amp-row">Spend one to amp a psi cantrip. <button className="use" disabled={used.focus >= focusMax} onClick={() => setUsed({ focus: used.focus + 1 })}>Use</button></p>}
+          {[...grantedSpells(c), ...archetypeFocusSpells(c)].some((x) => /psi cantrip/i.test(x.why)) && <p className="small amp-row">Spend one to amp a psi cantrip. <button className="use" disabled={used.focus >= focusMax} onClick={() => setUsed({ focus: used.focus + 1 })}>Use</button></p>}
           {focusSpells.map((g) => <CastRow c={c} open={open} onToggle={setOpen} dc={statsOf(g.casting)!.dc} attack={statsOf(g.casting)!.attack} attackParts={statsOf(g.casting)!.parts} rank={Math.max(1, Math.ceil(s.level / 2))} key={g.name} id={`f-${g.name}`} spell={g.spell!} sub={g.why}
             action={<button className="use" disabled={used.focus >= focusMax} onClick={() => setUsed({ focus: used.focus + 1 })}>Use</button>} />)}
         </div>
@@ -2419,7 +2420,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
         })}
         {s.classFeatures.map((f) => (
           <Item key={f.name} id={`cf-${f.name}`} text={f.text} name={classPick(f.name) ? `${f.name} (${classPick(f.name)})` : f.name} sub={`Level ${f.level}`}>
-            {f.text.split('\n').map((line, i) => <p key={i}><AreaText text={line.replace(/\*\*/g, '')} /></p>)}
+            {layOutTables(f.text).split('\n').map((line, i) => <p key={i}><AreaText text={line.replace(/\*\*/g, '')} /></p>)}
           </Item>
         ))}
       </div>
@@ -2429,7 +2430,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
         {showUpcoming && <div className="feat-list flat upcoming">
           {s.upcomingFeatures.map((f) => (
             <Item key={f.name} id={`up-${f.name}`} text={f.text} name={f.name} sub={`Level ${f.level} · not yet`}>
-              {f.text.split('\n').map((line, i) => <p key={i}><AreaText text={line.replace(/\*\*/g, '')} /></p>)}
+              {layOutTables(f.text).split('\n').map((line, i) => <p key={i}><AreaText text={line.replace(/\*\*/g, '')} /></p>)}
             </Item>
           ))}
         </div>}
