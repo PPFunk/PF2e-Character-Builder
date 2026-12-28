@@ -3,7 +3,7 @@
 import { LORES, TRAINS } from '../rules/archetypes';
 import { FEAT_LORES, FEAT_TRAINS, HERITAGE_LORES, type LoreRule, type TrainRule } from '../rules/featskills';
 import { isLorePick, picksForFeat, type PickDef } from '../rules/picks';
-import type { Rank, Skill } from '../rules/types';
+import type { Attribute, Rank, Skill } from '../rules/types';
 import { optionOf, taken, TRADITION_SKILL, type Taken } from './archetypes';
 import { backgroundLore, getHeritage, grantedFeatNames, grantedSkills, skillRanksAt, type Choices } from './character';
 import { getDeity } from './deity';
@@ -73,10 +73,18 @@ export function featTraining(c: Choices, upTo = c.level): FeatTraining[] {
 /** Skills trained by feats without a choice (the choices are picks). */
 export const featSkills = (c: Choices, upTo: number): Skill[] => featTraining(c, upTo).flatMap((x) => x.skills);
 
-export interface LoreSkill { name: string; rank: Rank; why: string; /** Only until the next daily preparations. */ temporary?: boolean }
+export interface LoreSkill { name: string; rank: Rank; why: string; /** Attribute it uses instead of Intelligence. */ attr?: Attribute; /** Only until the next daily preparations. */ temporary?: boolean }
 
 const loreRank = (how: LoreRule['how'], level: number, ranks: Record<Skill, Rank>): Rank =>
   (how === 'additional' ? 1 + [3, 7, 15].filter((n) => n <= level).length : how !== 'trained' && ranks[how] >= 4 ? 2 : 1) as Rank;
+
+/** Lores that get better by themselves: a commander's Warfare Lore and a thaumaturge's Esoteric Lore. */
+export const classLores = (c: Choices, level: number): LoreSkill[] => {
+  const rank = loreRank('additional', level, {} as Record<Skill, Rank>);
+  if (c.classId === 'commander') return [{ name: 'Warfare Lore', rank, why: 'the commander class' }];
+  if (c.classId === 'thaumaturge') return [{ name: 'Esoteric Lore', rank, why: 'the thaumaturge class', attr: 'cha' }];
+  return [];
+};
 
 /** Every Lore skill of the character except ones trained for a day. The same Lore from two sources counts once, at its best rank. */
 export function loreSkills(c: Choices, level = c.level, ranks = skillRanksAt(c, level)): LoreSkill[] {
@@ -89,6 +97,7 @@ export function loreSkills(c: Choices, level = c.level, ranks = skillRanksAt(c, 
   const bg = backgroundLore(c), h = getHeritage(c);
   if (bg) add({ name: bg, rank: 1, why: 'your background' });
   if (h && HERITAGE_LORES[h.id]) add({ name: HERITAGE_LORES[h.id], rank: 1, why: h.name });
+  for (const l of classLores(c, level)) add(l);
   pickLores(c, level).forEach(add);
   // Feats that come with something else count too (an enigma bard's Bardic Lore).
   for (const name of new Set([...taken(c, level).map((x) => x.feat.name), ...grantedFeatNames(c)])) {

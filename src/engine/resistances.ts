@@ -25,7 +25,7 @@ export interface Resistance {
 export const HERITAGE_RESISTANCE: Record<string, string> = {
   'arctic-elf': 'Cold', 'charhide-goblin': 'Fire', 'forge-dwarf': 'Fire', 'grave-orc': 'Void', 'snow-goblin': 'Cold', 'strong-blooded-dwarf': 'Poison',
   'sandstrider-lizardfolk': 'Fire', 'smokeworker-hobgoblin': 'Fire', 'snow-rat': 'Cold', 'stormtossed-tengu': 'Electricity', 'winter-catfolk': 'Cold', 'winter-kholo': 'Cold',
-  'glacier-cavern-minotaur': 'Cold', 'reef-merfolk': 'Poison',
+  'glacier-cavern-minotaur': 'Cold', 'reef-merfolk': 'Poison', talos: 'Electricity',
   'sf-early-stage-barathu': 'Precision', 'sf-rime-walker-pahtra': 'Cold', 'sf-sand-roamer': 'Fire',
 };
 
@@ -89,6 +89,8 @@ function ragingTypes(c: Choices, instinct: string): { types: string[]; unpicked?
     case 'instinct-giant': { const t = pick('resist'); return { types: ['Bludgeoning', ...(t ? [cap(t)] : [])], unpicked: !t }; }
     case 'instinct-spirit': return { types: ['Void', 'Attacks and abilities of undead'] };
     case 'instinct-superstition': { const t = pick('traditions'); return { types: t ? [`${cap(t.replace('-', ' and '))} spells`] : [], unpicked: !t }; }
+    case 'instinct-elemental': { const t = pick('rage-element')?.split('-')[0]; return { types: t ? [`${cap(t)} effects and elemental creatures`] : [], unpicked: !t }; }
+    case 'instinct-bloodrager': return { types: ['Slashing', 'Persistent bleed', 'Creature whose blood you last drank'] };
     default: return { types: [] };
   }
 }
@@ -133,6 +135,14 @@ export function resistances(c: Choices): Resistance[] {
     const holy = sanctificationOf(c);
     if (holy) add('Sacred Defender', ['Bludgeoning, piercing and slashing'], 10, `against ${holy === 'holy' ? 'unholy' : 'holy'} creatures`);
   }
+
+  // Picked options that protect: a kineticist's elemental resistance, an armor inventor's modifications.
+  for (const p of picks) {
+    const o = listOption(p.def, p.value);
+    if (o?.resists) add(o.name, o.resists.types, o.resists.value(half, L), o.resists.when);
+  }
+  const armorCategory = armorWorn(c)?.category ?? '';
+  if (getClass(c)?.id === 'guardian' && ['Medium', 'Heavy'].includes(armorCategory)) add("Guardian's Armor", ['Physical'], 1 + Math.floor(L / 2));
 
   const subs = new Set(getSubclasses(c).map((o) => o.id));
   if (subs.has('research-field-toxicologist') && L >= 5) add('Toxicologist field discovery', ['Poison'], half);

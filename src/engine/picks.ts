@@ -228,7 +228,7 @@ const subclassOptions = (def: PickDef, sources?: string[]) => {
 const TRADITIONS = ['Arcane', 'Divine', 'Occult', 'Primal'];
 
 /** Options for a picker. Skills are limited to what makes sense (Assurance: skills you're trained in). */
-export function pickOptions(c: Choices, owner: string, def: PickDef): { id: string; name: string; note?: string; disabled?: boolean }[] {
+export function pickOptions(c: Choices, owner: string, def: PickDef): { id: string; name: string; note?: string; disabled?: boolean; text?: string; url?: string }[] {
   const pk = def.pick;
   switch (pk.kind) {
     case 'skill': {

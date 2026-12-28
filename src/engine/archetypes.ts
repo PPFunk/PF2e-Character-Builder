@@ -14,6 +14,7 @@ import { subclassGroups, type SubclassOption } from '../rules/subclasses';
 import { type Attribute, type FeatDef, type Rank, type Skill, type SpellDef } from '../rules/types';
 import { armorCategories, attributesAt, featSlots, getAncestry, getClass, getFeat, profsAt, skillRanksAt } from './character';
 import type { Choices, FeatSlot, PrereqStatus } from './character';
+import { apparitionSlots, apparitionSpells } from './apparitions';
 import { deityFocusSpells } from './deity';
 import { apprenticeKey, apprenticeKind, apprenticeOf, hasRule, trainingOptions } from './optional';
 import { pickFocusSpells, pickValue } from './picks';
@@ -243,7 +244,8 @@ export const inlineText = (text: string, name: string) =>
 
 /** Spellcasting from one archetype: its tradition, proficiency, cantrips and slots per rank. Focus-only ones have no slots. */
 /** `apprentice`: not an archetype but the two cantrips of a level 0 apprentice. */
-export interface Casting { apprentice?: boolean; id: string; name: string; tradition: string | null; attr: Attribute; spontaneous: boolean; rank: Rank; cantrips: number; slots: Record<number, number> }
+export interface Casting { apprentice?: boolean; id: string; name: string; tradition: string | null; attr: Attribute; spontaneous: boolean; rank: Rank; cantrips: number; slots: Record<number, number>;
+  /** Not an archetype: an animist's apparitions, whose spells are set. Names by rank, 0 for cantrips. */ fixed?: Record<number, string[]> }
 const castingId = (name: string) => `a-${name.toLowerCase().replace(/ /g, '-')}`;
 
 /** The feat that starts an archetype's spellcasting, or that adds the basic, expert or master benefits. */
@@ -259,7 +261,9 @@ export function castings(c: Choices, level = c.level): Casting[] {
   }
   const all = taken(c, level);
   const names = new Set(all.map((x) => x.feat.name));
-  return Object.entries(CASTING).flatMap(([name, x]) => {
+  const own: Casting[] = getClass(c)?.id !== 'animist' ? [] : [{ id: 'apparition', name: 'Apparition', tradition: 'Divine', attr: 'wis', spontaneous: true, rank: 1,
+    cantrips: 0, slots: apparitionSlots(level), fixed: apparitionSpells({ ...c, level }) }];
+  return own.concat(Object.entries(CASTING).flatMap(([name, x]) => {
     const ded = all.find((y) => y.feat.name === castingFeat(name, 'Dedication'));
     if (!ded) return [];
     const tradition = x.tradition ?? (name === 'Eldritch Archer' ? pickValue(c, ded.slot.key, 'tradition') : subclassFor(c, name)?.tradition) ?? null;
@@ -273,7 +277,7 @@ export function castings(c: Choices, level = c.level): Casting[] {
     const attr = name === 'Witchwarper' ? (pickValue(c, ded.slot.key, 'attr') as Attribute | undefined) ?? x.attr : x.attr;
     const rank: Rank = names.has(castingFeat(name, 'Master')) ? 3 : names.has(castingFeat(name, 'Expert')) ? 2 : 1;
     return [{ id: castingId(name), name, tradition, attr, spontaneous: Boolean(x.spontaneous), rank, cantrips: x.cantrips, slots }];
-  });
+  }));
 }
 
 export interface ArchetypeSpell { name: string; why: string; casting: string; spell?: SpellDef }
@@ -294,6 +298,7 @@ export const fromArchetype = (c: Choices, owner: string) => Boolean(archetypeOfO
 /** Focus spells and composition cantrips from archetype feats, and from feats of classes without spell slots. */
 export function archetypeFocusSpells(c: Choices): ArchetypeSpell[] {
   const out: ArchetypeSpell[] = [];
+  if (getClass(c)?.id === 'animist') for (const name of apparitionSpells(c)[0] ?? []) out.push({ name, why: 'Apparition cantrip', casting: 'apparition', spell: spellByName(name) });
   const add = (name: string, why: string, archetype: string) => { const spell = spellByName(name); out.push({ name: spell?.name ?? name, why, casting: castingId(archetype), spell }); };
   for (const { feat } of taken(c)) {
     const what = FOCUS_SPELLS[feat.name];

@@ -52,10 +52,10 @@ export function rageText(info: EffectInfo): string {
   const own = info.classId === 'barbarian';
   const inst = instinct(own ? info.subclassIds : [info.archetypeInstinct ?? '']);
   const spec = own && info.level >= 7, greater = own && info.level >= 15;
-  const n = inst === 'fury' || inst === 'spirit' || inst === 'superstition' ? (greater ? 13 : spec ? 7 : 3) : inst === 'dragon' ? (greater ? 16 : spec ? 8 : 4) : 2;
-  return `+${n} damage on melee Strikes (half with agile weapons). Gain ${Math.max(0, info.level + info.con)} temporary HP when you turn it on. You can't use concentrate actions unless they have the rage trait.${inst === 'superstition' ? ' +2 status bonus to saves against magic.' : ''}`;
+  const n = inst === 'fury' || inst === 'spirit' || inst === 'superstition' ? (greater ? 13 : spec ? 7 : 3) : inst === 'dragon' ? (greater ? 16 : spec ? 8 : 4) : inst === 'elemental' ? (greater ? 12 : spec ? 6 : 4) : inst === 'bloodrager' ? (greater ? 8 : spec ? 4 : 2) : 2;
+  return `+${n} damage on melee Strikes (half with agile weapons). Gain ${Math.max(0, info.level + info.con)} temporary HP when you turn it on. You can't use concentrate actions unless they have the rage trait.${inst === 'superstition' ? ' +2 status bonus to saves against magic.' : inst === 'elemental' ? ' You are concealed against ranged attacks.' : inst === 'bloodrager' ? ' Your physical attacks also deal persistent bleed damage equal to half of that.' : ''}`;
 }
-export const instinct = (ids: string[]) => ids.map((id) => id.replace(/^instinct-/, '')).find((id) => ['animal', 'dragon', 'fury', 'giant', 'spirit', 'superstition'].includes(id));
+export const instinct = (ids: string[]) => ids.map((id) => id.replace(/^instinct-/, '')).find((id) => ['animal', 'dragon', 'fury', 'giant', 'spirit', 'superstition', 'elemental', 'bloodrager'].includes(id));
 
 /** Panache's status bonus to Speed (stylish combatant, then vivacious speed from 3rd level). */
 export function panacheSpeed(level: number): number {

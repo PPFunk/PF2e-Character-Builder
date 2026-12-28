@@ -13,7 +13,7 @@ import {
 import type { FeatSlot, SpellUse } from './engine/character';
 import { skillAttackPenalties, type AttackPenalty } from './engine/attacks';
 import { armorCategories, bonusContext, heritageFeats, freshUse, handOptions, handsUsed, prof, profPart, wieldedWeapons } from './engine/character';
-import { archetypeCastingRanks, archetypeSpellSlots, slotsFromFeat, spellRoll, casterOf, castingRanks, focusPool, fontPool, getSpell, grantedSpells, RANK_LABEL, spellProblems, spellSlots, spellsForSlot, canRepeat, nextSlot, slotGroup } from './engine/spells';
+import { archetypeCastingRanks, archetypeSpellSlots, slotsFromFeat, spellRoll, casterOf, castingRanks, focusPool, fontPool, getSpell, spellByName, grantedSpells, RANK_LABEL, spellProblems, spellSlots, spellsForSlot, canRepeat, nextSlot, slotGroup } from './engine/spells';
 import type { GrantedSpell, SpellSlot } from './engine/spells';
 import type { SpellDef } from './rules/types';
 import { BOOST_LEVELS, maxSkillRank, skillIncreaseLevels } from './rules/progression';
@@ -49,9 +49,9 @@ import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
 import { featTraining, trainingNote } from './engine/training';
 import { clearOwner, PickControls } from './Picks';
 import { heritageActions, heritageText } from './rules/heritageactions';
-import { ANCESTRY_PICKS, APPRENTICE_SOLAR_PICKS, CLASS_PICKS, HERITAGE_PICKS, SUBCLASS_PICKS } from './rules/picks';
+import { ANCESTRY_PICKS, APPRENTICE_SOLAR_PICKS, HERITAGE_PICKS, SUBCLASS_PICKS } from './rules/picks';
 import { resistances, type Resistance } from './engine/resistances';
-import { activePicks, extraSpells, featPicks, innateSpells, pickLabel, pickProblems, pickSummary } from './engine/picks';
+import { activePicks, classPicks, extraSpells, featPicks, innateSpells, pickLabel, pickProblems, pickSummary, pickedActions, pruneClassPicks } from './engine/picks';
 import { toLines, type BreakdownLine } from './engine/dice';
 import { archetypeAlchemy, bestVariant, bombAttack, bombAttackParts, itemDamageParts, itemDamageFor, dailyFormulas, dailyItems, formulaBook, formulaProblems, formulaSlots, formulasForSlot, getFormula, hasAlchemy, isAlchemist, isApprenticeAlchemist, itemHealing, preparedCount, preparedItems, vialMax } from './engine/alchemy';
 import type { Formula, FormulaSlot } from './engine/alchemy';
@@ -107,7 +107,7 @@ function resetPatch(step: number, c: Choices): Partial<Choices> | null {
     case 'Class': if (levelZero && !c.apprentice) return { simpleWeapon: null };
       return { ...(levelZero ? { simpleWeapon: null, apprenticeWeapon: null, apprenticeSolar: null } : {}), classId: null, keyAttribute: null, classSkillChoice: null, subclass: {}, subclassSkill: null, feats: {}, skillIncreases: {}, spells: {} };
     case 'Subclass': if (levelZero && !c.apprentice) return null;
-      return { subclass: {}, subclassSkill: null, spells: {}, ...(c.classId === 'rogue' ? { keyAttribute: null } : {}), ...(c.deityId && needsDeity(c) ? { deityId: null, sanctification: null } : {}) };
+      return { subclass: {}, subclassSkill: null, spells: {}, ...(c.classId === 'rogue' || c.classId === 'psychic' ? { keyAttribute: null } : {}), ...(c.deityId && needsDeity(c) ? { deityId: null, sanctification: null } : {}) };
     case 'Boosts': return { freeBoosts: [null, null, null, null] };
     case 'Skills': return { extraSkills: [], ...(c.paragonSkill ? { paragonSkill: null } : {}) };
     case 'Feats': return { feats: {}, levelBoosts: {}, skillIncreases: {}, ...(c.potencySkills?.some(Boolean) ? { potencySkills: [] } : {}), ...(c.apex ? { apex: null } : {}) };
@@ -589,7 +589,7 @@ function ClassStep({ c, set }: StepProps) {
       <TileGrid items={classes.filter((x) => bookOn(c.sources, x.source))} selected={c.classId} onPick={(id) => { if (id !== c.classId) set(classPatch(id)); }} />
       <Detail title={cls?.name} text={cls?.intro} features={cls && [
         { icon: 'hp', label: 'Hit Points', value: `${cls.hp} + CON` },
-        { icon: 'boosts', label: 'Key attribute', value: cls.keyAttribute.length > 2 ? 'Dexterity (or set by racket)' : cls.keyAttribute.map((a) => ATTRIBUTE_NAMES[a]).join(' or ') },
+        { icon: 'boosts', label: 'Key attribute', value: cls.keyAttribute.length > 2 ? 'Dexterity (or set by racket)' : cls.id === 'psychic' ? 'Intelligence or Charisma (set by your subconscious mind)' : cls.keyAttribute.map((a) => ATTRIBUTE_NAMES[a]).join(' or ') },
         ...(groups.length ? [{ icon: 'subclass', label: 'Subclass', value: `${groups.map((g) => g.label).join(' and ')} (next step)` }] : []),
         { icon: 'skill', label: 'Skills', value: `${skillText ? skillText + ', plus ' : ''}${cls.extraSkills} + INT more` },
         { icon: 'fighter', label: 'Weapons', value: cls.weapons },
@@ -603,9 +603,9 @@ function ClassStep({ c, set }: StepProps) {
             <div><span className="ring small"><Icon name="social" size={20} /></span><h4>During social encounters</h4><p>{cls.social}</p></div>
           </div>
         )}
-        {cls && ((cls.keyAttribute.length > 1 && cls.id !== 'rogue') || choice) && (
+        {cls && ((cls.keyAttribute.length > 1 && cls.id !== 'rogue' && cls.id !== 'psychic') || choice) && (
           <div className="choices">
-            {cls.keyAttribute.length > 1 && cls.id !== 'rogue' && (
+            {cls.keyAttribute.length > 1 && cls.id !== 'rogue' && cls.id !== 'psychic' && (
               <div className="boost-row">
                 <span>Key attribute</span>
                 <AttributePicker value={c.keyAttribute} allowed={cls.keyAttribute} onChange={(a) => set({ keyAttribute: a })} />
@@ -644,6 +644,14 @@ export function RulesText({ text }: { text: string }) {
   })}</div>;
 }
 
+/** What takes the place of a subclass for classes without one. */
+const NO_SUBCLASS: Record<string, string> = {
+  exemplar: 'Exemplars have no subclass. Your power sits in three ikons instead: pick them here. Your epithets come at 3rd, 7th and 15th level, on the Feats step.',
+  commander: 'Commanders have no subclass. Pick the five tactics in your folio here. You prepare some of them each day.',
+  guardian: 'Guardians have no subclass to pick. You shape yours with your feats instead. Go on to the next step.',
+  kineticist: 'Kineticists have no subclass. Pick your kinetic gate and your element here. They decide which impulses you can take.',
+};
+
 function SubclassStep({ c, set }: StepProps) {
   const cls = getClass(c);
   const groups = trainingGroups(c);
@@ -651,10 +659,12 @@ function SubclassStep({ c, set }: StepProps) {
   const [focus, setFocus] = useState<string | null>(null);
   if (!cls) return <p className="empty">Pick a class first.</p>;
   // Class choices made at 1st level (solar weapon, champion devotion spell).
-  const firstPicks = (CLASS_PICKS[cls.id] ?? []).filter((d) => (d.level ?? 1) === 1);
-  const classPicks = firstPicks.length > 0 && (
+  const firstPicks = classPicks(c).filter((d) => (d.level ?? 1) === 1);
+  const firstFeats = featSlots(c, 1).filter((s) => s.key.startsWith('class>')).length;
+  const classControls = firstPicks.length > 0 && (
     <div className="subclass-group"><PickControls c={c} set={set} owner="class" defs={firstPicks} title={cls.id === 'solarian' ? 'Your solar weapon' : `${cls.name} choices`} />
       {cls.id === 'solarian' && <p className="small">Pick its damage type, up to two traits (Reach or Two-Hand 1d10 count as both) and a weapon group. You can change these later with Re-Forge Solar Weapon.</p>}
+      {firstFeats > 0 && <p className="small">These also give you {firstFeats} impulse feat{firstFeats > 1 ? 's' : ''}. Pick {firstFeats > 1 ? 'them' : 'it'} on the Feats step.</p>}
     </div>
   );
   if (apprentice && !groups.length && needsDeity(c)) return <section><p className="hint">Your deity decides one of the skills you are trained in.</p><DeityPicker c={c} set={set} /></section>;
@@ -662,8 +672,9 @@ function SubclassStep({ c, set }: StepProps) {
     <section>
       <p className="empty">{cls.id === 'solarian'
         ? 'Solarians have no subclass to pick: every solarian gets all three solar manifestations (solar flare, solar nimbus and solar weapon). They show on your character sheet.'
+        : NO_SUBCLASS[cls.id] ? NO_SUBCLASS[cls.id]
         : cls.id === LEVEL_0_CLASS ? `Nothing to choose here at level 0.${apprentice ? ` Your ${apprentice.name.toLowerCase()} choices come at level 1.` : ''}` : `The ${cls.name} has no subclass to pick in the Player Core. Fighters choose their fighting style through their feats instead. Go on to the next step.`}</p>
-      {classPicks}
+      {classControls}
     </section>
   );
   const picked = trainingOptions(c);
@@ -674,7 +685,7 @@ function SubclassStep({ c, set }: StepProps) {
   return (
     <section>
       {needsDeity(c) && <div className="subclass-group"><DeityPicker c={c} set={set} /></div>}
-      {classPicks}
+      {classControls}
       {apprentice && <p className="small">As an apprentice you only get the skills{groups.some((g) => g.options.some((o) => o.tradition)) ? ' and the spell list' : ''} from this for now. The rest starts at level 1.</p>}
       {groups.map((g) => (
         <div key={g.id} className="subclass-group">
@@ -689,12 +700,13 @@ function SubclassStep({ c, set }: StepProps) {
               patch.keyAttribute = opt.keyAttribute ?? 'dex';
               patch.subclassSkill = null;
             }
+            if (g.id === 'subconscious-mind') patch.keyAttribute = g.options.find((o) => o.id === id)?.keyAttribute ?? null;
             // Extra feat slots belong to one option; drop a pick made in another option's slot.
             const feats = Object.fromEntries(Object.entries(c.feats).filter(([k]) => !k.startsWith(`1-class-${g.id}-`) || k === `1-class-${id}`));
             // A new patron changes the spell list; a new school changes the curriculum.
             if (g.id === 'patron' || (apprentice && g.options.some((o) => o.tradition))) patch.spells = {};
             if (g.id === 'arcane-school') patch.spells = Object.fromEntries(Object.entries(c.spells).filter(([k]) => !k.endsWith('cur')));
-            set({ ...patch, feats });
+            set({ ...patch, feats, ...(classPicks(c).length ? pruneClassPicks({ ...c, ...patch, feats }) : {}) });
           }} />
         </div>
       ))}
@@ -829,6 +841,7 @@ function FeatsStep({ c, set }: StepProps) {
   const slots = featSlots(c);
   const levels = Array.from({ length: c.level }, (_, i) => i + 1);
   const incLevels = skillIncreaseLevels(cls.id);
+  const laterPicks = classPicks(c).filter((d) => d.pick.kind !== 'feat');
   return (
     <section>
       <p className="hint">Raise your level to unlock more feats, attribute boosts and skill increases. Pick a feat for each slot.</p>
@@ -839,7 +852,7 @@ function FeatsStep({ c, set }: StepProps) {
         const here = slots.filter((x) => x.level === L);
         const boosts = BOOST_LEVELS.includes(L);
         const inc = incLevels.includes(L);
-        if (!here.length && !boosts && !inc && !(CLASS_PICKS[cls.id] ?? []).some((d) => d.level === L)) return null;
+        if (!here.length && !boosts && !inc && !laterPicks.some((d) => d.level === L)) return null;
         return (
           <div key={L} className="level-block">
             <h3 className="level-title">Level {L}</h3>
@@ -860,7 +873,7 @@ function FeatsStep({ c, set }: StepProps) {
                 </div>
               );
             })}
-            {(CLASS_PICKS[cls.id] ?? []).filter((d) => d.level === L).map((d) => (
+            {laterPicks.filter((d) => d.level === L).map((d) => (
               <div key={d.key} className="class-pick">
                 <PickControls c={c} set={set} owner="class" defs={[d]} />
               </div>
@@ -1270,7 +1283,14 @@ function SpellsStep({ c, set }: StepProps) {
   );
 }
 
-const castingTitle = (x: Casting) => (x.apprentice ? `Apprentice ${x.name}` : `${x.name} archetype`);
+const castingTitle = (x: Casting) => (x.fixed ? 'Your apparitions' : x.apprentice ? `Apprentice ${x.name}` : `${x.name} archetype`);
+
+/** Spells an animist's apparitions lend. They come with the apparitions, so there is nothing to pick. */
+function FixedSpells({ fixed }: { fixed: Record<number, string[]> }) {
+  const list = Object.entries(fixed).flatMap(([r, names]) => names.map((name) => ({ name, why: r === '0' ? 'Cantrip' : RANK_LABEL(Number(r)), spell: spellByName(name) })));
+  if (!list.length) return <p className="small warn-text">Pick your apparitions on the Subclass step first. They bring their own spells.</p>;
+  return <><p className="small">These spells come with the apparitions you picked. You can cast any of them with an apparition slot of the same rank or higher.</p><GrantedSpells list={list} /></>;
+}
 
 function ArchetypeSlot({ c, slot, onPick }: { c: Choices; slot: SpellSlot; onPick: (s: SpellSlot) => void }) {
   const sp = getSpell(c.spells[slot.key]);
@@ -1300,7 +1320,7 @@ function ArchetypeSpells({ c, onPick }: { c: Choices; onPick: (s: SpellSlot) => 
       {castings(c).map((x) => (
         <div key={x.id} className="level-block">
           <h3 className="level-title">{castingTitle(x)}</h3>
-          {x.tradition
+          {x.fixed ? <FixedSpells fixed={x.fixed} /> : x.tradition
             ? <p className="small">{x.tradition} spells, using {ATTRIBUTE_NAMES[x.attr]}. {x.apprentice ? 'You know two cantrips and can cast them as often as you like.' : x.spontaneous ? 'You can cast any spell you pick here with a slot of its rank.' : 'Each spell you prepare fills one slot.'}</p>
             : x.apprentice ? <p className="small warn-text">Pick your {trainingGroups(c)[0]?.label.toLowerCase() ?? 'subclass'} on the Subclass step first. It decides which spell list you use.</p>
             : <p className="small warn-text">Finish the choices under {x.name} Dedication on the Feats step first. They decide which spell list you use.</p>}
@@ -2253,7 +2273,8 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
       )}
       {focusMax > 0 && (
         <div className="cast-rank">
-          <h4>Focus spells <Pips total={focusMax} used={Math.min(used.focus, focusMax)} onTap={(i) => setUsed({ focus: focusMax - i - 1 < 0 ? 0 : Math.max(0, focusMax - (i + 1)) })} /></h4>
+          <h4>{focusSpells.length ? 'Focus spells' : 'Focus Points'} <Pips total={focusMax} used={Math.min(used.focus, focusMax)} onTap={(i) => setUsed({ focus: focusMax - i - 1 < 0 ? 0 : Math.max(0, focusMax - (i + 1)) })} /></h4>
+          {focusSpells.length === 0 && <p className="small amp-row">Spend one to amp a psi cantrip. <button className="use" disabled={used.focus >= focusMax} onClick={() => setUsed({ focus: used.focus + 1 })}>Use</button></p>}
           {focusSpells.map((g) => <CastRow c={c} open={open} onToggle={setOpen} dc={statsOf(g.casting)!.dc} attack={statsOf(g.casting)!.attack} attackParts={statsOf(g.casting)!.parts} rank={Math.max(1, Math.ceil(s.level / 2))} key={g.name} id={`f-${g.name}`} spell={g.spell!} sub={g.why}
             action={<button className="use" disabled={used.focus >= focusMax} onClick={() => setUsed({ focus: used.focus + 1 })}>Use</button>} />)}
         </div>
@@ -2412,7 +2433,8 @@ export function actionSections(c: Choices, s: SheetData): ActionSection[] {
     .sort((a, b) => b!.total - a!.total)[0];
   const caster = Boolean(s.spell) || s.casting.length > 0;
   const focus = focusPool(c) > 0;
-  const subIds = s.subclasses.map((o) => o.id);
+  // A thaumaturge's second and third implements bring their actions too.
+  const subIds = [...s.subclasses.map((o) => o.id), ...activePicks(c).filter((p) => p.owner === 'class').map((p) => p.value)];
   const classActs = [
     ...(apprenticeKind(c) === 'solarian' && c.apprenticeSolar === 'nimbus' ? [{ name: 'Nimbus Surge', level: 0 }] : []),
     ...(CLASS_ACTIONS[c.classId ?? ''] ?? []).filter((x) => !x.subclass || subIds.includes(x.subclass)).map((x) => ({ name: x.name, level: x.level })),
@@ -2422,6 +2444,9 @@ export function actionSections(c: Choices, s: SheetData): ActionSection[] {
     const a = ACTION_BY_NAME.get(x.name);
     return a ? [{ key: a.name, a, dim: c.level < x.level, sub: c.level < x.level ? `Level ${x.level} · not yet` : undefined }] : [];
   });
+  // Tactics and ikons picked in the builder.
+  for (const o of pickedActions(c)) if (!classRows.some((r) => r.key === o.name)) classRows.push({ key: o.name, sub: o.note,
+    a: { name: o.name, actions: o.action!.cost, traits: o.action!.traits ?? [], url: o.url ?? '', text: o.text ?? '' } });
   // Class actions an archetype gives (Rage, Hunt Prey...), and actions written inside its feats (Mark for Death...).
   const given = archetypeActions(c);
   const givenRows: ActionEntry[] = [

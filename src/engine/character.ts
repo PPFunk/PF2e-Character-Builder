@@ -22,10 +22,10 @@ import { hitOptions, strikePenalties, type AttackPenalty, type AttackWeapon } fr
 import { grantedSpells } from './spells';
 import { activeEffects, activeMods, modsFor, type EffectDef, type EffectInfo, type Mod } from './effects';
 import { picksForFeat } from '../rules/picks';
-import { ELEMENTS, kineticElements } from '../rules/classchoices';
-import { deityBackground, deityFeatProblems, deityProblems, deitySkillGrants, getDeity, isFavoredWeapon, needsDeity } from './deity';
+import { blastOf, ELEMENTS, kineticElements } from '../rules/classchoices';
+import { deityBackground, deityFeatProblems, deityProblems, deitySkillGrants, getDeity, isAvenger, isFavoredWeapon, needsDeity } from './deity';
 import { deityAttributes } from '../rules/deities';
-import { classPicks, pickFeats, pickValue, solarWeapon } from './picks';
+import { activePicks, classPicks, pickFeats, pickValue, solarWeapon } from './picks';
 import { featSkills, featTraining, loreSkills, todaysSkills, type LoreSkill } from './training';
 import { adoptedAncestries, assuranceSkills, pickProblems, dragonDamageType, pickedGroups, pickMovement, pickSaveRanks, pickSpeed, pickStrikes, pickTrainedSkills } from './picks';
 import {
@@ -645,6 +645,8 @@ export function bonusContext(c: Choices): BonusContext {
     weaponRank: profsAt(c, c.level).weapons,
     active: new Set(activeEffects(info, c.effects).map((e) => e.def.id)),
     mods: [...activeMods(info, c.effects), ...pickSpeed(c).map((x): Mod => ({ label: x.label, type: 'status', value: x.value, when: (t) => t.has('speed') }))],
+    int: attributesAt(c, c.level).int, classPicks: new Set(activePicks(c).filter((p) => p.owner === 'class').map((p) => p.value)),
+    boost: activePicks(c).find((p) => p.def.key === 'boost' && p.owner.startsWith('sub:innovation-'))?.value,
     rageType: dragonDamageType(c), archetypeInstinct: info.archetypeInstinct, spells: info.spells,
   };
 }
@@ -960,6 +962,23 @@ function armorText(c: Choices, cls: ClassDef): string {
   return cls.armor + (extra.length ? ` From your archetype: ${extra.join(' and ')} armor.` : '');
 }
 
+/** A kineticist's Elemental Blasts as attacks, melee and ranged. One more die at 5th level and every four levels after. */
+function elementalBlasts(c: Choices, a: Record<Attribute, number>, attack: number, fmt: (n: number) => string): Sheet['strikes'] {
+  if (c.classId !== 'kineticist') return [];
+  const dice = 1 + Math.floor((c.level - 1) / 4);
+  const parts: Part[] = [{ label: 'Class DC minus 10', value: attack, note: 'Constitution and your kineticist proficiency' }];
+  return kineticElements({ value: (key) => pickValue(c, 'class', key) }, c.level).flatMap((id) => {
+    const blast = blastOf(id), die = blast.die.replace(/^1/, String(dice)), name = `Elemental Blast: ${id}`, types = blast.types.join(' or ');
+    return [false, true].map((ranged) => {
+      const damage = `${die}${!ranged && a.str ? fmt(a.str) : ''} ${types}`;
+      return { name: `${name} (${ranged ? 'ranged' : 'melee'})`, attack, damage, traits: ['Attack', 'Impulse', 'Kineticist', 'Primal'], applied: [],
+        extras: a.con > 0 ? [{ label: `2 actions ${fmt(a.con)}`, when: 'as a 2-action blast (status bonus)', damage: addFlat(damage, a.con) }] : [],
+        attackParts: parts, damageParts: [{ label: `${name} damage`, value: `${die} ${types}` }, ...(!ranged && a.str ? [{ label: 'Strength (melee)', value: fmt(a.str) }] : [])],
+        range: ranged ? `${blast.range} ft.` : undefined, map: `${fmt(attack - 5)} / ${fmt(attack - 10)}`, penalty: { second: -5, third: -10 }, otherPenalties: [], hitExtras: [], trained: true, fx: { hit: 0, dmg: 0 } };
+    });
+  });
+}
+
 export function buildSheet(c: Choices): Sheet | null {
   const ancestry = getAncestry(c), background = getBackground(c), cls = getClass(c);
   if (!ancestry || !background || !cls || (!c.keyAttribute && cls.id !== LEVEL_0_CLASS)) return null;
@@ -977,7 +996,7 @@ export function buildSheet(c: Choices): Sheet | null {
   const potency = (value: number): Part[] => (value ? [{ label: 'Potency (automatic bonus)', value }] : []);
   const skillParts = (attr: Attribute, rank: Rank): Part[] => [{ label: ATTR_NAME[attr], value: a[attr] }, profPart(rank, PL)];
   const skills: Sheet['skills'] = skillsFor(isSf(c.sources)).map((s) => ({ name: s, rank: ranks[s], total: a[SKILL_ATTRIBUTE[s]] + P(ranks[s]), parts: skillParts(SKILL_ATTRIBUTE[s], ranks[s]) }));
-  const addLore = (l: LoreSkill) => skills.push({ name: l.name, rank: l.rank, total: a.int + P(l.rank), parts: [skillParts('int', l.rank)[0], { ...profPart(l.rank, PL), note: `from ${l.why}${l.temporary ? ', until you prepare again' : ''}` }] });
+  const addLore = (l: LoreSkill) => skills.push({ name: l.name, rank: l.rank, total: a[l.attr ?? 'int'] + P(l.rank), parts: [skillParts(l.attr ?? 'int', l.rank)[0], { ...profPart(l.rank, PL), note: `from ${l.why}${l.temporary ? ', until you prepare again' : ''}` }] });
   if (!backgroundLore(c)) skills.push({ name: 'Lore (not named yet)', rank: 1, total: a.int + P(1), parts: skillParts('int', 1) });
   loreSkills(c, L, ranks).forEach(addLore);
   today.lores.filter((l) => !skills.some((x) => x.name.toLowerCase() === l.name.toLowerCase())).forEach(addLore);
@@ -1043,14 +1062,22 @@ export function buildSheet(c: Choices): Sheet | null {
       if (w.ranged && w.category !== 'Unarmed') return w.category === 'Advanced' ? (Math.max(1, pr.weapons - 1) as Rank) : pr.weapons;
       return w.category === 'Advanced' ? 0 : L >= 13 ? 2 : 1;
     }
+    // Gunslingers: 'weapons' is their rank with simple and martial guns and crossbows; everything else is a step lower.
+    if (cls.id === 'gunslinger') {
+      const gun = w.group === 'Firearm' || w.group === 'Crossbow';
+      if (gun && w.category !== 'Advanced') return pr.weapons;
+      return w.category === 'Advanced' && !gun ? 0 : (Math.max(1, pr.weapons - 1) as Rank);
+    }
     if (w.category === 'Unarmed') return pr.weapons;
+    // Avengers use their deity's favored weapon like a martial one.
+    if (isAvenger(c) && w.name && isFavoredWeapon(c, w.base ?? w.name)) return pr.weapons;
     // Clerics: trained in their deity's favored weapon; warpriests go up with it (expert at 7th, master at 19th).
     if (cls.id === 'cleric' && w.name && isFavoredWeapon(c, w.base ?? w.name)) return Math.max(pr.weapons, doctrineOf(c) === 'warpriest' && L >= 19 ? 3 : 0, 1) as Rank;
     if (!weaponCats.includes(w.category ?? '')) return 0;
     return cls.id === 'fighter' && w.category === 'Advanced' ? (Math.max(1, pr.weapons - 1) as Rank) : pr.weapons;
   };
   const DMG: Record<string, string> = { B: 'bludgeoning', P: 'piercing', S: 'slashing', F: 'fire', E: 'electricity', C: 'cold', A: 'acid', So: 'sonic', M: 'mental',
-    Modular: 'bludgeoning, piercing or slashing (modular)' };
+    Modular: 'bludgeoning, piercing or slashing (modular)', modular: 'bludgeoning, piercing or slashing (modular)' };
   const bctx = bonusContext(c);
   const mods: Mod[] = bctx.mods ?? [];
   const info = effectInfo(c);
@@ -1068,10 +1095,13 @@ export function buildSheet(c: Choices): Sheet | null {
     // Deadly Simplicity: the deity's simple (or unarmed) favored weapon gets a bigger die.
     const simplicity = deadlySimplicity && isFavoredWeapon(c, w.base ?? w.name) && (w.category === 'Simple' || w.category === 'Unarmed');
     const baseDie = die;
+    // Humble Strikes: exemplars get a bigger die with simple weapons.
+    const humble = cls.id === 'exemplar' && w.category === 'Simple';
+    if (humble) die = stepDie(die);
     if (simplicity) die = w.category === 'Unarmed' && /d4$/.test(die) ? die.replace(/d4$/, 'd6') : stepDie(die);
     // Two-Hand dX: the damage die grows when you hold the weapon in two hands.
     const twoHand = w.traits.find((x) => /^Two-Hand /i.test(x));
-    if (twoHand && hands === 2) die = die.replace(/d\d+/, twoHand.split(' ')[1].replace(/^\d*/, ''));
+    if (twoHand && hands === 2) { die = die.replace(/d\d+/, twoHand.split(' ')[1].replace(/^\d*/, '')); if (humble) die = stepDie(die); }
     // Devastating attacks (automatic bonuses): the character's level sets the number of dice, not the weapon's grade.
     const dieBefore = die;
     if (auto.on) die = die.replace(/^\d+/, String(auto.dice));
@@ -1105,6 +1135,7 @@ export function buildSheet(c: Choices): Sheet | null {
     const attackParts: Part[] = [...baseParts, ...hitFx.parts];
     const damageParts = [{ label: `${w.name} damage die`, value: `${die} ${DMG[type] ?? type}` },
       ...(simplicity ? [{ label: "Deadly Simplicity (deity's favored weapon)", value: `${baseDie} → ${dieBefore}` }] : []),
+      ...(humble ? [{ label: 'Humble Strikes (simple weapon)', value: `${baseDie} → ${stepDie(baseDie)}` }] : []),
       ...(auto.dice > 1 ? [{ label: 'Devastating attacks (automatic bonus)', value: `${auto.dice} dice` }] : []),
       ...(strDmg ? [{ label: w.ranged ? (base.includes('Propulsive') ? 'Strength (half, propulsive)' : flare ? 'Strength (solar flare)' : 'Strength (thrown)') : 'Strength', value: fmt(strDmg) }] : []),
       ...dmgFx.parts.map((p) => ({ label: p.label, value: fmt(p.value) })), ...applied];
@@ -1124,7 +1155,7 @@ export function buildSheet(c: Choices): Sheet | null {
   const wraps = handwraps(c);
   const unarmed = (w: Parameters<typeof strike>[0]) => strike(!wraps ? w : { ...w, potency: wraps.potency, extraDamage: wraps.extraDamage, damage: w.damage?.replace(/^\d+/, (n) => String(Math.max(Number(n), wraps.dice ?? 1))) });
   const held = wieldedWeapons(c);
-  const strongFist = cls.id === 'monk' || apprentice === 'monk' || STRONG_FISTS.some(has);
+  const strongFist = cls.id === 'monk' || apprentice === 'monk' || STRONG_FISTS.some(has) || ['warrior-jotunborn', 'warrior-automaton'].includes(c.heritageId ?? '');
   const tough = resiliency(c);
   const body = pickedBody(c);
   const ancestryHp = heritage?.hp ?? body.hp ?? ancestry.hp;
@@ -1196,6 +1227,7 @@ export function buildSheet(c: Choices): Sheet | null {
       ...(cls.id === 'solarian' ? [] : [...archetypeSolarWeapon(c), ...(hasSolarFlare(c) ? solarStrikes(c).slice(1).map((w) => ({ ...w, rank: archetypeSolarWeapon(c)[0]?.rank })) : [])]
         .flatMap((w) => (w.traits.includes('Two-Hand d10') ? [strike(w, 1), strike(w, 2)] : [strike(w)]))),
       ...solar.map((w) => strike(w)),
+      ...elementalBlasts(c, a, key + P(pr.classDC), fmt),
       ...held.map(({ item, hands }) => strike(item, hands))],
     feats: grantedFeatNames(c),
     chosenFeats: chosen,

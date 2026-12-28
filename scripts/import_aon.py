@@ -146,7 +146,8 @@ def main():
                                                **({"rarity": s["rarity"], "attributes": s.get("attribute") or [], "skills": s.get("skill") or [], "feats": s.get("feat") or []} if SUFFIX else {})}
     for s in search("class"):
         md = s["markdown"]
-        intro = re.search(r"pg\. \d+\s*\n\s*\n_(.+?)_\s*\n", md, re.S)
+        # Some classes have a Pathfinder Society note in italics before the introduction.
+        intro = re.search(r"pg\. \d+\s*\n\s*\n(?:_\[\*\*PFS Note.+?_\s*\n\s*\n)?_(.+?)_\s*\n", md, re.S)
         out["classes"][slug(s["name"])] = {
             "intro": clean(intro.group(1)) if intro else "",
             "combat": section(md, "During Combat Encounters..."),

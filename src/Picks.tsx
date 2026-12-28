@@ -2,13 +2,14 @@
 // Each pick is saved in Choices.picks and changes the sheet (see engine/picks.ts).
 import { useState } from 'react';
 import { ACTION_GLYPH } from './ActionChoices';
-import { SpellDetail } from './App';
+import { RulesText, SpellDetail } from './App';
 import { AreaMark } from './AreaShapes';
 import { spellAreas } from './engine/areas';
 import type { Choices } from './engine/character';
-import { pickKey, pickOptions, pickValue, spellOptions, spellTaken } from './engine/picks';
+import { listOption, pickKey, pickOptions, pickValue, pruneClassPicks, spellOptions, spellTaken } from './engine/picks';
 import { getSpell, RANK_LABEL } from './engine/spells';
 import { Icon } from './icons';
+import { aonUrl } from './rules/sources';
 import { isLorePick, LORE_PICK, type PickDef } from './rules/picks';
 
 type Set = (patch: Partial<Choices>) => void;
@@ -29,7 +30,7 @@ export function PickControls({ c, set, owner, defs, title }: { c: Choices; set: 
     if (value) picks[pickKey(owner, key)] = value; else delete picks[pickKey(owner, key)];
     // A cantrip picked from one tradition's list doesn't fit another's.
     for (const d of defs) if (d.pick.kind === 'spell' && d.pick.traditionFrom === key) delete picks[pickKey(owner, d.key)];
-    set({ picks });
+    set(owner === 'class' ? pruneClassPicks({ ...c, picks }) : { picks });
   };
   return (
     <div className="picks">
@@ -59,6 +60,17 @@ export function PickControls({ c, set, owner, defs, title }: { c: Choices; set: 
             </button>
           );
         }
+        // Options with rules of their own open in a window, so they can be read before choosing.
+        if (d.pick.kind === 'list' && d.pick.options.some((o) => o.text)) {
+          const o = listOption(d, value);
+          return (
+            <button key={d.key} id={id} className={`slot ${o ? 'filled' : ''}`} onClick={() => setPicking(d)}>
+              <span className="ring small"><Icon name="subclass" size={18} /></span>
+              <span className="slot-label"><small>{d.label}</small>{o ? <>{o.name}{o.note && <small className="row-sub"> {o.note}</small>}</> : d.optional ? 'Choose (optional)' : 'Choose one'}</span>
+              <span className="chev">›</span>
+            </button>
+          );
+        }
         const options = pickOptions(c, owner, d);
         // "A Lore skill you name" opens a box for the name.
         const lore = d.pick.kind === 'skill' && isLorePick(value);
@@ -74,7 +86,56 @@ export function PickControls({ c, set, owner, defs, title }: { c: Choices; set: 
           </label>
         );
       })}
-      {picking && <SpellWindow c={c} owner={owner} def={picking} onClose={() => setPicking(null)} onPick={(id) => { put(picking.key, id); setPicking(null); }} />}
+      {picking?.pick.kind === 'list' && <OptionWindow c={c} owner={owner} def={picking} onClose={() => setPicking(null)} onPick={(id) => { put(picking.key, id); setPicking(null); }} />}
+      {picking?.pick.kind === 'spell' && <SpellWindow c={c} owner={owner} def={picking} onClose={() => setPicking(null)} onPick={(id) => { put(picking.key, id); setPicking(null); }} />}
+    </div>
+  );
+}
+
+/** Options with their rules (ikons, tactics, apparitions, modifications...). */
+function OptionWindow({ c, owner, def, onPick, onClose }: { c: Choices; owner: string; def: PickDef; onPick: (id: string) => void; onClose: () => void }) {
+  const value = pickValue(c, owner, def.key);
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState<string | null>(value ?? null);
+  const list = pickOptions(c, owner, def);
+  const shown = list.filter((o) => !q || `${o.name} ${o.note ?? ''}`.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div className="modal" role="dialog" aria-label={def.label} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <h2>{def.label}</h2>
+          <button className="x" aria-label="Close" onClick={onClose}>×</button>
+        </div>
+        {list.length > 8 && <div className="modal-tools"><input className="text" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} /></div>}
+        <div className="feat-list">
+          {shown.length === 0 && <p className="empty">Nothing matches.</p>}
+          {shown.map((o) => {
+            const mine = o.id === value;
+            const why = !mine && o.disabled ? 'Already chosen' : undefined;
+            return (
+              <div key={o.id} className={`feat ${open === o.id ? 'open' : ''} ${mine ? 'current' : ''}`}>
+                <div className="spell-line">
+                  <button className="feat-row" onClick={() => setOpen(open === o.id ? null : o.id)}>
+                    <span className="feat-name">{o.name}<small className="row-sub"> {why ? `${why}. ` : ''}{o.note}</small></span>
+                  </button>
+                  {mine ? <button className="quick-add on" aria-label={`Remove ${o.name}`} title={`Chosen. Tap to remove ${o.name}`} onClick={() => onPick('')}>✓</button>
+                    : <button className="quick-add" aria-label={`Choose ${o.name}`} title={why ?? `Choose ${o.name}`} disabled={Boolean(why)} onClick={() => onPick(o.id)}>+</button>}
+                </div>
+                {open === o.id && (
+                  <div className="feat-detail">
+                    <RulesText text={o.text ?? ''} />
+                    {o.url && <p className="small"><a href={aonUrl(o.url)} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>}
+                    <div className="feat-actions">
+                      {mine ? <button onClick={() => onPick('')}>Remove this choice</button>
+                        : <button className="primary" disabled={Boolean(why)} title={why} onClick={() => onPick(o.id)}>Choose {o.name}</button>}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
