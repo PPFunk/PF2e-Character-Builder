@@ -51,7 +51,7 @@ import { clearOwner, PickControls } from './Picks';
 import { heritageActions, heritageText } from './rules/heritageactions';
 import { ANCESTRY_PICKS, APPRENTICE_SOLAR_PICKS, HERITAGE_PICKS, SUBCLASS_PICKS } from './rules/picks';
 import { resistances, type Resistance } from './engine/resistances';
-import { activePicks, classPicks, extraSpells, featPicks, innateSpells, pickLabel, pickProblems, pickSummary, pickedActions, pruneClassPicks } from './engine/picks';
+import { activePicks, classPicks, extraSpells, featPicks, innateSpells, pickLabel, pickProblems, pickSummary, pickKey, pickedActions, pruneClassPicks } from './engine/picks';
 import { toLines, type BreakdownLine } from './engine/dice';
 import { archetypeAlchemy, bestVariant, bombAttack, bombAttackParts, itemDamageParts, itemDamageFor, dailyFormulas, dailyItems, formulaBook, formulaProblems, formulaSlots, formulasForSlot, getFormula, hasAlchemy, isAlchemist, isApprenticeAlchemist, itemHealing, preparedCount, preparedItems, vialMax } from './engine/alchemy';
 import type { Formula, FormulaSlot } from './engine/alchemy';
@@ -97,6 +97,24 @@ function canReset(step: number, c: Choices): boolean {
   return Boolean(patch && Object.entries(patch).some(([k, v]) => JSON.stringify(now[k as keyof Choices] ?? null) !== JSON.stringify(v ?? null)));
 }
 
+/** The choices of the Subclass step that aren't a subclass (elements, ikons, tactics...), as filled in and in total. */
+function classStepPicks(c: Choices): { key: string; optional?: boolean }[] {
+  return classPicks(c).filter((d) => (d.level ?? 1) === 1 && d.pick.kind !== 'feat').map((d) => ({ key: pickKey('class', d.key), optional: d.optional }));
+}
+
+/** Clears those choices, with the feats that came from them. Empty when there is nothing to clear. */
+function withoutClassChoices(c: Choices): Partial<Choices> {
+  const keys = classStepPicks(c).map((d) => d.key).filter((k) => c.picks?.[k]);
+  if (!keys.length) return {};
+  return pruneClassPicks({ ...c, picks: Object.fromEntries(Object.entries(c.picks ?? {}).filter(([k]) => !keys.includes(k))) });
+}
+
+/** The Subclass line in the sidebar for a class without subclasses: how many of its own choices are made. */
+function classChoiceCount(c: Choices): string {
+  const need = classStepPicks(c).filter((d) => !d.optional);
+  return need.length ? `${need.filter((d) => c.picks?.[d.key]).length}/${need.length}` : 'None';
+}
+
 /** What each step's "Reset choices" button clears. */
 function resetPatch(step: number, c: Choices): Partial<Choices> | null {
   const levelZero = c.classId === LEVEL_0_CLASS;
@@ -107,7 +125,7 @@ function resetPatch(step: number, c: Choices): Partial<Choices> | null {
     case 'Class': if (levelZero && !c.apprentice) return { simpleWeapon: null };
       return { ...(levelZero ? { simpleWeapon: null, apprenticeWeapon: null, apprenticeSolar: null } : {}), classId: null, keyAttribute: null, classSkillChoice: null, subclass: {}, subclassSkill: null, feats: {}, skillIncreases: {}, spells: {} };
     case 'Subclass': if (levelZero && !c.apprentice) return null;
-      return { subclass: {}, subclassSkill: null, spells: {}, ...(c.classId === 'rogue' || c.classId === 'psychic' ? { keyAttribute: null } : {}), ...(c.deityId && needsDeity(c) ? { deityId: null, sanctification: null } : {}) };
+      return { subclass: {}, subclassSkill: null, spells: {}, ...withoutClassChoices(c), ...(c.classId === 'rogue' || c.classId === 'psychic' ? { keyAttribute: null } : {}), ...(c.deityId && needsDeity(c) ? { deityId: null, sanctification: null } : {}) };
     case 'Boosts': return { freeBoosts: [null, null, null, null] };
     case 'Skills': return { extraSkills: [], ...(c.paragonSkill ? { paragonSkill: null } : {}) };
     case 'Feats': return { feats: {}, levelBoosts: {}, skillIncreases: {}, ...(c.potencySkills?.some(Boolean) ? { potencySkills: [] } : {}), ...(c.apex ? { apex: null } : {}) };
@@ -216,7 +234,7 @@ export function CharacterEditor({ id, address, onBack, backLabel, startOnSheet }
   const allSpells = [...spellSlots(c), ...archetypeSpellSlots(c)];
   const values = [
     getAncestry(c)?.name, getHeritage(c)?.name, getBackground(c)?.name, getClass(c)?.name,
-    getClass(c) ? (trainingGroups(c).length || needsDeity(c) ? [...(needsDeity(c) && getDeity(c) ? [getDeity(c)!.name] : []), ...trainingOptions(c).map((o) => o.name)].join(' · ') || undefined : 'None') : undefined,
+    getClass(c) ? (trainingGroups(c).length || needsDeity(c) ? [...(needsDeity(c) && getDeity(c) ? [getDeity(c)!.name] : []), ...trainingOptions(c).map((o) => o.name)].join(' · ') || undefined : classChoiceCount(c)) : undefined,
     `${c.freeBoosts.filter(Boolean).length}/4`, getClass(c) ? `${skillPicks}/${extraSkillCount(c)}` : undefined,
     getClass(c) ? `Level ${c.level} · ${featSlots(c).filter((x) => getFeat(c.feats[x.key])).length}/${featSlots(c).length}` : undefined,
     getClass(c) ? [formulaSlots(c).length ? `${formulaBook(c).length}/${formulaSlots(c).length} formulas` : '', casterOf(c) || allSpells.length ? `${allSpells.filter((x) => c.spells[x.key]).length}/${allSpells.length}` : ''].filter(Boolean).join(' · ') || 'None' : undefined,
@@ -1314,7 +1332,8 @@ function FeatSpellSlots({ c, feat, onPick }: { c: Choices; feat: string; onPick:
 /** The spells each archetype asks you to pick, under its own heading. */
 function ArchetypeSpells({ c, onPick }: { c: Choices; onPick: (s: SpellSlot) => void }) {
   const slots = archetypeSpellSlots(c);
-  const focus = archetypeFocusSpells(c);
+  // Apparition cantrips are already listed under "Your apparitions".
+  const focus = archetypeFocusSpells(c).filter((x) => x.casting !== 'apparition');
   return (
     <>
       {castings(c).map((x) => (

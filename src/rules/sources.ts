@@ -35,7 +35,7 @@ export const SOURCE_BOOKS: SourceBook[] = [
     credit: 'Pathfinder Battlecry! © 2025, Paizo Inc.' },
   { id: 'dark-archive', name: 'Dark Archive', blurb: 'The psychic and thaumaturge classes, the reflection heritage, and occult archetypes, spells and gear. Uses the remastered rules.', loaded: true,
     credit: 'Pathfinder Dark Archive (Remastered) © 2026, Paizo Inc.' },
-  { id: 'guns-and-gears', name: 'Guns & Gears', blurb: 'The gunslinger and inventor classes, the automaton ancestry, firearms, gadgets and vehicles archetypes. Uses the remastered rules.', loaded: true,
+  { id: 'guns-and-gears', name: 'Guns & Gears', blurb: 'The gunslinger and inventor classes, the automaton ancestry, firearms, gadgets, and gun and vehicle archetypes. Uses the remastered rules.', loaded: true,
     credit: 'Pathfinder Guns & Gears (Remastered) © 2025, Paizo Inc.' },
   // Starfinder 2e. Book ids start with "sf-" so a character's books also tell which game it is.
   { id: 'sf-player-core', system: 'sf2e', name: 'Player Core', blurb: 'The core Starfinder rules: ancestries, classes, feats, spells and gear.', loaded: true,

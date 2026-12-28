@@ -1,6 +1,6 @@
 # PF2E Character Builder
 
-Character creation app for Pathfinder 2e (Player Core, Player Core 2, GM Core, Howl of the Wild and Treasure Vault) and Starfinder 2e (Player Core).
+Character creation app for Pathfinder 2e (Player Core, Player Core 2, GM Core, Howl of the Wild, Treasure Vault, Rage of Elements, War of Immortals, Battlecry!, Dark Archive, and Guns & Gears) and Starfinder 2e (Player Core).
 
 - Web app: React + TypeScript + Vite. `npm install`, `npm run dev`, `npm run build` (makes one self-contained `dist/index.html`). Tests: `npx vitest run`.
 - Windows app: Electron wrapper in `desktop/`. `cd desktop && npm install && npm run dist:win` makes a zip in `desktop/release/`.
