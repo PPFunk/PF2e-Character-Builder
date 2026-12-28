@@ -27,6 +27,14 @@ const ICON_FOR: Record<string, string> = {
   astrologer: 'moon', barber: 'medic', bookkeeper: 'scroll', courier: 'pouch', driver: 'speed', insurgent: 'flame', outrider: 'compass', pilgrim: 'prayer',
   refugee: 'tent', 'root-worker': 'roots', saboteur: 'gear', scavenger: 'crate', servant: 'mug', squire: 'helmet', 'tax-collector': 'coins', ward: 'crown',
   bard: 'lyre', cleric: 'sunPriest', druid: 'oak', fighter: 'sword', ranger: 'bow', rogue: 'hood', witch: 'cauldron', wizard: 'wizardHat',
+  // Howl of the Wild ancestries and heritages
+  'awakened-animal': 'animal',
+  'coral-athamaru': 'coral', 'hopeful-athamaru': 'crown', 'kaleidoscopic-athamaru': 'palette', 'quilled-athamaru': 'porcupine',
+  'climbing-animal': 'monkey', 'flying-animal': 'featherWing', 'running-animal': 'paw', 'swimming-animal': 'swimmer',
+  'budding-speaker-centaur': 'sparkle', 'fleetwind-centaur': 'speed', 'ironhoof-centaur': 'hoof', 'mottle-coat-centaur': 'deerHead', 'ponygait-centaur': 'horseHead', 'stoutheart-centaur': 'heartShield',
+  'abyssal-merfolk': 'anglerfish', 'carcharodon-merfolk': 'sharkFin', 'pelagic-merfolk': 'fishSchool', 'reef-merfolk': 'tropicalFish', 'sailfish-merfolk': 'sail',
+  'ghost-bull-minotaur': 'ghost', 'glacier-cavern-minotaur': 'snowflake', 'littlehorn-minotaur': 'bullHorns', 'roaming-minotaur': 'compass', 'slabsoul-minotaur': 'stoneSlab', 'stalker-minotaur': 'maze',
+  'breaker-surki': 'claws', 'elytron-surki': 'beetleWings', 'hardshell-surki': 'carapace', 'lantern-surki': 'lantern',
   // Starfinder heritages, backgrounds and classes without a glyph of their own (ancestry ones use the ancestry's)
   'sf-sand-roamer': 'sun', 'sf-tempering': 'compass', 'sf-kasath-survivalist': 'kasatha', 'sf-skitter-raised': 'skittermander',
   'sf-artist': 'brush', 'sf-athlete': 'hoop', 'sf-bounty-hunter': 'target', 'sf-brutaris-player': 'fist', 'sf-city-slicker': 'coins', 'sf-cleaner': 'mask',

@@ -13,7 +13,8 @@ import type { DoctrineId, ProfStat } from '../rules/progression';
 import { subclassGroups } from '../rules/subclasses';
 import { bookOn, isSf } from '../rules/sources';
 import { ARMOR_TRAINING, WEAPON_TRAINING } from '../rules/equipment';
-import { gearItem, handwraps } from './runes';
+import { armorWorn, gearItem, handwraps } from './runes';
+import { giftSenses, giftStrikes, landSpeed, noFist, otherSpeeds, pickedBody } from './gifts';
 import type { ItemDef } from '../rules/types';
 import type { SubclassOption } from '../rules/subclasses';
 import { addFlat, strikeBonuses, type Applied, type BonusContext, type Extra } from './bonuses';
@@ -309,6 +310,7 @@ export function ancestryProblems(c: Choices): string[] {
   const fixed = ancestryFixed(anc, c.altAncestryBoosts).boosts;
   const all = [...fixed, ...picks.filter(Boolean)];
   if (new Set(all).size !== all.length) p.push('Ancestry boosts must all go to different attributes.');
+  p.push(...pickProblems(c, 'ancestry'));
   return p;
 }
 
@@ -650,7 +652,7 @@ export function ancestryTraits(c: Choices): string[] {
 
 /** Armor being worn, unless it counts as unarmored (explorer's clothing). */
 function wornArmor(c: Choices): ItemDef | undefined {
-  const worn = gearItem(c, c.armorWorn);
+  const worn = armorWorn(c);
   return worn?.category === 'Unarmored' ? undefined : worn;
 }
 
@@ -826,10 +828,16 @@ function vision(ancestry: Ancestry, h?: Heritage): string {
   return h.vision;
 }
 
+const VISION = ['Normal vision', 'Low-Light Vision', 'Darkvision'];
+/** Vision from the ancestry, heritage or a feat (Natural Senses), whichever is best. */
+function bestVision(c: Choices, ancestry: Ancestry, h?: Heritage): string {
+  return [vision(ancestry, h), ...giftSenses(c).filter((x) => VISION.includes(x))].sort((a, b) => VISION.indexOf(b) - VISION.indexOf(a))[0];
+}
+
 function buildSheetBasics(c: Choices) {
   const anc = getAncestry(c);
   const h = getHeritage(c);
-  return { senses: anc ? [vision(anc, h), h?.extraSenses].filter(Boolean).join(', ') : '' };
+  return { senses: anc ? [bestVision(c, anc, h), h?.extraSenses, ...giftSenses(c).filter((x) => !VISION.includes(x))].filter(Boolean).join(', ') : '' };
 }
 
 // Class features that are only menus of choices, not things to show on the sheet.
@@ -958,7 +966,7 @@ export function buildSheet(c: Choices): Sheet | null {
   const features = benefit ? [{ level: 0, ...benefit }] : (classFeatures[cls.id] ?? []).filter((f) => f.level <= L && !HIDDEN_FEATURES.test(f.name));
   const upcoming = (classFeatures[cls.id] ?? []).filter((f) => f.level > L && !HIDDEN_FEATURES.test(f.name));
   // Armor: the AC bonus always counts; proficiency only if trained in that category.
-  const worn = gearItem(c, c.armorWorn);
+  const worn = armorWorn(c);
   const shield = gearItem(c, c.shieldId);
   const trainedArmor = armorCategories(c);
   const acRank = armorRank(c, worn?.category, pr.unarmored);
@@ -1087,6 +1095,10 @@ export function buildSheet(c: Choices): Sheet | null {
   const held = wieldedWeapons(c);
   const strongFist = cls.id === 'monk' || apprentice === 'monk' || STRONG_FISTS.some(has);
   const tough = resiliency(c);
+  const body = pickedBody(c);
+  const ancestryHp = heritage?.hp ?? body.hp ?? ancestry.hp;
+  const land = landSpeed(c) ?? { value: ancestry.speed, from: `${ancestry.name} ancestry` };
+  const toughness = has('Toughness') || grantedFeatNames(c).includes('Toughness');
   const casting = spellSources(c).map((x) => {
     const rank = Math.max(x.rank, pr.spell) as Rank;
     return { ...x, rank, attack: a[x.attr] + P(rank), dc: 10 + a[x.attr] + P(rank), parts: [{ label: ATTR_NAME[x.attr], value: a[x.attr] }, profPart(rank, PL)] };
@@ -1096,13 +1108,13 @@ export function buildSheet(c: Choices): Sheet | null {
     effects: activeEffects(info, c.effects), fx: {},
     name: c.name || 'Unnamed hero', level: L, ancestry, heritage: heritage?.name ?? '', background, cls,
     attrs: a,
-    hp: (heritage?.hp ?? ancestry.hp) + (cls.hp + a.con) * L + (L === 0 ? a.con : 0) + (has('Toughness') ? L : 0) + tough.reduce((t, x) => t + x.value, 0),
+    hp: ancestryHp + (cls.hp + a.con) * L + (L === 0 ? a.con : 0) + (toughness ? L : 0) + tough.reduce((t, x) => t + x.value, 0),
     hpParts: [
-      { label: heritage?.hp ? `${heritage.name} heritage` : `${ancestry.name} ancestry`, value: heritage?.hp ?? ancestry.hp, note: 'once, at 1st level' },
+      { label: heritage?.hp ? `${heritage.name} heritage` : `${ancestry.name} ancestry`, value: ancestryHp, note: 'once, at 1st level' },
       ...(L === 0 ? [{ label: 'Constitution', value: a.con, note: 'level 0' }] : [
         { label: `${cls.name} class`, value: cls.hp * L, note: `${cls.hp} per level × ${L}` },
         { label: 'Constitution', value: a.con * L, note: `${fmt(a.con)} per level × ${L}` }]),
-      ...(has('Toughness') ? [{ label: 'Toughness feat', value: L, note: `+1 per level × ${L}` }] : []),
+      ...(toughness ? [{ label: 'Toughness feat', value: L, note: `+1 per level × ${L}` }] : []),
       ...tough,
     ],
     ac: 10 + Math.min(a.dex, worn?.dexCap ?? 99) + armorProf + wornAc + auto.ac,
@@ -1115,17 +1127,17 @@ export function buildSheet(c: Choices): Sheet | null {
       ...potency(auto.ac),
     ],
     armorWorn: worn, shield, armorNote,
-    speed: Math.max(ancestry.speed < 5 ? ancestry.speed : 5, ancestry.speed + (heritage?.speedDelta ?? 0) + (has('Fleet') ? 5 : 0) + armorSpeed), size: heritage?.size ?? ancestry.size,
+    speed: Math.max(Math.min(land.value, 5), land.value + (heritage?.speedDelta ?? 0) + (has('Fleet') ? 5 : 0) + armorSpeed), size: heritage?.size ?? body.size ?? ancestry.size,
     speedParts: [
-      { label: `${ancestry.name} ancestry`, value: ancestry.speed },
+      { label: land.from[0].toUpperCase() + land.from.slice(1), value: land.value },
       ...(heritage?.speedDelta ? [{ label: `${heritage.name} heritage`, value: heritage.speedDelta }] : []),
       ...(has('Fleet') ? [{ label: 'Fleet feat', value: 5 }] : []),
       ...(worn?.speedPenalty ? [{ label: `Armor: ${worn.name}`, value: Math.min(0, worn.speedPenalty + (strongEnough ? 5 : 0)),
         note: strongEnough ? `${worn.speedPenalty} ft., reduced by 5 because your Strength meets +${worn.strength}` : `your Strength is below +${worn.strength}` }] : []),
       ...(shield?.speedPenalty ? [{ label: `Shield: ${shield.name}`, value: shield.speedPenalty }] : []),
     ],
-    senseList: [vision(ancestry, heritage), ...(heritage?.extraSenses ?? '').split(/,\s*/).filter((x) => x && !/speed|breathe/i.test(x))],
-    movement: [...(heritage?.extraSenses ?? '').split(/,\s*/).filter((x) => /speed|breathe/i.test(x)), ...pickMovement(c), ...(has('Rope Runner') ? ['Climb Speed 15 feet (ropes only)'] : [])],
+    senseList: [bestVision(c, ancestry, heritage), ...(heritage?.extraSenses ?? '').split(/,\s*/).filter((x) => x && !/speed|breathe/i.test(x)), ...giftSenses(c).filter((x) => !VISION.includes(x) && x !== heritage?.extraSenses)],
+    movement: [...otherSpeeds(c, [...(heritage?.extraSenses ?? '').split(/,\s*/).filter((x) => /speed|breathe/i.test(x)), ...pickMovement(c)]), ...(has('Rope Runner') ? ['Climb Speed 15 feet (ropes only)'] : [])],
     senses: buildSheetBasics(c).senses,
     languages: [...ancestry.languages, ...intLang],
     perception: a.wis + P(pr.perception) + auto.perception, perceptionRank: pr.perception,
@@ -1146,7 +1158,8 @@ export function buildSheet(c: Choices): Sheet | null {
     skills,
     gearStrikes: Object.fromEntries(Object.keys(c.inventory ?? {}).map((id) => gearItem(c, id))
       .filter((i): i is ItemDef => i?.kind === 'weapon').map((i) => [i.id, strike(i, handOptions(i)[0])])),
-    strikes: [unarmed({ name: 'Fist', damage: strongFist ? '1d6 B' : '1d4 B', traits: ['Agile', 'Finesse', 'Nonlethal', 'Unarmed'], category: 'Unarmed', group: 'Brawling' }),
+    strikes: [...(noFist(c) && !strongFist ? [] : [unarmed({ name: 'Fist', damage: strongFist ? '1d6 B' : '1d4 B', traits: ['Agile', 'Finesse', 'Nonlethal', 'Unarmed'], category: 'Unarmed', group: 'Brawling' })]),
+      ...giftStrikes(c).map((x) => unarmed({ group: 'Brawling', ...x, category: 'Unarmed' })),
       ...pickStrikes(c).map((x) => unarmed({ name: x.rage ? `${x.name} (while raging)` : x.name, damage: x.rage && L >= 7 && cls.id === 'barbarian' ? stepDie(x.damage) : x.damage, traits: x.traits, category: 'Unarmed', group: 'Brawling', rage: x.rage })),
       ...(cls.id === 'solarian' ? solarStrikes(c).flatMap((w) => w.traits.includes('Two-Hand d10') ? [strike(w, 1), strike(w, 2)] : [strike(w)]) : []),
       ...(cls.id === 'solarian' ? [] : [...archetypeSolarWeapon(c), ...(hasSolarFlare(c) ? solarStrikes(c).slice(1).map((w) => ({ ...w, rank: archetypeSolarWeapon(c)[0]?.rank })) : [])]

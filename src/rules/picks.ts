@@ -2,7 +2,7 @@
 // class feat, a monk's path to perfection... Each entry says what to pick; engine/picks.ts makes the pick
 // count (trained skills, strikes, proficiency ranks, innate spells, damage types).
 // Hand-written from the Player Core, Player Core 2 and Starfinder Player Core text on Archives of Nethys.
-import type { Attribute, Rank, Skill } from './types';
+import type { Attribute, Rank, Size, Skill, UnarmedAttack } from './types';
 import type { SlotType } from '../engine/character';
 import { ARCHETYPE_PICKS } from './archetypes';
 
@@ -15,6 +15,12 @@ export interface PickOption {
   movement?: string;
   /** Unarmed attacks gained. `rage` = only while raging (animal instinct). */
   strikes?: { name: string; damage: string; traits: string[]; rage?: boolean }[];
+  /** Sense gained, e.g. "Darkvision". */
+  sense?: string;
+  /** Size and Hit Points of the ancestry (awakened animal), and a land Speed that replaces the ancestry's. */
+  size?: Size; hp?: number; land?: number;
+  /** Source book, when it isn't the feat's own: the option is only offered with that book on. */
+  source?: string;
   /** Damage type for the barbarian's draconic rage. */
   damageType?: string;
   /** Status bonus to Speed (champion's blessed swiftness). */
@@ -60,7 +66,7 @@ export type SpellSource = 'order' | 'mystery' | 'mystery-domain' | 'mystery-doma
 export interface SpellPick {
   kind: 'spell';
   /** Lists to pick from. 'own' = your class's (or the archetype's) list, 'other' = any list but that one, 'adapted' = the list Adapted Cantrip took from. */
-  traditions: string[] | 'own' | 'other' | 'adapted';
+  traditions: string[] | 'own' | 'other' | 'adapted' | /** The magic a surki ate as a larva. */ 'magiphage';
   /** 0 = cantrips. 'castable' = every rank you have slots for. */
   ranks: number[] | 'castable';
   /** An innate spell, cast `perDay` times a day (at will without it). */
@@ -100,7 +106,7 @@ const additionalLore = (label = 'Lore skill', example?: string): PickDef => ({ k
 /** A skill trained during daily preparations. Optional, so it never holds up finishing a character. */
 const skillToday: PickDef = { key: 'today', label: "Today's trained skill", optional: true, pick: { kind: 'skill', temporary: 1 } };
 const skillTraining = (label = 'Skill'): PickDef => ({ key: 'skill', label, pick: { kind: 'skill', trains: true } });
-const cantrip = (traditions: string[] | 'other', label = 'Cantrip'): PickDef[] => [{ key: 'spell', label, pick: { kind: 'spell', traditions, ranks: [0], innate: true } }];
+const cantrip = (traditions: string[] | 'other' | 'magiphage', label = 'Cantrip'): PickDef[] => [{ key: 'spell', label, pick: { kind: 'spell', traditions, ranks: [0], innate: true } }];
 const dailySpell = (key: string, label: string, traditions: string[], rank: number): PickDef =>
   ({ key, label, pick: { kind: 'spell', traditions, ranks: [rank], perDay: 1, innate: true } });
 
@@ -116,12 +122,14 @@ const oneOfEachRank: PickDef[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((r) =>
 /** Spells picked again each day: optional, so they never hold up finishing a character. */
 const today = (label: string, pick: Partial<SpellPick>): PickDef[] => [{ key: 'spell', label, optional: true, pick: { kind: 'spell', traditions: 'own', ranks: 'castable', ...pick } }];
 
-const lesson = (id: string, name: string, hex: string, learns?: string): PickOption =>
-  ({ id, name: `Lesson of ${name}`, note: `${hex}; familiar learns ${learns ?? 'a spell of your choice'}`, hex, learns });
+const HOTW = 'howl-of-the-wild';
+const lesson = (id: string, name: string, hex: string, learns?: string, source?: string): PickOption =>
+  ({ id, name: `Lesson of ${name}`, note: `${hex}; familiar learns ${learns ?? 'a spell of your choice'}`, hex, learns, source });
 const BASIC_LESSONS = [lesson('dreams', 'Dreams', 'Veil of Dreams', 'Sleep'), lesson('elements', 'the Elements', 'Elemental Betrayal'), lesson('life', 'Life', 'Life Boost', 'Spirit Link'),
   lesson('protection', 'Protection', 'Blood Ward', 'Mystic Armor'), lesson('vengeance', 'Vengeance', 'Needle of Vengeance', 'Phantom Pain')];
 const GREATER_LESSONS = [lesson('mischief', 'Mischief', "Deceiver's Cloak", 'Mad Monkeys'), lesson('shadow', 'Shadow', 'Malicious Shadow', 'Chilling Darkness'),
-  lesson('snow', 'Snow', 'Personal Blizzard', 'Wall of Wind')];
+  lesson('snow', 'Snow', 'Personal Blizzard', 'Wall of Wind'), lesson('decay', 'Decay', 'Mycological Malady', 'Insect Form', HOTW),
+  lesson('flock', 'the Flock', 'Sheltering Wings', 'Levitate', HOTW), lesson('shark', 'the Shark', 'Blood in the Water', 'Feet to Fins', HOTW)];
 const MAJOR_LESSONS = [lesson('death', 'Death', 'Curse of Death', 'Raise Dead'), lesson('renewal', 'Renewal', 'Restorative Moment', 'Field of Life')];
 const lessonPick = (options: PickOption[]): PickDef[] => [{ key: 'lesson', label: 'Lesson', pick: { kind: 'list', options } }];
 /** Lesson of the Elements: the familiar learns one of these. */
@@ -183,12 +191,38 @@ export const SUBCLASS_PICKS: Record<string, PickDef[]> = {
   'fighting-style-erudite-warrior': [{ key: 'lore', label: 'Lore skill', pick: { kind: 'lore' } }],
 };
 
+/** Unarmed attacks an awakened animal can have. */
+const ANIMAL_ATTACKS: [string, string, string[]][] = [['Antler', '1d6 P', ['Finesse']], ['Beak', '1d6 P', ['Finesse']], ['Claw', '1d4 S', ['Agile', 'Finesse']], ['Fangs', '1d6 P', ['Finesse']],
+  ['Fist', '1d4 B', ['Agile', 'Finesse', 'Nonlethal']], ['Horn', '1d6 P', ['Finesse']], ['Jaws', '1d6 P', ['Finesse']], ['Tail', '1d6 B', ['Finesse', 'Trip']], ['Talon', '1d4 P', ['Agile', 'Finesse']],
+  ['Tongue', '1d6 B', ['Finesse']], ['Wing', '1d4 B', ['Agile', 'Finesse']]];
+const TYPE_WORDS: Record<string, string> = { B: 'bludgeoning', P: 'piercing', S: 'slashing' };
+const attackOption = (attacks: [string, string, string[]][], name = attacks[0][0]): PickOption => ({
+  id: name.toLowerCase(), name, note: attacks.map(([n, d, t]) => [attacks.length > 1 ? `${n} ${d.split(' ')[0]}` : d.split(' ')[0], TYPE_WORDS[d.split(' ')[1]], ...t.map((x) => `· ${x.toLowerCase()}`)].join(' ')).join(', '),
+  strikes: attacks.map(([n, d, t]): UnarmedAttack => ({ name: n, damage: d, traits: [...t, 'Unarmed'] })) });
+const animalAttack = (label = 'Animal attack'): PickDef => ({ key: 'attack', label, pick: { kind: 'list', options: ANIMAL_ATTACKS.map((a) => attackOption([a])) } });
+const waterLife: PickDef = { key: 'water', label: 'Life in water', pick: { kind: 'list', options: [
+  { id: 'aquatic', name: 'Aquatic', note: 'breathes water, not air; swim Speed 30 feet and no land Speed', movement: 'Swim Speed 30 ft', land: 0 },
+  { id: 'water-dwelling', name: 'Water-dwelling', note: 'breathes air; swim and land Speed 20 feet', movement: 'Swim Speed 20 ft' }] } };
+
+/** Choices that come with an ancestry whatever the heritage, by ancestry id. Shown on the Ancestry step. */
+export const ANCESTRY_PICKS: Record<string, PickDef[]> = {
+  'awakened-animal': [{ key: 'size', label: 'Size', pick: { kind: 'list', options: ([['Tiny', 6], ['Small', 6], ['Medium', 8], ['Large', 10]] as [Size, number][])
+    .map(([size, hp]) => ({ id: size.toLowerCase(), name: size, note: `${hp} Hit Points`, size, hp })) } }],
+  surki: [{ key: 'magiphage', label: 'Magic you fed on as a larva (Magiphage)', pick: { kind: 'list', options: ['Arcane', 'Divine', 'Occult', 'Primal'].map((t) => ({ id: t, name: t })) } }],
+};
+
 /** Choices inside heritages, by heritage id: a cantrip cast as an innate spell, or an element that sets a resistance. */
 export const HERITAGE_PICKS: Record<string, PickDef[]> = {
   'fey-touched-gnome': cantrip(['Primal'], 'Primal cantrip'),
   'wellspring-gnome': [
     { key: 'tradition', label: 'Tradition', pick: { kind: 'list', options: ['Arcane', 'Divine', 'Occult'].map((t) => ({ id: t, name: t })) } },
     { key: 'spell', label: 'Cantrip', pick: { kind: 'spell', traditions: [], ranks: [0], innate: true, traditionFrom: 'tradition' } }],
+  'budding-speaker-centaur': [
+    { key: 'tradition', label: 'Speaker', pick: { kind: 'list', options: [{ id: 'Divine', name: 'Faithspeaker', note: 'divine magic' }, { id: 'Primal', name: 'Greenspeaker', note: 'primal magic' }] } },
+    { key: 'spell', label: 'Cantrip', pick: { kind: 'spell', traditions: [], ranks: [0], innate: true, traditionFrom: 'tradition' } }],
+  'climbing-animal': [animalAttack()], 'flying-animal': [animalAttack()], 'running-animal': [animalAttack()], 'swimming-animal': [waterLife, animalAttack()],
+  'mottle-coat-centaur': [{ key: 'terrain', label: 'Terrain', pick: { kind: 'list', options:
+    ['Arctic', 'Desert', 'Forest', 'Mountain', 'Plains', 'Swamp'].map((t) => ({ id: t.toLowerCase(), name: t, note: '+1 to Hide, Sneak and Feint there' })) } }],
   'spellhorn-kobold': cantrip(['Arcane'], 'Arcane cantrip'),
   'sf-damaya-lashunta': [additionalLore()],
   'sf-urbanite-human': [{ key: 'lore', label: 'Lore of a city', pick: { kind: 'lore', example: 'e.g. Absalom Station' } }],
@@ -268,7 +302,7 @@ export const FEAT_PICKS: Record<string, PickDef[]> = {
   'Favored Prey': [{ key: 'prey', label: 'Favored prey', pick: { kind: 'list', options: [
     { id: 'animals', name: 'Animals' }, { id: 'beasts', name: 'Beasts' }, { id: 'dragons', name: 'Dragons' }, { id: 'fungi-plants', name: 'Fungi and plants' }] } }],
   'Multifarious Muse': [{ key: 'muse', label: 'Second muse', pick: { kind: 'list', options: [
-    { id: 'enigma', name: 'Enigma' }, { id: 'maestro', name: 'Maestro' }, { id: 'polymath', name: 'Polymath' }, { id: 'warrior', name: 'Warrior' }] } }],
+    { id: 'enigma', name: 'Enigma' }, { id: 'maestro', name: 'Maestro' }, { id: 'polymath', name: 'Polymath' }, { id: 'warrior', name: 'Warrior' }, { id: 'zoophonia', name: 'Zoophonia', source: HOTW }] } }],
   'Hold Mark': [{ key: 'mark', label: 'Emblem', pick: { kind: 'list', options: [
     { id: 'burning-sun', name: 'Burning Sun', note: 'Diplomacy; +1 status to saves vs arcane spells', trains: 'Diplomacy' },
     { id: 'deaths-head', name: "Death's Head", note: 'Survival; +1 status to saves vs primal spells', trains: 'Survival' },
@@ -310,6 +344,28 @@ export const FEAT_PICKS: Record<string, PickDef[]> = {
     'Nightmare', 'Earthbind', 'Humanoid Form', 'Water Walk', 'Honeyed Words', "Outcast's Curse"], 4)],
   'Summon Nephilim Kin': [dailyFrom('spell', 'Summoning spell (once per day)', 'Divine', ['Summon Celestial', 'Summon Fiend', 'Summon Monitor'], 5)],
   'Expansive Verse': today("Today's 2nd-rank occult spell (once per day)", { traditions: ['Occult'], ranks: [2], innate: true, perDay: 1 }),
+  // Howl of the Wild ancestry feats.
+  'Awakened Magic': cantrip(['Primal']),
+  'Pantheon Magic': cantrip(['Divine']),
+  'Sequestered Spell': cantrip('magiphage', 'Cantrip of the magic you fed on'),
+  'Apprentice Sea Witch': [dailyFrom('spell', 'Spell (once per day)', 'Primal', ['Create Water', 'Hydraulic Push'], 1)],
+  'Tooth and Claw': [animalAttack('Second animal attack')],
+  'Natural Senses': [{ key: 'sense', label: 'Sense', pick: { kind: 'list', options: [
+    { id: 'darkvision', name: 'Darkvision', sense: 'Darkvision' }, { id: 'echolocation', name: 'Echolocation', note: 'precise hearing, 10 feet', sense: 'Echolocation 10 ft' },
+    { id: 'low-light', name: 'Low-light vision', sense: 'Low-Light Vision' }, { id: 'scent', name: 'Scent', note: 'imprecise, 30 feet', sense: 'Imprecise scent 30 ft' },
+    { id: 'tremorsense', name: 'Tremorsense', note: 'imprecise, 30 feet', sense: 'Imprecise tremorsense 30 ft' }] } }],
+  'Learn by Watching': [{ key: 'skill', label: 'Skill', pick: { kind: 'skill', trains: true, only: ['Crafting', 'Medicine', 'Performance'] } }],
+  'Artisanal Crafter': [{ key: 'specialty', label: 'Specialty Crafting', pick: { kind: 'list', options: ['Blacksmithing', 'Leatherworking', 'Stonemasonry'].map((n) => ({ id: n.toLowerCase(), name: n, note: '+1 to Craft these' })) } }],
+  // The divine forms are spells from books the app doesn't have, so this is only written down.
+  'Merge with the Source': [{ key: 'form', label: 'Form spell (once per day, 7th rank)', pick: { kind: 'list', options: [...['Angel', 'Daemon', 'Demon', 'Devil'].map((n) => [n, 'Faithspeaker, divine']),
+    ...['Elemental', 'Plant'].map((n) => [n, 'Greenspeaker, primal'])].map(([n, note]) => ({ id: n.toLowerCase(), name: `${n} Form`, note })) } }],
+  'Late Awakener': [{ key: 'heritage', label: 'Awakened animal heritage', pick: { kind: 'list', options: [
+    { id: 'climbing-animal', name: 'Climbing Animal', movement: 'Climb Speed 20 ft' }, { id: 'flying-animal', name: 'Flying Animal', note: 'no damage from falling' },
+    { id: 'running-animal', name: 'Running Animal', note: 'Speed 30 feet', land: 30 }, { id: 'aquatic-animal', name: 'Swimming Animal (aquatic)', movement: 'Swim Speed 30 ft', land: 0 },
+    { id: 'water-dwelling-animal', name: 'Swimming Animal (water-dwelling)', movement: 'Swim Speed 20 ft' }] } }, animalAttack()],
+  'Secondary Adaptation': [{ key: 'heritage', label: 'Second surki heritage', pick: { kind: 'list', options: [
+    { id: 'breaker-surki', name: 'Breaker Surki', note: 'claw 1d4 slashing', strikes: [{ name: 'Claw', damage: '1d4 S', traits: ['Agile', 'Finesse', 'Unarmed', 'Versatile B'] }] },
+    { id: 'elytron-surki', name: 'Elytron Surki', note: 'no damage from falling' }, { id: 'hardshell-surki', name: 'Hardshell Surki', note: 'carapace armor' }, { id: 'lantern-surki', name: 'Lantern Surki', note: 'sheds light' }] } }],
   // More spells for spellcasters.
   'Cantrip Expansion': ['First', 'Second'].map((n, i) => ({ key: `spell${i + 1}`, label: `${n} extra cantrip`, pick: { kind: 'spell', traditions: 'own', ranks: [0] } })),
   'Deep Lore': oneOfEachRank,
@@ -331,10 +387,10 @@ export const FEAT_PICKS: Record<string, PickDef[]> = {
   'Basic Lesson': lessonPick(BASIC_LESSONS),
   'Greater Lesson': lessonPick([...GREATER_LESSONS, ...BASIC_LESSONS]),
   'Major Lesson': lessonPick([...MAJOR_LESSONS, ...GREATER_LESSONS, ...BASIC_LESSONS]),
-  'Initiate Warden': focusSpell('Ranger', 'Warden spell', ['Gravity Weapon', 'Heal Companion', 'Magic Hide']),
-  'Advanced Warden': focusSpell('Ranger', 'Warden spell', ['Animal Feature', 'Enlarge Companion', "Hunter's Luck", 'Soothing Mist']),
-  'Masterful Warden': focusSpell('Ranger', 'Warden spell', ['Ephemeral Tracking', "Ranger's Bramble"]),
-  'Peerless Warden': focusSpell('Ranger', 'Warden spell', ["Hunter's Vision", 'Terrain Transposition']),
+  'Initiate Warden': focusSpell('Ranger', 'Warden spell', ['Gravity Weapon', 'Heal Companion', 'Magic Hide', 'Distracting Decoy', 'Keen Smell', 'Slime Spit']),
+  'Advanced Warden': focusSpell('Ranger', 'Warden spell', ['Animal Feature', 'Enlarge Companion', "Hunter's Luck", 'Soothing Mist', 'Canopy Crawler', 'Imitate Fauna']),
+  'Masterful Warden': focusSpell('Ranger', 'Warden spell', ['Ephemeral Tracking', "Ranger's Bramble", 'Threatening Mimicry', 'Warning Stripes']),
+  'Peerless Warden': focusSpell('Ranger', 'Warden spell', ["Hunter's Vision", 'Terrain Transposition', 'Gluttonous Growth', 'Pack Breaker', 'Pulverizing Wake']),
   'Qi Spells': focusSpell('Monk', 'Qi spell', ['Inner Upheaval', 'Qi Rush']),
   'Advanced Qi Spells': focusSpell('Monk', 'Qi spell', ['Qi Blast', 'Shrink the Span']),
   'Master Qi Spells': focusSpell('Monk', 'Qi spell', ["Medusa's Wrath", 'Touch of Death']),

@@ -16,6 +16,8 @@ Pathfinder and Starfinder are registered trademarks of Paizo Inc.
 
 - Pathfinder Player Core © 2023, Paizo Inc. Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter.
 - Pathfinder Player Core 2 © 2024, Paizo Inc.
+- Pathfinder Howl of the Wild © 2024, Paizo Inc.
+- Pathfinder Treasure Vault (Remastered) © 2025, Paizo Inc.
 - Pathfinder GM Core © 2023, Paizo Inc. (magic items; starting wealth for characters above 1st level and encounter XP budgets, in both games; GM screen).
 - Pathfinder Monster Core © 2024, Paizo Inc. (creatures in the encounter builder).
 - Starfinder Player Core © 2025, Paizo Inc.

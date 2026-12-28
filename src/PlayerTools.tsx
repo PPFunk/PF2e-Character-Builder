@@ -79,7 +79,7 @@ export function PlayerTools({ info, section, entry, onBack, open }: { info: HubI
   );
 }
 
-const listNames = (names: string[]) => names.join(' and ');
+const listNames = (names: string[]) => (names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join(' and '));
 const bookName = (source: string | undefined) => SOURCE_BOOKS.find((b) => b.id === (source ?? 'player-core'))?.name;
 
 // ---------- Shared pieces ----------
@@ -198,7 +198,7 @@ function AncestryPage({ a, system }: { a: Ancestry; system: SystemId }) {
     <article>
       <div className="lib-head"><span className="campaign-icon"><Icon name={a.id} size={48} /></span><h1>{a.name}</h1></div>
       <Facts facts={[
-        ['hp', 'Hit Points', `${a.hp}`], ['size', 'Size', a.size], ['speed', 'Speed', `${a.speed} feet`],
+        ['hp', 'Hit Points', a.varies?.hp ?? `${a.hp}`], ['size', 'Size', a.varies?.size ?? a.size], ['speed', 'Speed', a.varies ? a.varies.speed.charAt(0).toUpperCase() + a.varies.speed.slice(1) : [`${a.speed} feet`, ...(a.movement ?? [])].join(', ')],
         ['boosts', 'Attribute boosts', a.boosts.map((b) => (b === 'free' ? 'Free' : ATTRIBUTE_NAMES[b])).join(', ')],
         ...(a.flaws.length ? [['boosts', 'Attribute flaw', a.flaws.map((f) => ATTRIBUTE_NAMES[f]).join(', ')] as [string, string, string]] : []),
         ['senses', 'Senses', a.vision],
@@ -269,7 +269,7 @@ function ClassPage({ cls, system }: { cls: ClassDef; system: SystemId }) {
         { id: 'features', title: 'Class features by level', count: features.length, content: () => <Rows rows={features.map((f, i) => ({ id: `${i}`, name: f.name, badge: f.level, badgeTitle: `Level ${f.level}`, areas: areasIn(f.text), body: () => <RulesText text={f.text} /> }))} /> },
         ...subclassGroups(cls.id).map((g) => ({
           id: g.id, title: g.label, count: g.options.length,
-          content: () => <Rows rows={g.options.map((o) => ({ id: o.id, name: o.name, sub: o.summary, areas: areasIn(o.text), body: () => <><RulesText text={o.text} /><Source url={o.url} source={cls.source} /></> }))} />,
+          content: () => <Rows rows={g.options.map((o) => ({ id: o.id, name: o.name, sub: o.summary, areas: areasIn(o.text), body: () => <><RulesText text={o.text} /><Source url={o.url} source={o.source ?? cls.source} /></> }))} />,
         })),
         { id: 'feats', title: 'Class feats', count: feats.length, content: () => <Rows rows={feats.map(featRow)} /> },
       ]} />

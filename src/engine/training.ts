@@ -25,10 +25,11 @@ const rulesFor = (name: string): TrainRule[] => TRAINS[name] ?? FEAT_TRAINS[name
 export const loreRule = (name: string): LoreRule | undefined => LORES[name] ?? FEAT_LORES[name];
 
 /** The skills a fixed rule means for this character. */
-function namedSkills(c: Choices, x: Taken, rule: Skill | 'sub' | 'deity' | 'tradition'): Skill[] {
+function namedSkills(c: Choices, x: Taken, rule: Skill | 'sub' | 'deity' | 'tradition' | 'magiphage'): Skill[] {
   const o = optionOf(c, x.slot.key, x.feat);
   if (rule === 'sub') return o?.skills ?? [];
   if (rule === 'tradition') return o?.tradition ? [TRADITION_SKILL[o.tradition]] : [];
+  if (rule === 'magiphage') { const t = pickValue(c, 'ancestry', 'magiphage'); return t ? [TRADITION_SKILL[t]] : []; }
   if (rule === 'deity') { const s = getDeity(c)?.skill; return s ? [s as Skill] : []; }
   return [rule];
 }

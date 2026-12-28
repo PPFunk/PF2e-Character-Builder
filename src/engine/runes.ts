@@ -1,6 +1,7 @@
 // Runes (GM Core): etched onto a character's weapons, armor and shields, where they change the numbers.
 // A rune is bought like any other item. Choices.etched says which item each copy of it is on.
 import { getItem } from '../rules/equipment';
+import { BODY_ARMOR } from '../rules/pf2e-hotw';
 import type { ItemDef } from '../rules/types';
 import type { Choices } from './character';
 
@@ -14,13 +15,14 @@ const REINFORCING: Record<string, [hardness: number, hp: number, maxHardness: nu
   Minor: [3, 44, 8, 64], Lesser: [3, 52, 10, 80], Moderate: [3, 64, 13, 104], Greater: [5, 80, 15, 120], Major: [5, 84, 17, 136], Supreme: [7, 108, 20, 160],
 };
 const DAMAGE_LETTER: Record<string, string> = { piercing: 'P', slashing: 'S', bludgeoning: 'B' };
+const RUNE_BOOKS = ['gm-core', 'howl-of-the-wild', 'treasure-vault'];
 /** GM Core items etched or built into a weapon or suit of armor you already have, besides the runes themselves. */
 const PART_OF = /^(?:Magic|Adamantine|Cold Iron|Dawnsilver|Duskwood|Orichalcum|Silver) (Weapon|Armor) \(/;
 export const isHandwraps = (i: ItemDef) => i.name.startsWith('Handwraps of Mighty Blows');
 
 /** Which items something can be etched onto. Undefined for anything that isn't etched. */
 export function etchesOnto(rune: ItemDef): ((host: ItemDef) => boolean) | undefined {
-  if (rune.kind !== 'gear' || rune.source !== 'gm-core') return undefined;
+  if (rune.kind !== 'gear' || !RUNE_BOOKS.includes(rune.source ?? '')) return undefined;
   const usage = rune.text.match(/\*\*Usage\*\* etched (?:on|in)to (.+)/)?.[1] ?? rune.name.match(PART_OF)?.[1].toLowerCase();
   if (!usage) return undefined;
   if (usage.includes('shield')) return (i) => i.kind === 'shield';
@@ -33,13 +35,16 @@ export function etchesOnto(rune: ItemDef): ((host: ItemDef) => boolean) | undefi
     // Handwraps carry runes for every unarmed attack: the player knows which of them a rune suits.
     if (isHandwraps(i)) return rune.name.match(PART_OF) === null && !usage.includes('thrown');
     if (i.kind !== 'weapon' || (usage.includes('melee') && i.ranged)) return false;
+    if (usage.includes('monk trait') && !i.traits.includes('Monk')) return false;
     if (usage.includes('thrown')) return i.traits.some((t) => t.startsWith('Thrown'));
     const deals = [i.damage?.split(' ')[1], ...i.traits.filter((t) => t.startsWith('Versatile ')).map((t) => t.split(' ')[1])];
     return !types.length || types.some((t) => deals.includes(t));
   };
 }
 
-const have = (c: Choices, id: string) => c.inventory?.[id] ?? 0;
+/** Armor that is part of the character's body (a hardshell surki's carapace). */
+export const bodyArmor = (c: Choices): ItemDef | undefined => BODY_ARMOR[c.heritageId ?? ''];
+const have = (c: Choices, id: string) => (bodyArmor(c)?.id === id ? 1 : c.inventory?.[id] ?? 0);
 /** The items each copy of a rune is on, one entry per copy ('' = not etched yet). Items that were sold don't count. */
 export function etchedOn(c: Choices, rune: ItemDef): string[] {
   const on = c.etched?.[rune.id] ?? [];
@@ -93,6 +98,8 @@ export function gearItem(c: Choices, id: string | null | undefined): ItemDef | u
   const item = id && have(c, id) > 0 ? getItem(id) : undefined;
   return item && withRunes(c, item);
 }
+/** The armor a character wears, with its runes. Body armor can't be taken off, and no other armor fits over it. */
+export const armorWorn = (c: Choices): ItemDef | undefined => gearItem(c, bodyArmor(c)?.id ?? c.armorWorn);
 /** The best handwraps of mighty blows the character has: their runes count for every unarmed attack. */
 export const handwraps = (c: Choices): ItemDef | undefined =>
   Object.keys(c.inventory ?? {}).map((id) => gearItem(c, id)).filter((i): i is ItemDef => Boolean(i && isHandwraps(i)))

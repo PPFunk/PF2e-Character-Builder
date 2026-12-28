@@ -76,6 +76,7 @@ describe('Player Core content', () => {
     expect(all.map((l) => count(l))).toEqual([8, 49, 40, 8]);
     // Player Core 2: common backgrounds only (rare ones have rules the app can't apply yet).
     expect(all.map((l) => count(l, 'player-core-2'))).toEqual([8, 57, 16, 8]);
+    expect(all.map((l) => count(l, 'howl-of-the-wild'))).toEqual([6, 29, 0, 0]);
     for (const h of heritages) expect(h.ancestryId).toBeTruthy();
     for (const k of classes) expect(k.combat && k.social && k.exploring && k.intro).toBeTruthy();
   });

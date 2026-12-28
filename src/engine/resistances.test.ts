@@ -17,7 +17,7 @@ const armor = (name: string, sf = false) => { const id = items.find((i) => i.nam
 describe('resistances', () => {
   it('is empty when nothing gives one', () => expect(resistances(hero())).toEqual([]));
   it('covers every heritage whose rules give resistance by level', () => {
-    const giving = heritages.filter((h) => /resistance (to \w+ damage )?equal to half your level/i.test(h.summary));
+    const giving = heritages.filter((h) => /resistance (to \w+ damage )?equal to half your level/i.test(h.summary) && h.id !== 'pelagic-merfolk'); // that one is from its Shielding Wave action
     expect(giving.length).toBeGreaterThan(10);
     for (const h of giving) {
       const type = HERITAGE_RESISTANCE[h.id];

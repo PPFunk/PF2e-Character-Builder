@@ -72,19 +72,20 @@ export const SECTIONS: [section: string, type: string][] = [
   ['Simple weapons', 'Weapons'], ['Martial weapons', 'Weapons'], ['Advanced weapons', 'Weapons'],
   ['Ammunition', 'Ammunition'], ['Grenades', 'Grenades'],
   ['Adventuring gear', 'Adventuring gear'], ['Assistive items', 'Adventuring gear'], ['Animals', 'Animals'], ['Medical items', 'Medical items'],
-  ['Alchemical bombs', 'Alchemical items'], ['Alchemical elixirs', 'Alchemical items'], ['Alchemical poisons', 'Alchemical items'], ['Alchemical tools', 'Alchemical items'],
+  ['Alchemical bombs', 'Alchemical items'], ['Alchemical elixirs', 'Alchemical items'], ['Alchemical poisons', 'Alchemical items'], ['Alchemical tools', 'Alchemical items'], ['Alchemical food', 'Alchemical items'], ['Alchemical ammunition', 'Alchemical items'], ['Bottled monstrosities', 'Alchemical items'], ['Other alchemical items', 'Alchemical items'],
   ['Armor upgrades', 'Upgrades'], ['Environmental protection upgrades', 'Upgrades'], ['Weapon upgrades', 'Upgrades'],
   ['Solarian crystals', 'Solarian crystals'], ['Precious materials', 'Precious materials'],
-  ['Magical ammunition', 'Magical consumables'], ['Oils', 'Magical consumables'], ['Potions', 'Magical consumables'], ['Talismans', 'Magical consumables'], ['Other consumables', 'Magical consumables'],
+  ['Magical ammunition', 'Magical consumables'], ['Oils', 'Magical consumables'], ['Potions', 'Magical consumables'], ['Talismans', 'Magical consumables'], ['Spell catalysts', 'Magical consumables'], ['Fulu', 'Magical consumables'], ['Missives', 'Magical consumables'], ['Other consumables', 'Magical consumables'],
   ['Scrolls', 'Scrolls'],
   ['Snares', 'Snares'],
-  ['Fundamental weapon runes', 'Runes'], ['Weapon property runes', 'Runes'], ['Fundamental armor runes', 'Runes'], ['Armor property runes', 'Runes'], ['Shield runes', 'Runes'],
-  ['Special armor', 'Magic items'], ['Special shields', 'Magic items'], ['Special weapons', 'Magic items'], ['Staves', 'Magic items'], ['Wands', 'Magic items'], ['Held items', 'Magic items'], ['Worn items', 'Magic items'], ['Structures', 'Magic items'], ['Magic items', 'Magic items'],
-  ['Artifacts', 'Magic items'], ['Cursed items', 'Magic items'], ['Intelligent items', 'Magic items'],
+  ['Fundamental weapon runes', 'Runes'], ['Weapon property runes', 'Runes'], ['Fundamental armor runes', 'Runes'], ['Armor property runes', 'Runes'], ['Shield runes', 'Runes'], ['Accessory runes', 'Runes'],
+  ['Adjustments', 'Adjustments'], ['Grafts', 'Grafts and tattoos'], ['Tattoos', 'Grafts and tattoos'],
+  ['Special armor', 'Magic items'], ['Special shields', 'Magic items'], ['Special weapons', 'Magic items'], ['Staves', 'Magic items'], ['Wands', 'Magic items'], ['Spellhearts', 'Magic items'], ['Grimoires', 'Magic items'], ['Held items', 'Magic items'], ['Worn items', 'Magic items'], ['Structures', 'Magic items'], ['Magic items', 'Magic items'],
+  ['Artifacts', 'Magic items'], ['Cursed items', 'Magic items'], ['Intelligent items', 'Magic items'], ['Relics', 'Magic items'], ['Blighted boons', 'Magic items'],
   ['Augmentations', 'Augmentations'], ['Services', 'Services'], ['Other', 'Other'],
 ];
 /** Archives of Nethys' names for sections that are called something else here. */
-const RENAMED: Record<string, string> = { Armor: 'Special armor', Shields: 'Special shields', Weapons: 'Special weapons', Materials: 'Precious materials',
+const RENAMED: Record<string, string> = { Armor: 'Special armor', Shields: 'Special shields', Weapons: 'Special weapons', Materials: 'Precious materials', Missive: 'Missives', 'Alchemical Other': 'Other alchemical items',
   Other: 'Magic items' /* the walking cauldron */ };
 const sectionName = (aon: string) => {
   const name = RENAMED[aon] ?? aon.charAt(0) + aon.slice(1).toLowerCase();

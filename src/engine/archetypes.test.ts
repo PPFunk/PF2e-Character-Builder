@@ -40,15 +40,19 @@ describe('archetype tables', () => {
     const missing = [
       ...[ARCHETYPE_PICKS, TRAINS, SKILL_RANKS, LORES, MASTERED, FAMILIAR_WEAPONS, CLASS_DCS, GRANTED_FEATS, GRANTED_ACTIONS, INLINE_ACTIONS, GRANTED_FEATURES, FOCUS_SPELLS, INNATE_SPELLS].flatMap((t) => Object.keys(t)),
       ...RESILIENCY, ...ARMOR_FEATS, ...STRONG_FISTS, ...Object.values(GRANTED_FEATS).flat(), ...Object.values(CASTING).flatMap((x) => (x.breadth ? [x.breadth] : [])),
-      ...Object.values(CLASS_DCS).flatMap((x) => (x.expert ? [x.expert] : [])), ...[...Object.keys(CASTING), ...Object.keys(FOCUS_ONLY)].map((n) => `${n} Dedication`),
+      ...Object.values(CLASS_DCS).flatMap((x) => (x.expert ? [x.expert] : [])), ...Object.keys(FOCUS_ONLY).map((n) => `${n} Dedication`),
+      ...Object.entries(CASTING).flatMap(([n, x]) => (x.feats ? Object.values(x.feats) : [`${n} Dedication`])),
     ].filter((n) => !getFeatByName(n));
     expect(missing).toEqual([]);
     expect(Object.values(GRANTED_ACTIONS).flat().filter((n) => !actionLists(false).byName.has(n) && !actionLists(true).byName.has(n))).toEqual([]);
     expect(Object.values(GRANTED_FEATURES).flat().filter(([k, n]) => !(classFeatures[k as keyof typeof classFeatures] as { name: string }[]).some((x) => x.name === n))).toEqual([]);
-    expect([...Object.values(FOCUS_SPELLS).filter((n) => n !== 'sub'), ...Object.values(INNATE_SPELLS).flatMap((x) => x.spells)].filter((n) => !spellByName(n))).toEqual([]);
+    expect([...Object.values(FOCUS_SPELLS).flat().filter((n) => n !== 'sub'), ...Object.values(INNATE_SPELLS).flatMap((x) => x.spells)].filter((n) => !spellByName(n))).toEqual([]);
     expect(Object.values(FAMILIAR_WEAPONS).flat().filter((n) => !items.some((i) => i.name === n))).toEqual([]);
-    expect(Object.entries(INLINE_ACTIONS).filter(([n, x]) => !inlineText(getFeatByName(n)!.text, x.name)).map(([n]) => n)).toEqual([]);
-    expect(archetypes.filter((a) => !dedicationOf(a)).map((a) => a.name)).toEqual([]);
+    expect(Object.entries(INLINE_ACTIONS).filter(([n, list]) => [list].flat().some((x) => !inlineText(getFeatByName(n)!.text, x.name))).map(([n]) => n)).toEqual([]);
+    // Archetype artifacts: owning the item opens their feats.
+    const artifacts = archetypes.filter((a) => !dedicationOf(a)).map((a) => a.name);
+    expect(artifacts).toEqual(['Gelid Shard', 'Ursine Avenger Hood']);
+    expect(artifacts.filter((n) => !items.some((i) => i.name === n))).toEqual([]);
   });
   it('turn every "gain a class feat" feat into a choice', () => {
     const names = classes.map((x) => x.name);

@@ -6,6 +6,7 @@
 import type { Ancestry, Attribute, Background, ClassDef, Heritage, Skill } from './types';
 import * as T from './pf2e-text';
 import { ancestries2, backgrounds2, classes2, heritages2 } from './pf2e-pc2';
+import { ancestriesHotw, heritagesHotw } from './pf2e-hotw';
 import { sfAncestries, sfBackgrounds, sfClasses, sfHeritages } from './sf2e';
 
 const A = T.ancestries;
@@ -42,7 +43,7 @@ const HERITAGE_EFFECTS: Record<string, Partial<Heritage>> = {
   'sensate-gnome': { extraSenses: 'Imprecise scent 30 ft' },
 };
 const VERSATILE = ['aiuvarin', 'changeling', 'dromaar', 'nephilim'];
-export const ancestries: Ancestry[] = [...ancestries1, ...ancestries2, ...sfAncestries];
+export const ancestries: Ancestry[] = [...ancestries1, ...ancestries2, ...ancestriesHotw, ...sfAncestries];
 
 export const heritages: Heritage[] = [...Object.entries(T.heritages).map(([id, h]) => ({
   id,
@@ -52,7 +53,7 @@ export const heritages: Heritage[] = [...Object.entries(T.heritages).map(([id, h
   summary: h.text,
   url: h.url,
   ...HERITAGE_EFFECTS[id],
-})), ...heritages2, ...sfHeritages];
+})), ...heritages2, ...heritagesHotw, ...sfHeritages];
 
 export const heritagesFor = (ancestryId: string) => heritages.filter((h) => h.ancestryId === ancestryId);
 export const versatileHeritages = heritages.filter((h) => h.ancestryId === 'versatile');

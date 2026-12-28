@@ -5,7 +5,7 @@
 import type { LoreRule, TrainRule } from './featskills';
 import { archetypeFeats, archetypes } from './library-data';
 import type { Archetype } from './library';
-import type { PickDef } from './picks';
+import type { PickDef, PickOption } from './picks';
 import type { Attribute, FeatDef, Rank, Skill } from './types';
 
 /** Archetypes by the link of each feat they list (borrowed class and skill feats included). */
@@ -16,7 +16,8 @@ export const isArchetypeFeat = (f: FeatDef) => f.traits.includes('Archetype');
 export const isDedication = (f: FeatDef) => f.traits.includes('Dedication');
 
 const DEDICATIONS = new Map(archetypeFeats.filter((f) => f.traits.includes('Dedication')).flatMap((f) => (BY_URL.get(f.url) ?? []).map((a) => [a.id, f as FeatDef])));
-export const dedicationOf = (a: Archetype): FeatDef => DEDICATIONS.get(a.id)!;
+/** The feat that opens an archetype. Archetype artifacts (Gelid Shard...) have none: owning the item opens their feats. */
+export const dedicationOf = (a: Archetype): FeatDef | undefined => DEDICATIONS.get(a.id);
 
 // ---------- Choices inside archetype feats ----------
 
@@ -32,7 +33,21 @@ const skillMastery: PickDef[] = [
   skillFeat('Skill feat for one of those skills'),
 ];
 
+/** A werecreature's attacks in its hybrid and animal shapes. */
+const were = (name: string, ...attacks: [string, string, string[]][]): PickOption => ({ id: name.toLowerCase(), name, note: attacks.map(([n, d]) => `${n.toLowerCase()} ${d.split(' ')[0]}`).join(', '),
+  strikes: attacks.map(([n, damage, traits]) => ({ name: `${n} (changed shape)`, damage, traits: [...traits, 'Unarmed'] })) });
+
 export const ARCHETYPE_PICKS: Record<string, PickDef[]> = {
+  'Werecreature Dedication': [{ key: 'type', label: 'Werecreature type', pick: { kind: 'list', options: [
+    were('Werebat', ['Fangs', '1d8 P', []]),
+    were('Werebear', ['Jaws', '1d8 P', []], ['Claw', '1d6 S', ['Agile']]),
+    were('Wereboar', ['Tusk', '1d8 S', ['Sweep']]),
+    were('Werecrocodile', ['Jaws', '1d8 P', ['Grapple']]),
+    were('Weremoose', ['Antler', '1d8 P', ['Shove']]),
+    were('Wererat', ['Jaws', '1d6 P', ['Finesse']], ['Claw', '1d4 S', ['Agile', 'Finesse']]),
+    were('Wereshark', ['Jaws', '1d8 P', ['Grapple']]),
+    were('Weretiger', ['Jaws', '1d8 P', []], ['Claw', '1d6 S', ['Agile']]),
+    were('Werewolf', ['Jaws', '1d8 P', ['Trip']])] } }],
   'Bard Dedication': [sub('bard', 'muse', 'Muse')],
   'Druid Dedication': [sub('druid', 'druidic-order', 'Druidic order')],
   'Rogue Dedication': [skillFeat()],
@@ -106,6 +121,8 @@ export const LORES: Record<string, LoreRule> = {
   'Starfinder Field Agent Dedication': { names: ['Starfinder Lore'], how: 'additional' },
   'Gossip Lore': { names: ['Gossip Lore'], how: 'Society' },
   'Mission Briefing': { names: ['Mission Lore'], how: 'Society' },
+  'Ostilli Host Dedication': { names: ['Ostilli Lore'], how: 'trained' },
+  'Wild Mimic Dedication': { names: ['Wild Mimic Lore'], how: 'Nature' },
 };
 
 // ---------- Saves, defenses, weapons ----------
@@ -142,7 +159,7 @@ export const CLASS_DCS: Record<string, { classId: string; expert?: string }> = {
 export const GRANTED_FEATS: Record<string, string[]> = {
   Contortionist: ['Quick Squeeze'], 'Bastion Dedication': ['Reactive Shield'], 'Dual-Weapon Warrior Dedication': ['Double Slice'], 'Duelist Dedication': ['Quick Draw'],
   'Scroll Trickster Dedication': ['Trick Magic Item'], 'Snarecrafter Dedication': ['Snare Crafting'], 'Quick Fix': ['Rapid Affixture'],
-  'Viking Weapon Familiarity': ['Shield Block'], 'Wrestler Dedication': ['Titan Wrestler'], 'Witch Dedication': ['Familiar'], 'Linguist Dedication': ['Multilingual'],
+  'Viking Weapon Familiarity': ['Shield Block'], 'Wrestler Dedication': ['Titan Wrestler'], 'Witch Dedication': ['Familiar'], 'Linguist Dedication': ['Multilingual'], 'Werecreature Dedication': ['Toughness'],
   'Alchemist Dedication': ['Alchemical Crafting'], 'Advanced Alchemy': ['Alchemical Crafting'], 'Herbalist Dedication': ['Alchemical Crafting'], 'Poisoner Dedication': ['Alchemical Crafting'],
 };
 /** Actions from the actions list. */
@@ -153,8 +170,10 @@ export const GRANTED_ACTIONS: Record<string, string[]> = {
   "Swashbuckler's Riposte": ['Opportune Riposte'], 'Envoy Dedication': ["Get 'Em"], 'Vitality Network': ['Transfer Vitality'], 'Operative Dedication': ['Aim'],
   'Solarian Dedication': ['Attune', 'Re-Forge Solar Weapon'], 'Solar Nimbus': ['Nimbus Surge'], 'Witchwarper Dedication': ['Warp Reality'],
 };
+interface InlineAction { name: string; actions: string; traits: string[] }
 /** Actions described inside a feat's own text, with their cost. */
-export const INLINE_ACTIONS: Record<string, { name: string; actions: string; traits: string[] }> = {
+/** Feats that describe several actions hold them in a list. */
+export const INLINE_ACTIONS: Record<string, InlineAction | InlineAction[]> = {
   'Assassin Dedication': { name: 'Mark for Death', actions: 'Three Actions', traits: ['Concentrate'] },
   'Eldritch Archer Dedication': { name: 'Eldritch Shot', actions: 'Three Actions', traits: [] },
   'Magic Ammunition': { name: 'Transform Ammunition', actions: 'Free Action', traits: ['Magical'] },
@@ -162,6 +181,15 @@ export const INLINE_ACTIONS: Record<string, { name: string; actions: string; tra
   'Pirate Dedication': { name: 'Boarding Assault', actions: 'Two Actions', traits: ['Flourish'] },
   'Scrounger Dedication': { name: 'Cobble Together', actions: '', traits: ['Exploration'] },
   'Finishing Precision': { name: 'Basic Finisher', actions: 'Single Action', traits: ['Finisher', 'Swashbuckler'] },
+  'Clawdancer Dedication': [{ name: 'Claw Stance', actions: 'Single Action', traits: ['Stance'] }, { name: 'Talon Stance', actions: 'Single Action', traits: ['Stance'] }],
+  'Ostilli Host Dedication': [{ name: 'Repel Ambient Magic', actions: 'Single Action', traits: ['Concentrate'] }, { name: 'Spit Ambient Magic', actions: 'Single Action', traits: ['Concentrate', 'Magical'] }],
+  'Soothing Pulse': { name: 'Administer Ambient Magic', actions: 'Two Actions', traits: ['Healing'] },
+  'Cloaking Pulse': { name: 'Drape Ambient Magic', actions: 'Single Action', traits: ['Illusion'] },
+  'Deflecting Pulse': { name: 'Turn Aside Ambient Magic', actions: 'Single Action', traits: ['Concentrate'] },
+  'Spell Swallow': { name: 'Devour Ambient Magic', actions: 'Reaction', traits: ['Concentrate'] },
+  'Swarmkeeper Dedication': [{ name: 'Swarm Forth', actions: 'Two Actions', traits: ['Concentrate'] }, { name: 'Bite and Sting', actions: 'Single Action', traits: [] }],
+  'Buzzing Death Cicadas': { name: 'Death Drone', actions: 'Single Action', traits: ['Auditory', 'Flourish', 'Mental'] },
+  'Werecreature Dedication': { name: 'Change Shape', actions: 'Single Action', traits: ['Concentrate', 'Polymorph', 'Primal'] },
 };
 /** Class features gained, so their rules can be shown under the feat. The feat's own text says what is different. */
 export const GRANTED_FEATURES: Record<string, [classId: string, feature: string][]> = {
@@ -177,7 +205,9 @@ export const GRANTED_FEATURES: Record<string, [classId: string, feature: string]
 // ---------- Spells ----------
 
 /** Archetypes that cast spells: slots come from "Basic/Expert/Master <name> Spellcasting", extra ones from `breadth`. */
-export const CASTING: Record<string, { attr: Attribute; tradition: string | null; spontaneous?: boolean; cantrips: number; breadth?: string }> = {
+export const CASTING: Record<string, { attr: Attribute; tradition: string | null; spontaneous?: boolean; cantrips: number; breadth?: string;
+  /** Names of its feats, when they aren't "X Dedication" and "Basic X Spellcasting". */ feats?: Record<'Dedication' | 'Basic' | 'Expert' | 'Master', string>;
+  /** Only common spells with this trait. */ trait?: string }> = {
   Bard: { attr: 'cha', tradition: 'Occult', spontaneous: true, cantrips: 2, breadth: 'Occult Breadth' },
   Cleric: { attr: 'wis', tradition: 'Divine', cantrips: 2, breadth: 'Divine Breadth' },
   Druid: { attr: 'wis', tradition: 'Primal', cantrips: 2, breadth: 'Primal Breadth' },
@@ -188,6 +218,9 @@ export const CASTING: Record<string, { attr: Attribute; tradition: string | null
   'Eldritch Archer': { attr: 'cha', tradition: null, spontaneous: true, cantrips: 1 },
   Mystic: { attr: 'wis', tradition: null, spontaneous: true, cantrips: 2, breadth: 'Expanded Connection' },
   Witchwarper: { attr: 'int', tradition: null, spontaneous: true, cantrips: 2, breadth: 'Quantum Breadth' },
+  // Its two cantrips are always the same (FOCUS_SPELLS).
+  'Gelid Shard': { attr: 'cha', tradition: 'Arcane', spontaneous: true, cantrips: 0, breadth: 'Frozen Breadth', trait: 'Cold',
+    feats: { Dedication: 'First Frost', Basic: 'Snowcaster', Expert: 'Expert Snowcasting', Master: 'Master Snowcasting' } },
 };
 /** Attribute and tradition for archetypes, and classes, that only ever give focus spells. */
 export const FOCUS_ONLY: Record<string, { attr: Attribute; tradition: string }> = {
@@ -195,13 +228,31 @@ export const FOCUS_ONLY: Record<string, { attr: Attribute; tradition: string }> 
   Monk: { attr: 'wis', tradition: 'Divine or occult' }, Ranger: { attr: 'wis', tradition: 'Primal' },
 };
 /** Focus spells and composition cantrips. 'sub' = the first focus spell of the option picked with the dedication. */
-export const FOCUS_SPELLS: Record<string, string> = {
+export const FOCUS_SPELLS: Record<string, string | string[]> = {
   'Counter Perform': 'Counter Performance', 'Anthemic Performance': 'Courageous Anthem', 'Order Spell': 'sub', 'Arcane School Spell': 'sub', 'First Revelation': 'sub',
   'Basic Bloodline Spell': 'sub', 'Basic Epiphany': 'sub', 'Basic Warp Spell': 'sub', 'Blessed One Dedication': 'Lay on Hands', 'Blessed Sacrifice': "Protector's Sacrifice",
-  "Beastmaster's Trance": 'Beastmaster Trance',
+  "Beastmaster's Trance": 'Beastmaster Trance', 'Spirit of the Beast': 'Spirit of the Beast', 'First Frost': ['Frostbite', "Frost's Touch"],
 };
-/** Innate spells: perDay is empty for cantrips. */
-export const INNATE_SPELLS: Record<string, { spells: string[]; tradition: string; perDay?: number }> = {
+/** Innate spells of any feat, not only archetype ones: perDay is empty for cantrips. `rank` is the rank they are cast at, when not their own. */
+export interface InnateRule { spells: string[]; tradition: string; perDay?: number; rank?: number | ((level: number, spell: string) => number | undefined) }
+/** Innate spells that depend on the kind of Speaker a centaur is. */
+export const SPEAKER_SPELLS: Record<string, Record<'Divine' | 'Primal', string[]>> = {
+  'Speaker in Training': { Divine: ['Bless'], Primal: ['Fleet Step'] },
+  "Speaker's Defense": { Divine: ['Share Life', 'Status'], Primal: ['Entangling Flora', 'Environmental Endurance'] },
+};
+const half = (level: number) => Math.ceil(level / 2);
+export const INNATE_SPELLS: Record<string, InnateRule> = {
+  // Howl of the Wild
+  'Emissary Assistance': { spells: ['Feet to Fins', 'Water Breathing'], tradition: 'Primal', perDay: 1, rank: 3 },
+  'Animal Summoner': { spells: ['Summon Animal'], tradition: 'Primal', perDay: 1, rank: half },
+  'Fearsome Form': { spells: ['Mask of Terror'], tradition: 'Primal', perDay: 1 },
+  'Mentor of Legends': { spells: ['Heroism'], tradition: 'Divine', perDay: 1 },
+  'Miraculous Medic': { spells: ['Breath of Life'], tradition: 'Primal', perDay: 1 },
+  'Sea Witch': { spells: ['Aqueous Orb', 'Control Water'], tradition: 'Primal', perDay: 1, rank: 5 },
+  'Labyrinthine Echoes': { spells: ['Ventriloquism'], tradition: 'Occult', perDay: 1, rank: (level) => (level >= 7 ? 2 : 1) },
+  'Into the Labyrinth': { spells: ['Quandary'], tradition: 'Occult', perDay: 1, rank: 8 },
+  'Nodal Regeneration': { spells: ['Regenerate'], tradition: 'magiphage', perDay: 1 },
+  'Primal Proportions': { spells: ['Enlarge'], tradition: 'Primal', rank: (level) => (level >= 12 ? 4 : 2) },
   'Magical Scholastics': { spells: ['Detect Magic', 'Guidance', 'Read Aura'], tradition: 'Occult' },
-  'Greater Magical Scholastics': { spells: ['Augury', 'Locate', 'Veil of Privacy'], tradition: 'Occult', perDay: 1 },
+  'Greater Magical Scholastics': { spells: ['Augury', 'Locate', 'Veil of Privacy'], tradition: 'Occult', perDay: 1, rank: (level, spell) => (spell === 'Veil of Privacy' ? half(level) : undefined) },
 };

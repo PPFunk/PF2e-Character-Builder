@@ -23,9 +23,11 @@ export const SOURCE_BOOKS: SourceBook[] = [
     credit: 'Pathfinder Player Core 2 © 2024, Paizo Inc.' },
   { id: 'gm-core', name: 'GM Core', blurb: 'Magic items: potions, scrolls, runes, staves, wands, magic weapons and armor, and much more.', loaded: true,
     credit: 'Pathfinder GM Core © 2023, Paizo Inc. (magic items, starting wealth for characters above 1st level, encounter XP budgets, GM screen).' },
-  { id: 'howl-of-the-wild', name: 'Howl of the Wild', blurb: 'Animal and wilderness ancestries, plus new archetypes.', loaded: false },
+  { id: 'howl-of-the-wild', name: 'Howl of the Wild', blurb: '6 ancestries (athamaru, awakened animal, centaur, merfolk, minotaur, surki), wilderness archetypes, and animal-themed feats, spells and gear.', loaded: true,
+    credit: 'Pathfinder Howl of the Wild © 2024, Paizo Inc.' },
   { id: 'rage-of-elements', name: 'Rage of Elements', blurb: 'The kineticist class and elemental ancestries.', loaded: false },
-  { id: 'treasure-vault', name: 'Treasure Vault', blurb: 'Hundreds of extra weapons, armor and items.', loaded: false },
+  { id: 'treasure-vault', name: 'Treasure Vault', blurb: 'Hundreds of extra weapons, armor, magic items, alchemical items and runes.', loaded: true,
+    credit: 'Pathfinder Treasure Vault (Remastered) © 2025, Paizo Inc.' },
   { id: 'war-of-immortals', name: 'War of Immortals', blurb: 'The animist and exemplar classes.', loaded: false },
   { id: 'battlecry', name: 'Battlecry!', blurb: 'The commander and guardian classes.', loaded: false },
   // Starfinder 2e. Book ids start with "sf-" so a character's books also tell which game it is.

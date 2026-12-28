@@ -1,20 +1,20 @@
 // Choices inside abilities and feats (see rules/picks.ts): which ones a character has, what was picked,
 // and what the picks do to the rest of the character. Picks are saved in Choices.picks as
-// "<owner>/<key>" → value, where the owner is a feat slot key, "sub:<option id>", "heritage" or "class".
-import { APPRENTICE_SOLAR_TRAITS, CLASS_PICKS, ELEMENT_LESSON_SPELL, HERITAGE_PICKS, SUBCLASS_PICKS, isLorePick, loreName, LORE_PICK, picksForFeat, type PickDef, type PickOption, type SpellPick, type SpellSource } from '../rules/picks';
+// "<owner>/<key>" → value, where the owner is a feat slot key, "sub:<option id>", "ancestry", "heritage" or "class".
+import { ANCESTRY_PICKS, APPRENTICE_SOLAR_TRAITS, CLASS_PICKS, ELEMENT_LESSON_SPELL, HERITAGE_PICKS, SUBCLASS_PICKS, isLorePick, loreName, LORE_PICK, picksForFeat, type PickDef, type PickOption, type SpellPick, type SpellSource } from '../rules/picks';
 import { items as ALL_ITEMS, spells as ALL_SPELLS } from '../rules/all';
 import { ancestries } from '../rules/pf2e';
 import { bookOn, isSf } from '../rules/sources';
 import { skillsFor, type FeatDef, type Rank, type Skill, type SpellDef } from '../rules/types';
 import type { Choices, FeatSlot } from './character';
-import { featSlots, getClass, getFeat, getHeritage, getSubclasses, profsAt, skillRanksAt } from './character';
+import { featSlots, getAncestry, getClass, getFeat, getHeritage, getSubclasses, profsAt, skillRanksAt } from './character';
 import { archetypeSpellSlots, casterOf, grantedSpells, highestRank, spellByName, spellSlots } from './spells';
 import { apprenticeOf } from './optional';
 import { deityPickOptions, deityInnateSpells } from './deity';
 import { archetypeFocusSpells, archetypeInnateSpells, archetypeOfOwner, castings, characterPicks, firstFocusSpell, subclassFor, type Casting } from './archetypes';
 import { featTraining } from './training';
 import { DOMAINS_LIST, getDomain } from '../rules/deities';
-import { subclassGroups, type SubclassOption } from '../rules/subclasses';
+import { optionOn, subclassGroups, type SubclassOption } from '../rules/subclasses';
 
 export interface PickSource { owner: string; ownerName: string; level: number; defs: PickDef[] }
 export interface ActivePick { owner: string; ownerName: string; def: PickDef; level: number; value: string }
@@ -29,6 +29,8 @@ export const featPicks = (c: Choices, slot: FeatSlot, f: FeatDef | undefined): P
 /** Everything on this character that asks for a choice, up to a level. Class feature picks unlock at their level. */
 export function pickSources(c: Choices, upTo = c.level): PickSource[] {
   const out: PickSource[] = [];
+  const a = getAncestry(c);
+  if (a && ANCESTRY_PICKS[a.id]) out.push({ owner: 'ancestry', ownerName: a.name, level: 0, defs: ANCESTRY_PICKS[a.id] });
   const h = getHeritage(c);
   if (h && HERITAGE_PICKS[h.id]) out.push({ owner: 'heritage', ownerName: h.name, level: 0, defs: HERITAGE_PICKS[h.id] });
   for (const o of getSubclasses(c)) if (SUBCLASS_PICKS[o.id]) out.push({ owner: `sub:${o.id}`, ownerName: o.name, level: 1, defs: SUBCLASS_PICKS[o.id] });
@@ -52,13 +54,13 @@ export function listOption(def: PickDef, value: string | undefined): PickOption 
   return def.pick.kind === 'list' ? def.pick.options.find((o) => o.id === value) : undefined;
 }
 
-/** What still needs choosing, for the "Not finished yet" list: heritage picks, subclass picks, or the rest (feats and class features). */
-export function pickProblems(c: Choices, which: 'heritage' | 'subclass' | 'other'): string[] {
+/** What still needs choosing, for the "Not finished yet" list: ancestry picks, heritage picks, subclass picks, or the rest (feats and class features). */
+export function pickProblems(c: Choices, which: 'ancestry' | 'heritage' | 'subclass' | 'other'): string[] {
   const out: string[] = [];
   for (const s of pickSources(c)) for (const d of s.defs) {
     // Subclass step: subclass picks and 1st-level class picks (devotion spell, solar weapon).
     const onSubclassStep = s.owner.startsWith('sub:') || (s.owner === 'class' && (d.level ?? 1) === 1);
-    if ((s.owner === 'heritage' ? 'heritage' : onSubclassStep ? 'subclass' : 'other') !== which) continue;
+    if ((s.owner === 'ancestry' || s.owner === 'heritage' ? s.owner : onSubclassStep ? 'subclass' : 'other') !== which) continue;
     if (d.pick.kind === 'feat') continue; // nested feat slots are counted with the other feats
     if (d.optional) continue;
     if (!pickValue(c, s.owner, d.key)?.replace(LORE_PICK, '').trim()) out.push(`${s.ownerName}: choose ${d.label.replace(/^[^:]*: /, '').toLowerCase()}.`);
@@ -184,9 +186,9 @@ export function pickSummary(c: Choices): { owner: string; ownerName: string; tex
 // ---------- Options for each picker ----------
 
 /** Options of the class a dedication feat belongs to (muses, bloodlines, instincts...). */
-const subclassOptions = (def: PickDef) => {
+const subclassOptions = (def: PickDef, sources?: string[]) => {
   const pk = def.pick;
-  return pk.kind === 'subclass' ? subclassGroups(pk.classId).find((g) => g.id === pk.group)?.options ?? [] : [];
+  return pk.kind === 'subclass' ? (subclassGroups(pk.classId).find((g) => g.id === pk.group)?.options ?? []).filter((o) => !sources || optionOn(sources, o)) : [];
 };
 
 const TRADITIONS = ['Arcane', 'Divine', 'Occult', 'Primal'];
@@ -215,8 +217,8 @@ export function pickOptions(c: Choices, owner: string, def: PickDef): { id: stri
       const low = (s: string) => Boolean(pk.need && now[s as 'will'] < pk.need);
       return all.map((s) => ({ id: s, name: s[0].toUpperCase() + s.slice(1), disabled: (from ? !from.includes(s) : false) || not.includes(s) || low(s) }));
     }
-    case 'list': return pk.options;
-    case 'subclass': return subclassOptions(def).map((o) => ({ id: o.id, name: o.name, note: o.tradition ?? undefined }));
+    case 'list': return pk.options.filter((o) => optionOn(c.sources, o));
+    case 'subclass': return subclassOptions(def, c.sources ?? []).map((o) => ({ id: o.id, name: o.name, note: o.tradition ?? undefined }));
     case 'group': {
       const groups = [...new Set(ALL_ITEMS.filter((i) => i.kind === 'weapon' && i.group && bookOn(c.sources, i.source)).map((i) => i.group!))];
       if (!groups.includes('Brawling')) groups.push('Brawling');
@@ -279,6 +281,7 @@ export function spellOptions(c: Choices, owner: string, def: PickDef): SpellDef[
   const own = home?.tradition;
   let trads: string[];
   if (pk.traditionFrom) { const t = pickValue(c, owner, pk.traditionFrom); trads = t ? [t] : []; }
+  else if (pk.traditions === 'magiphage') { const t = pickValue(c, 'ancestry', 'magiphage'); trads = t ? [t] : []; }
   else if (pk.traditions === 'own') trads = own ? [own] : [];
   else if (pk.traditions === 'other' || pk.traditions === 'adapted') {
     trads = TRADITIONS.filter((t) => t !== own);
@@ -326,7 +329,7 @@ const spellPicks = (c: Choices): PickedSpell[] => activePicks(c).flatMap((p) => 
 /** Innate spells: from heritages, ancestry feats, archetypes and the deity. */
 export function innateSpells(c: Choices): { spell: SpellDef; why: string; perDay?: number; tradition: string; castRank?: number }[] {
   return [...deityInnateSpells(c), ...archetypeInnateSpells(c), ...spellPicks(c).filter((p) => p.pick.innate).map(({ spell, pick, owner, why }) => {
-    const from = pick.traditionFrom ? pickValue(c, owner, pick.traditionFrom) : undefined;
+    const from = pick.traditions === 'magiphage' ? pickValue(c, 'ancestry', 'magiphage') : pick.traditionFrom ? pickValue(c, owner, pick.traditionFrom) : undefined;
     let tradition = from ?? (Array.isArray(pick.traditions) && pick.traditions.length === 1 ? pick.traditions[0] : spell.traditions[0]);
     // A wellspring gnome's primal innate spells from gnome feats change to the tradition of their wellspring.
     if (tradition === 'Primal' && c.heritageId === 'wellspring-gnome' && getFeat(c.feats[owner])?.traits.includes('Gnome')) tradition = pickValue(c, 'heritage', 'tradition') ?? tradition;

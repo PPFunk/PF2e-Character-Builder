@@ -2,12 +2,12 @@
 // and what the feats taken do (skills, saves, training, spells...). The tables are in rules/archetypes.ts.
 import {
   ARMOR_FEATS, CASTING, CLASS_DCS, FAMILIAR_WEAPONS, FOCUS_ONLY, FOCUS_SPELLS, GRANTED_ACTIONS, GRANTED_FEATS, INLINE_ACTIONS, INNATE_SPELLS, MASTERED, RESILIENCY,
-  SKILL_RANKS, archetypesWith, dedicationOf, isArchetypeFeat, isDedication,
+  SKILL_RANKS, SPEAKER_SPELLS, archetypesWith, dedicationOf, isArchetypeFeat, isDedication, type InnateRule,
 } from '../rules/archetypes';
 import { CHAMPION_REACTIONS } from '../rules/actions';
 import type { ActionDef } from '../rules/pf2e-actions';
 import type { Archetype } from '../rules/library';
-import { WEAPON_TRAINING } from '../rules/equipment';
+import { getItem, WEAPON_TRAINING } from '../rules/equipment';
 import { SUBCLASS_PICKS, picksForFeat, type PickDef } from '../rules/picks';
 import { bookOn } from '../rules/sources';
 import { subclassGroups, type SubclassOption } from '../rules/subclasses';
@@ -30,6 +30,11 @@ export const taken = (c: Choices, upTo = c.level): Taken[] => featSlots(c, upTo)
 /** The character's own class can't take its multiclass archetype. */
 const ownClass = (c: Choices, a: Archetype) => a.multiclass && getClass(c)?.name === a.name;
 
+/** Archetype artifacts (Treasure Vault): having the item opens their feats, instead of a dedication. */
+const ownsArtifact = (c: Choices, a: Archetype) => Object.entries(c.inventory ?? {}).some(([id, n]) => n > 0 && getItem(id)?.name === a.name);
+/** Whether an archetype's other feats are open, given the ids of the feats taken. */
+const opened = (c: Choices, a: Archetype, ids: Set<string>) => { const d = dedicationOf(a); return d ? ids.has(d.id) : ownsArtifact(c, a); };
+
 /** Archetypes that let this feat go in a slot, with the level each one offers it at. A dedication opens the rest of its archetype. */
 export function archetypeOffers(c: Choices, f: FeatDef, slot: FeatSlot): { archetype: Archetype; level: number }[] {
   if (slot.dedication ? !isDedication(f) : slot.parent || slot.trait) return [];
@@ -37,14 +42,14 @@ export function archetypeOffers(c: Choices, f: FeatDef, slot: FeatSlot): { arche
   const lists = archetypesWith(f).filter((a) => bookOn(c.sources, a.source) && !ownClass(c, a) && (slot.dedication !== 'multiclass' || a.multiclass));
   if (!lists.length) return [];
   const have = isDedication(f) ? null : new Set(taken(c, slot.level).filter((x) => x.slot.key !== slot.key).map((x) => x.feat.id));
-  return lists.filter((a) => !have || have.has(dedicationOf(a).id)).map((archetype) => ({ archetype, level: archetype.feats.find((x) => x.url === f.url)!.level }));
+  return lists.filter((a) => !have || opened(c, a, have)).map((archetype) => ({ archetype, level: archetype.feats.find((x) => x.url === f.url)!.level }));
 }
 
 /** Feats taken through archetypes: the archetype's own feats, and class feats it lists once you have its dedication. */
 export function archetypeFeatsTaken(c: Choices, upTo = c.level): (Taken & { archetypes: Archetype[] })[] {
   const all = taken(c, upTo);
   const ids = new Set(all.map((x) => x.feat.id));
-  return all.map((x) => ({ ...x, archetypes: archetypesWith(x.feat).filter((a) => isArchetypeFeat(x.feat) || (ids.has(dedicationOf(a).id) && !ownClass(c, a) && x.slot.type !== 'ancestry')) }))
+  return all.map((x) => ({ ...x, archetypes: archetypesWith(x.feat).filter((a) => isArchetypeFeat(x.feat) || (opened(c, a, ids) && !ownClass(c, a) && x.slot.type !== 'ancestry')) }))
     .filter((x) => x.archetypes.length);
 }
 const hasFeat = (c: Choices, name: string, upTo = c.level) => taken(c, upTo).some((x) => x.feat.name === name);
@@ -69,7 +74,7 @@ export function archetypeProblems(c: Choices, f: FeatDef, level: number, slotKey
       }
     }
   } else if (slot && !slot.parent && slot.type === 'class' && !f.traits.includes(getClass(c)?.name ?? '') && !archetypeOffers(c, f, slot).length) {
-    out.unmet.push(archetypesWith(f).map((a) => dedicationOf(a).name).join(' or ') || 'a class or archetype that has this feat');
+    out.unmet.push(archetypesWith(f).map((a) => dedicationOf(a)?.name ?? `the ${a.name} in your inventory`).join(' or ') || 'a class or archetype that has this feat');
   }
   return out;
 }
@@ -226,8 +231,7 @@ export function archetypeActions(c: Choices): { names: { name: string; from: str
     for (const name of GRANTED_ACTIONS[feat.name] ?? []) names.push({ name, from: feat.name });
     if (feat.name === "Champion's Reaction") { const name = CHAMPION_REACTIONS[subclassFor(c, 'Champion')?.id ?? '']; if (name) names.push({ name, from: feat.name }); }
     if (feat.name === 'Operative Exploit' && subclassFor(c, 'Operative')?.id === 'specialization-infiltrator') names.push({ name: 'Sabotage', from: feat.name });
-    const x = INLINE_ACTIONS[feat.name];
-    if (x) inline.push({ ...x, url: feat.url, source: feat.source, from: feat.name, text: inlineText(feat.text, x.name) });
+    for (const x of [INLINE_ACTIONS[feat.name] ?? []].flat()) inline.push({ ...x, url: feat.url, source: feat.source, from: feat.name, text: inlineText(feat.text, x.name) });
   }
   return { names, inline };
 }
@@ -242,6 +246,10 @@ export const inlineText = (text: string, name: string) =>
 export interface Casting { apprentice?: boolean; id: string; name: string; tradition: string | null; attr: Attribute; spontaneous: boolean; rank: Rank; cantrips: number; slots: Record<number, number> }
 const castingId = (name: string) => `a-${name.toLowerCase().replace(/ /g, '-')}`;
 
+/** The feat that starts an archetype's spellcasting, or that adds the basic, expert or master benefits. */
+export const castingFeat = (name: string, step: 'Dedication' | 'Basic' | 'Expert' | 'Master'): string =>
+  CASTING[name].feats?.[step] ?? (step === 'Dedication' ? `${name} Dedication` : `${step} ${name} Spellcasting`);
+
 export function castings(c: Choices, level = c.level): Casting[] {
   if (apprenticeKind(c) === 'caster') {
     const cls = apprenticeOf(c)!;
@@ -252,18 +260,18 @@ export function castings(c: Choices, level = c.level): Casting[] {
   const all = taken(c, level);
   const names = new Set(all.map((x) => x.feat.name));
   return Object.entries(CASTING).flatMap(([name, x]) => {
-    const ded = all.find((y) => y.feat.name === `${name} Dedication`);
+    const ded = all.find((y) => y.feat.name === castingFeat(name, 'Dedication'));
     if (!ded) return [];
     const tradition = x.tradition ?? (name === 'Eldritch Archer' ? pickValue(c, ded.slot.key, 'tradition') : subclassFor(c, name)?.tradition) ?? null;
     if (name === 'Eldritch Archer' && !tradition) return [];
     // Slots arrive one rank at a time: basic at 4th, 6th and 8th level, expert at 12th, 14th and 16th, master at 18th and 20th.
-    const steps: [string, [level: number, rank: number][]][] = [['Basic', [[4, 1], [6, 2], [8, 3]]], ['Expert', [[12, 4], [14, 5], [16, 6]]], ['Master', [[18, 7], [20, 8]]]];
-    const ranks = steps.filter(([w]) => names.has(`${w} ${name} Spellcasting`)).flatMap(([, s]) => s.filter(([L]) => L <= level).map(([, r]) => r));
+    const steps: ['Basic' | 'Expert' | 'Master', [level: number, rank: number][]][] = [['Basic', [[4, 1], [6, 2], [8, 3]]], ['Expert', [[12, 4], [14, 5], [16, 6]]], ['Master', [[18, 7], [20, 8]]]];
+    const ranks = steps.filter(([w]) => names.has(castingFeat(name, w))).flatMap(([, s]) => s.filter(([L]) => L <= level).map(([, r]) => r));
     const top = Math.max(0, ...ranks);
     const wide = Boolean(x.breadth && names.has(x.breadth));
     const slots = Object.fromEntries(ranks.map((r) => [r, wide && r <= top - 2 ? 2 : 1]));
     const attr = name === 'Witchwarper' ? (pickValue(c, ded.slot.key, 'attr') as Attribute | undefined) ?? x.attr : x.attr;
-    const rank: Rank = names.has(`Master ${name} Spellcasting`) ? 3 : names.has(`Expert ${name} Spellcasting`) ? 2 : 1;
+    const rank: Rank = names.has(castingFeat(name, 'Master')) ? 3 : names.has(castingFeat(name, 'Expert')) ? 2 : 1;
     return [{ id: castingId(name), name, tradition, attr, spontaneous: Boolean(x.spontaneous), rank, cantrips: x.cantrips, slots }];
   });
 }
@@ -291,8 +299,7 @@ export function archetypeFocusSpells(c: Choices): ArchetypeSpell[] {
     const what = FOCUS_SPELLS[feat.name];
     if (!what) continue;
     const a = archetypesWith(feat)[0].name;
-    const name = what === 'sub' ? firstFocusSpell(subclassFor(c, a)) : what;
-    if (name) add(name, feat.name, a);
+    for (const x of [what].flat()) { const name = x === 'sub' ? firstFocusSpell(subclassFor(c, a)) : x; if (name) add(name, feat.name, a); }
   }
   for (const f of deityFocusSpells(c)) { const a = archetypeOfOwner(c, f.owner); if (a) add(f.name, f.why, a); }
   // Qi, warden and similar spells picked with a feat. A class that casts spells lists its own with the class's spells.
@@ -319,10 +326,14 @@ export function spellSources(c: Choices): Casting[] {
 }
 
 export function archetypeInnateSpells(c: Choices): { spell: SpellDef; why: string; innate: boolean; perDay?: number; tradition: string; castRank?: number }[] {
+  // A budding speaker centaur's kind of magic; one from the feat alone is divine unless the heritage says otherwise.
+  const speaker = pickValue(c, 'heritage', 'tradition') === 'Primal' ? 'Primal' : 'Divine';
   return taken(c).flatMap(({ feat }) => {
-    const x = INNATE_SPELLS[feat.name];
+    const spoken = SPEAKER_SPELLS[feat.name];
+    const x: InnateRule | undefined = spoken ? { spells: spoken[speaker], tradition: speaker, perDay: 1 } : INNATE_SPELLS[feat.name];
     return (x?.spells ?? []).map((n) => spellByName(n)).filter((s): s is SpellDef => Boolean(s))
-      .map((spell) => ({ spell, why: feat.name, innate: true, perDay: x.perDay, tradition: x.tradition, castRank: spell.name === 'Veil of Privacy' ? Math.ceil(c.level / 2) : undefined }));
+      .map((spell) => ({ spell, why: feat.name, innate: true, perDay: x.perDay, tradition: x.tradition === 'magiphage' ? pickValue(c, 'ancestry', 'magiphage') ?? 'Primal' : x.tradition,
+        castRank: typeof x.rank === 'function' ? x.rank(c.level, spell.name) : x.rank }));
   });
 }
 
