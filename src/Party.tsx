@@ -1,12 +1,12 @@
 // The "Players" part of a campaign page (invite code, who has joined, everyone's characters),
-// the "Join with an invite" window, and the page that shows another player's sheet (look only).
+// the "Join with an invite" window, and the page that shows another player's sheet (look only; your own characters open in the normal editor).
 import { useEffect, useState } from 'react';
 import { ConfirmDialog, BackButton } from './Common';
 import { Icon } from './icons';
 import { AccountButton } from './Account';
 import { cloudEnabled, useCloud } from './cloud';
 import { getCampaign, type Campaign } from './campaignStore';
-import { listCharacters } from './roster';
+import { getCharacter, listCharacters } from './roster';
 import { getAncestry, getClass, getHeritage } from './engine/character';
 import { inPlay } from './engine/optional';
 import type { Choices } from './engine/character';
@@ -26,6 +26,10 @@ function useSignedIn() {
   return v.status !== 'signed-out' && Boolean(v.name);
 }
 
+/** This player's own saved copy of a shared character, which they can change. Undefined for everyone else's (the GM's view of a
+ *  player's character included), and when the character hasn't arrived on this device yet. */
+const ownCharacter = (x: PartySheet) => (x.player === cloudSession()?.uid ? getCharacter(x.charId) : undefined);
+
 const charLine = (saved: Choices) => {
   const c = inPlay(saved);
   const what = [getHeritage(c)?.name ?? getAncestry(c)?.name, getClass(c)?.name].filter(Boolean).join(' · ') || 'Not started yet';
@@ -37,8 +41,8 @@ function CharPortrait({ c }: { c: Choices }) {
 }
 
 /** Players, invite code and the party's characters, on a campaign's page. */
-export function PartySection({ campaign, system, onChanged, onLeft, openSheet }: {
-  campaign: Campaign; system: SystemId; onChanged: () => void; onLeft: () => void; openSheet: (sheetId: string) => void;
+export function PartySection({ campaign, system, onChanged, onLeft, openSheet, openOwn }: {
+  campaign: Campaign; system: SystemId; onChanged: () => void; onLeft: () => void; openSheet: (sheetId: string) => void; openOwn: (charId: string, sheet: boolean) => void;
 }) {
   const signedIn = useSignedIn();
   const party = useParty(campaign, signedIn);
@@ -129,20 +133,27 @@ export function PartySection({ campaign, system, onChanged, onLeft, openSheet }:
         )}
         <h3 className="party-sub">Characters</h3>
         <div className="char-grid party-grid">
-          {party.sheets.map((x) => (
-            <div key={x.id} className="char-card">
-              <button className="char-main" onClick={() => openSheet(x.id)}>
-                <CharPortrait c={x.choices} />
-                <span className="char-name">{x.choices.name || 'Unnamed hero'}</span>
-                <span className="char-line">{charLine(x.choices)}</span>
-                <span className="char-player">{x.player === me ? 'Your character' : `Played by ${x.playerName}`}</span>
-              </button>
-              <div className="char-actions">
-                <button onClick={() => openSheet(x.id)}>View sheet</button>
-                {x.player === me && <button className="danger" onClick={() => run(() => removeCharacter(campaign, x.charId))}>Take out</button>}
+          {party.sheets.map((x) => {
+            const own = ownCharacter(x);
+            // Your own changes show straight away, before the shared copy catches up.
+            const c = own?.choices ?? x.choices;
+            const open = () => (own ? openOwn(x.charId, true) : openSheet(x.id));
+            return (
+              <div key={x.id} className="char-card">
+                <button className="char-main" onClick={open}>
+                  <CharPortrait c={c} />
+                  <span className="char-name">{c.name || 'Unnamed hero'}</span>
+                  <span className="char-line">{charLine(c)}</span>
+                  <span className="char-player">{x.player === me ? 'Your character' : `Played by ${x.playerName}`}</span>
+                </button>
+                <div className="char-actions">
+                  <button onClick={open}>{own ? 'Sheet' : 'View sheet'}</button>
+                  {own && <button onClick={() => openOwn(x.charId, false)}>Edit</button>}
+                  {x.player === me && <button className="danger" onClick={() => run(() => removeCharacter(campaign, x.charId))}>Take out</button>}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
           <button className="char-card new" onClick={() => setAdding(true)}>
             <span className="char-portrait">+</span>
             <span className="char-name">Add my character</span>
@@ -282,12 +293,12 @@ export function JoinDialog({ system, onJoined, onClose }: { system: SystemId; on
   );
 }
 
-/** Another player's character, to look at only. */
-export function PartySheetPage({ campaignId, sheetId, onBack }: { campaignId: string; sheetId: string; onBack: () => void }) {
+/** Another player's character, to look at only. (Your own shows here only from an older link or before it has reached this device.) */
+export function PartySheetPage({ campaignId, sheetId, openOwn, onBack }: { campaignId: string; sheetId: string; openOwn: (charId: string, sheet: boolean) => void; onBack: () => void }) {
   const signedIn = useSignedIn();
   const campaign = getCampaign(campaignId);
   const { sheet, problem, loading } = usePartySheet(campaign?.share?.code, sheetId, signedIn);
-  if (sheet) return <SharedSheet choices={sheet.choices} label={sheet.player === cloudSession()?.uid ? 'Your character' : `${sheet.playerName}'s character`} onBack={onBack} backLabel={`Back to ${campaign?.name ?? 'the campaign'}`} />;
+  if (sheet) return <SharedSheet choices={sheet.choices} label={sheet.player === cloudSession()?.uid ? 'Your character' : `${sheet.playerName}'s character`} onEdit={ownCharacter(sheet) && (() => openOwn(sheet.charId, true))} onBack={onBack} backLabel={`Back to ${campaign?.name ?? 'the campaign'}`} />;
   return (
     <div className="hub campaign-page">
       <header className="hub-bar"><BackButton label="Back to the campaign" onClick={onBack} /></header>
