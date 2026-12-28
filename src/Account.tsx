@@ -1,6 +1,6 @@
 // The Account button and window: create an account with a name and password (no email), sign in,
 // see whether everything is saved to the account, change the password, sign out.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { changePassword, cloudEnabled, createAccount, signIn, signOut, syncNow, useCloud, type CloudView } from './cloud';
 import { NAME_RULE } from './engine/sync';
 
@@ -49,11 +49,6 @@ export function AccountButton() {
 function AccountDialog({ onClose }: { onClose: () => void }) {
   const v = useCloud();
   const signedIn = v.status !== 'signed-out' && Boolean(v.name);
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    addEventListener('keydown', esc);
-    return () => removeEventListener('keydown', esc);
-  }, [onClose]);
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal account-modal" role="dialog" aria-label="Account" onClick={(e) => e.stopPropagation()}>

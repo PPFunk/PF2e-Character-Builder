@@ -268,7 +268,7 @@ export function CharacterEditor({ id, address, onBack, backLabel, startOnSheet }
       <aside className="sidebar">
         <div className="side-head">
           <BackButton label={backLabel} onClick={onBack} />
-          <div className="brand">{brand}<small>Character Builder · Prototype</small></div>
+          <div className="brand">{brand}<small>Character Builder</small></div>
           <button className="books-btn" onClick={() => setPickingSources(true)} title="Change source books">Books</button>
           <button className="books-btn" onClick={() => setPickingCampaign(true)} title="Choose a campaign">Campaign</button>
           <button className="books-btn" onClick={() => setPickingRules(true)} title="Optional rules">Rules</button>
@@ -1862,13 +1862,14 @@ function SheetHead({ c, set }: StepProps) {
   const s = buildSheet(c);
   const ro = useReadOnly();
   if (!s) return null;
+  const classLine = [s.cls.name, ...s.subclasses.map((o) => o.name)].join(' · ');
   return (
     <div className="sheet">
     <div className="sheet-head">
       <Portrait c={c} set={set} />
       <div className="who">
         <input className="name" placeholder={ro ? 'Unnamed hero' : 'Character name'} readOnly={ro} value={c.name} onChange={(e) => set({ name: e.target.value })} />
-        <div className="lvl"><span className="badge">Level {s.level}</span> {s.cls.name}{s.subclasses.length ? ` · ${s.subclasses.map((o) => o.name).join(' · ')}` : ''}{!ro && <LevelControl c={c} set={set} />}</div>
+        <div className="lvl"><span className="badge">Level {s.level}</span><span className={`lvl-class ${classLine.length > 16 ? 'long' : ''}`}>{classLine}</span>{!ro && <LevelControl c={c} set={set} />}</div>
         <div className="sub">{s.heritage || s.ancestry.name} · {s.background.name}</div>
         <RuleTags c={c} />
       </div>

@@ -6,10 +6,12 @@ import { InstallHint } from './Install';
 import { AccountButton } from './Account';
 import { SYSTEMS, systemFromHash, type GameSystem } from './systems';
 import { setActiveSystem } from './rules/sources';
+import { useWindowKeys } from './windowKeys';
 
 /** The start screen: pick a game system, then that system's builder takes over. */
 export default function Root() {
   const [system, setSystem] = useState<GameSystem | undefined>(() => systemFromHash(location.hash));
+  useWindowKeys();
   useEffect(() => {
     const sync = () => setSystem(systemFromHash(location.hash));
     addEventListener('hashchange', sync);

@@ -43,7 +43,7 @@ export function DiceProvider({ children }: { children: ReactNode }) {
     }, LAND_MS);
   };
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setItems([]); setTumble(null); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setItems([]); setTumble(null); setTrayOpen(false); } };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   }, []);
