@@ -127,7 +127,7 @@ const traitTextFor = () => (activeSystem() === 'sf2e' ? { ...pfTraitText, ...sfT
  * Someone else's character, shared into a campaign: the whole sheet to look at (and roll dice from),
  * with every editing control hidden. Nothing here is ever saved.
  */
-export function SharedSheet({ choices, label, onBack, backLabel }: { choices: Choices; label: string; onBack: () => void; backLabel: string }) {
+export function SharedSheet({ choices, label, onBack, backLabel, onEdit }: { choices: Choices; label: string; onBack: () => void; backLabel: string; /** Only for the character's own player: open it to change it. */ onEdit?: () => void }) {
   const c = inPlay(normalize(structuredClone(choices)));
   setActiveSystem(systemOf(c.sources));
   const brand = systemOf(c.sources) === 'sf2e' ? 'SF2E' : 'PF2E';
@@ -141,7 +141,9 @@ export function SharedSheet({ choices, label, onBack, backLabel }: { choices: Ch
           <BackButton label={backLabel} onClick={onBack} />
           <div className="brand">{brand}<small>{label}</small></div>
           <HeroPoints c={c} set={nothing} />
-          <span className="view-only-badge" title="You can look at this sheet and roll from it, but only its player can change it">View only</span>
+          {onEdit
+            ? <button className="cog" aria-label="Edit character" title="Edit character" onClick={onEdit}><Icon name="cog" size={26} /></button>
+            : <span className="view-only-badge" title="You can look at this sheet and roll from it, but only its player can change it">View only</span>}
         </header>
         <SheetHead c={c} set={nothing} />
       </SheetTop>
@@ -156,11 +158,11 @@ export function SharedSheet({ choices, label, onBack, backLabel }: { choices: Ch
   );
 }
 
-/** The builder and character sheet for one saved character. onBack goes to the character list. */
-export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBack: () => void; startOnSheet?: boolean }) {
-  // Addresses: #pf2e/c/<id> is the builder, #pf2e/c/<id>/sheet the character sheet (#sf2e/... for Starfinder).
+/** The builder and character sheet for one saved character. onBack goes to where it was opened from (the character list or a campaign). */
+export function CharacterEditor({ id, address, onBack, backLabel, startOnSheet }: { id: string; address: string; onBack: () => void; backLabel: string; startOnSheet?: boolean }) {
+  // `address` is the builder (#pf2e/c/<id>, or #pf2e/campaign/<campaign>/c/<id> from a campaign); the character sheet adds /sheet.
   const system = activeSystem();
-  const BUILDER_HASH = `#${system}/c/${id}`;
+  const BUILDER_HASH = address;
   const SHEET_HASH = `${BUILDER_HASH}/sheet`;
   const isSheetHash = () => location.hash === SHEET_HASH;
   const [saved, setC] = useState<Choices>(() => getCharacter(id)?.choices ?? emptyChoices());
@@ -226,7 +228,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
     <div className="sheet-page">
       <SheetTop>
         <header className="sheet-bar">
-          <BackButton label="Back to your characters" onClick={onBack} />
+          <BackButton label={backLabel} onClick={onBack} />
           <div className="brand">{brand}<small>Character Sheet</small></div>
           <HeroPoints c={c} set={set} />
           <button className="cog" aria-label="Edit character" title="Edit character" onClick={() => openBuilder()}><Icon name="cog" size={26} /></button>
@@ -246,7 +248,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
     <div className="app">
       <aside className="sidebar">
         <div className="side-head">
-          <BackButton label="Back to your characters" onClick={onBack} />
+          <BackButton label={backLabel} onClick={onBack} />
           <div className="brand">{brand}<small>Character Builder · Prototype</small></div>
           <button className="books-btn" onClick={() => setPickingSources(true)} title="Change source books">Books</button>
           <button className="books-btn" onClick={() => setPickingCampaign(true)} title="Choose a campaign">Campaign</button>
