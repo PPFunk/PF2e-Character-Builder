@@ -29,7 +29,7 @@ type Ask = { kind: 'hp' | 'cond'; keys: string[]; name: string; from: string };
 
 export function EncounterRun({ enc, system, noLevel, onChange, onEdit, openStatBlock, blockText, condText }: {
   enc: Encounter; system: SystemId; /** Proficiency without level is on in this campaign. */ noLevel?: boolean; onChange: (patch: Partial<Encounter>) => void; onEdit: () => void;
-  openStatBlock: (c: Combatant) => void; /** A piece of a creature's stat block, with its pop-ups and rolls. */ blockText: (c: Combatant, text: string) => ReactNode; condText: (id: string) => void;
+  openStatBlock: (c: Combatant) => void; /** A piece of a creature's stat block, with its pop-ups and rolls. */ blockText: (c: Combatant, text: string, cost?: boolean) => ReactNode; condText: (id: string) => void;
 }) {
   const [ask, setAsk] = useState<Ask | null>(null);
   const [resetting, setResetting] = useState(false);
@@ -105,7 +105,7 @@ export function EncounterRun({ enc, system, noLevel, onChange, onEdit, openStatB
               {spellPools(spells).length > 0 && (
                 <CreatureSpells groups={spells} open={openSpells[c.key] ?? false} onOpen={(v) => setOpenSpells({ ...openSpells, [c.key]: v })}
                   spent={s.spent ?? {}} onSpent={(spent) => update([c.key], (x) => ({ ...x, spent }))}
-                  line={(text) => blockText(c, text)} levelOff={noLevel ? Math.max(0, c.level) : 0} />
+                  line={(text, cost) => blockText(c, text, cost)} levelOff={noLevel ? Math.max(0, c.level) : 0} />
               )}
               <div className="run-actions">
                 <button onClick={() => open('hp', c)}>Damage / Heal</button>

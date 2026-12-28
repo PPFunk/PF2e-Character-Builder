@@ -139,7 +139,7 @@ def glossary(index, site):
     urls = sorted(LINKS)
     out = {}
     for i in range(0, len(urls), 400):
-        body = {"size": 1000, "_source": ["name", "category", "url", "markdown", "summary"], "query": {"terms": {"url": urls[i:i + 400]}}}
+        body = {"size": 1000, "_source": ["name", "category", "url", "markdown", "summary", "actions"], "query": {"terms": {"url": urls[i:i + 400]}}}
         req = urllib.request.Request(f"https://elasticsearch.aonprd.com/{index}/_search", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=90) as r:
             for h in json.load(r)["hits"]["hits"]:
@@ -159,6 +159,9 @@ def glossary(index, site):
                     text.append(l)
                     n += len(l)
                 out[d["url"]] = {"name": d["name"], "kind": d.get("category", ""), "text": "\n".join(text), "url": site + d["url"]}
+                # What casting costs: "Two Actions", "Single Action to Three Actions", "10 minutes".
+                if d.get("category") in ("spell", "ritual") and d.get("actions"):
+                    out[d["url"]]["actions"] = d["actions"]
     return out
 
 

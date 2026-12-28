@@ -1125,6 +1125,10 @@ button.fx-chip { padding: 0; font: inherit; color: var(--ink); cursor: pointer; 
 .statblock-full p.bullet { padding-left: 1rem; }
 .statblock-full b { color: var(--gold-bright); font-weight: 600; }
 .statblock-full .act { color: var(--gold-bright); margin: 0 .15rem; }
+.act[role="img"], .spell-cost { white-space: nowrap; }
+.spell-cost .trait-pop { white-space: normal; }
+.statblock-full .spell-cost .act, .spell-name .spell-cost .act { margin-left: 0; }
+.statblock-full .act-time, .spell-name .act-time { color: var(--muted); letter-spacing: 0; white-space: nowrap; }
 .statblock-full hr { border: 0; border-top: 1px solid var(--gold-dim); margin: .6rem 0; }
 .statblock-full h3 { margin: .9rem 0 .3rem; font-weight: 400; color: var(--gold-bright); letter-spacing: .06em; }
 .statblock-source { margin-top: .9rem !important; }

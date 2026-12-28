@@ -36,6 +36,10 @@ export function searchCreatures(system: SystemId, query: string, levels?: { min:
 }
 
 /** A linked trait, spell, item, ability or condition, with a short text for its pop-up. */
-export interface GlossaryEntry { name: string; kind: string; text: string; url: string }
+export interface GlossaryEntry {
+  name: string; kind: string; text: string; url: string;
+  /** Spells and rituals: what casting costs ("Two Actions", "Single Action to Three Actions", "10 minutes"). */
+  actions?: string;
+}
 
 export const glossaryFor = (system: SystemId): Record<string, GlossaryEntry> => (system === 'sf2e' ? SF2E_GLOSSARY : PF2E_GLOSSARY);
