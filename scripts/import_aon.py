@@ -1,7 +1,7 @@
 """Download Player Core (remaster) text from Archives of Nethys and write src/rules/pf2e-text.ts.
 
 Run from the project folder:  python3 scripts/import_aon.py
-Other books: add --book pc2 (Player Core 2), --book hotw (Howl of the Wild) or --book tv (Treasure Vault).
+Other books: add --book and a key from BOOKS below, such as --book pc2 (Player Core 2) or --book hotw (Howl of the Wild).
 Then run import_library.py, and last  python3 scripts/import_aon.py --traits
 Only descriptive text is generated here. The game numbers (boosts, skills, HP) live in
 src/rules/pf2e.ts, written by hand and checked against the same data.
@@ -30,6 +30,11 @@ BOOKS = {
             ["Alchemist", "Barbarian", "Champion", "Investigator", "Monk", "Oracle", "Sorcerer", "Swashbuckler"]),
     "hotw": ("Howl of the Wild", "Howl of the Wild", CORE, ["muse", "patron", "lesson"], []),
     "tv": ("Treasure Vault (Remastered)", "Treasure Vault", CORE, [], []),
+    "woi": ("War of Immortals", "War of Immortals", CORE, ["apparition", "practice", "ikon", "epithet", "instinct", "racket", "hunters-edge"], ["Animist", "Exemplar"]),
+    "bc": ("Battlecry!", "Battlecry!", CORE, ["tactic", "bloodline", "implement", "innovation"], ["Commander", "Guardian"]),
+    "roe": ("Rage of Elements", "Rage of Elements", CORE, ["element", "instinct"], ["Kineticist"]),
+    "da": ("Dark Archive (Remastered)", "Dark Archive", CORE, ["conscious-mind", "subconscious-mind", "implement", "lesson", "mystery", "patron"], ["Psychic", "Thaumaturge"]),
+    "gg": ("Guns & Gears (Remastered)", "Guns & Gears", CORE, ["innovation", "way"], ["Gunslinger", "Inventor"]),
 }
 KEY = sys.argv[sys.argv.index("--book") + 1] if "--book" in sys.argv else ""
 SUFFIX = f"-{KEY}" if KEY else ""
@@ -55,10 +60,23 @@ def search(category):
     req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=60) as r:
         hits = json.load(r)["hits"]["hits"]
-    return sorted((h["_source"] for h in hits if not (NEWEST_ONLY and h["_source"].get("exclude_from_search"))), key=lambda s: s["name"])
+    return sorted((h["_source"] for h in hits if not (NEWEST_ONLY and hidden(h["_source"]))), key=lambda s: s["name"])
+
+
+def versatile(s):
+    """Versatile heritages (Ardande, Reflection...) have a full page under "ancestry" and a short, hidden one under "heritage"."""
+    return "Versatile Heritage" in s["markdown"].split("\n", 1)[0]
+
+
+def hidden(s):
+    """An older printing, or the ancestry page of a versatile heritage: the app reads its heritage page instead."""
+    if s["category"] == "ancestry":
+        return versatile(s)
+    return bool(s.get("exclude_from_search")) and s["category"] != "heritage"
 
 
 def clean(md):
+    md = re.sub(r'\{\{\w+ \S+ "([^"]*)"\}\}', r"\1", md)  # leftover links in some fields
     md = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", md)  # links -> text
     md = re.sub(r"<[^>]+>", " ", md)  # tags
     md = md.replace("_", "")
@@ -96,10 +114,28 @@ def whole_sentences(s):
     return page[at:end + 1] if end >= 0 else clean(s["summary"])
 
 
+def with_actions(md, ids={}):
+    """Puts the text of the actions a page points at (a gunslinger way's deeds) where the page points at them."""
+    wanted = re.findall(r'<document [^>]*id="(action-\d+)"[^>]*/>', md)
+    if wanted and not ids:
+        body = {"size": 5000, "query": {"bool": {"filter": [{"term": {"category": "action"}}, {"term": {"source.keyword": BOOK}}]}}}
+        req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            ids.update({h["_source"]["id"]: h["_source"] for h in json.load(r)["hits"]["hits"]})
+
+    def put(m):
+        a = ids[m.group(1)]
+        head, _, rest = a["markdown"].partition("\n---\n")
+        extras = "\n".join(f"**{k}** {v}" for k, v in re.findall(r"\*\*(Requirements|Trigger|Frequency|Cost)\*\*([^\n]+)", head))
+        cost = f" [{a['actions']}]" if a.get("actions") else ""
+        return f"\n**{a['name']}**{cost}\n{extras}\n{rest}\n"
+    return re.sub(r'<document [^>]*id="(action-\d+)"[^>]*/>', put, md)
+
+
 def main():
     out = {"ancestries": {}, "heritages": {}, "backgrounds": {}, "classes": {}}
     for s in search("ancestry"):
-        out["ancestries"][slug(s["name"])] = {"summary": whole_sentences(s) if KEY == "hotw" else clean(s["summary"]), "url": s["url"],
+        out["ancestries"][slug(s["name"])] = {"summary": whole_sentences(s) if NEWEST_ONLY else clean(s["summary"]), "url": s["url"],
                                               **({"name": s["name"], "text": body(s["markdown"])[:1200]} if SUFFIX else {})}
     for s in search("heritage"):
         out["heritages"][slug(s["name"])] = {"name": s["name"], "text": body(s["markdown"]), "rarity": s["rarity"], "url": s["url"]}
@@ -110,7 +146,8 @@ def main():
                                                **({"rarity": s["rarity"], "attributes": s.get("attribute") or [], "skills": s.get("skill") or [], "feats": s.get("feat") or []} if SUFFIX else {})}
     for s in search("class"):
         md = s["markdown"]
-        intro = re.search(r"pg\. \d+\s*\n\s*\n_(.+?)_\s*\n", md, re.S)
+        # Some classes have a Pathfinder Society note in italics before the introduction.
+        intro = re.search(r"pg\. \d+\s*\n\s*\n(?:_\[\*\*PFS Note.+?_\s*\n\s*\n)?_(.+?)_\s*\n", md, re.S)
         out["classes"][slug(s["name"])] = {
             "intro": clean(intro.group(1)) if intro else "",
             "combat": section(md, "During Combat Encounters..."),
@@ -123,8 +160,12 @@ def main():
         out["subclasses"][cat] = {}
         for s in search(cat):
             name = re.sub(r"^School of (the )?", "", s["name"])
-            name = re.sub(r" (Instinct|Methodology|Research Field|Style)$", "", name) if SUFFIX else name
-            out["subclasses"][cat][slug(name)] = {"name": name, "text": feat_body_plain(s["markdown"]), "url": s["url"]}
+            name = re.sub(r"^Way of the | (Instinct|Methodology|Research Field|Style)$", "", name) if SUFFIX else name
+            old = out["subclasses"][cat].get(slug(name))
+            if old and old["url"] == newest(old["url"], s["url"]):  # two printings (the Time mystery)
+                continue
+            out["subclasses"][cat][slug(name)] = {"name": name, "text": no_table(feat_body_plain(with_actions(s["markdown"]))), "url": s["url"],
+                                                  **({"tacticType": s["tactic_type"], "actions": s.get("actions") or ""} if cat == "tactic" else {})}
     counts = {k: len(v) for k, v in out.items()}
     print("Fetched", counts, file=sys.stderr)
     with open(OUT, "w", encoding="utf-8") as f:
@@ -132,6 +173,10 @@ def main():
         f.write("// Pathfinder " + TITLE + " text is used under the ORC License. Do not edit by hand.\n\n")
         for key, value in out.items():
             f.write(f"export const {key} = {json.dumps(value, ensure_ascii=False, indent=1)} as const;\n\n")
+
+
+def newest(*urls):
+    return max(urls, key=lambda u: int(re.search(r"ID=(\d+)", u).group(1)))
 
 
 def feat_body(md):
@@ -219,7 +264,7 @@ def spells():
         head, _, rest = md.partition("\n---\n")
         stats = {}
         for key in ("Range", "Area", "Targets", "Duration", "Defense", "Cast", "Trigger", "Requirements"):
-            m = re.search(r"\*\*" + key + r"\*\*\s*(.+?)(?=\n\n|\*\*|</row>|$)", head, re.S)
+            m = re.search(r"\*\*" + key + r"\*\*\s*(?!\*\*)(.+?)(?=\n\n|\*\*|</row>|$)", head, re.S)
             if m:
                 stats[key.lower()] = clean(m.group(1))
         num = re.search(r"ID=(\d+)", s["url"]).group(1)
@@ -274,7 +319,7 @@ def traits():
         hits = [h["_source"] for h in json.load(r)["hits"]["hits"]]
     def score(s):
         return (s.get("primary_source") == "Player Core", not s.get("remaster_id"), s.get("primary_source") == "Player Core 2",
-                s.get("primary_source") in ("Howl of the Wild", "Treasure Vault (Remastered)"))
+                s.get("primary_source") in [b[0] for b in BOOKS.values()])
     best = {}
     for s in hits:
         n = s["name"]
@@ -314,6 +359,12 @@ def senses():
         f.write(f"export const senseText: Record<string, {{ text: string; url: string }}> = {json.dumps(out, ensure_ascii=False, indent=0)};\n")
 
 
+def no_table(text):
+    """Drops a table that came through as one jumbled line under its "## Table" title (the inventor's armor
+    statistics, which the app offers as a choice instead)."""
+    return re.sub(r"\n## Table [^\n]*\n[^\n]*", "", text)
+
+
 def version_text(s):
     """What one version of an item (Lesser, Greater...) does, in full: the part of the page under its own heading."""
     parts = re.split(r'(<title\s+level="2"[^>]*>.*?</title>)', s["markdown"], flags=re.S)
@@ -332,7 +383,7 @@ def items():
         return {
             "id": f"{kind}-{slug(s['name'])}-{num}", "name": s["name"], "kind": kind,
             "price": s.get("price") or 0, "bulk": s.get("bulk") or 0, "level": s.get("level") or 0,
-            "rarity": s.get("rarity", "common"), "traits": s.get("trait_raw") or [],
+            "rarity": s.get("rarity", "common"), "traits": [re.sub(r"\bD(?=\d)", "d", t) for t in s.get("trait_raw") or []],
             "summary": clean(s.get("summary") or "").replace(" …", "…"), "url": s["url"],
             "text": spell_body(s["markdown"].partition("\n---\n")[2]),
             **({"version": v} if (v := version_text(s)) else {}),

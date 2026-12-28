@@ -1,4 +1,4 @@
-// Howl of the Wild and Treasure Vault.
+// Howl of the Wild and Treasure Vault, and tables that later books share with them.
 import { describe, expect, it } from 'vitest';
 import { allPrintings, feats, items } from '../rules/all';
 import { FEAT_GIFTS } from '../rules/featgifts';
@@ -86,7 +86,7 @@ describe('the other Howl of the Wild ancestries', () => {
 
 describe('feats that give attacks, Speeds and senses', () => {
   it('match the feats\' own text', () => {
-    const TYPES: Record<string, string> = { B: 'bludgeoning', P: 'piercing', S: 'slashing' };
+    const TYPES: Record<string, string> = { B: 'bludgeoning', P: 'piercing', S: 'slashing', F: 'fire' };
     for (const [name, g] of Object.entries(FEAT_GIFTS)) {
       const text = feats.find((f) => f.name === name)?.text.toLowerCase() ?? '';
       expect(text, name).toBeTruthy();
@@ -147,9 +147,12 @@ describe('Treasure Vault', () => {
     expect(item('Library Robes (Major)')).toMatchObject({ kind: 'armor', potency: 2, resilient: 2 });
     expect(item('Library Robes')).toMatchObject({ potency: 1, resilient: 1 });
     expect(item('Clockwork Shield (Greater)')).toMatchObject({ kind: 'shield', hardness: 17, hp: 130 });
-    // Made from guns, which are in a book the app doesn't have: these only show their text.
-    const plain = equipmentOf('pf2e').filter((i) => ['howl-of-the-wild', 'treasure-vault'].includes(i.source) && ['Special weapons', 'Special armor', 'Special shields'].includes(i.section) && i.item!.kind === 'gear');
-    expect(plain.map((i) => i.name)).toHaveLength(14);
+    // Made from guns.
+    expect(item('Petrification Cannon')).toMatchObject({ kind: 'weapon', base: 'Double-Barreled Musket', potency: 2, damage: '3d6 P' });
+    expect(item('Spike Launcher')).toMatchObject({ kind: 'weapon', group: 'Firearm', range: 120, damage: '2d8 P' });
+    // Nothing is left with only its text: its base weapon can change shape (Morphing Weapon) or isn't in these books (Ogre Hook).
+    const plain = equipmentOf('pf2e').filter((i) => ['Special weapons', 'Special armor', 'Special shields'].includes(i.section) && i.item!.kind === 'gear' && !i.source.startsWith('player') && i.source !== 'gm-core');
+    expect(plain.map((i) => i.name)).toEqual(['Gut-Ripper', 'Morphing Weapon']);
   });
   it('has runes that can be etched', () => {
     const own = items.filter((i) => i.source === 'treasure-vault' && etchesOnto(i));

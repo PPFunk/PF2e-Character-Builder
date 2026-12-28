@@ -22,6 +22,8 @@ export interface BonusContext {
   active?: Set<string>; mods?: Mod[];
   /** Focus spells and other spells the character gets from class, deity and feats. */
   spells?: Set<string>;
+  /** Intelligence modifier (Overdrive), options picked for the class (ikons) and an inventor's Offensive Boost type. */
+  int?: number; classPicks?: Set<string>; boost?: string;
   /** Dragon instinct: the picked dragon's breath damage type. */
   rageType?: string;
   /** Instinct ability gained by an archetype barbarian, as an option id. */
@@ -59,11 +61,13 @@ function rageDamage(ctx: BonusContext): { value: number; label: string; also?: {
   // An archetype barbarian never gets the bigger rage damage of weapon specialization.
   const own = ctx.classId === 'barbarian';
   const spec = own && ctx.level >= 7, greater = own && ctx.level >= 15;
-  const inst = (own ? ctx.subclassIds : [ctx.archetypeInstinct ?? '']).map((id) => id.replace(/^instinct-/, '')).find((id) => ['animal', 'dragon', 'fury', 'giant', 'spirit', 'superstition'].includes(id));
+  const inst = (own ? ctx.subclassIds : [ctx.archetypeInstinct ?? '']).map((id) => id.replace(/^instinct-/, '')).find((id) => ['animal', 'dragon', 'fury', 'giant', 'spirit', 'superstition', 'elemental', 'bloodrager'].includes(id));
   switch (inst) {
     case 'fury': return { value: greater ? 13 : spec ? 7 : 3, label: 'Rage (fury instinct)' };
     case 'spirit': return { value: greater ? 13 : spec ? 7 : 3, label: 'Rage (spirit damage)' };
     case 'dragon': return { value: greater ? 16 : spec ? 8 : 4, label: ctx.rageType ? `Draconic rage (${ctx.rageType})` : 'Draconic rage (breath damage type)' };
+    case 'elemental': return { value: greater ? 12 : spec ? 6 : 4, label: ctx.rageType ? `Elemental rage (${ctx.rageType})` : 'Elemental rage (element not picked yet)' };
+    case 'bloodrager': return { value: greater ? 8 : spec ? 4 : 2, label: 'Blood rage' };
     case 'superstition': return { value: greater ? 13 : spec ? 7 : 3, label: 'Rage (superstition)', also: { value: greater ? 16 : spec ? 8 : 4, label: 'Rage vs spellcasters' } };
     case 'animal': return !spec ? { value: 2, label: 'Rage' } : { value: 2, label: 'Rage', also: { value: greater ? 12 : spec ? 5 : 2, label: 'Rage with animal attacks' } };
     case 'giant': return { value: 2, label: 'Rage', also: { value: greater ? 18 : spec ? 10 : 6, label: 'Rage with a larger weapon' } };
@@ -71,8 +75,21 @@ function rageDamage(ctx: BonusContext): { value: number; label: string; also?: {
   }
 }
 
+/** Weapon ikons whose immanence adds damage for each weapon die. */
+const IKONS: Record<string, { name: string; per: number; type: string; fits: (ranged: boolean, unarmed: boolean) => boolean; also?: (dice: number) => string }> = {
+  'barrow-s-edge': { name: "Barrow's Edge", per: 1, type: 'spirit', fits: (r, u) => !r && !u, also: (d) => `+${3 * d} against creatures below half Hit Points` },
+  'gleaming-blade': { name: 'Gleaming Blade', per: 2, type: 'spirit', fits: (r, u) => !r && !u },
+  'hands-of-the-wildling': { name: 'Hands of the Wildling', per: 1, type: 'spirit splash', fits: (_, u) => u },
+  'mortal-harvest': { name: 'Mortal Harvest', per: 1, type: 'persistent spirit', fits: (r, u) => !r && !u },
+  'noble-branch': { name: 'Noble Branch', per: 2, type: 'spirit', fits: (r, u) => !r && !u },
+  'shadow-sheath': { name: 'Shadow Sheath', per: 2, type: 'spirit', fits: (_, u) => !u, also: (d) => `+${3 * d} if the target is off-guard` },
+  starshot: { name: 'Starshot', per: 1, type: 'spirit splash', fits: (r) => r },
+  'titan-s-breaker': { name: "Titan's Breaker", per: 2, type: 'spirit', fits: (r, u) => !r && !u },
+  'unfailing-bow': { name: 'Unfailing Bow', per: 1, type: 'spirit', fits: (r) => r, also: (d) => `${d}d4 on a critical hit` },
+};
+
 /** Bonuses for a weapon or unarmed Strike. `damage` already holds the attribute and weapon specialization. */
-export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?: boolean; /** Animal instinct attack, only while raging. */ rage?: boolean; /** Proficiency rank with it. */ rank?: number }, damage: string): Bonused {
+export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?: boolean; group?: string; /** Animal instinct attack, only while raging. */ rage?: boolean; /** Proficiency rank with it. */ rank?: number }, damage: string): Bonused {
   const L = ctx.level;
   const base = w.traits.map((t) => t.split(' ')[0]);
   const agileOrFinesse = base.includes('Agile') || base.includes('Finesse');
@@ -103,8 +120,8 @@ export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?:
     // Rage damage is halved with agile weapons and unarmed attacks (Player Core 2).
     const half = (n: number) => (agile ? Math.floor(n / 2) : n);
     const before = out;
-    const typed = ctx.rageType && r.label.startsWith('Draconic');
-    situational('rage', r.label, 'while you are raging', (d) => (typed ? `${d} + ${half(r.value)} ${ctx.rageType}` : addFlat(d, half(r.value))), fmt(half(r.value)));
+    const typed = ctx.rageType && /^(Draconic|Elemental)/.test(r.label);
+    situational('rage', r.label, 'while you are raging', (d) => (typed ? `${d} + ${half(r.value)} ${ctx.rageType}` : `${addFlat(d, half(r.value))}${r.label === 'Blood rage' && half(r.value) > 1 ? ` + ${Math.floor(half(r.value) / 2)} persistent bleed` : ''}`), fmt(half(r.value)));
     if (r.also) extras.push({ label: `${r.also.label} ${fmt(half(r.also.value))}`, when: r.also.label.includes('larger') ? 'while raging with an oversized weapon (clumsy 1)' : r.also.label.includes('spellcasters') ? 'while raging, against creatures you saw Cast a Spell in the last hour' : 'while raging, with your animal unarmed attacks', damage: addFlat(before, half(r.also.value)) });
   }
   if (ctx.classId === 'rogue' && (agileOrFinesse || w.ranged)) {
@@ -163,6 +180,28 @@ export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?:
   if (ctx.spells?.has('Inner Upheaval') && unarmed) extras.push({ label: `Inner Upheaval +${surge}d6`, when: 'on its Strikes: force, spirit, vitality or void', damage: addDice(out, `${surge}d6 spirit`) });
   if (ctx.spells?.has('Weapon Surge') && !unarmed) extras.push({ label: `Weapon Surge +${surge}d6`, when: 'next Strike with this weapon', damage: addDice(out, `${surge}d6 spirit`) });
   const dice = diceCount(damage);
+  // Gunslingers are more precise with guns and crossbows that don't repeat.
+  if (ctx.classId === 'gunslinger' && !base.includes('Repeating') && (w.group === 'Firearm' || w.group === 'Crossbow')) {
+    const more = w.group === 'Firearm' ? (L >= 13 ? '1d6' : '1d4') : L >= 13 ? '3' : '2';
+    out = addDice(out, `${more} precision`);
+    applied.push({ label: "Slinger's Precision", value: `+${more} precision` });
+  }
+  // Exemplars: Spirit Striking works like weapon specialization, but the damage is spirit.
+  if (ctx.classId === 'exemplar' && L >= 7 && (w.rank ?? 0) >= 2) {
+    const n = w.rank! * (L >= 15 ? 2 : 1);
+    out = `${out} + ${n} spirit`;
+    applied.push({ label: 'Spirit Striking', value: `+${n} spirit` });
+  }
+  for (const [id, ikon] of Object.entries(IKONS)) if (ctx.classPicks?.has(id) && ikon.fits(Boolean(w.ranged), unarmed)) {
+    extras.push({ label: `${ikon.name} +${ikon.per * dice} ${ikon.type}`, when: `with this ikon while your divine spark is in it${ikon.also ? ` (${ikon.also(dice)})` : ''}`, damage: `${out} + ${ikon.per * dice} ${ikon.type}` });
+  }
+  if (ctx.classId === 'thaumaturge') extras.push({ label: `Implement's Empowerment +${dice * 2}`, when: 'holding an implement and one one-handed weapon', damage: addFlat(out, dice * 2) });
+  if (ctx.classId === 'inventor') {
+    if (ctx.boost && L >= 9 && !ctx.subclassIds.includes('innovation-construct')) extras.push({ label: `Offensive Boost +1d6 ${ctx.boost}`, when: ctx.subclassIds.includes('innovation-weapon') ? 'with your innovation' : 'melee, unarmed or with the weapon chosen today', damage: addDice(out, `1d6 ${ctx.boost}`) });
+    const int = ctx.int ?? 0, more = [3, 7, 15].filter((n) => L >= n).length;
+    extras.push({ label: `Overdrive +${Math.floor(int / 2) + more}`, when: 'after a successful Overdrive', damage: addFlat(out, Math.floor(int / 2) + more) },
+      { label: `Critical Overdrive +${int + more}`, when: 'after a critically successful Overdrive', damage: addFlat(out, int + more) });
+  }
   if (ctx.feats.has("Duelist's Challenge") && melee) extras.push({ label: `Duelist's Challenge +${dice}`, when: 'against your dueling opponent, with one one-handed weapon and a free hand', damage: addFlat(out, dice) });
   if (ctx.feats.has('Mountain Strategy')) extras.push({ label: `Mountain Strategy +${dice}`, when: 'against giants, goblins, hryngars and orcs', damage: addFlat(out, dice) });
   if (ctx.feats.has('Undead Slayer')) extras.push({ label: `Undead Slayer +${dice}`, when: `against undead (+${dice * 2} against vampires)`, damage: addFlat(out, dice) });

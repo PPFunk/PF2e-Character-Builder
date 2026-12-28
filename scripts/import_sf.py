@@ -115,7 +115,7 @@ def spells():
         head, _, rest = md.partition("\n---\n")
         stats = {}
         for key in ("Range", "Area", "Targets", "Duration", "Defense", "Cast", "Trigger", "Requirements"):
-            m = re.search(r"\*\*" + key + r"\*\*\s*(.+?)(?=\n\n|\*\*|</row>|$)", head, re.S)
+            m = re.search(r"\*\*" + key + r"\*\*\s*(?!\*\*)(.+?)(?=\n\n|\*\*|</row>|$)", head, re.S)
             if m:
                 stats[key.lower()] = A.clean(m.group(1))
         out.append({

@@ -25,7 +25,7 @@ export interface Resistance {
 export const HERITAGE_RESISTANCE: Record<string, string> = {
   'arctic-elf': 'Cold', 'charhide-goblin': 'Fire', 'forge-dwarf': 'Fire', 'grave-orc': 'Void', 'snow-goblin': 'Cold', 'strong-blooded-dwarf': 'Poison',
   'sandstrider-lizardfolk': 'Fire', 'smokeworker-hobgoblin': 'Fire', 'snow-rat': 'Cold', 'stormtossed-tengu': 'Electricity', 'winter-catfolk': 'Cold', 'winter-kholo': 'Cold',
-  'glacier-cavern-minotaur': 'Cold', 'reef-merfolk': 'Poison',
+  'glacier-cavern-minotaur': 'Cold', 'reef-merfolk': 'Poison', talos: 'Electricity',
   'sf-early-stage-barathu': 'Precision', 'sf-rime-walker-pahtra': 'Cold', 'sf-sand-roamer': 'Fire',
 };
 
@@ -47,12 +47,16 @@ const FEAT_RESISTANCE: Record<string, { types: string[]; value: (half: number, l
   'Moisture Bath': { types: ['Cold', 'Fire'], value: (h) => h, when: 'for 1 minute after Moisture Bath' },
   'Elemental Shape': { types: ['Fire'], value: () => 5, when: 'polymorphed with untamed form' },
   'Plant Shape': { types: ['Poison'], value: () => 5, when: 'polymorphed with untamed form' },
+  'Blast Resistance': { types: ['Fire', 'Sonic'], value: () => 3 },
+  'Lingering Chill': { types: ['Cold'], value: (h) => h },
+  'Mental Buffer': { types: ['Mental'], value: (h) => h },
+  'Armored Resistance': { types: ['Physical'], value: (h) => h, when: 'using Intercept Attack in medium or heavy armor' },
   'Dragon Shape': { types: ['Bludgeoning or poison'], value: () => 5, when: 'polymorphed with untamed form (your choice)' },
 };
 
 /** Feats whose damage type is picked in the builder. */
 const PICKED_FEATS: Record<string, (half: number) => number> = {
-  'Nephilim Resistance': () => 5, 'Draconic Resistance': (h) => h, 'Molecular Modification': (h) => h, 'Bloodline Mutation': () => 20,
+  'Nephilim Resistance': () => 5, 'Draconic Resistance': (h) => h, 'Molecular Modification': (h) => h, 'Bloodline Mutation': () => 20, 'Planar Resilience': (h) => h, 'Magical Resistance': () => 5,
 };
 
 /** Damage types of each element (Starfinder's elemental connection; fire also protects from cold). */
@@ -89,6 +93,8 @@ function ragingTypes(c: Choices, instinct: string): { types: string[]; unpicked?
     case 'instinct-giant': { const t = pick('resist'); return { types: ['Bludgeoning', ...(t ? [cap(t)] : [])], unpicked: !t }; }
     case 'instinct-spirit': return { types: ['Void', 'Attacks and abilities of undead'] };
     case 'instinct-superstition': { const t = pick('traditions'); return { types: t ? [`${cap(t.replace('-', ' and '))} spells`] : [], unpicked: !t }; }
+    case 'instinct-elemental': { const t = pick('rage-element')?.split('-')[0]; return { types: t ? [`${cap(t)} effects and elemental creatures`] : [], unpicked: !t }; }
+    case 'instinct-bloodrager': return { types: ['Slashing', 'Persistent bleed', 'Creature whose blood you last drank'] };
     default: return { types: [] };
   }
 }
@@ -133,6 +139,14 @@ export function resistances(c: Choices): Resistance[] {
     const holy = sanctificationOf(c);
     if (holy) add('Sacred Defender', ['Bludgeoning, piercing and slashing'], 10, `against ${holy === 'holy' ? 'unholy' : 'holy'} creatures`);
   }
+
+  // Picked options that protect: a kineticist's elemental resistance, an armor inventor's modifications.
+  for (const p of picks) {
+    const o = listOption(p.def, p.value);
+    if (o?.resists) add(o.name, o.resists.types, o.resists.value(half, L), o.resists.when);
+  }
+  const armorCategory = armorWorn(c)?.category ?? '';
+  if (getClass(c)?.id === 'guardian' && ['Medium', 'Heavy'].includes(armorCategory)) add("Guardian's Armor", ['Physical'], 1 + Math.floor(L / 2));
 
   const subs = new Set(getSubclasses(c).map((o) => o.id));
   if (subs.has('research-field-toxicologist') && L >= 5) add('Toxicologist field discovery', ['Poison'], half);

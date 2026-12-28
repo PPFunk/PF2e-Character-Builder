@@ -4,12 +4,26 @@ import type { Attribute, Skill } from './types';
 import { subclasses as TEXT1 } from './pf2e-text';
 import { subclasses as TEXT2 } from './pf2e-pc2-text';
 import { subclasses as TEXT_HOTW } from './pf2e-hotw-text';
+import { subclasses as TEXT_WOI } from './pf2e-woi-text';
+import { subclasses as TEXT_BC } from './pf2e-bc-text';
+import { subclasses as TEXT_ROE } from './pf2e-roe-text';
+import { subclasses as TEXT_DA } from './pf2e-da-text';
+import { subclasses as TEXT_GG } from './pf2e-gg-text';
 import { subclasses as TEXT_SF } from './sf2e-text';
+import { BATTLECRY, DARK, RAGE, WAR } from './pf2e-classbooks';
 import { bookOn } from './sources';
 import { spells as SF_SPELLS } from './sf2e-spells';
 import { classFeatures } from './all';
 
-const TEXT = { ...TEXT1, ...TEXT2, ...TEXT_SF, muse: { ...TEXT1.muse, ...TEXT_HOTW.muse }, patron: { ...TEXT1.patron, ...TEXT_HOTW.patron } };
+const TEXT = { ...TEXT1, ...TEXT2, ...TEXT_SF, ...TEXT_WOI, ...TEXT_BC, ...TEXT_ROE, ...TEXT_DA, ...TEXT_GG,
+  // Categories that a later book adds options to.
+  muse: { ...TEXT1.muse, ...TEXT_HOTW.muse }, patron: { ...TEXT1.patron, ...TEXT_HOTW.patron, ...TEXT_DA.patron },
+  racket: { ...TEXT1.racket, ...TEXT_WOI.racket }, 'hunters-edge': { ...TEXT1['hunters-edge'], ...TEXT_WOI['hunters-edge'] },
+  instinct: { ...TEXT2.instinct, ...TEXT_WOI.instinct, ...TEXT_ROE.instinct }, bloodline: { ...TEXT2.bloodline, ...TEXT_BC.bloodline }, mystery: { ...TEXT2.mystery, ...TEXT_DA.mystery },
+  implement: { ...TEXT_DA.implement, ...TEXT_BC.implement }, innovation: { ...TEXT_GG.innovation, ...TEXT_BC.innovation } };
+/** The rules text of an option that isn't a subclass of its own: an apparition, ikon, tactic, element... */
+export const optionTexts = (category: 'apparition' | 'ikon' | 'epithet' | 'tactic' | 'element' | 'implement' | 'innovation' | 'lesson') =>
+  TEXT[category] as Record<string, { name: string; text: string; url: string; tacticType?: string; actions?: string }>;
 const HOTW = 'howl-of-the-wild';
 
 export interface SubclassOption {
@@ -25,7 +39,7 @@ export interface SubclassOption {
   skills?: Skill[];
   /** The player picks one more trained skill from this list. */
   skillChoice?: Skill[];
-  /** Extra key attribute this option allows (rogue rackets). */
+  /** Extra key attribute this option allows (rogue rackets), or the only one (psychic subconscious minds). */
   keyAttribute?: Attribute;
   /** Feats granted for free. */
   feats?: string[];
@@ -83,12 +97,14 @@ export const SUBCLASSES: Record<string, SubclassGroup[]> = {
     flurry: { icon: 'crossedSwords', summary: 'Smaller penalty when you attack your prey several times in a turn.' },
     outwit: { icon: 'mask', summary: '+2 to Deception, Intimidation, Stealth and Recall Knowledge against your prey, and +1 AC against it.' },
     precision: { icon: 'target', summary: 'The first hit on your prey each round deals 1d8 extra precision damage.' },
+    vindication: { icon: 'sunPriest', summary: "For the Vindicator archetype. Your divine spells work better against your prey, and you gain the vindicator's mark spell.", source: WAR },
   })],
   rogue: [group('racket', 'Racket', 'Pick the kind of rogue you are.', {
     mastermind: { icon: 'magnifier', summary: 'Trained in Society and one of Arcana, Nature, Occultism or Religion. Intelligence can be your key attribute.',
       skills: ['Society'], skillChoice: ['Arcana', 'Nature', 'Occultism', 'Religion'], keyAttribute: 'int' },
     ruffian: { icon: 'fist', summary: 'Trained in Intimidation and medium armor. Strength can be your key attribute.', skills: ['Intimidation'], keyAttribute: 'str' },
     scoundrel: { icon: 'masks', summary: 'Trained in Deception and Diplomacy. Charisma can be your key attribute.', skills: ['Deception', 'Diplomacy'], keyAttribute: 'cha' },
+    avenger: { icon: 'hood', summary: "For the Avenger archetype. Trained in your deity's skill, its favored weapon and medium armor. Strength can be your key attribute.", keyAttribute: 'str', source: WAR },
     thief: { icon: 'key', summary: 'Trained in Thievery. Add Dexterity to damage with finesse melee attacks.', skills: ['Thievery'] },
   })],
   witch: [group('patron', 'Patron', 'Pick the mysterious being that grants your magic.', {
@@ -99,6 +115,7 @@ export const SUBCLASSES: Record<string, SubclassGroup[]> = {
     'spinner-of-threads': { icon: 'hourglass', summary: 'Occult spells. Trained in Occultism.', tradition: 'Occult', skills: ['Occultism'] },
     'starless-shadow': { icon: 'moon', summary: 'Occult spells. Trained in Occultism.', tradition: 'Occult', skills: ['Occultism'] },
     'wilding-steward': { icon: 'oak', summary: 'Primal spells. Trained in Nature.', tradition: 'Primal', skills: ['Nature'] },
+    'the-unseen-broker': { icon: 'coins', summary: 'Occult spells. Trained in Occultism.', tradition: 'Occult', skills: ['Occultism'], source: DARK },
     'devourer-of-decay': { icon: 'mushroom', summary: 'Primal spells. Trained in Nature.', tradition: 'Primal', skills: ['Nature'], source: HOTW },
     'ripple-in-the-deep': { icon: 'wave', summary: 'Primal spells. Trained in Nature.', tradition: 'Primal', skills: ['Nature'], source: HOTW },
     'whisper-of-wings': { icon: 'featherWing', summary: 'Primal spells. Trained in Nature.', tradition: 'Primal', skills: ['Nature'], source: HOTW },
@@ -129,7 +146,7 @@ export const SUBCLASSES: Record<string, SubclassGroup[]> = {
 
 /** Sorcerer bloodline: spell list, two skills, its cantrip and spell gifts, and its first bloodline spell, read from the text. */
 function bloodline(slug: string, icon: string, extra: Partial<Extra> = {}): Extra {
-  const t = (TEXT2.bloodline as Record<string, { text: string }>)[extra.from ?? slug].text;
+  const t = (TEXT.bloodline as Record<string, { text: string }>)[extra.from ?? slug].text;
   const field = (label: string) => t.split(`**${label}**`)[1]?.split('**')[0].replace(/\n/g, ' ').trim() ?? '';
   const gifts: Record<number, string> = {};
   for (const m of t.matchAll(/\*\*(Cantrip|\d)(?:st|nd|rd|th)?\*\* ([^\n]+)/g)) {
@@ -146,7 +163,7 @@ const draconic = (trad: string, skill: Skill, two: string, five: string, eight: 
 
 /** Oracle mystery: skill, granted spells and first revelation spell, read from the text. */
 function mystery(slug: string, icon: string): Extra {
-  const t = (TEXT2.mystery as Record<string, { text: string }>)[slug].text;
+  const t = (TEXT.mystery as Record<string, { text: string }>)[slug].text;
   const skill = t.match(/\*\*Mystery Skill\*\*\n([^\n]+)/)?.[1].trim() as Skill;
   const gifts: Record<number, string> = {};
   const granted = t.split('**Granted Spells**')[1]?.split('**Initial')[0] ?? '';
@@ -170,6 +187,8 @@ Object.assign(SUBCLASSES, {
     giant: { icon: 'fist', summary: 'Wield oversized weapons for much more Rage damage.' },
     spirit: { icon: 'seer', summary: 'Spirits guide you. Rage damage can be spirit, and hurts haunts and incorporeal foes.' },
     superstition: { icon: 'shield', summary: 'Distrust of magic. Bonuses against spells while raging.' },
+    elemental: { icon: 'wave', summary: 'Bound to one element. More Rage damage, of a type that fits it, and hard to hit from afar while raging.', source: RAGE },
+    bloodrager: { icon: 'drop', summary: 'For the Bloodrager archetype. Your raging attacks make enemies bleed, and Rage adds to your spell damage.', source: WAR },
   })],
   champion: [group('cause', 'Cause', 'Pick the cause you swore to uphold. You also gain Shield Block and the lay on hands devotion spell.', {
     grandeur: { icon: 'crown', summary: 'Holy. Champion\'s reaction: Flash of Grandeur.' },
@@ -190,6 +209,7 @@ Object.assign(SUBCLASSES, {
   oracle: [group('mystery', 'Mystery', 'Pick the mystery that powers your magic, and its curse.', {
     ancestors: mystery('ancestors', 'masks'), battle: mystery('battle', 'crossedSwords'), bones: mystery('bones', 'bone'), cosmos: mystery('cosmos', 'moon'),
     flames: mystery('flames', 'flame'), life: mystery('life', 'hp'), lore: mystery('lore', 'book'), tempest: mystery('tempest', 'lightning'),
+    time: { ...mystery('time', 'hourglass'), feats: ['Trance of Celerity'], source: DARK },
   })],
   sorcerer: [group('bloodline', 'Bloodline', 'Pick the magic in your blood. It sets your spell list.', {
     aberrant: bloodline('aberrant', 'eyeTriangle'), angelic: bloodline('angelic', 'halo'), demonic: bloodline('demonic', 'flame'), diabolic: bloodline('diabolic', 'scales'),
@@ -198,7 +218,7 @@ Object.assign(SUBCLASSES, {
     'draconic-occult': draconic('Occult', 'Occultism', 'Blood Vendetta', 'Slither', 'Unrelenting Observation'),
     'draconic-primal': draconic('Primal', 'Nature', 'Shatter', 'Howling Blizzard', 'Earthquake'),
     elemental: bloodline('elemental', 'lightning'), fey: bloodline('fey', 'sparkle'), hag: bloodline('hag', 'cauldron'),
-    imperial: bloodline('imperial', 'crown'), undead: bloodline('undead', 'skull'),
+    imperial: bloodline('imperial', 'crown'), undead: bloodline('undead', 'skull'), aesir: bloodline('aesir', 'spear', { source: BATTLECRY }),
   })],
   swashbuckler: [group('style', 'Style', 'Pick your flair. You gain panache when you use its skill action.', {
     battledancer: { icon: 'masks', summary: 'Trained in Performance. You gain Fascinating Performance.', skills: ['Performance'], feats: ['Fascinating Performance'] },
@@ -207,6 +227,76 @@ Object.assign(SUBCLASSES, {
     gymnast: { icon: 'hoop', summary: 'Trained in Athletics. Grapple, Reposition, Shove or Trip to gain panache.', skills: ['Athletics'] },
     rascal: { icon: 'bandana', summary: 'Trained in Thievery. You gain Dirty Trick.', skills: ['Thievery'], feats: ['Dirty Trick'] },
     wit: { icon: 'speech', summary: 'Trained in Diplomacy. You gain Bon Mot.', skills: ['Diplomacy'], feats: ['Bon Mot'] },
+  })],
+});
+
+// ---------- War of Immortals, Battlecry!, Rage of Elements, Dark Archive, Guns & Gears ----------
+// Exemplars, commanders, guardians and kineticists have no subclass: their ikons, tactics and elements are in picks.ts.
+
+/** Psychic conscious mind: its granted spells by rank. Its psi cantrips are worked out by level in psiCantrips(). */
+function consciousMind(slug: string, icon: string, summary: string): Extra {
+  const t = (TEXT['conscious-mind'] as Record<string, { text: string }>)[slug].text;
+  const gifts: Record<number, string> = {};
+  // The Silent Whisper's 6th-rank spell is labeled "5th" on Archives of Nethys, right after the 5th-rank one.
+  for (const m of (t.split('**Granted Spells**')[1] ?? '').split('**Standard')[0].matchAll(/\*\*(\d)(?:st|nd|rd|th)\*\* ([^\n]+)/g)) { const r = Number(m[1]); gifts[gifts[r] ? r + 1 : r] = m[2].trim(); }
+  const text = t.replace(/(- \*\*5th\*\* [^\n]+\n- \*\*)5th/, '$16th');
+  return { icon, gifts, summary: `${summary} Psi cantrips: ${psiCantrips(t, 1).map((x) => x.name).join(', ')}.`, text };
+}
+/** The psi cantrips a conscious mind gives up to a level: two standard ones and the surface one, a deeper one at 6th level and the deepest at 10th. */
+export function psiCantrips(text: string, level: number): { name: string; why: string }[] {
+  const line = (label: string) => text.match(new RegExp(`\\*\\*${label}\\*\\* ([^\\n]+)`))?.[1].trim() ?? '';
+  return [...line('Standard Psi Cantrips').split(' and ').map((name) => ({ name, why: 'Psi cantrip' })), { name: line('Surface Psi Cantrip'), why: 'Surface psi cantrip' },
+    ...(level >= 6 ? [{ name: line('Deeper Psi Cantrip \\(Level 6\\)'), why: 'Deeper psi cantrip' }] : []),
+    ...(level >= 10 ? [{ name: line('Deepest Psi Cantrip \\(Level 10\\)'), why: 'Deepest psi cantrip' }] : [])];
+}
+
+Object.assign(SUBCLASSES, {
+  animist: [group('practice', 'Animistic practice', 'Pick how you work with the spirits. Your apparitions are chosen above.', {
+    liturgist: { icon: 'lyre', summary: 'Song and dance. You gain Circle of Spirits, which swaps your primary apparition in the middle of a fight.', feats: ['Circle of Spirits'] },
+    medium: { icon: 'masks', summary: 'A body shared with the spirits. You gain Relinquish Control.', feats: ['Relinquish Control'] },
+    seer: { icon: 'seer', summary: 'Eyes on the spirit world. You gain Apparition Sense and a bonus against haunts and spirits.', feats: ['Apparition Sense'] },
+    shaman: { icon: 'ghost', summary: 'Your apparition takes a body. You gain Spirit Familiar, and stronger familiar feats at 2nd and 9th level.', feats: ['Spirit Familiar'] },
+  })],
+  psychic: [
+    group('conscious-mind', 'Conscious mind', 'Pick how your power shows itself. It gives you psi cantrips and extra spells.', {
+      'the-distant-grasp': consciousMind('the-distant-grasp', 'glowingHands', 'Moving things with your mind.'),
+      'the-infinite-eye': consciousMind('the-infinite-eye', 'eyeTriangle', 'Seeing far, and what comes next.'),
+      'the-oscillating-wave': consciousMind('the-oscillating-wave', 'flame', 'Fire and cold in balance.'),
+      'the-silent-whisper': consciousMind('the-silent-whisper', 'lashunta', 'Reading and swaying minds.'),
+      'the-tangible-dream': consciousMind('the-tangible-dream', 'moon', 'Dreams and light made solid.'),
+      'the-unbound-step': consciousMind('the-unbound-step', 'portal', 'Bending space.'),
+    }),
+    group('subconscious-mind', 'Subconscious mind', 'Pick where your power comes from. It sets your key attribute and what you can do while your psyche is unleashed.', {
+      'emotional-acceptance': { icon: 'heartShield', summary: 'Your feelings fuel you. Key attribute Charisma. Psyche action: Restore the Mind.', keyAttribute: 'cha' },
+      'gathered-lore': { icon: 'book', summary: 'You studied your gift. Key attribute Intelligence. Psyche action: Recall the Teachings.', keyAttribute: 'int' },
+      'precise-discipline': { icon: 'scales', summary: 'Logic and control. Key attribute Intelligence. Psyche action: Calculate Threats.', keyAttribute: 'int' },
+      'wandering-reverie': { icon: 'sparkle', summary: 'Daydreams made real. Key attribute Charisma. Psyche action: Fade into Daydreams.', keyAttribute: 'cha' },
+    }),
+  ],
+  thaumaturge: [group('implement', 'First implement', 'Pick the object that holds your power. You add a second one at 5th level and a third at 15th.', {
+    amulet: { icon: 'shield', summary: "Protection. Reaction: Amulet's Abeyance, which reduces damage to you or an ally." },
+    bell: { icon: 'ear', summary: 'Sound and rhythm. Reaction: Ring Bell, which hampers an attacker or caster.' },
+    chalice: { icon: 'cauldron', summary: 'Life and healing. Action: Drink from the Chalice, for temporary Hit Points or healing.' },
+    lantern: { icon: 'lantern', summary: 'Truth and discovery. Its light helps you find hidden things and creatures.' },
+    mirror: { icon: 'twoEyes', summary: 'Illusion and doubles. Action: Mirror\'s Reflection, which puts you in two places.' },
+    regalia: { icon: 'crown', summary: 'Leadership. You inspire allies, and are better at Deception, Diplomacy and Intimidation.' },
+    tome: { icon: 'book', summary: 'Knowledge. You become trained in two skills each day and are better at recalling lore.' },
+    wand: { icon: 'staff', summary: 'Raw magic. Action: Fling Magic, a ranged blast of cold, electricity or fire.' },
+    weapon: { icon: 'sword', summary: "Combat. Reaction: Implement's Interruption, a Strike against the creature you are exploiting." },
+    shield: { icon: 'griffinShield', summary: 'Guardianship. You gain Shield Block, and your shield is hard to break.', feats: ['Shield Block'], source: BATTLECRY },
+  })],
+  gunslinger: [group('way', 'Way', 'Pick your style of gunfighting. It gives you a skill, a special reload and a deed.', {
+    drifter: { icon: 'compass', summary: 'Gun in one hand, blade in the other. Trained in Acrobatics.', skills: ['Acrobatics'] },
+    pistolero: { icon: 'operative', summary: 'Quick draws and quicker words. Trained in Deception or Intimidation.', skillChoice: ['Deception', 'Intimidation'] },
+    sniper: { icon: 'target', summary: 'One perfect shot from hiding. Trained in Stealth.', skills: ['Stealth'] },
+    spellshot: { icon: 'glowingHands', summary: 'Magic bullets. Trained in Arcana. You must take the Spellshot Dedication feat at 2nd level.', skills: ['Arcana'] },
+    vanguard: { icon: 'shieldAc', summary: 'Big guns up front, shielding allies. Trained in Athletics.', skills: ['Athletics'] },
+  })],
+  inventor: [group('innovation', 'Innovation', 'Pick your life\'s work. You improve it with modifications at 1st, 7th and 15th level.', {
+    armor: { icon: 'shieldAc', summary: 'A suit of your own design, powerful or stealthy.' },
+    construct: { icon: 'gear', summary: 'A mechanical companion that fights beside you.' },
+    weapon: { icon: 'hammer', summary: 'A weapon like no other, with extra traits.' },
+    'light-mortar': { icon: 'flame', summary: 'For the Munitions Master archetype. A small siege weapon you carry with you.', source: BATTLECRY },
   })],
 });
 
@@ -303,6 +393,9 @@ export const allSubclassOptions = () => Object.values(SUBCLASSES).flat().flatMap
 // Headings that match one of the class's own features take that feature's level; the rest are listed here.
 const EXTRA_UPGRADES: Record<string, Record<string, number>> = {
   barbarian: { 'Specialization Ability': 7 },
+  animist: { 'Dancing Invocation': 9, 'Invocation of Praise': 17, 'Dual Invocation': 9, 'Invocation of Synchronization': 17, 'Invocation of Protection': 9, 'Invocation of Resilience': 17, 'Invocation of Growth': 9, 'Invocation of Otherworldliness': 17 },
+  thaumaturge: { 'Adept Benefit': 7, 'Intensify Benefit': 9, 'Paragon Benefit': 17 },
+  inventor: { 'Breakthrough Modifications': 7, 'Revolutionary Modifications': 15 },
   oracle: { 'Advanced Revelation Spell': 6, 'Greater Revelation Spell': 10, 'Cursebound 3': 11, 'Cursebound 4': 17 },
 };
 const ORDINAL = /^(\d+)(?:st|nd|rd|th)$/;
@@ -316,7 +409,7 @@ export function annotateUpgrades(classId: string | null | undefined, text: strin
   return text.split('\n').map((line) => {
     // Spell lists by rank ("- **2nd** Telekinetic Maneuver"): a rank opens at level 2 × rank − 1.
     const rank = line.match(/^(\s*-\s*\*\*)(\d+(?:st|nd|rd|th))(\*\*)/);
-    if (rank && ['oracle', 'sorcerer', 'mystic', 'witchwarper'].includes(classId)) {
+    if (rank && ['oracle', 'sorcerer', 'psychic', 'mystic', 'witchwarper'].includes(classId)) {
       const lv = 2 * Number(rank[2].match(ORDINAL)![1]) - 1;
       return lv > 1 ? line.replace(rank[0], `${rank[1]}${rank[2]}${tag(lv)}${rank[3]}`) : line;
     }

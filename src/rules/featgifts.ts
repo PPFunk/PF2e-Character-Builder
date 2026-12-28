@@ -28,6 +28,15 @@ export const FEAT_GIFTS: Record<string, FeatGift> = {
   'Keen Nose': { senses: [scent] },
   'Attuned Electroreceptors': { senses: ['Electroreceptors 20 ft (living creatures, imprecise)'] },
   'Vestigial Magicsense': { senses: ['Magicsense 30 ft (vague)'] },
+  // War of Immortals to Guns & Gears
+  "Jotun's Eyes": { senses: ['Darkvision'] },
+  'Arcane Eye': { senses: ['Darkvision'] },
+  'Visual Fidelity': { senses: ['Darkvision'] },
+  'Patron Reborn': { senses: ['Darkvision', 'Truesight'] },
+  Thoughtsense: { senses: ['Thoughtsense 30 ft (vague)'] },
+  'Apparition Sense': { senses: ['Apparition sight 30 ft (imprecise)'] },
+  'Petrified Skin': { strikes: [attack('Stone fist', '1d8 B', 'Shove')] },
+  'Energy Beam': { strikes: [{ ...attack('Energy beam', '1d4 F'), ranged: true, range: 20 }] },
   // Archetype feats
   'Battering Wings': { strikes: [attack('Wing', '1d4 B', 'Agile', 'Finesse')] },
   'Thlipit Contestant Dedication': { strikes: [{ ...attack('Lash', '1d4 B', 'Grapple', 'Reach'), group: 'Flail' }] },

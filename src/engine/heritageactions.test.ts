@@ -11,12 +11,12 @@ describe('actions from heritages', () => {
       const m = h.summary.split('**Evolution**')[0].match(/gain the ([A-Z][A-Za-z' ]+?) (?:reaction|action|free action|activity)\b/);
       return m ? [{ h, name: m[1] }] : [];
     });
-    expect(named).toHaveLength(12);
+    expect(named).toHaveLength(13);
     for (const { h, name } of named) expect(heritageActions(h).map((a) => a.name)).toEqual([name]);
   });
   it('has rules text and a link for each one', () => {
     const all = heritages.flatMap((h) => heritageActions(h).map((a) => ({ id: h.id, a })));
-    expect(all).toHaveLength(19);
+    expect(all).toHaveLength(20);
     for (const { a } of all) {
       expect(a.text.length).toBeGreaterThan(40);
       expect(a.url).toBeTruthy();

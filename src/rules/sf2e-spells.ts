@@ -848,7 +848,7 @@ export const spells: SpellDef[] = [
 "actions": "Single Action",
 "range": "120 feet",
 "duration": "1 round",
-"defense": "**Duration",
+"defense": "",
 "cast": "",
 "summary": "Stimulate the target’s body for a short while at the expense of future energy.",
 "text": "You vitalize and stimulate the target at a cellular level, giving it a temporary burst of energy that unfortunately takes an exhausting toll. The target gains the quickened and can use the extra action to Stride or Strike. After that round ends, the target becomes fatigued until it can rest for 10 minutes.\n**Heightened (6th)** You can target up to six creatures by using 2 actions to Cast this Spell.",
@@ -2897,7 +2897,7 @@ export const spells: SpellDef[] = [
 "actions": "Two Actions",
 "range": "30 feet",
 "duration": "sustained up to 1 minute",
-"defense": "**Duration",
+"defense": "",
 "summary": "Protect an ally against one specific enemy.",
 "text": "You ward an ally against the attacks and hostile spells from the target enemy. The target ally gains a +1 status bonus to Armor Class and saving throws against the target enemy's attacks, spells, and other effects.\n**Heightened (6th)** The status bonus increases to +2.",
 "url": "https://2e.aonsrd.com/spells/117-forbidding-ward"
@@ -3698,7 +3698,7 @@ export const spells: SpellDef[] = [
 "actions": "Two Actions",
 "range": "30 feet",
 "duration": "1 hour",
-"defense": "**Duration",
+"defense": "",
 "summary": "Make yourself look like a different creature.",
 "text": "You create an illusion that causes the target to appear as another creature of the same body shape, and with roughly similar height (within 6 inches) and weight (within 50 pounds). The disguise is typically good enough to hide their identity, but not to impersonate a specific individual. The spell changes their appearance and voice, but not mannerisms. You can change the appearance of its clothing and worn items, such as making its armor look like a dress. Held items are unaffected, and any worn item removed from the creature returns to its true appearance.\nCasting illusory disguise counts as setting up a disguise for the Impersonate use of Deception; it ignores any circumstance penalties the target might take for disguising itself as a dissimilar creature, gives a +4 status bonus to Deception checks to prevent others from seeing through the disguise, and lets the target add its level to such Deception checks even if untrained. You can Dismiss this spell.\n**Heightened (3rd)** The target can appear as any creature of the same size, even a specific individual. You must have seen an individual to replicate its appearance, and must have heard its voice to replicate its voice.\n**Heightened (4th)** You can target up to 10 willing creatures. If you target multiple creatures, you can choose a different disguise for each target, but none can impersonate a specific individual. You can Dismiss each disguise individually or all collectively.\n**Heightened (7th)** As 4th, but you can choose disguises that impersonate specific individuals. You must have seen an individual to replicate its appearance, and must have heard its voice to replicate its voice.",
 "url": "https://2e.aonsrd.com/spells/152-illusory-disguise"
@@ -7977,7 +7977,7 @@ export const spells: SpellDef[] = [
 "actions": "Two Actions",
 "range": "touch",
 "duration": "10 minutes",
-"defense": "**Duration",
+"defense": "",
 "summary": "Repel effects that would hold a creature in place.",
 "text": "You repel hindrances that would affect a creature. While under this spell's effect, the target ignores effects that would give them a circumstance penalty to Speed. When they attempt to Escape an effect that has them immobilized, grabbed, or restrained, they automatically succeed unless the effect is magical and of a higher rank than the unfettered movement spell.",
 "url": "https://2e.aonsrd.com/spells/333-unfettered-movement"
@@ -7998,7 +7998,7 @@ export const spells: SpellDef[] = [
 "actions": "Two Actions",
 "range": "30 feet",
 "duration": "1 hour",
-"defense": "**Duration",
+"defense": "",
 "summary": "Let creatures avoid environmental hindrances.",
 "text": "You free those who travel alongside you from environmental hindrances. Targets don't take circumstance penalties to Speed from vegetation, rubble, winds, or other properties of the environment, and they ignore difficult terrain from such environmental properties.\n**Heightened (9th)** The targets also ignore greater difficult terrain from environmental properties.",
 "url": "https://2e.aonsrd.com/spells/334-unfettered-pack"

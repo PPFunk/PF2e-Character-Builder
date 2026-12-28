@@ -100,12 +100,31 @@ Object.assign(CLASS_KITS, {
   witchwarper: sfKit('https://2e.aonsrd.com/classes/6-witchwarper', [L('Second Skin'), L('Pulsecaster Pistol'), L('Baton'), L('Hacking Toolkit (Commercial)')]),
 });
 
+// The books after Player Core 2 have no class kits either. Each of these fits in 15 gp.
+const OWN_NOTE = "This class has no kit in its book. This starter set is this app's suggestion.";
+const ownKit = (url: string, lines: KitLine[], options: KitOption[] = []): ClassKit => ({ url, lines: [...lines, L("Adventurer's Pack")], options, note: OWN_NOTE });
+const flintlock: KitOption = { label: 'Flintlock pistol with 10 rounds', lines: [L('Flintlock Pistol'), L('Firearm Ammunition (10 rounds)')] };
+Object.assign(CLASS_KITS, {
+  animist: ownKit('/Classes.aspx?ID=64', [L('Hide Armor'), L('Staff'), L('Dagger'), L('Religious Symbol (Wooden)')], [healer]),
+  exemplar: ownKit('/Classes.aspx?ID=65', [L('Leather Armor'), L('Spear'), L('Javelin', 4)], [longswordShield, { label: 'Greatsword', lines: [L('Greatsword')] }]),
+  commander: ownKit('/Classes.aspx?ID=66', [L('Scale Mail'), L('Dagger')], [longswordShield, longbow]),
+  guardian: ownKit('/Classes.aspx?ID=67', [L('Scale Mail'), L('Dagger')], [longswordShield, { label: 'Warhammer and steel shield', lines: [L('Warhammer'), L('Steel Shield')] }]),
+  kineticist: ownKit('/Classes.aspx?ID=23', [L('Studded Leather Armor'), L('Dagger')], [healer]),
+  psychic: ownKit('/Classes.aspx?ID=68', [L("Explorer's Clothing"), L('Staff'), L('Dagger')], [{ label: 'Crossbow with 20 bolts', lines: [L('Crossbow'), L('Bolts', 2)] }]),
+  thaumaturge: ownKit('/Classes.aspx?ID=69', [L('Studded Leather Armor'), L('Shortsword')], [{ label: 'Hand crossbow with 20 bolts', lines: [L('Hand Crossbow'), L('Bolts', 2)] }]),
+  gunslinger: ownKit('/Classes.aspx?ID=20', [L('Leather Armor'), L('Dagger')], [flintlock, { label: 'Flintlock musket with 10 rounds', lines: [L('Flintlock Musket'), L('Firearm Ammunition (10 rounds)')] },
+    { label: 'Crossbow with 20 bolts', lines: [L('Crossbow'), L('Bolts', 2)] }]),
+  inventor: ownKit('/Classes.aspx?ID=19', [L('Studded Leather Armor'), L('Light Hammer'), L('Dagger')], [{ label: 'Repair toolkit', lines: [L('Repair Toolkit')] }, { label: 'Warhammer', lines: [L('Warhammer')] }]),
+});
+
 /** Armor categories each class is trained in at level 1 (subclasses can add more). */
 export const ARMOR_TRAINING: Record<string, string[]> = {
   bard: ['Light'], cleric: [], druid: ['Light', 'Medium'], fighter: ['Light', 'Medium', 'Heavy'],
   ranger: ['Light', 'Medium'], rogue: ['Light'], witch: [], wizard: [],
   alchemist: ['Light', 'Medium'], barbarian: ['Light', 'Medium'], champion: ['Light', 'Medium', 'Heavy'], investigator: ['Light'],
   monk: [], oracle: ['Light'], sorcerer: [], swashbuckler: ['Light'],
+  animist: ['Light', 'Medium'], exemplar: ['Light', 'Medium'], commander: ['Light', 'Medium', 'Heavy'], guardian: ['Light', 'Medium', 'Heavy'], kineticist: ['Light'],
+  psychic: [], thaumaturge: ['Light', 'Medium'], gunslinger: ['Light', 'Medium'], inventor: ['Light', 'Medium'],
   envoy: ['Light'], mystic: ['Light'], operative: ['Light'], solarian: ['Light', 'Medium'], soldier: ['Light', 'Medium', 'Heavy'], witchwarper: ['Light'],
 };
 /** Weapon categories each class is trained in. */
@@ -114,6 +133,8 @@ export const WEAPON_TRAINING: Record<string, string[]> = {
   ranger: ['Simple', 'Martial'], rogue: ['Simple', 'Martial'], witch: ['Simple'], wizard: ['Simple'],
   alchemist: ['Simple'], barbarian: ['Simple', 'Martial'], champion: ['Simple', 'Martial'], investigator: ['Simple', 'Martial'],
   monk: ['Simple'], oracle: ['Simple'], sorcerer: ['Simple'], swashbuckler: ['Simple', 'Martial'],
+  animist: ['Simple'], exemplar: ['Simple', 'Martial'], commander: ['Simple', 'Martial'], guardian: ['Simple', 'Martial'], kineticist: ['Simple'],
+  psychic: ['Simple'], thaumaturge: ['Simple', 'Martial'], gunslinger: ['Simple', 'Martial'], inventor: ['Simple', 'Martial'],
   envoy: ['Simple', 'Martial'], mystic: ['Simple'], operative: ['Simple', 'Martial', 'Advanced'], solarian: ['Simple', 'Martial'], soldier: ['Simple', 'Martial'], witchwarper: ['Simple'],
 };
 

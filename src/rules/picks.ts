@@ -5,6 +5,7 @@
 import type { Attribute, Rank, Size, Skill, UnarmedAttack } from './types';
 import type { SlotType } from '../engine/character';
 import { ARCHETYPE_PICKS } from './archetypes';
+import { BOOST_TYPES, energizedSpark, IKON_PICK, INNOVATION_PICKS } from './classchoices';
 
 /** One option in a list. The optional fields are what picking it does. */
 export interface PickOption {
@@ -33,23 +34,34 @@ export interface PickOption {
   spells?: Record<number, string>;
   /** A witch's lesson: the hex gained and the spell the familiar learns. */
   hex?: string; learns?: string;
+  /** Become trained in these Lores (an animist's apparitions). */
+  lores?: string[];
+  /** Feats gained. */
+  feats?: string[];
+  /** Damage resistances gained. `value` gets half the level (minimum 1) and the level. */
+  resists?: { types: string[]; value: (half: number, level: number) => number; when?: string };
+  /** Its rules text and page on Archives of Nethys: options with text open in a window to read them. */
+  text?: string; url?: string;
+  /** Shown on the Actions tab (a tactic, an ikon), with its cost in actions. */
+  action?: { cost: string; traits?: string[] };
 }
 
 export type PickKind =
   /** A skill. `trains`: you become trained in it. `need`: only skills you're already trained in (Assurance). */
-  | { kind: 'skill'; trains?: boolean; need?: 'trained' | 'expert'; only?: Skill[]; /** Has this rank until the next daily preparations (Ancestral Longevity). */ temporary?: Rank }
+  | { kind: 'skill'; trains?: boolean; need?: 'trained' | 'expert'; only?: Skill[]; /** Has this rank until the next daily preparations (Ancestral Longevity). */ temporary?: Rank; /** One more skill increase, spent on this skill at the pick's level. */ increase?: boolean }
   /** A Lore skill you name; you become trained. `increases`: levels with a free extra increase to it (Additional Lore). */
   | { kind: 'lore'; increases?: number[]; /** Shown in the empty box. */ example?: string; /** Until the next daily preparations. */ temporary?: boolean }
   /** A save (or Perception) that goes up: Canny Acumen, monk paths. */
   | { kind: 'save'; perception?: boolean; rank: number; at?: { level: number; rank: number }[]; /** Only saves picked here before. */ from?: string[]; /** Not a save picked here. */ notFrom?: string[]; /** Only saves that already have this rank. */ need?: number }
-  | { kind: 'list'; options: PickOption[] }
+  /** `distinct`: picks of the same class or feat with this word can't choose the same option twice. */
+  | { kind: 'list'; options: PickOption[]; distinct?: string }
   /** A weapon group (fighter weapon mastery, Advanced Weapon Training). */
   | { kind: 'group' }
   /** An ancestry (Adopted Ancestry): its ancestry feats open up. */
   | { kind: 'ancestry' }
   | SpellPick
   /** A feat of a type and level (Natural Ambition, General Training, Ancestral Paragon). */
-  | { kind: 'feat'; type: SlotType; /** 'slot': the level of the slot this feat is in; 'half': half of that. */ level: number | 'slot' | 'half'; trait?: string;
+  | { kind: 'feat'; type: SlotType; /** 'slot': the level of the slot this feat is in; 'half': half of that. */ level: number | 'slot' | 'half'; trait?: string; /** Needs all of these traits (a kineticist's impulse feats). */ traits?: string[];
       /** A feat of this class, whatever class the character is (Basic Maneuver). */ of?: string; /** An archetype's dedication feat (Social Purview), or only a multiclass one (Multitalented). */ dedication?: 'any' | 'multiclass' }
   /** An option of another class's subclass, picked with its dedication feat (a muse, a bloodline...). */
   | { kind: 'subclass'; classId: string; group: string }
@@ -122,15 +134,17 @@ const oneOfEachRank: PickDef[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((r) =>
 /** Spells picked again each day: optional, so they never hold up finishing a character. */
 const today = (label: string, pick: Partial<SpellPick>): PickDef[] => [{ key: 'spell', label, optional: true, pick: { kind: 'spell', traditions: 'own', ranks: 'castable', ...pick } }];
 
-const HOTW = 'howl-of-the-wild';
-const lesson = (id: string, name: string, hex: string, learns?: string, source?: string): PickOption =>
-  ({ id, name: `Lesson of ${name}`, note: `${hex}; familiar learns ${learns ?? 'a spell of your choice'}`, hex, learns, source });
+const HOTW = 'howl-of-the-wild', DARK = 'dark-archive';
+/** `loaded`: whether the app has the spell the familiar learns. */
+const lesson = (id: string, name: string, hex: string, learns?: string, source?: string, loaded = true): PickOption =>
+  ({ id, name: `Lesson of ${name}`, note: `${hex}; familiar learns ${learns ?? 'a spell of your choice'}`, hex, learns: loaded ? learns : undefined, source });
 const BASIC_LESSONS = [lesson('dreams', 'Dreams', 'Veil of Dreams', 'Sleep'), lesson('elements', 'the Elements', 'Elemental Betrayal'), lesson('life', 'Life', 'Life Boost', 'Spirit Link'),
   lesson('protection', 'Protection', 'Blood Ward', 'Mystic Armor'), lesson('vengeance', 'Vengeance', 'Needle of Vengeance', 'Phantom Pain')];
 const GREATER_LESSONS = [lesson('mischief', 'Mischief', "Deceiver's Cloak", 'Mad Monkeys'), lesson('shadow', 'Shadow', 'Malicious Shadow', 'Chilling Darkness'),
   lesson('snow', 'Snow', 'Personal Blizzard', 'Wall of Wind'), lesson('decay', 'Decay', 'Mycological Malady', 'Insect Form', HOTW),
-  lesson('flock', 'the Flock', 'Sheltering Wings', 'Levitate', HOTW), lesson('shark', 'the Shark', 'Blood in the Water', 'Feet to Fins', HOTW)];
-const MAJOR_LESSONS = [lesson('death', 'Death', 'Curse of Death', 'Raise Dead'), lesson('renewal', 'Renewal', 'Restorative Moment', 'Field of Life')];
+  lesson('flock', 'the Flock', 'Sheltering Wings', 'Levitate', HOTW), lesson('shark', 'the Shark', 'Blood in the Water', 'Feet to Fins', HOTW),
+  lesson('favors', 'Favors', 'Return the Favor', 'Mind of Menace', DARK, false)];
+const MAJOR_LESSONS = [lesson('bargains', 'Bargains', 'Over the Coals', 'Subconscious Suggestion', DARK), lesson('death', 'Death', 'Curse of Death', 'Raise Dead'), lesson('renewal', 'Renewal', 'Restorative Moment', 'Field of Life')];
 const lessonPick = (options: PickOption[]): PickDef[] => [{ key: 'lesson', label: 'Lesson', pick: { kind: 'list', options } }];
 /** Lesson of the Elements: the familiar learns one of these. */
 export const ELEMENT_LESSON_SPELL: PickDef = { key: 'learns', label: 'Spell your familiar learns',
@@ -140,6 +154,22 @@ const animal = (id: string, name: string, attacks: [string, string, string[]][])
   id, name, note: attacks.map(([n, d]) => `${n} ${d}`).join(', '),
   strikes: attacks.map(([n, d, t]) => ({ name: n, damage: d, traits: [...t, 'Unarmed'], rage: true })),
 });
+/** Animal instincts from Howl of the Wild. The spider's web isn't an attack here: it deals no damage. */
+const HOWL_ANIMALS = [
+  animal('ankylosaurus', 'Ankylosaurus', [['Tail', '1d10 B', ['Razing']]]),
+  animal('ant', 'Ant', [['Mandibles', '1d10 P', ['Grapple']]]),
+  animal('bat', 'Bat', [['Fangs', '1d10 P', []], ['Wings', '1d4 P', ['Parry']]]),
+  animal('bird', 'Bird', [['Beak', '1d10 P', []], ['Talon', '1d6 S', ['Agile']]]),
+  animal('brontosaurus', 'Brontosaurus', [['Tail', '1d10 B', ['Trip']]]),
+  animal('crab', 'Crab', [['Big claw', '1d10 B', ['Razing']], ['Claw', '1d4 S', ['Parry']]]),
+  animal('crocodile', 'Crocodile', [['Jaws', '1d10 P', []], ['Tail', '1d6 B', ['Agile']]]),
+  animal('orca', 'Orca', [['Jaws', '1d8 P', ['Forceful']]]),
+  animal('scorpion', 'Scorpion', [['Stinger', '1d6 P', ['Reach', 'Venomous']], ['Pincer', '1d4 S', ['Parry']]]),
+  animal('seal', 'Seal', [['Jaws', '1d10 P', ['Grapple']]]),
+  { ...animal('spider', 'Spider', [['Fangs', '1d8 P', ['Grapple', 'Venomous']]]), note: 'Fangs 1d8 P, and a web that slows (range 15 feet)' },
+  animal('tyrannosaurus', 'Tyrannosaurus', [['Jaws', '1d8 P', ['Deadly d12']], ['Tail', '1d6 B', ['Agile']]]),
+  animal('wasp', 'Wasp', [['Stinger', '1d4 P', ['Backstabber', 'Deadly d8', 'Venomous']]]),
+];
 const dragon = (id: string, name: string, tradition: string, type: string): PickOption =>
   ({ id, name, note: `${tradition}, ${type} breath`, damageType: type.toLowerCase() });
 
@@ -157,6 +187,8 @@ export const APPRENTICE_SOLAR_TRAITS = SOLAR_TRAITS.filter((t) => !t.note);
 const domainPick = (label = 'Domain'): PickDef => ({ key: 'domain', label, pick: { kind: 'deity', what: 'domain' } });
 
 export const SUBCLASS_PICKS: Record<string, PickDef[]> = {
+  ...INNOVATION_PICKS,
+  'way-pistolero': [{ key: 'skill', label: 'Trained skill', pick: { kind: 'skill', trains: true, only: ['Deception', 'Intimidation'] } }],
   // Cloistered clerics get Domain Initiate as part of the doctrine.
   'doctrine-cloistered-cleric': [domainPick('Domain Initiate: domain')],
   'instinct-animal': [{ key: 'animal', label: 'Animal', pick: { kind: 'list', options: [
@@ -169,6 +201,7 @@ export const SUBCLASS_PICKS: Record<string, PickDef[]> = {
     animal('shark', 'Shark', [['Jaws', '1d10 P', ['Grapple']]]),
     animal('snake', 'Snake', [['Fangs', '1d10 P', ['Grapple']]]),
     animal('wolf', 'Wolf', [['Jaws', '1d10 P', ['Trip']]]),
+    ...HOWL_ANIMALS.map((o) => ({ ...o, source: 'howl-of-the-wild' })),
   ] } }],
   'instinct-dragon': [{ key: 'dragon', label: 'Dragon type', pick: { kind: 'list', options: [
     dragon('adamantine', 'Adamantine', 'Primal', 'Bludgeoning'), dragon('conspirator', 'Conspirator', 'Occult', 'Poison'),
@@ -176,6 +209,9 @@ export const SUBCLASS_PICKS: Record<string, PickDef[]> = {
     dragon('fortune', 'Fortune', 'Arcane', 'Force'), dragon('horned', 'Horned', 'Primal', 'Poison'),
     dragon('mirage', 'Mirage', 'Arcane', 'Mental'), dragon('omen', 'Omen', 'Occult', 'Mental'),
   ] } }],
+  'instinct-elemental': [{ key: 'rage-element', label: 'Element and Rage damage', pick: { kind: 'list', options:
+    ([['Air', 'Electricity', 'Slashing'], ['Earth', 'Bludgeoning', 'Piercing'], ['Fire', 'Fire'], ['Metal', 'Piercing', 'Slashing'], ['Water', 'Bludgeoning', 'Cold'], ['Wood', 'Bludgeoning', 'Piercing']])
+      .flatMap(([element, ...types]) => types.map((t) => ({ id: `${element}-${t}`.toLowerCase(), name: `${element}, ${t.toLowerCase()}`, damageType: t.toLowerCase() }))) } }],
   'instinct-giant': [{ key: 'resist', label: 'Raging resistance (9th level)', level: 9, pick: { kind: 'list', options: [
     { id: 'cold', name: 'Cold', note: 'and bludgeoning' }, { id: 'electricity', name: 'Electricity', note: 'and bludgeoning' }, { id: 'fire', name: 'Fire', note: 'and bludgeoning' }] } }],
   'instinct-superstition': [{ key: 'traditions', label: 'Raging resistance traditions (9th level)', level: 9, pick: { kind: 'list', options: [
@@ -208,6 +244,7 @@ const waterLife: PickDef = { key: 'water', label: 'Life in water', pick: { kind:
 export const ANCESTRY_PICKS: Record<string, PickDef[]> = {
   'awakened-animal': [{ key: 'size', label: 'Size', pick: { kind: 'list', options: ([['Tiny', 6], ['Small', 6], ['Medium', 8], ['Large', 10]] as [Size, number][])
     .map(([size, hp]) => ({ id: size.toLowerCase(), name: size, note: `${hp} Hit Points`, size, hp })) } }],
+  automaton: [{ key: 'size', label: 'Size', pick: { kind: 'list', options: (['Medium', 'Small'] as Size[]).map((size) => ({ id: size.toLowerCase(), name: size, size, hp: 8 })) } }],
   surki: [{ key: 'magiphage', label: 'Magic you fed on as a larva (Magiphage)', pick: { kind: 'list', options: ['Arcane', 'Divine', 'Occult', 'Primal'].map((t) => ({ id: t, name: t })) } }],
 };
 
@@ -223,7 +260,8 @@ export const HERITAGE_PICKS: Record<string, PickDef[]> = {
   'climbing-animal': [animalAttack()], 'flying-animal': [animalAttack()], 'running-animal': [animalAttack()], 'swimming-animal': [waterLife, animalAttack()],
   'mottle-coat-centaur': [{ key: 'terrain', label: 'Terrain', pick: { kind: 'list', options:
     ['Arctic', 'Desert', 'Forest', 'Mountain', 'Plains', 'Swamp'].map((t) => ({ id: t.toLowerCase(), name: t, note: '+1 to Hide, Sneak and Feint there' })) } }],
-  'spellhorn-kobold': cantrip(['Arcane'], 'Arcane cantrip'),
+  'spellhorn-kobold': cantrip(['Arcane'], 'Arcane cantrip'), 'mage-automaton': cantrip(['Arcane'], 'Arcane cantrip'), 'plane-hopper-jotunborn': cantrip(['Occult'], 'Occult cantrip'),
+  'sage-jotunborn': [additionalLore()],
   'sf-damaya-lashunta': [additionalLore()],
   'sf-urbanite-human': [{ key: 'lore', label: 'Lore of a city', pick: { kind: 'lore', example: 'e.g. Absalom Station' } }],
   'sf-stellar-nomad-kasatha': [{ key: 'lore', label: "Today's Lore", optional: true, pick: { kind: 'lore', temporary: true, example: 'e.g. Vesk' } }],
@@ -266,6 +304,34 @@ const resistPick = (types: (string | [string, string])[], label = 'Resistance to
 
 /** Choices inside feats, by feat name (Pathfinder and Starfinder feats with the same name share them). */
 export const FEAT_PICKS: Record<string, PickDef[]> = {
+  // War of Immortals and Battlecry!
+  'Additional Ikon': [IKON_PICK],
+  'Energized Spark': [{ key: 'spark', label: 'Trait', pick: { kind: 'list', options: energizedSpark(['Air', 'Cold', 'Earth', 'Electricity', 'Fire', 'Metal', 'Poison', 'Sonic', 'Vitality', 'Void', 'Water', 'Wood']) } }],
+  'Methodical Magic': [1, 2].map((n) => dailyFrom(`spell-${n}`, `${n === 1 ? 'First' : 'Second'} spell`, 'Divine', ['Calm', 'Dispel Magic', 'Lock', 'Mending', 'Shape Wood', 'Translate'], 2)),
+  "Officer's Education": [{ key: 'to-expert', label: 'Skill from trained to expert', pick: { kind: 'skill', need: 'trained' } },
+    { key: 'feat', label: 'General feat', pick: { kind: 'feat', type: 'general', level: 'slot' } }, { key: 'language', label: 'Language', pick: { kind: 'text', placeholder: "a common language you don't know" } }],
+  'Planar Resilience': [resistPick(['Cold', 'Fire'], "Today's resistance")],
+  // Rage of Elements
+  'Elemental Evolution': [{ key: 'evolution', label: 'Second Rage damage type', pick: { kind: 'list', options: [
+    ...([['Cold', 'air or fire'], ['Poison', 'earth or wood'], ['Electricity', 'metal'], ['Acid', 'water']]).map(([t, note]) => ({ id: t.toLowerCase(), name: t, note })),
+    ...['Bludgeoning', 'Piercing', 'Slashing'].map((t) => ({ id: t.toLowerCase(), name: t, note: 'if your element offered it' }))] } }],
+  // Dark Archive
+  'Progenitor Lore': [{ key: 'lore', label: 'Lore of the ancestry', pick: { kind: 'lore', example: 'e.g. Elf Lore, if your progenitor is an elf' } }],
+  'Echo of the Fallen': [{ key: 'text', label: 'Weapon and skill', pick: { kind: 'text', placeholder: 'chosen with your GM' } }],
+  "Thaumaturge's Demesne": [{ key: 'text', label: 'Demesne', optional: true, pick: { kind: 'text', placeholder: 'up to 2,000 square feet' } }],
+  'Dream Magic': [dailyFrom('spell', 'Spell', 'Occult', ['Dream Message', 'Sleep'], 4)],
+  // Guns & Gears
+  'Automaton Armament': [{ key: 'attack', label: 'Armament', pick: { kind: 'list', options: [
+    { id: 'claw', name: 'Claw', note: '1d4 slashing, agile and finesse', strikes: [{ name: 'Claw', damage: '1d4 S', traits: ['Agile', 'Finesse', 'Unarmed'] }] },
+    { id: 'pincer', name: 'Pincer', note: '1d6 piercing, grapple', strikes: [{ name: 'Pincer', damage: '1d6 P', traits: ['Grapple', 'Unarmed'] }] }] } }],
+  'Dongun Education': ['first', 'second'].map((n) => ({ key: n, label: `${n === 'first' ? 'First' : 'Second'} Lore`, pick: { kind: 'list', distinct: 'lore',
+    options: ['Engineering', 'Explosive', 'Firearm'].map((x) => ({ id: x.toLowerCase(), name: `${x} Lore`, lore: `${x} Lore`, loreIncreases: [2, 7, 15] })) } })),
+  'Magical Resistance': [resistPick(['Cold', 'Electricity', 'Sonic'])],
+  'Core Attunement': [dailySpell('spell-1', '1st-rank spell', ['Arcane'], 1), { key: 'spell-2', label: '1st- or 2nd-rank spell', pick: { kind: 'spell', traditions: ['Arcane'], ranks: [1, 2], perDay: 1, innate: true } }],
+  'Boost Modulation': [1, 2].map((n) => ({ key: `boost-${n}`, label: `${n === 1 ? 'First' : 'Second'} extra offensive boost`,
+    pick: { kind: 'list', distinct: 'boost', options: BOOST_TYPES.map((t) => ({ id: t.toLowerCase(), name: t })) } })),
+  'Dual-Form Weapon': [{ key: 'text', label: 'Second form', pick: { kind: 'text', placeholder: 'a level 0 weapon' } }],
+  "Shooter's Camouflage": [{ key: 'terrain', label: 'Terrain', pick: { kind: 'list', options: [{ id: 'natural', name: 'Natural' }, { id: 'urban', name: 'Urban' }] } }],
   'Multitalented': [{ key: 'feat', label: 'Multiclass dedication feat', pick: { kind: 'feat', type: 'class', level: 2, dedication: 'multiclass' } }],
   'Nephilim Resistance': [resistPick(['Acid', 'Cold', 'Electricity', 'Fire', 'Sonic'])],
   // Set by the dragon; an adamantine dragon's bludgeoning lets you pick an energy type instead.

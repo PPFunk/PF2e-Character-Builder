@@ -17,7 +17,9 @@ export function getDeity(c: Choices): DeityDef | undefined {
 }
 
 /** Classes that must worship a deity. */
-export const needsDeity = (c: Choices) => ['cleric', 'champion'].includes(apprenticeOf(c)?.id ?? c.classId ?? '');
+export const needsDeity = (c: Choices) => ['cleric', 'champion'].includes(apprenticeOf(c)?.id ?? c.classId ?? '') || isAvenger(c);
+/** The avenger racket uses the deity's skill and favored weapon. */
+export const isAvenger = (c: Choices) => c.classId === 'rogue' && c.subclass?.racket === 'racket-avenger';
 
 /** Backgrounds built around a deity: the deity's skill and attributes. */
 export const DEITY_BACKGROUNDS = ['raised-by-belief', 'sf-raised-by-belief', 'sf-disciple'];

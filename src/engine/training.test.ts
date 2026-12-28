@@ -109,6 +109,8 @@ describe('training tables', () => {
       const text = f.text.replace(/’/g, "'");
       const picks = [...(FEAT_PICKS[f.name] ?? []), ...(SF_FEAT_PICKS[f.name] ?? [])];
       const rules = JSON.stringify([TRAINS[f.name], FEAT_TRAINS[f.name], SKILL_RANKS[f.name], picks]);
+      // A bloodrager's skill follows the tradition picked with the dedication, and the GM names a different Lore every morning for Pact of Eldritch Eyes.
+      if (['Bloodrager Dedication', 'Pact of Eldritch Eyes'].includes(f.name)) continue;
       // "You gain the trained proficiency rank in X and Y.", "You are trained in X."
       for (const m of text.matchAll(/(?:^|[.\n] ?|\band )(?:Thanks to your extra devotion, )?you (?:gain the trained proficiency(?: rank)? in|(?:are|become) trained in|'re trained in) ((?:(?!, and you)[^.;])*)/gi)) {
         for (const s of SKILLS) if (new RegExp(`\\b${s}\\b`).test(m[1]) && !rules.includes(`"${s}"`)) wrong.push(`${f.name}: ${s}`);

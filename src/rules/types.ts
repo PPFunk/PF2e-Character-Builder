@@ -41,7 +41,7 @@ export type Rarity = 'common' | 'uncommon' | 'rare';
 export type Size = 'Tiny' | 'Small' | 'Medium' | 'Large';
 
 /** An unarmed attack an ancestry, heritage or feat gives. In the brawling group unless it says otherwise. */
-export interface UnarmedAttack { name: string; damage: string; traits: string[]; group?: string }
+export interface UnarmedAttack { name: string; damage: string; traits: string[]; group?: string; /** A ranged one, with its range in feet. */ ranged?: boolean; range?: number }
 
 export interface Heritage {
   id: string;
@@ -209,4 +209,5 @@ export interface ItemDef {
   // armor and shields
   ac?: number; dexCap?: number; checkPenalty?: number; speedPenalty?: number; strength?: number; hardness?: number; hp?: number;
   source?: string;
+  /** Other books that print the same item. */ also?: string[];
 }

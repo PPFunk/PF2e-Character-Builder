@@ -28,15 +28,18 @@ SF_SITE = "https://2e.aonsrd.com"
 # (index, book on Archives of Nethys, book id in rules/sources.ts, books whose entries to skip)
 BOOKS = [("aon", "Player Core", "player-core", []), ("aon", "Player Core 2", "player-core-2", ["Player Core"]),
          ("aonsf", "Player Core", "sf-player-core", []),
-         ("aon", "Howl of the Wild", "howl-of-the-wild", A.CORE), ("aon", "Treasure Vault (Remastered)", "treasure-vault", A.CORE)]
+         ("aon", "Howl of the Wild", "howl-of-the-wild", A.CORE), ("aon", "Treasure Vault (Remastered)", "treasure-vault", A.CORE),
+         ("aon", "War of Immortals", "war-of-immortals", A.CORE), ("aon", "Battlecry!", "battlecry", A.CORE), ("aon", "Rage of Elements", "rage-of-elements", A.CORE),
+         ("aon", "Dark Archive (Remastered)", "dark-archive", A.CORE), ("aon", "Guns & Gears (Remastered)", "guns-and-gears", A.CORE)]
 # GM Core only adds equipment. What Player Core 2 also prints comes from there, and is listed in alsoInGmCore.
 GM_CORE = ("aon", "GM Core", "gm-core", ["Player Core", "Player Core 2"])
 # Sections that are split up in the app: Archives of Nethys files them under one name.
 SPLIT_SECTIONS = ("Alchemical Items", "Consumables", "Upgrades", "Runes")
 # Books where an item can have a second, older page.
-ONE_PAGE = ("howl-of-the-wild", "treasure-vault")
-SHOP_FILES = [f"src/rules/{b}-items.ts" for b in ("pf2e", "pf2e-pc2", "sf2e", "pf2e-hotw", "pf2e-tv")]
-FEAT_FILES = [f"src/rules/{b}-feats.ts" for b in ("pf2e", "pf2e-pc2", "sf2e", "pf2e-hotw", "pf2e-tv")]
+ONE_PAGE = ("howl-of-the-wild", "treasure-vault", "war-of-immortals", "battlecry", "rage-of-elements", "dark-archive", "guns-and-gears")
+FILES = ("pf2e", "sf2e", *(f"pf2e-{key}" for key in A.BOOKS))
+SHOP_FILES = [f"src/rules/{b}-items.ts" for b in FILES]
+FEAT_FILES = [f"src/rules/{b}-feats.ts" for b in FILES]
 
 
 def search(index, book, skip, category):
@@ -70,7 +73,7 @@ def text(md):
     md = re.sub(r"<li[^>]*>", "\n• ", md)
     md = re.sub(r"</li>|<br\s*/?>", "\n", md)
     md = re.sub(r"\[([^\[\]]+)\]\([^)]*\)", r"\1", md)
-    md = re.sub(r"<[^>]+>", " ", md).replace("_", "")
+    md = html.unescape(re.sub(r"<[^>]+>", " ", md)).replace("_", "").replace("%%> ", "")
     lines = [re.sub(r" ([.,;)])", r"\1", " ".join(line.split())) for line in md.split("\n")]
     return "\n".join(line for line in lines if line and line not in ("---", "•", "##") and not line.startswith("**PFS Note**"))
 
@@ -127,7 +130,7 @@ def archetypes(index, books, app_feats):
         for i in re.findall(r'<document[^>]*id="([^"]+)"', s["markdown"]):
             f = feats.get(i)
             book = next((names[b] for b in names if f and b in f["source"]), None)
-            if not book or f.get("exclude_from_search"):  # another book, or an older printing listed beside the newer one
+            if not book or f["category"] != "feat" or f.get("exclude_from_search"):  # another book, or an older printing listed beside the newer one
                 continue
             link = (SF_SITE if sf else "") + f["url"]
             if link not in app_feats:
@@ -138,7 +141,7 @@ def archetypes(index, books, app_feats):
         e, _ = entry(s, source, {})
         top = re.sub(r'<title\s+level="1".*?</title>|<traits>.*?</traits>|<document[^>]*/>', "", s["markdown"], flags=re.S)
         top = re.sub(r'<title level="3">Additional Feats</title>.*?\(/[^)]*\)\.?', "", top, flags=re.S)
-        e.update({"text": text(drop_labels(top, "Source")), "multiclass": "Multiclass" in (s.get("archetype_category") or []),
+        e.update({"text": text(drop_labels(top, "Source")), "multiclass": s.get("archetype_category") == ["Multiclass"],  # not the ones for a single class (Avenger, Spellshot...)
                   "prerequisites": A.clean(s.get("prerequisite") or ""), "feats": sorted(list_, key=lambda x: x["level"])})
         found.append(e)
     return found, list(new.values())
@@ -224,6 +227,8 @@ def main():
             title = re.search(r'<title\s+level="1"[^>]*>\s*\[?(.*?)(?:\]\([^)]*\))?\s*</title>', head["markdown"], re.S)
             e, parts = entry(head, source, actions)
             e["name"] = A.clean(title.group(1)) if title else head["name"]
+            if link == "/Equipment.aspx?ID=407":  # GM Core has the page called just Aeon Stone
+                e["name"] = "Aeon Stone (Elemental Planes)"
             children = {c["name"]: c for c in group if c.get("item_parent_id")}
             if len(parts) > 1 and head.get("price") and "**Price**" not in "".join(parts[1:]):  # headings inside one item, not versions of it
                 e["text"] += "\n" + text(drop_labels(re.sub(r"<traits>.*?</traits>", "", "".join(parts[1:]), flags=re.S), "Source", "Price", "Bulk", "Hands"))
@@ -231,6 +236,8 @@ def main():
             versions = []
             for t, block in zip(parts[1::2], parts[2::2]):
                 name = A.clean(t)
+                if link == "/Equipment.aspx?ID=407" and "Western Star" in name:  # on GM Core's page too
+                    continue
                 c = children.get(name, {})
                 raw = re.search(r"\*\*Price\*\*\s*([^\n]+)", block)
                 level = re.search(r'right="Item (\d+)', t)
@@ -288,7 +295,7 @@ def main():
     print(len(items), "items,", len(sections), "gear sections,", len(rituals), "rituals,", len(lore), "ancestries,", len(arch), "archetypes with", len(arch_feats), "new feats,", len(skills), "skills,", len(conditions), "conditions", file=sys.stderr)
     with open(OUT, "w", encoding="utf-8") as f:
         f.write("// GENERATED by scripts/import_library.py from Archives of Nethys (Pathfinder Player Core, Player Core 2, GM Core,\n"
-                "// Howl of the Wild and Treasure Vault, and Starfinder Player Core). Text is used under the ORC License. Do not edit by hand.\n"
+                "// Howl of the Wild, Treasure Vault, War of Immortals, Battlecry!, Rage of Elements, Dark Archive and Guns & Gears, and Starfinder Player Core). Text is used under the ORC License. Do not edit by hand.\n"
                 "import type { DomainDef } from './deities';\nimport type { Archetype, LibraryEntry, LibraryItem } from './library';\nimport type { FeatDef } from './types';\n\n")
         for name, kind, value in [("libraryItems", "LibraryItem[]", items), ("gearSections", "Record<string, string>", sections), ("alsoInGmCore", "string[]", also),
                                   ("rituals", "(LibraryEntry & { summary: string })[]", rituals),

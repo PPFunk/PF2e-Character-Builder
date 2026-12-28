@@ -18,6 +18,11 @@ Pathfinder and Starfinder are registered trademarks of Paizo Inc.
 - Pathfinder Player Core 2 © 2024, Paizo Inc.
 - Pathfinder Howl of the Wild © 2024, Paizo Inc.
 - Pathfinder Treasure Vault (Remastered) © 2025, Paizo Inc.
+- Pathfinder Rage of Elements © 2023, Paizo Inc.
+- Pathfinder War of Immortals © 2024, Paizo Inc.
+- Pathfinder Battlecry! © 2025, Paizo Inc.
+- Pathfinder Dark Archive (Remastered) © 2026, Paizo Inc.
+- Pathfinder Guns & Gears (Remastered) © 2025, Paizo Inc.
 - Pathfinder GM Core © 2023, Paizo Inc. (magic items; starting wealth for characters above 1st level and encounter XP budgets, in both games; GM screen).
 - Pathfinder Monster Core © 2024, Paizo Inc. (creatures in the encounter builder).
 - Starfinder Player Core © 2025, Paizo Inc.
@@ -33,7 +38,7 @@ If you use our Licensed Material in your own published works, please credit us a
 
 ## Icons
 
-Icons made by Carl Olsen, Caro Asercion, Cathelineau, DarkZaitzev, Delapouite, John Colburn, Lorc, Sbed and Skoll, from [game-icons.net](https://game-icons.net), used under the [Creative Commons Attribution 3.0 license (CC BY 3.0)](https://creativecommons.org/licenses/by/3.0/). The icons were recolored to match the app.
+Icons made by Andy Meneely, Carl Olsen, Caro Asercion, Cathelineau, DarkZaitzev, Delapouite, John Colburn, Lorc, Quoting, Sbed and Skoll, from [game-icons.net](https://game-icons.net), used under the [Creative Commons Attribution 3.0 license (CC BY 3.0)](https://creativecommons.org/licenses/by/3.0/). The icons were recolored to match the app.
 
 They are imported by `scripts/import_icons.py`, which also updates the artists shown in the app. The app's home screen icon, dice and small buttons (arrows, cloud, lock) are the app's own drawings.
 

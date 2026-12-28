@@ -6,8 +6,10 @@ import { activeSystem, bookOn } from '../rules/sources';
 import { featsAt, getClass, getSubclasses } from './character';
 import { extraSpells, masteredSpells, pickFocusSpells, pickRepertoireSpells } from './picks';
 import { deityClericSpells, deityFocusSpells, fontOptions, getDeity } from './deity';
-import { archetypeFocusSpells, castings, firstFocusSpell, fromArchetype } from './archetypes';
+import { archetypeFocusSpells, castings, firstFocusSpell, fromArchetype, pickedPsiCantrips } from './archetypes';
 import { CASTING } from '../rules/archetypes';
+import { psiCantrips } from '../rules/subclasses';
+import { attunedApparitions, vesselSpells } from './apparitions';
 import type { Choices } from './character';
 
 const BY_ID = new Map(allSpellPrintings.map((s) => [s.id, s]));
@@ -48,7 +50,7 @@ export interface Caster {
   focusOnly?: boolean;
 }
 
-const SPONTANEOUS = ['bard', 'sorcerer', 'oracle', 'mystic', 'witchwarper'];
+const SPONTANEOUS = ['bard', 'sorcerer', 'oracle', 'mystic', 'witchwarper', 'psychic'];
 /** Sorcerers and oracles get 3 slots when a rank opens and 4 after; other casters 2 then 3. */
 const BIG_SLOTS = ['sorcerer', 'oracle', 'mystic', 'witchwarper'];
 /** Classes whose subclass hands out the first spell of each rank, so they pick one fewer (sorcerer gifts, mystic connection, witchwarper paradox). */
@@ -68,7 +70,13 @@ export function slotsOfRank(rank: number, level: number, big = false): number {
   const opens = rank * 2 - 1;
   return level < opens ? 0 : (level === opens ? 2 : 3) + (big ? 1 : 0);
 }
-const slotsFor = (classId: string, rank: number, level: number) => slotsOfRank(rank, level, BIG_SLOTS.includes(classId));
+/** Psychics get 1 slot when a rank opens and 2 after. Animists do too, for the spells they prepare, but not at 10th rank. */
+const SMALL_SLOTS = ['psychic', 'animist'];
+const slotsFor = (classId: string, rank: number, level: number) =>
+  (!SMALL_SLOTS.includes(classId) ? slotsOfRank(rank, level, BIG_SLOTS.includes(classId))
+    : rank === 10 ? (classId === 'psychic' && level >= 19 ? 1 : 0) : Math.max(0, slotsOfRank(rank, level) - 1));
+/** How many cantrips a class picks; psychics also get their psi cantrips, animists their apparitions' ones. */
+const CANTRIPS: Record<string, number> = { psychic: 3, animist: 2 };
 /** Spells a subclass adds to the repertoire for free (sorcerer gifts, oracle granted spells), by rank. */
 const giftsOf = (c: Choices) => Object.assign({}, ...getSubclasses(c).map((o) => o.gifts ?? {})) as Record<number, string>;
 export const highestRank = (level: number) => (level >= 19 ? 10 : Math.min(9, Math.ceil(level / 2)));
@@ -96,12 +104,13 @@ export function spellSlots(c: Choices, level = c.level): SpellSlot[] {
   const word = caster.spontaneous ? 'Repertoire spell' : 'Prepared spell';
   // A sorcerer's first spell of each rank (and one cantrip) is the bloodline's gift, so there is one pick fewer.
   const gifts = GIFT_CLASSES.includes(cls.id) ? giftsOf(c) : {};
-  const cantrips = GIFT_CLASSES.includes(cls.id) && gifts[0] ? 4 : 5;
+  const cantrips = GIFT_CLASSES.includes(cls.id) && gifts[0] ? 4 : CANTRIPS[cls.id] ?? 5;
   for (let i = 0; i < cantrips; i++) out.push({ key: `c-${i}`, rank: 0, kind: 'cantrip', label: caster.spontaneous ? 'Cantrip' : 'Prepared cantrip' });
   const cur = cls.id === 'wizard' ? curriculum(c) : null;
   if (cur) out.push({ key: 'c-cur', rank: 0, kind: 'curriculum', label: 'Curriculum cantrip', only: cur[0] ?? [] });
   for (let r = 1; r <= highestRank(level); r++) {
-    const picks = slotsFor(cls.id, r, level) - (gifts[r] && r <= 9 ? 1 : 0);
+    // A psychic knows two 10th-rank spells, with one slot for them.
+    const picks = cls.id === 'psychic' && r === 10 ? 2 : slotsFor(cls.id, r, level) - (gifts[r] && r <= 9 ? 1 : 0);
     for (let i = 0; i < picks; i++) out.push({ key: `${r}-${i}`, rank: r, kind: 'slot', label: word });
     if (cur && r <= 9) out.push({ key: `${r}-cur`, rank: r, kind: 'curriculum', label: 'Curriculum spell', only: Object.entries(cur).filter(([k]) => Number(k) >= 1 && Number(k) <= r).flatMap(([, v]) => v) });
   }
@@ -112,7 +121,7 @@ export function spellSlots(c: Choices, level = c.level): SpellSlot[] {
 
 /** Spell choices from spellcasting archetypes: cantrips, then one or two spells for each rank with slots. */
 export function archetypeSpellSlots(c: Choices): SpellSlot[] {
-  return castings(c).filter((x) => x.tradition).flatMap((x) => {
+  return castings(c).filter((x) => x.tradition && !x.fixed).flatMap((x) => {
     // An apprentice's cantrips use the class's own slot keys, so they are still there at level 1.
     const slot = (key: string, rank: number, label: string): SpellSlot => ({ key: x.apprentice ? key : `${x.id}/${key}`, rank, kind: rank ? 'slot' : 'cantrip', label, casting: x.id });
     return [
@@ -232,8 +241,11 @@ export function grantedSpells(c: Choices): GrantedSpell[] {
   }
   const GIFT_WORDS: Record<string, [string, string]> = {
     sorcerer: ['bloodline gift', 'bloodline spell'], oracle: ['mystery spell', 'revelation spell'],
-    mystic: ['connection spell', 'epiphany spell'], witchwarper: ['paradox spell', 'warp spell'],
+    psychic: ['granted spell', 'focus spell'], mystic: ['connection spell', 'epiphany spell'], witchwarper: ['paradox spell', 'warp spell'],
   };
+  if (cls.id === 'psychic') for (const o of subs) if (o.id.startsWith('conscious-mind-')) for (const x of psiCantrips(o.text, c.level)) add(x.name, x.why, 'You can spend a Focus Point to amp it');
+  for (const x of pickedPsiCantrips(c)) if (x.own) add(x.name, x.why, 'You can spend a Focus Point to amp it');
+  if (cls.id === 'animist') for (const x of vesselSpells(c)) add(x.name, x.why);
   const words = GIFT_WORDS[cls.id];
   if (words) {
     const top = highestRank(c.level);
@@ -322,6 +334,11 @@ export function archetypeCastingRanks(c: Choices, id: string): CastRank[] {
   if (!x) return [];
   const slots = archetypeSpellSlots(c).filter((s) => s.casting === id);
   return Object.entries(x.slots).map(([r, total]) => {
+    // Apparitions' spells are fixed, and any slot can cast the lower-rank ones too.
+    if (x.fixed) {
+      const known = Object.entries(x.fixed).filter(([k]) => Number(k) > 0 && Number(k) <= Number(r)).reverse().flatMap(([, names]) => names);
+      return { rank: Number(r), total, used: Math.min(total, c.used?.ranks[`${id}/${r}`] ?? 0), spells: known.map((n) => ({ key: `${id}-${r}-${n}`, spell: spellByName(n), used: false, curriculum: false })).filter((y) => y.spell) };
+    }
     const spells = slots.filter((s) => s.rank === Number(r)).map((s) => ({ key: s.key, spell: getSpell(c.spells[s.key]), used: !x.spontaneous && Boolean(c.used?.slots[s.key]), curriculum: false }));
     if (x.spontaneous) for (const e of extraSpells(c)) if (e.casting === id && e.spell.type === 'Spell' && e.rank === Number(r)) spells.push({ key: `extra-${e.spell.id}`, spell: e.spell, used: false, curriculum: false });
     return { rank: Number(r), total, spells, used: x.spontaneous ? Math.min(total, c.used?.ranks[`${id}/${r}`] ?? 0) : spells.filter((s) => s.used).length };
@@ -330,7 +347,11 @@ export function archetypeCastingRanks(c: Choices, id: string): CastRank[] {
 
 /** Focus spells you know (not cantrips): each adds a Focus Point, up to 3. */
 export function focusPool(c: Choices): number {
-  return Math.min(3, new Set([...grantedSpells(c), ...archetypeFocusSpells(c)].filter((g) => g.spell?.type === 'Focus').map((g) => g.name)).size);
+  // Psychics and animists have a pool of their own size, which other focus spells add to.
+  const id = getClass(c)?.id;
+  const own = id === 'psychic' ? (c.level >= 5 ? 3 : 2) : id === 'animist' && attunedApparitions(c).length ? 1 + (c.level >= 7 ? 1 : 0) + (c.level >= 15 ? 1 : 0) - vesselSpells(c).length : 0;
+  const psi = id !== 'psychic' && featsAt(c, c.level).some((f) => f.name === 'Psi Development') ? 1 : 0;
+  return Math.min(3, Math.max(psi, own + new Set([...grantedSpells(c), ...archetypeFocusSpells(c)].filter((g) => g.spell?.type === 'Focus').map((g) => g.name)).size));
 }
 
 /** Cleric divine font: extra heal or harm slots at the highest rank. */

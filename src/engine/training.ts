@@ -3,10 +3,11 @@
 import { LORES, TRAINS } from '../rules/archetypes';
 import { FEAT_LORES, FEAT_TRAINS, HERITAGE_LORES, type LoreRule, type TrainRule } from '../rules/featskills';
 import { isLorePick, picksForFeat, type PickDef } from '../rules/picks';
-import type { Rank, Skill } from '../rules/types';
+import type { Attribute, Rank, Skill } from '../rules/types';
 import { optionOf, taken, TRADITION_SKILL, type Taken } from './archetypes';
 import { backgroundLore, getHeritage, grantedFeatNames, grantedSkills, skillRanksAt, type Choices } from './character';
 import { getDeity } from './deity';
+import { remembered } from './memo';
 import { pickLores, pickValue, temporaryPicks } from './picks';
 
 export interface FeatTraining {
@@ -35,7 +36,8 @@ function namedSkills(c: Choices, x: Taken, rule: Skill | 'sub' | 'deity' | 'trad
 }
 
 /** What every feat trains, in the order they were taken, since each depends on what came before. */
-export function featTraining(c: Choices, upTo = c.level): FeatTraining[] {
+export const featTraining = (c: Choices, upTo = c.level): FeatTraining[] => trainingUpTo(c, upTo);
+const trainingUpTo = remembered((c: Choices, upTo: number): FeatTraining[] => {
   const known = new Set<Skill>([...grantedSkills(c), ...c.extraSkills]);
   return taken(c, upTo).map((x) => {
     const out: FeatTraining = { slotKey: x.slot.key, level: x.slot.level, name: x.feat.name, skills: [], defs: [], feats: [], repeats: [] };
@@ -44,7 +46,9 @@ export function featTraining(c: Choices, upTo = c.level): FeatTraining[] {
       if (full) free(key, `Skill of your choice (already trained in ${list.filter((s) => known.has(s)).join(' and ')})`);
       else out.defs.push({ key, label: 'Trained skill', pick: { kind: 'skill', trains: true, only: list } });
     };
-    rulesFor(x.feat.name).forEach((rule, i) => {
+    rulesFor(x.feat.name).forEach((r0, i) => {
+      // A pistolero's skill is one of two.
+      const rule: TrainRule = r0 === 'sub' && optionOf(c, x.slot.key, x.feat)?.id === 'way-pistolero' ? ['Deception', 'Intimidation'] : r0;
       if (rule === 'any') return free(`train-${i}`, 'Skill of your choice');
       if (Array.isArray(rule)) {
         const list = rule.flatMap((r) => (r === 'sub' ? namedSkills(c, x, r) : [r]));
@@ -68,15 +72,23 @@ export function featTraining(c: Choices, upTo = c.level): FeatTraining[] {
     }
     return out;
   });
-}
+});
 
 /** Skills trained by feats without a choice (the choices are picks). */
 export const featSkills = (c: Choices, upTo: number): Skill[] => featTraining(c, upTo).flatMap((x) => x.skills);
 
-export interface LoreSkill { name: string; rank: Rank; why: string; /** Only until the next daily preparations. */ temporary?: boolean }
+export interface LoreSkill { name: string; rank: Rank; why: string; /** Attribute it uses instead of Intelligence. */ attr?: Attribute; /** Only until the next daily preparations. */ temporary?: boolean }
 
 const loreRank = (how: LoreRule['how'], level: number, ranks: Record<Skill, Rank>): Rank =>
-  (how === 'additional' ? 1 + [3, 7, 15].filter((n) => n <= level).length : how !== 'trained' && ranks[how] >= 4 ? 2 : 1) as Rank;
+  (Array.isArray(how) ? 1 + how.filter((n) => n <= level).length : how === 'up' ? 1 : how === 'additional' ? 1 + [3, 7, 15].filter((n) => n <= level).length : how !== 'trained' && ranks[how] >= 4 ? 2 : 1) as Rank;
+
+/** Lores that get better by themselves: a commander's Warfare Lore and a thaumaturge's Esoteric Lore. */
+export const classLores = (c: Choices, level: number): LoreSkill[] => {
+  const rank = loreRank('additional', level, {} as Record<Skill, Rank>);
+  if (c.classId === 'commander') return [{ name: 'Warfare Lore', rank, why: 'the commander class' }];
+  if (c.classId === 'thaumaturge') return [{ name: 'Esoteric Lore', rank, why: 'the thaumaturge class', attr: 'cha' }];
+  return [];
+};
 
 /** Every Lore skill of the character except ones trained for a day. The same Lore from two sources counts once, at its best rank. */
 export function loreSkills(c: Choices, level = c.level, ranks = skillRanksAt(c, level)): LoreSkill[] {
@@ -89,11 +101,15 @@ export function loreSkills(c: Choices, level = c.level, ranks = skillRanksAt(c, 
   const bg = backgroundLore(c), h = getHeritage(c);
   if (bg) add({ name: bg, rank: 1, why: 'your background' });
   if (h && HERITAGE_LORES[h.id]) add({ name: HERITAGE_LORES[h.id], rank: 1, why: h.name });
+  for (const l of classLores(c, level)) add(l);
   pickLores(c, level).forEach(add);
   // Feats that come with something else count too (an enigma bard's Bardic Lore).
   for (const name of new Set([...taken(c, level).map((x) => x.feat.name), ...grantedFeatNames(c)])) {
     const rule = loreRule(name);
-    if (rule) for (const lore of rule.names) add({ name: lore, rank: loreRank(rule.how, level, ranks), why: name });
+    if (rule) for (const lore of rule.names) {
+      const known = rule.how === 'up' && out.some((x) => x.name.toLowerCase() === lore.toLowerCase());
+      add({ name: lore, rank: known ? 2 : loreRank(rule.how, level, ranks), why: name });
+    }
   }
   return out;
 }
