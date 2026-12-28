@@ -24,7 +24,14 @@ describe('equipment', () => {
     const want: Record<string, number> = { bard: 752, cleric: 170, druid: 400, fighter: 580, ranger: 370, rogue: 570, witch: 182, wizard: 260,
       alchemist: 832, barbarian: 400, champion: 870, investigator: 920, monk: 530, oracle: 552, sorcerer: 182, swashbuckler: 870 };
     // The sorcerer kit is listed at 2 gp 4 sp 2 cp; its items add up to 1 gp 8 sp 2 cp.
-    for (const [cls, kit] of Object.entries(CLASS_KITS)) if (!kit.url.startsWith('http')) expect([cls, linesPrice(kit.lines)]).toEqual([cls, want[cls]]);
+    for (const [cls, kit] of Object.entries(CLASS_KITS)) if (kit.url.startsWith('/ClassKits')) expect([cls, linesPrice(kit.lines)]).toEqual([cls, want[cls]]);
+  });
+  it("fits this app's own starter sets, with their dearest option, in 15 gp", () => {
+    for (const [cls, kit] of Object.entries(CLASS_KITS)) if (kit.url.startsWith('/Classes')) {
+      const price = linesPrice(kit.lines) + Math.max(0, ...kit.options.map((o) => linesPrice(o.lines)));
+      expect([cls, price > 0 && price <= 1500]).toEqual([cls, true]);
+      expect([...kit.lines, ...kit.options.flatMap((o) => o.lines)].filter((l) => !items.some((i) => i.name === l.name)).map((l) => l.name)).toEqual([]);
+    }
   });
   it('fits each Starfinder starter set, with its dearest option, in 150 credits', () => {
     setActiveSystem('sf2e');

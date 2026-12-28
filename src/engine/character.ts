@@ -436,7 +436,8 @@ export function skillRanksAt(c: Choices, level: number): Record<Skill, Rank> {
   const ranks = Object.fromEntries(SKILLS.map((s) => [s, trained.has(s) ? 1 : 0])) as Record<Skill, Rank>;
   const cls = getClass(c);
   if (!cls) return ranks;
-  const raised = archetypeSkillRanks(c, level);
+  // An inventor's Overdrive makes them better at Crafting.
+  const raised = [...archetypeSkillRanks(c, level), ...(cls.id === 'inventor' ? [[3, 2], [7, 3], [15, 4]].map(([L, rank]) => ({ level: L, skill: 'Crafting' as Skill, rank: rank as Rank })) : [])];
   const increases = skillIncreaseLevels(cls.id);
   for (let L = 1; L <= level; L++) {
     // Archetype feats that make you an expert or better come before that level's skill increase.

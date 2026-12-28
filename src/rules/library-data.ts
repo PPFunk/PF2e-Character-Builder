@@ -21581,13 +21581,6 @@ export const libraryItems: LibraryItem[] = [
 "text": "**Usage** worn\n**Access** Member of the Pathfinder Society.\nWhen you invest this aeon stone, it slowly starts healing your wounds, restoring 1 HP every minute.\nThe resonant power grants you resistance 1 to negative damage."
 },
 {
-"name": "Aeon Stone (Western Star)",
-"level": 6,
-"price": 0,
-"bulk": 0,
-"text": "**Usage** worn\n**Access** Member of the Pathfinder Society.\nThis aeon stone must be activated to provide a benefit.\n**Activate** [[Two Actions]] envision, Interact; **Effect** You activate the aeon stone to gain the effects of a 1st-level illusory disguise.\nThe resonant power allows you to render all of your aeon stones and your wayfinder invisible whenever you use the activation to gain the effects of illusory disguise."
-},
-{
 "name": "Aeon Stone (Clear Quartz Octagon)",
 "level": 4,
 "price": 0,

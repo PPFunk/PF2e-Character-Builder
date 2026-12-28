@@ -110,8 +110,8 @@ describe('player tools library', () => {
       expect(all.filter((a) => a.multiclass).map((a) => a.name)).toEqual(classesOf(s).map((c) => c.name));
       for (const a of all) {
         expect(a.feats.length, a.name).toBeGreaterThan(2);
-        // The two archetype artifacts of Treasure Vault start with the item, not a dedication.
-        if (!['Gelid Shard', 'Ursine Avenger Hood'].includes(a.name)) expect(a.feats[0].name).toBe(`${a.name} Dedication`);
+        // The two archetype artifacts of Treasure Vault start with the item, not a dedication, and mythic destinies have none.
+        if (!['Gelid Shard', 'Ursine Avenger Hood'].includes(a.name) && !a.feats[0].traits.includes('Mythic')) expect(a.feats.map((f) => f.name)).toContain(a.name === 'Seneschal' ? 'Seneschal Witch Dedication' : `${a.name} Dedication`);
         for (const f of a.feats) expect(f.id, a.name).toBeTruthy();
       }
     }

@@ -6,6 +6,10 @@ import type { ItemDef } from './types';
 
 /** The numbers of magic armor, shields and weapons, which their pages only give in the text ("a +1 resilient breastplate"). */
 interface Special { base: string; /** Bonus to attack rolls or AC. */ potency?: number; /** Weapon damage dice (striking runes). */ dice?: number; /** Bonus to saves (resilient runes). */ resilient?: number; /** Damage its property runes add. */ extra?: string[]; change?: Partial<ItemDef> }
+/** A firearm that isn't based on another weapon: its own numbers, from its text. */
+const gun = (potency: number, dice: number, damage: string, range: number, reload: string, category: string, traits: string[], hands: string, extra?: string[]): Special => ({ base: 'Flintlock Musket', potency, dice, extra,
+  change: { damage: `${dice}d${damage}`, range, reload, category, hands, base: undefined, traits, ammunition: undefined } });
+
 const SPECIAL: Record<string, Special> = {
   Dragonplate: { base: 'Full Plate', potency: 2, resilient: 2 },
   'Ghoul Hide': { base: 'Hide Armor', potency: 1 },
@@ -24,6 +28,17 @@ const SPECIAL: Record<string, Special> = {
   "Infiltrator's Accessory": { base: 'Sword Cane', potency: 1, dice: 2 },
   'Spellguard Blade': { base: 'Main-gauche', potency: 1, dice: 2 },
   'Spiritsight Crossbow': { base: 'Crossbow', potency: 1, dice: 2 },
+  // Guns
+  'Breath Blaster': { base: 'Blunderbuss', potency: 1, dice: 2 },
+  'Growth Gun': { base: 'Hand Cannon', potency: 1, dice: 2 },
+  'Petrification Cannon': { base: 'Double-Barreled Musket', potency: 2, dice: 3 },
+  'Screech Shooter': { base: 'Harmona Gun', potency: 1, dice: 2, change: { damage: '2d10 sonic' } },
+  'Drake Rifle': gun(1, 1, "10 drake's type", 150, '1', 'Martial', ['Magical'], '2'),
+  'Spider Gun': gun(1, 2, '10 poison', 30, '1', 'Martial', ['Magical'], '2'),
+  'Spike Launcher': gun(1, 2, '8 P', 120, '2', 'Martial', ['Backstabber', 'Fatal Aim d12', 'Kickback', 'Magical'], '1'),
+  'Tentacle Cannon': gun(1, 2, '8 P', 30, '2', 'Martial', ['Capacity 5', 'Concussive', 'Fatal d12', 'Magical'], '2'),
+  'Rowan Rifle': gun(2, 3, '8 fire', 300, '0', 'Advanced', ['Backstabber', 'Concussive', 'Fatal d12', 'Magical'], '2'),
+  "Kaldemash's Lament": gun(3, 4, '6 force', 90, '0', 'Advanced', ['Concealable', 'Concussive', 'Fatal d10', 'Magical'], '1'),
   // GM Core
   'Bloodletting Kukri': { base: 'Kukri', potency: 1, dice: 2 },
   'Caterwaul Sling': { base: 'Sling', potency: 1, dice: 2 },
@@ -68,12 +83,13 @@ function shieldStats(i: LibraryItem, version?: { name: string; text?: string }):
 /** Damage dice of runes named in words, for magic weapons that come with them ("+1 striking shock light mace"). */
 const RUNE_WORDS: Record<string, string> = { corrosive: '1d6 acid', flaming: '1d6 fire', frost: '1d6 cold', shock: '1d6 electricity', thundering: '1d6 sonic', wounding: '1d6 persistent bleed' };
 
-/** Later books name what a magic weapon or armor is made from, and say its runes in the first sentence about it, for each version or for all of them. */
+/** Later books name what a magic weapon or armor is made from, and say its runes in the first sentence about it, for each version or for all of them.
+ *  Armor without runes is its base armor with something extra. */
 function runesInWords(i: LibraryItem, version?: { name: string; text?: string }): Special | undefined {
   const base = i.text.match(/\*\*Base (?:Weapon|Armor)\*\* (.+)/)?.[1];
   if (!base) return undefined;
   const words = [version?.text, i.text].map((t) => t?.match(/\+([1-4]) (?!status|circumstance|item|weapon)([^.,(]+)/)).find(Boolean);
-  if (!words) return undefined;
+  if (!words) return i.text.includes('**Base Armor**') ? { base } : undefined;
   const grade = (rune: string) => { const m = words[2].match(new RegExp(`(?:(major|greater) )?${rune}\\b`)); return !m ? 0 : m[1] === 'major' ? 3 : m[1] === 'greater' ? 2 : 1; };
   const extra = words[2].split(' ').map((w) => RUNE_WORDS[w]).filter(Boolean);
   return { base, potency: Number(words[1]), dice: 1 + grade('striking'), resilient: grade('resilient') || undefined, ...(extra.length && { extra }) };
@@ -81,7 +97,8 @@ function runesInWords(i: LibraryItem, version?: { name: string; text?: string })
 
 function withStats(item: ItemDef, book: ItemDef[], found?: Special): ItemDef {
   const s = found ?? (item.source?.startsWith('sf-') ? undefined : SPECIAL[item.name]);
-  const plain = s && book.find((i) => i.name === s.base && !i.source?.startsWith('sf-'));
+  // A combination weapon counts as its melee form.
+  const plain = s && [s.base, `${s.base} (Melee)`].map((name) => book.find((i) => i.name === name && !i.source?.startsWith('sf-'))).find(Boolean);
   if (!s || !plain) return item;
   return {
     ...plain, ...item, kind: plain.kind, base: plain.name, traits: [...new Set([...plain.traits, ...item.traits])],

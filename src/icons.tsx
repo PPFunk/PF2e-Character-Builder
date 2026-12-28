@@ -4,6 +4,8 @@ import { ICON_ART } from './icon-art';
 import { allSubclassOptions } from './rules/subclasses';
 
 const ICON_FOR: Record<string, string> = {
+  // classes whose drawing has another name
+  animist: 'spiritTotem', commander: 'flagObjective', exemplar: 'laurelCrown', guardian: 'armorShield', gunslinger: 'revolver', inventor: 'steamGoggles', kineticist: 'vortexElements', psychic: 'psychicWaves', thaumaturge: 'thirdEye',
   // heritages
   'skilled-human': 'star', 'versatile-human': 'compass',
   'ancient-elf': 'hourglass', 'arctic-elf': 'snowflake', 'cavern-elf': 'eyeDark', 'seer-elf': 'seer', 'whisper-elf': 'ear', 'woodland-elf': 'woodland',
@@ -14,7 +16,15 @@ const ICON_FOR: Record<string, string> = {
   'cactus-leshy': 'cactus', 'fruit-leshy': 'fruit', 'fungus-leshy': 'mushroom', 'gourd-leshy': 'gourd', 'leaf-leshy': 'fallingLeaf', 'lotus-leshy': 'lotus', 'root-leshy': 'roots', 'seaweed-leshy': 'wave', 'vine-leshy': 'vine',
   'badlands-orc': 'sun', 'battle-ready-orc': 'shield', 'deep-orc': 'pick', 'grave-orc': 'skull', 'hold-scarred-orc': 'claws', 'rainfall-orc': 'rain', 'winter-orc': 'snowflake',
   aiuvarin: 'elf', dromaar: 'tusk', changeling: 'twoEyes', nephilim: 'halo',
+  'keeper-jotunborn': 'ancientRune', 'plane-hopper-jotunborn': 'portalStep', 'sage-jotunborn': 'book', 'warrior-jotunborn': 'fist', 'weaver-jotunborn': 'loom',
+  'hunter-automaton': 'paw', 'mage-automaton': 'crystalBall', 'sharpshooter-automaton': 'scope', 'warrior-automaton': 'robotFist', ardande: 'oak', talos: 'metalScales', reflection: 'mirror',
   // backgrounds
+  aeronaut: 'airship', 'alkenstar-outlaw': 'pistols', 'alkenstar-sojourner': 'compass', alloysmith: 'ingot', 'anti-tech-activist': 'keyhole', 'arcane-revolutionary': 'standard', 'back-alley-doctor': 'bandage',
+  'battle-mechanic': 'gears', 'battlefield-scrounger': 'cargo', cannoneer: 'cannon', 'circuit-judge': 'gavel', clockfighter: 'robotFist', 'clockwork-researcher': 'clockwork', codebreaker: 'padlock', 'combat-carpenter': 'saw',
+  'combat-chaplain': 'holySymbol', 'concordance-scout': 'spyglass', conscript: 'brodie', 'crystal-healer': 'crystal', 'deep-sea-diver': 'divingHelmet', dendrologist: 'pineTree', deputy: 'handcuffs', farmsteader: 'cabin',
+  'fire-warden': 'waterBucket', 'fireworks-performer': 'fireworks', 'goldhand-arms-dealer': 'bullets', gunsmith: 'musket', 'hired-killer': 'silverBullet', 'hounded-thief': 'runner', 'junk-collector': 'magnet', junker: 'trashCan',
+  'martial-musician': 'drum', mechanic: 'mechanicGarage', 'medicinal-clocksmith': 'pocketWatch', 'plague-doctor': 'plagueDoctor', 'press-ganged-g-g': 'chain', printer: 'newspaper', quartermaster: 'crate', 'report-runner': 'envelope',
+  'saloon-entertainer': 'saloon', sheriff: 'policeBadge', 'sky-rider': 'parachute', spotter: 'telescope', toymaker: 'puppet', undertaker: 'coffin', veteran: 'medal', 'wandering-preacher': 'dove', 'war-orphan': 'brokenHouse', 'waste-walker': 'gasMask',
   acolyte: 'candle', acrobat: 'hoop', 'animal-whisperer': 'paw', artisan: 'hammer', artist: 'brush', bandit: 'bandana', barkeep: 'mug', barrister: 'scales',
   'bounty-hunter': 'target', charlatan: 'mask', cook: 'pot', criminal: 'key', cultist: 'eyeTriangle', detective: 'magnifier', emissary: 'scroll', entertainer: 'masks',
   farmhand: 'wheat', 'field-medic': 'medic', 'fortune-teller': 'crystalBall', gambler: 'dice', gladiator: 'helmet', guard: 'spear', herbalist: 'mortar', hermit: 'lantern',

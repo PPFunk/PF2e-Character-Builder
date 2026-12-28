@@ -142,7 +142,10 @@ const PSI_FEATS = ['Psychic Dedication', 'Psi Development', 'Parallel Breakthrou
 function psiPick(c: Choices, name: string): PickDef[] {
   const minds = subclassGroups('psychic')[0].options;
   const mine = name === 'Parallel Breakthrough' ? minds.filter((o) => !Object.values(c.subclass ?? {}).includes(o.id)) : [subclassFor(c, 'Psychic')].filter((o) => o !== undefined);
-  const options = mine.flatMap((o) => psiCantrips(o.text, 1).filter((x) => name !== 'Psychic Dedication' || x.why === 'Psi cantrip').map((x) => ({ id: x.name, name: x.name, note: `${o.name}, ${x.why.toLowerCase()}` })));
+  // Psi Development gives a different cantrip than the dedication did.
+  const ded = name === 'Psi Development' ? taken(c).find((x) => x.feat.name === 'Psychic Dedication') : undefined;
+  const had = ded && pickValue(c, ded.slot.key, 'psi');
+  const options = mine.flatMap((o) => psiCantrips(o.text, 1).filter((x) => x.name !== had && (name !== 'Psychic Dedication' || x.why === 'Psi cantrip')).map((x) => ({ id: x.name, name: x.name, note: `${o.name}, ${x.why.toLowerCase()}` })));
   return options.length ? [{ key: 'psi', label: 'Psi cantrip', pick: { kind: 'list', options } }] : [];
 }
 /** Psi cantrips picked with feats, with the class they are cast with: the psychic's own or the archetype's. */
@@ -152,8 +155,8 @@ export const pickedPsiCantrips = (c: Choices): { name: string; why: string; own:
 });
 
 /** Kinetic elements from the kineticist archetype. */
-export const archetypeElements = (c: Choices, upTo = c.level): string[] => taken(c, upTo).filter((x) => ['Kineticist Dedication', 'Add Element'].includes(x.feat.name))
-  .map((x) => pickValue(c, x.slot.key, 'element')).filter((e) => e !== undefined);
+export const archetypeElements = (c: Choices, upTo = c.level): string[] => [...new Set(taken(c, upTo).filter((x) => ['Kineticist Dedication', 'Add Element'].includes(x.feat.name))
+  .map((x) => pickValue(c, x.slot.key, 'element')).filter((e) => e !== undefined))];
 
 /** Ranks archetype feats raise skills to, with the level it happens. 'up' = trained, or expert if already trained. */
 export function archetypeSkillRanks(c: Choices, upTo: number): { level: number; skill: Skill; rank: Rank | 'up' }[] {

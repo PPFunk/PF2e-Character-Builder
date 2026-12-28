@@ -33,6 +33,8 @@ function fillPicks(c: Choices): Choices {
 }
 const slot = (c: Choices, key: string) => featSlots(c).find((s) => s.key === key)!;
 const KEY = (c: Choices, level: number) => featSlots(c).find((s) => s.type === 'class' && s.level === level && !s.parent)!.key;
+/** Mythic destinies have no dedication, and mythic characters aren't in the builder: these are only for reading in the library. */
+const MYTHIC = ['Apocalypse Rider', 'Archfiend', 'Ascended Celestial', 'Beast Lord', 'Broken Chain', 'Eternal Legend', 'Godling', 'Prophesied Monarch', 'Wildspell'];
 const F = (n: number) => KEY(make('fighter', 20, {}), n);
 
 describe('archetype tables', () => {
@@ -50,15 +52,15 @@ describe('archetype tables', () => {
     expect(Object.values(FAMILIAR_WEAPONS).flat().filter((n) => !items.some((i) => i.name === n))).toEqual([]);
     expect(Object.entries(INLINE_ACTIONS).filter(([n, list]) => [list].flat().some((x) => !inlineText(getFeatByName(n)!.text, x.name))).map(([n]) => n)).toEqual([]);
     // Archetype artifacts: owning the item opens their feats.
-    const artifacts = archetypes.filter((a) => !dedicationOf(a)).map((a) => a.name);
+    const artifacts = archetypes.filter((a) => !dedicationOf(a) && !MYTHIC.includes(a.name)).map((a) => a.name);
     expect(artifacts).toEqual(['Gelid Shard', 'Ursine Avenger Hood']);
     expect(artifacts.filter((n) => !items.some((i) => i.name === n))).toEqual([]);
   });
   it('turn every "gain a class feat" feat into a choice', () => {
     const names = classes.map((x) => x.name);
     const made = Object.values(ARCHETYPE_PICKS).flat().flatMap((d) => (d.pick.kind === 'feat' && d.pick.of ? [d.pick] : []));
-    expect(made.filter((p) => p.level === 2).length).toBe(22);
-    expect(made.filter((p) => p.level === 'half').length).toBe(22);
+    expect(made.filter((p) => p.level === 2).length).toBe(31);
+    expect(made.filter((p) => p.level === 'half').length).toBe(32);
     expect(made.filter((p) => !names.includes(p.of!))).toEqual([]);
   });
 });

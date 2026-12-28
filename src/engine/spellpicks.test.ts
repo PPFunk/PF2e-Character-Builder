@@ -112,7 +112,7 @@ describe('spells chosen inside heritages and feats', () => {
     expect(names(oracle, '12-class', 'spell')).toEqual([]);
     const first = spellByName(names(oracle, '2-class', 'spell')[0])!;
     expect(names({ ...oracle, picks: { '2-class/spell': first.id } }, '12-class', 'spell')).toHaveLength(1);
-    expect(names(oracle, '16-class', 'spell')).toHaveLength(14);
+    expect(names(oracle, '16-class', 'spell')).toHaveLength(16);
     expect(names(oracle, '20-class', 'spell').length).toBeGreaterThan(80);
     const druid = hero({ classId: 'druid', subclass: { 'druidic-order': 'druidic-order-leaf' }, level: 4, feats: { '4-class': feat('Order Magic') } });
     expect(names(druid, '4-class', 'spell').sort()).toEqual(['Heal Animal', 'Tempest Surge', 'Untamed Shift']);

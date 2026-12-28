@@ -210,7 +210,7 @@ export const FAMILIAR_WEAPONS: Record<string, string[]> = {
   'Viking Weapon Familiarity': ['Battle Axe', 'Hatchet', 'Longsword', 'Shield Boss', 'Shield Spikes', 'Shortsword'],
   'Aldori Duelist Dedication': ['Aldori Dueling Sword'],
   'Crossbow Infiltrator Dedication': ['Gauntlet Bow', 'Repeating Hand Crossbow'],
-  'Crescent Cross Training': ['Crescent Cross'],
+  'Crescent Cross Training': ['Crescent Cross (Melee)', 'Crescent Cross (Ranged)'],
   'Bullet Dancer Dedication': ['Bayonet', 'Reinforced Stock'],
 };
 /** Groups whose martial weapons count as simple ones. */
@@ -312,7 +312,7 @@ export const GRANTED_FEATURES: Record<string, [classId: string, feature: string]
   'Envoy Dedication': [['envoy', 'Envoy Directives']], 'Adaptive Talent': [['envoy', 'Adaptive Talent']], "Leader's Confidence": [['envoy', "Leader's Confidence"]],
   'Mystic Dedication': [['mystic', 'Mystic Bond']], 'Vitality Network': [['mystic', 'Vitality Network']], 'Solarian Dedication': [['solarian', 'Stellar Attunement']],
   'Suppressing Fire': [['soldier', 'Suppressing Fire']], 'Primary Target': [['soldier', 'Primary Target']], 'Witchwarper Dedication': [['witchwarper', 'Quantum Field']],
-  'Seneschal Witch Dedication': [], 'Thaumaturge Dedication': [['thaumaturge', 'Esoterica']], 'Kineticist Dedication': [['kineticist', 'Kinetic Aura']],
+  'Thaumaturge Dedication': [['thaumaturge', 'First Implement and Esoterica']], 'Kineticist Dedication': [['kineticist', 'Kinetic Aura']],
 };
 
 // ---------- Spells ----------

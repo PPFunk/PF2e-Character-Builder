@@ -236,6 +236,8 @@ def main():
             versions = []
             for t, block in zip(parts[1::2], parts[2::2]):
                 name = A.clean(t)
+                if link == "/Equipment.aspx?ID=407" and "Western Star" in name:  # on GM Core's page too
+                    continue
                 c = children.get(name, {})
                 raw = re.search(r"\*\*Price\*\*\s*([^\n]+)", block)
                 level = re.search(r'right="Item (\d+)', t)

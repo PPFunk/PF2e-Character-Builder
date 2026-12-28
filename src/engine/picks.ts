@@ -129,7 +129,11 @@ export function pickTrainedSkills(c: Choices, upTo = c.level): Skill[] {
 export function pickLores(c: Choices, level = c.level, today = false): { name: string; rank: Rank; why: string; temporary?: boolean }[] {
   return activePicks(c, level).flatMap((p) => {
     const pk = p.def.pick, o = listOption(p.def, p.value);
-    if (o?.lores) return today ? [] : o.lores.map((name) => ({ name, rank: 1 as Rank, why: o.name }));
+    if (o?.lores) {
+      // An apparition's Lores get better at 8th and 16th level.
+      const rank = 1 + [8, 16].filter((L) => L <= level).length as Rank;
+      return today ? [] : o.lores.map((name) => ({ name, rank, why: o.name }));
+    }
     const daily = pk.kind === 'lore' && Boolean(pk.temporary);
     const name = o?.lore ?? (pk.kind === 'lore' || (pk.kind === 'skill' && isLorePick(p.value)) ? loreName(p.value) : null);
     if (!name || daily !== today) return [];
