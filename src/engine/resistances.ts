@@ -47,12 +47,16 @@ const FEAT_RESISTANCE: Record<string, { types: string[]; value: (half: number, l
   'Moisture Bath': { types: ['Cold', 'Fire'], value: (h) => h, when: 'for 1 minute after Moisture Bath' },
   'Elemental Shape': { types: ['Fire'], value: () => 5, when: 'polymorphed with untamed form' },
   'Plant Shape': { types: ['Poison'], value: () => 5, when: 'polymorphed with untamed form' },
+  'Blast Resistance': { types: ['Fire', 'Sonic'], value: () => 3 },
+  'Lingering Chill': { types: ['Cold'], value: (h) => h },
+  'Mental Buffer': { types: ['Mental'], value: (h) => h },
+  'Armored Resistance': { types: ['Physical'], value: (h) => h, when: 'using Intercept Attack in medium or heavy armor' },
   'Dragon Shape': { types: ['Bludgeoning or poison'], value: () => 5, when: 'polymorphed with untamed form (your choice)' },
 };
 
 /** Feats whose damage type is picked in the builder. */
 const PICKED_FEATS: Record<string, (half: number) => number> = {
-  'Nephilim Resistance': () => 5, 'Draconic Resistance': (h) => h, 'Molecular Modification': (h) => h, 'Bloodline Mutation': () => 20,
+  'Nephilim Resistance': () => 5, 'Draconic Resistance': (h) => h, 'Molecular Modification': (h) => h, 'Bloodline Mutation': () => 20, 'Planar Resilience': (h) => h, 'Magical Resistance': () => 5,
 };
 
 /** Damage types of each element (Starfinder's elemental connection; fire also protects from cold). */

@@ -44,7 +44,9 @@ export function featTraining(c: Choices, upTo = c.level): FeatTraining[] {
       if (full) free(key, `Skill of your choice (already trained in ${list.filter((s) => known.has(s)).join(' and ')})`);
       else out.defs.push({ key, label: 'Trained skill', pick: { kind: 'skill', trains: true, only: list } });
     };
-    rulesFor(x.feat.name).forEach((rule, i) => {
+    rulesFor(x.feat.name).forEach((r0, i) => {
+      // A pistolero's skill is one of two.
+      const rule: TrainRule = r0 === 'sub' && optionOf(c, x.slot.key, x.feat)?.id === 'way-pistolero' ? ['Deception', 'Intimidation'] : r0;
       if (rule === 'any') return free(`train-${i}`, 'Skill of your choice');
       if (Array.isArray(rule)) {
         const list = rule.flatMap((r) => (r === 'sub' ? namedSkills(c, x, r) : [r]));
@@ -76,7 +78,7 @@ export const featSkills = (c: Choices, upTo: number): Skill[] => featTraining(c,
 export interface LoreSkill { name: string; rank: Rank; why: string; /** Attribute it uses instead of Intelligence. */ attr?: Attribute; /** Only until the next daily preparations. */ temporary?: boolean }
 
 const loreRank = (how: LoreRule['how'], level: number, ranks: Record<Skill, Rank>): Rank =>
-  (how === 'additional' ? 1 + [3, 7, 15].filter((n) => n <= level).length : how !== 'trained' && ranks[how] >= 4 ? 2 : 1) as Rank;
+  (Array.isArray(how) ? 1 + how.filter((n) => n <= level).length : how === 'up' ? 1 : how === 'additional' ? 1 + [3, 7, 15].filter((n) => n <= level).length : how !== 'trained' && ranks[how] >= 4 ? 2 : 1) as Rank;
 
 /** Lores that get better by themselves: a commander's Warfare Lore and a thaumaturge's Esoteric Lore. */
 export const classLores = (c: Choices, level: number): LoreSkill[] => {
@@ -102,7 +104,10 @@ export function loreSkills(c: Choices, level = c.level, ranks = skillRanksAt(c, 
   // Feats that come with something else count too (an enigma bard's Bardic Lore).
   for (const name of new Set([...taken(c, level).map((x) => x.feat.name), ...grantedFeatNames(c)])) {
     const rule = loreRule(name);
-    if (rule) for (const lore of rule.names) add({ name: lore, rank: loreRank(rule.how, level, ranks), why: name });
+    if (rule) for (const lore of rule.names) {
+      const known = rule.how === 'up' && out.some((x) => x.name.toLowerCase() === lore.toLowerCase());
+      add({ name: lore, rank: known ? 2 : loreRank(rule.how, level, ranks), why: name });
+    }
   }
   return out;
 }

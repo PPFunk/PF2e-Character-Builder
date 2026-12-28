@@ -77,7 +77,7 @@ export const items: ItemDef[] = [
 "level": 0,
 "rarity": "uncommon",
 "traits": [
-"Deadly D10",
+"Deadly d10",
 "Uncommon",
 "Versatile S"
 ],

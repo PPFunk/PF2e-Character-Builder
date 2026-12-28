@@ -216,5 +216,10 @@ export function classChoices(classId: string, s: ClassState): PickDef[] {
     default: return [];
   }
 }
-/** An extra ikon or implement from a feat. */
+// Single choices of these classes for feats: their dedications, and extra ones (Additional Ikon).
+export const APPARITION_PICK: PickDef = list('apparition', 'Apparition', apparitions);
+export const TACTIC_PICKS: PickDef[] = [1, 2].map((n) => list(`tactic-${n}`, `Tactic ${n}`, tactics(1), { distinct: 'tactic' }));
+export const ELEMENT_PICK: PickDef = list('element', 'Kinetic element', elements);
+/** An apprentice thaumaturge doesn't get an implement's benefits, so no Shield Block from a shield. */
+export const IMPLEMENT_PICK: PickDef = list('implement', 'Implement', IMPLEMENTS.map((o) => ({ ...o, feats: undefined })));
 export const IKON_PICK: PickDef = list('ikon', 'Ikon', ikons);

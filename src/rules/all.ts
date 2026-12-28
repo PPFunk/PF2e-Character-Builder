@@ -62,7 +62,13 @@ for (const i of printings) {
   const other = newest.get(key);
   if (!other || printing(i) > printing(other)) newest.set(key, i);
 }
-const shopGear = [...newest.values()];
+// Two books can print the same item, on one page (Gauntlet Bow): keep it once, for whoever has either book.
+const pages = new Map<string, ItemDef>();
+for (const i of newest.values()) {
+  const other = pages.get(i.id);
+  pages.set(i.id, other ? { ...other, also: [...(other.also ?? []), i.source!] } : i);
+}
+const shopGear = [...pages.values()];
 const fromLibrary = libraryGear(shopGear);
 export const items: ItemDef[] = [...shopGear, ...fromLibrary];
 /** Every item, including old printings (saved characters may own one) and armor that is part of a character's body. */

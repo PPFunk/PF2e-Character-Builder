@@ -6,7 +6,7 @@ import { activeSystem, bookOn } from '../rules/sources';
 import { featsAt, getClass, getSubclasses } from './character';
 import { extraSpells, masteredSpells, pickFocusSpells, pickRepertoireSpells } from './picks';
 import { deityClericSpells, deityFocusSpells, fontOptions, getDeity } from './deity';
-import { archetypeFocusSpells, castings, firstFocusSpell, fromArchetype } from './archetypes';
+import { archetypeFocusSpells, castings, firstFocusSpell, fromArchetype, pickedPsiCantrips } from './archetypes';
 import { CASTING } from '../rules/archetypes';
 import { psiCantrips } from '../rules/subclasses';
 import { attunedApparitions, vesselSpells } from './apparitions';
@@ -244,6 +244,7 @@ export function grantedSpells(c: Choices): GrantedSpell[] {
     psychic: ['granted spell', 'focus spell'], mystic: ['connection spell', 'epiphany spell'], witchwarper: ['paradox spell', 'warp spell'],
   };
   if (cls.id === 'psychic') for (const o of subs) if (o.id.startsWith('conscious-mind-')) for (const x of psiCantrips(o.text, c.level)) add(x.name, x.why, 'You can spend a Focus Point to amp it');
+  for (const x of pickedPsiCantrips(c)) if (x.own) add(x.name, x.why, 'You can spend a Focus Point to amp it');
   if (cls.id === 'animist') for (const x of vesselSpells(c)) add(x.name, x.why);
   const words = GIFT_WORDS[cls.id];
   if (words) {
@@ -349,7 +350,8 @@ export function focusPool(c: Choices): number {
   // Psychics and animists have a pool of their own size, which other focus spells add to.
   const id = getClass(c)?.id;
   const own = id === 'psychic' ? (c.level >= 5 ? 3 : 2) : id === 'animist' && attunedApparitions(c).length ? 1 + (c.level >= 7 ? 1 : 0) + (c.level >= 15 ? 1 : 0) - vesselSpells(c).length : 0;
-  return Math.min(3, own + new Set([...grantedSpells(c), ...archetypeFocusSpells(c)].filter((g) => g.spell?.type === 'Focus').map((g) => g.name)).size);
+  const psi = id !== 'psychic' && featsAt(c, c.level).some((f) => f.name === 'Psi Development') ? 1 : 0;
+  return Math.min(3, Math.max(psi, own + new Set([...grantedSpells(c), ...archetypeFocusSpells(c)].filter((g) => g.spell?.type === 'Focus').map((g) => g.name)).size));
 }
 
 /** Cleric divine font: extra heal or harm slots at the highest rank. */

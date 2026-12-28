@@ -1,7 +1,7 @@
 // Archetypes on a character: which archetype feats fit a slot, the rule about finishing one dedication before the next,
 // and what the feats taken do (skills, saves, training, spells...). The tables are in rules/archetypes.ts.
 import {
-  ARMOR_FEATS, CASTING, CLASS_DCS, FAMILIAR_WEAPONS, FOCUS_ONLY, FOCUS_SPELLS, GRANTED_ACTIONS, GRANTED_FEATS, INLINE_ACTIONS, INNATE_SPELLS, MASTERED, RESILIENCY,
+  ARMOR_FEATS, CASTING, CLASS_DCS, FAMILIAR_GROUPS, FAMILIAR_WEAPONS, FOCUS_ONLY, FOCUS_SPELLS, GRANTED_ACTIONS, GRANTED_FEATS, INLINE_ACTIONS, INNATE_SPELLS, MASTERED, PICKED_UP, RESILIENCY,
   SKILL_RANKS, SPEAKER_SPELLS, archetypesWith, dedicationOf, isArchetypeFeat, isDedication, type InnateRule,
 } from '../rules/archetypes';
 import { CHAMPION_REACTIONS } from '../rules/actions';
@@ -10,14 +10,14 @@ import type { Archetype } from '../rules/library';
 import { getItem, WEAPON_TRAINING } from '../rules/equipment';
 import { SUBCLASS_PICKS, picksForFeat, type PickDef } from '../rules/picks';
 import { bookOn } from '../rules/sources';
-import { subclassGroups, type SubclassOption } from '../rules/subclasses';
+import { psiCantrips, subclassGroups, type SubclassOption } from '../rules/subclasses';
 import { type Attribute, type FeatDef, type Rank, type Skill, type SpellDef } from '../rules/types';
 import { armorCategories, attributesAt, featSlots, getAncestry, getClass, getFeat, profsAt, skillRanksAt } from './character';
 import type { Choices, FeatSlot, PrereqStatus } from './character';
 import { apparitionSlots, apparitionSpells } from './apparitions';
 import { deityFocusSpells } from './deity';
 import { apprenticeKey, apprenticeKind, apprenticeOf, hasRule, trainingOptions } from './optional';
-import { pickFocusSpells, pickValue } from './picks';
+import { activePicks, pickFocusSpells, pickValue } from './picks';
 import { casterOf, spellByName } from './spells';
 import { featTraining } from './training';
 
@@ -90,24 +90,32 @@ export function archetypePrereq(c: Choices, text: string, level: number, f: Feat
   if (save) return yes(profsAt(c, level)[save] >= 2);
   if (t === 'expert in at least one saving throw') { const p = profsAt(c, level); return yes(Math.max(p.fortitude, p.reflex, p.will) >= 2); }
   if (/^expert in (any kind of weapon|at least one weapon)/.test(t)) return yes(profsAt(c, level).weapons >= 2 || hasFeat(c, 'Diverse Weapon Expert', level));
-  if (t === 'trained in martial weapons') return yes((WEAPON_TRAINING[c.classId ?? ''] ?? []).includes('Martial') || hasFeat(c, 'Fighter Dedication', level));
+  if (t === 'trained in martial weapons') return yes((WEAPON_TRAINING[c.classId ?? ''] ?? []).includes('Martial') || hasFeat(c, 'Fighter Dedication', level) || hasFeat(c, 'Exemplar Dedication', level));
   if (t === 'trained in light armor and simple weapons') return yes(armorCategories(c).includes('Light'));
   if (t.startsWith('trained in at least one skill and expert')) {
     const r = Object.values(skillRanksAt(c, level));
     return yes(r.some((x) => x >= 2) && r.filter((x) => x >= 1).length >= 2);
   }
   if (/^(able|ability) to cast spells/.test(t)) return yes(Boolean((casterOf(c) && !casterOf(c)!.focusOnly) || castings(c, level).length));
+  // Class archetypes: Avenger and the rest are subclass options here. Elemental magic and warriors of legend aren't in the app.
+  const option = CLASS_ARCHETYPES[t.replace(/ dedication$/, '')];
+  if (option) return yes(Object.values(c.subclass ?? {}).includes(option));
   if (t === 'you speak at least 3 languages') return (getAncestry(c)?.languages.length ?? 0) + Math.max(0, attributesAt(c, level).int) >= 3 ? 'met' : 'unknown';
   // "Master in the skill associated with your patron's tradition", "legendary in connection skill"...
-  const rank = t.match(/^(master|legn?en?dary) in (the skill associated|connection skill|arcana, nature|arcana or occultism)/);
+  const rank = t.match(/^(master|legn?en?dary) in (the skill associated|connection skill|arcana, nature|arcana or occultism|arcana or religion)/);
   if (rank) {
     const name = f.name.replace(/^(Expert|Master) | Spellcasting$/g, '');
     const o = subclassFor(c, name);
-    const skill = !o ? undefined : name === 'Mystic' ? o.skills?.[0] : TRADITION_SKILL[o.tradition ?? ''];
+    const skill = rank[2] === 'arcana or religion' ? TRADITION_SKILL[castings(c, level).find((x) => x.name === 'Bloodrager')?.tradition ?? ''] : !o ? undefined : name === 'Mystic' ? o.skills?.[0] : TRADITION_SKILL[o.tradition ?? ''];
     return skill ? yes(skillRanksAt(c, level)[skill] >= (rank[1] === 'master' ? 3 : 4)) : 'unknown';
   }
   return null;
 }
+
+const CLASS_ARCHETYPES: Record<string, string> = {
+  avenger: 'racket-avenger', bloodrager: 'instinct-bloodrager', 'seneschal witch': 'patron-the-unseen-broker', vindicator: 'hunters-edge-vindication',
+  'light mortar innovation': 'innovation-light-mortar', 'way of the spellshot': 'way-spellshot',
+};
 
 // ---------- Options and trained skills ----------
 
@@ -126,19 +134,39 @@ export function subclassFor(c: Choices, archetype: string): SubclassOption | und
 /** Choices a feat asks for that depend on the character: replacement skills, and the animal or dragon of an instinct ability. */
 export function characterPicks(c: Choices, slot: FeatSlot, feat: FeatDef): PickDef[] {
   if (feat.name === 'Instinct Ability') return (SUBCLASS_PICKS[subclassFor(c, 'Barbarian')?.id ?? ''] ?? []).filter((d) => !d.level);
-  return featTraining(c).find((x) => x.slotKey === slot.key)?.defs ?? [];
+  return [...(PSI_FEATS.includes(feat.name) ? psiPick(c, feat.name) : []), ...(featTraining(c).find((x) => x.slotKey === slot.key)?.defs ?? [])];
 }
+
+/** Feats that give one psi cantrip of a list: the first two come from the archetype's conscious mind, Parallel Breakthrough's from another one. */
+const PSI_FEATS = ['Psychic Dedication', 'Psi Development', 'Parallel Breakthrough'];
+function psiPick(c: Choices, name: string): PickDef[] {
+  const minds = subclassGroups('psychic')[0].options;
+  const mine = name === 'Parallel Breakthrough' ? minds.filter((o) => !Object.values(c.subclass ?? {}).includes(o.id)) : [subclassFor(c, 'Psychic')].filter((o) => o !== undefined);
+  const options = mine.flatMap((o) => psiCantrips(o.text, 1).filter((x) => name !== 'Psychic Dedication' || x.why === 'Psi cantrip').map((x) => ({ id: x.name, name: x.name, note: `${o.name}, ${x.why.toLowerCase()}` })));
+  return options.length ? [{ key: 'psi', label: 'Psi cantrip', pick: { kind: 'list', options } }] : [];
+}
+/** Psi cantrips picked with feats, with the class they are cast with: the psychic's own or the archetype's. */
+export const pickedPsiCantrips = (c: Choices): { name: string; why: string; own: boolean }[] => taken(c).flatMap(({ slot, feat }) => {
+  const name = PSI_FEATS.includes(feat.name) ? pickValue(c, slot.key, 'psi') : undefined;
+  return name ? [{ name, why: feat.name, own: c.classId === 'psychic' }] : [];
+});
+
+/** Kinetic elements from the kineticist archetype. */
+export const archetypeElements = (c: Choices, upTo = c.level): string[] => taken(c, upTo).filter((x) => ['Kineticist Dedication', 'Add Element'].includes(x.feat.name))
+  .map((x) => pickValue(c, x.slot.key, 'element')).filter((e) => e !== undefined);
 
 /** Ranks archetype feats raise skills to, with the level it happens. 'up' = trained, or expert if already trained. */
 export function archetypeSkillRanks(c: Choices, upTo: number): { level: number; skill: Skill; rank: Rank | 'up' }[] {
   return taken(c, upTo).flatMap(({ slot, feat }) => {
     const pick = (key: string) => pickValue(c, slot.key, key) as Skill | undefined;
     const one = (skill: Skill | undefined, rank: Rank | 'up') => (skill ? [{ level: slot.level, skill, rank }] : []);
-    if (feat.name === 'Marshal Dedication') return one(pick('skill'), 'up');
-    if (feat.name.startsWith('Skill Mastery')) return [...one(pick('to-master'), 3), ...one(pick('to-expert'), 2)];
+    if (PICKED_UP.includes(feat.name)) return one(pick('skill'), 'up');
+    if (feat.name === 'Bloodrager Dedication') return one(TRADITION_SKILL[pick('tradition') ?? ''], 'up');
+    // Skill Mastery, Magical Knowledge, Officer's Education...
+    const raised = [...one(pick('to-master'), 3), ...one(pick('to-expert'), 2)];
     const r = SKILL_RANKS[feat.name];
-    if (!r) return [];
-    return r.skills.flatMap((skill) => [...one(skill, r.rank), ...(r.later ?? []).map(([L, rank]) => ({ level: Math.max(L, slot.level), skill, rank }))]).filter((x) => x.level <= upTo);
+    if (!r) return raised;
+    return raised.concat(r.skills.flatMap((skill) => [...one(skill, r.rank), ...(r.later ?? []).map(([L, rank]) => ({ level: Math.max(L, slot.level), skill, rank }))])).filter((x) => x.level <= upTo);
   });
 }
 
@@ -175,26 +203,29 @@ type Weapon = { name?: string; base?: string; category?: string; ranged?: boolea
 export function weaponTraining(c: Choices): { category: (w: Weapon) => string | undefined; least: (w: Weapon) => Rank } {
   const names = new Set(taken(c).map((x) => x.feat.name));
   const familiar = new Set(Object.entries(FAMILIAR_WEAPONS).filter(([n]) => names.has(n)).flatMap(([, w]) => w));
+  const groups = new Set(Object.entries(FAMILIAR_GROUPS).filter(([n]) => names.has(n)).flatMap(([, g]) => g));
   const down = (cat?: string) => (cat === 'Advanced' ? 'Martial' : cat === 'Martial' ? 'Simple' : cat);
   return {
     category: (w) => {
       if (names.has('Archer Dedication') && /^(Bow|Crossbow)$/.test(w.group ?? '')) return down(w.category);
       if (names.has('Mauler Dedication') && !w.ranged && (w.hands === '2' || w.traits?.some((t) => t.startsWith('Two-Hand')))) return down(w.category);
-      return w.category === 'Martial' && familiar.has(w.base ?? w.name ?? '') ? 'Simple' : w.category;
+      if (familiar.has(w.base ?? w.name ?? '')) return down(w.category);
+      if (names.has('Advanced Firearm Familiarity') && w.category === 'Advanced' && w.group === 'Firearm') return 'Martial';
+      return w.category === 'Martial' && groups.has(w.group ?? '') ? 'Simple' : w.category;
     },
     least: (w) => {
       const basic = w.category === 'Simple' || w.category === 'Martial';
       if (names.has('Diverse Weapon Expert')) return basic ? 2 : w.category === 'Advanced' ? 1 : 0;
       if (basic && w.ranged && names.has('Gun Expert')) return 2;
       if (basic && w.ranged && names.has('Operative Dedication')) return 1;
-      return w.category === 'Martial' && names.has('Fighter Dedication') ? 1 : 0;
+      return w.category === 'Martial' && (names.has('Fighter Dedication') || names.has('Exemplar Dedication')) ? 1 : 0;
     },
   };
 }
 
 export function archetypeClassDCs(c: Choices): { classId: string; rank: Rank }[] {
   const names = new Set(taken(c).map((x) => x.feat.name));
-  return Object.entries(CLASS_DCS).filter(([n]) => names.has(n)).map(([, d]) => ({ classId: d.classId, rank: (d.expert && names.has(d.expert) ? 2 : 1) as Rank }));
+  return Object.entries(CLASS_DCS).filter(([n]) => names.has(n)).map(([, d]) => ({ classId: d.classId, rank: (d.master && names.has(d.master) ? 3 : d.expert && names.has(d.expert) && c.level >= (d.expertAt ?? 1) ? 2 : 1) as Rank }));
 }
 
 /** The solar weapon a Solarian Dedication manifests, with the traits Solar Weapon Customization adds. */
@@ -209,13 +240,23 @@ export function archetypeSolarWeapon(c: Choices): { name: string; damage: string
   const traits = [both ? undefined : custom && pickValue(c, custom.slot.key, 'solar-trait-1'), second].filter((t): t is string => Boolean(t));
   return [{ name: 'Solar weapon', damage: `1d8 ${pickValue(c, ded.slot.key, 'solar-damage') ?? 'Modular'}`, traits: ['Attuned', 'Solarian', ...traits], category: 'Martial', rank }];
 }
+/** The weapon a mind smith imagines, with Mental Forge's traits. */
+export function mindWeapon(c: Choices): { name: string; damage: string; traits: string[]; category: string; group: string; hands: string }[] {
+  const ded = taken(c).find((x) => x.feat.name === 'Mind Smith Dedication');
+  const die = ded && pickValue(c, ded.slot.key, 'mind-weapon');
+  if (!ded || !die) return [];
+  const type = pickValue(c, ded.slot.key, 'mind-type') ?? 'Slashing';
+  const forged = activePicks(c).filter((p) => p.ownerName === 'Mental Forge').map((p) => p.value);
+  const shape: Record<string, string[]> = { '1d4': ['Agile', 'Finesse'], '1d6': ['Finesse'], '1d10': ['Reach'] };
+  return [{ name: 'Mind weapon', damage: `${die} ${type[0]}`, traits: [...(shape[die] ?? []), ...forged], category: 'Martial', group: { B: 'Club', P: 'Spear', S: 'Sword' }[type[0]] ?? 'Sword', hands: die === '1d10' ? '2' : '1' }];
+}
 export const hasSolarFlare = (c: Choices) => hasFeat(c, 'Solar Flare');
 
 // ---------- Feats and actions gained ----------
 
 export function archetypeGrantedFeats(c: Choices): string[] {
   return taken(c).flatMap(({ slot, feat }) => {
-    if (feat.name === 'Pirate Combat Training') return [pickValue(c, slot.key, 'feat-name')].filter((x): x is string => Boolean(x));
+    if (feat.name === 'Pirate Combat Training' || feat.name === 'Captain Dedication') return [pickValue(c, slot.key, 'feat-name')].filter((x): x is string => Boolean(x));
     // A second source of a familiar or Hunt Prey gives a better feat instead.
     if (feat.name === 'Familiar Master Dedication') return [familiarElsewhere(c) ? 'Enhanced Familiar' : 'Familiar'];
     if (feat.name === 'Bounty Hunter Dedication' && (c.classId === 'ranger' || hasFeat(c, 'Ranger Dedication'))) return ['Monster Hunter'];
@@ -266,15 +307,15 @@ export function castings(c: Choices, level = c.level): Casting[] {
   return own.concat(Object.entries(CASTING).flatMap(([name, x]) => {
     const ded = all.find((y) => y.feat.name === castingFeat(name, 'Dedication'));
     if (!ded) return [];
-    const tradition = x.tradition ?? (name === 'Eldritch Archer' ? pickValue(c, ded.slot.key, 'tradition') : subclassFor(c, name)?.tradition) ?? null;
+    const tradition = x.tradition ?? (['Eldritch Archer', 'Bloodrager', 'Beast Gunner'].includes(name) ? pickValue(c, ded.slot.key, 'tradition') : subclassFor(c, name)?.tradition) ?? null;
     if (name === 'Eldritch Archer' && !tradition) return [];
     // Slots arrive one rank at a time: basic at 4th, 6th and 8th level, expert at 12th, 14th and 16th, master at 18th and 20th.
     const steps: ['Basic' | 'Expert' | 'Master', [level: number, rank: number][]][] = [['Basic', [[4, 1], [6, 2], [8, 3]]], ['Expert', [[12, 4], [14, 5], [16, 6]]], ['Master', [[18, 7], [20, 8]]]];
     const ranks = steps.filter(([w]) => names.has(castingFeat(name, w))).flatMap(([, s]) => s.filter(([L]) => L <= level).map(([, r]) => r));
     const top = Math.max(0, ...ranks);
     const wide = Boolean(x.breadth && names.has(x.breadth));
-    const slots = Object.fromEntries(ranks.map((r) => [r, wide && r <= top - 2 ? 2 : 1]));
-    const attr = name === 'Witchwarper' ? (pickValue(c, ded.slot.key, 'attr') as Attribute | undefined) ?? x.attr : x.attr;
+    const slots = Object.fromEntries(ranks.map((r) => [r, (wide && r <= top - 2 ? 2 : 1) + (names.has('Exultant Blood Magic') && name === 'Bloodrager' ? 1 : 0)]));
+    const attr = ['Witchwarper', 'Psychic', 'Beast Gunner'].includes(name) ? (pickValue(c, ded.slot.key, 'attr') as Attribute | undefined) ?? x.attr : x.attr;
     const rank: Rank = names.has(castingFeat(name, 'Master')) ? 3 : names.has(castingFeat(name, 'Expert')) ? 2 : 1;
     return [{ id: castingId(name), name, tradition, attr, spontaneous: Boolean(x.spontaneous), rank, cantrips: x.cantrips, slots }];
   }));
@@ -306,6 +347,7 @@ export function archetypeFocusSpells(c: Choices): ArchetypeSpell[] {
     const a = archetypesWith(feat)[0].name;
     for (const x of [what].flat()) { const name = x === 'sub' ? firstFocusSpell(subclassFor(c, a)) : x; if (name) add(name, feat.name, a); }
   }
+  for (const x of pickedPsiCantrips(c)) if (!x.own) add(x.name, 'Psi cantrip', 'Psychic');
   for (const f of deityFocusSpells(c)) { const a = archetypeOfOwner(c, f.owner); if (a) add(f.name, f.why, a); }
   // Qi, warden and similar spells picked with a feat. A class that casts spells lists its own with the class's spells.
   const cls = getClass(c);
@@ -324,7 +366,8 @@ export function spellSources(c: Choices): Casting[] {
     if (out.some((x) => x.id === s.casting)) continue;
     const [name, x] = Object.entries(FOCUS_ONLY).find(([n]) => castingId(n) === s.casting) ?? [];
     // Monks' and rangers' own focus spells get better at 9th and 17th level.
-    const rank: Rank = name !== getClass(c)?.name ? 1 : c.level >= 17 ? 3 : c.level >= 9 ? 2 : 1;
+    const own = getClass(c)?.name;
+    const rank: Rank = name !== own && !(name === 'Vindicator' && own === 'Ranger') ? 1 : c.level >= 17 ? 3 : c.level >= 9 ? 2 : 1;
     if (name && x) out.push({ id: s.casting, name, tradition: x.tradition, attr: x.attr, spontaneous: false, rank, cantrips: 0, slots: {} });
   }
   return out;

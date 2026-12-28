@@ -141,7 +141,7 @@ def archetypes(index, books, app_feats):
         e, _ = entry(s, source, {})
         top = re.sub(r'<title\s+level="1".*?</title>|<traits>.*?</traits>|<document[^>]*/>', "", s["markdown"], flags=re.S)
         top = re.sub(r'<title level="3">Additional Feats</title>.*?\(/[^)]*\)\.?', "", top, flags=re.S)
-        e.update({"text": text(drop_labels(top, "Source")), "multiclass": "Multiclass" in (s.get("archetype_category") or []),
+        e.update({"text": text(drop_labels(top, "Source")), "multiclass": s.get("archetype_category") == ["Multiclass"],  # not the ones for a single class (Avenger, Spellshot...)
                   "prerequisites": A.clean(s.get("prerequisite") or ""), "feats": sorted(list_, key=lambda x: x["level"])})
         found.append(e)
     return found, list(new.values())
@@ -227,6 +227,8 @@ def main():
             title = re.search(r'<title\s+level="1"[^>]*>\s*\[?(.*?)(?:\]\([^)]*\))?\s*</title>', head["markdown"], re.S)
             e, parts = entry(head, source, actions)
             e["name"] = A.clean(title.group(1)) if title else head["name"]
+            if link == "/Equipment.aspx?ID=407":  # GM Core has the page called just Aeon Stone
+                e["name"] = "Aeon Stone (Elemental Planes)"
             children = {c["name"]: c for c in group if c.get("item_parent_id")}
             if len(parts) > 1 and head.get("price") and "**Price**" not in "".join(parts[1:]):  # headings inside one item, not versions of it
                 e["text"] += "\n" + text(drop_labels(re.sub(r"<traits>.*?</traits>", "", "".join(parts[1:]), flags=re.S), "Source", "Price", "Bulk", "Hands"))

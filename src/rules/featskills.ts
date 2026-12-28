@@ -18,9 +18,9 @@ export type TrainRule = Skill
   /** No other skill if you already have it, but maybe a feat. */
   | { only: Skill; feat?: string };
 
-/** Lore skills a feat gives. `additional`: as the Additional Lore feat, going up at 3rd, 7th and 15th level.
+/** Lore skills a feat gives. `up`: trained, or expert if you already were. Numbers: trained, going up at those levels. `additional`: as the Additional Lore feat, going up at 3rd, 7th and 15th level.
  *  `trained`: stays trained. A skill's name: trained, and expert once you are legendary in that skill. */
-export interface LoreRule { names: string[]; how: 'additional' | 'trained' | Skill }
+export interface LoreRule { names: string[]; how: 'additional' | 'trained' | 'up' | number[] | Skill }
 
 const two = (a: Skill, b: Skill): TrainRule[] => [a, b];
 
@@ -42,6 +42,13 @@ export const FEAT_TRAINS: Record<string, TrainRule[]> = {
   'Athamaru Lore': two('Athletics', 'Nature'), 'Awakened Animal Lore': two('Arcana', 'Nature'), 'Centaur Lore': two('Medicine', 'Nature'), 'Merfolk Lore': two('Arcana', 'Society'),
   'Minotaur Lore': two('Society', 'Stealth'), 'Surki Lore': ['Survival', 'magiphage'], 'Artisanal Crafter': ['Crafting'], 'Fascinated by Society': ['Society'],
   Seasong: ['Performance'], "You're So Cute!": ['Performance'],
+  // War of Immortals and Battlecry!
+  Battleblooded: ['Intimidation'], 'Creative Prodigy': ['Performance'], 'Intuitive Crafting': [{ only: 'Crafting', feat: 'Specialty Crafting' }],
+  "Caretaker's Intuition": ['Nature'], 'Jotunborn Grappler': ['Athletics'], 'Jotunborn Lore': two('Occultism', 'Survival'), "Officer's Medical Training": ['Medicine'], "Officer's Education": ['any', 'any'],
+  // Rage of Elements
+  Gildedsoul: [['Diplomacy', 'Society']], Quicksoul: ['Acrobatics'], Woodworker: ['Crafting'],
+  // Dark Archive, and Guns & Gears
+  'Progenitor Lore': two('Deception', 'Occultism'), 'Automaton Lore': two('Arcana', 'Crafting'), 'Munitions Crafter': ['Crafting'],
   // Starfinder Player Core
   'Android Lore': two('Crafting', 'Thievery'), 'Barathu Lore': two('Crafting', 'Medicine'), 'Borai Lore': two('Intimidation', 'Religion'),
   "Grandmother's Lore": two('Deception', 'Thievery'), 'Kasatha Lore': two('Diplomacy', 'Society'), 'Lashunta Lore': two('Occultism', 'Society'),
@@ -62,6 +69,7 @@ export const FEAT_LORES: Record<string, LoreRule> = {
   'Tripkee Lore': additional('Tripkee Lore'), 'Vampire Lore': additional('Vampire Lore'), 'Underworld Investigator': { names: ['Underworld Lore'], how: 'trained' },
   'Athamaru Lore': additional('Athamaru Lore'), 'Awakened Animal Lore': additional('Awakened Animal Lore'), 'Centaur Lore': additional('Centaur Lore'), 'Merfolk Lore': additional('Merfolk Lore'),
   'Minotaur Lore': additional('Minotaur Lore'), 'Surki Lore': additional('Surki Lore'),
+  'Jotunborn Lore': additional('Jotunborn Lore'), 'Automaton Lore': additional('Automaton Lore'), "Devil's Eye": additional('Legal Lore'),
   'Android Lore': additional('Android Lore'), 'Barathu Lore': additional('Barathu Lore'), 'Borai Lore': additional('Borai Lore'), "Grandmother's Lore": additional('Lao Shu Po Lore'),
   'Kasatha Lore': additional('Kasatha Lore'), 'Lashunta Lore': additional('Lashunta Lore'), 'Pahtra Lore': additional('Pahtra Lore'), 'Prismeni Lore': additional('Prismeni Lore'),
   'Shirren Lore': additional('Shirren Lore'), 'Skittermander Lore': additional('Skittermander Lore'), 'Ysoki Lore': additional('Ysoki Lore'),

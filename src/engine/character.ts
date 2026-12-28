@@ -29,8 +29,8 @@ import { activePicks, classPicks, pickFeats, pickValue, solarWeapon } from './pi
 import { featSkills, featTraining, loreSkills, todaysSkills, type LoreSkill } from './training';
 import { adoptedAncestries, assuranceSkills, pickProblems, dragonDamageType, pickedGroups, pickMovement, pickSaveRanks, pickSpeed, pickStrikes, pickTrainedSkills } from './picks';
 import {
-  archetypeArmor, archetypeClassDCs, archetypeFocusSpells, archetypeGrantedFeats, archetypeInstinct, archetypeOffers, archetypePrereq, archetypeProblems, archetypeSaves, archetypeSkillRanks,
-  archetypeSolarWeapon, hasSolarFlare, resiliency, spellSources, weaponTraining, type Casting,
+  archetypeArmor, archetypeClassDCs, archetypeElements, archetypeFocusSpells, archetypeGrantedFeats, archetypeInstinct, archetypeOffers, archetypePrereq, archetypeProblems, archetypeSaves, archetypeSkillRanks,
+  archetypeSolarWeapon, hasSolarFlare, mindWeapon, resiliency, spellSources, weaponTraining, type Casting,
 } from './archetypes';
 import { GRANTED_FEATS, STRONG_FISTS, isArchetypeFeat } from '../rules/archetypes';
 import {
@@ -645,7 +645,7 @@ export function bonusContext(c: Choices): BonusContext {
     weaponRank: profsAt(c, c.level).weapons,
     active: new Set(activeEffects(info, c.effects).map((e) => e.def.id)),
     mods: [...activeMods(info, c.effects), ...pickSpeed(c).map((x): Mod => ({ label: x.label, type: 'status', value: x.value, when: (t) => t.has('speed') }))],
-    int: attributesAt(c, c.level).int, classPicks: new Set(activePicks(c).filter((p) => p.owner === 'class').map((p) => p.value)),
+    int: attributesAt(c, c.level).int, classPicks: new Set(activePicks(c).filter((p) => p.owner === 'class' || p.def.key === 'ikon').map((p) => p.value)),
     boost: activePicks(c).find((p) => p.def.key === 'boost' && p.owner.startsWith('sub:innovation-'))?.value,
     rageType: dragonDamageType(c), archetypeInstinct: info.archetypeInstinct, spells: info.spells,
   };
@@ -678,7 +678,8 @@ function wornArmor(c: Choices): ItemDef | undefined {
 /** A kineticist can only take impulses of their own elements. A slot that names an element takes no composite impulses. */
 function elementsFit(c: Choices, f: FeatDef, slot: FeatSlot): boolean {
   const needs = ELEMENTS.filter((e) => f.traits.includes(e)).map((e) => e.toLowerCase());
-  if (!needs.length || c.classId !== 'kineticist') return true;
+  if (!needs.length) return true;
+  if (c.classId !== 'kineticist') { const mine = archetypeElements(c, slot.level); return needs.every((e) => mine.includes(e)); }
   if (slot.traits?.some((t) => needs.includes(t.toLowerCase()))) return needs.length === 1;
   const mine = kineticElements({ value: (key) => pickValue(c, 'class', key) }, slot.level);
   return needs.every((e) => mine.includes(e));
@@ -964,10 +965,12 @@ function armorText(c: Choices, cls: ClassDef): string {
 
 /** A kineticist's Elemental Blasts as attacks, melee and ranged. One more die at 5th level and every four levels after. */
 function elementalBlasts(c: Choices, a: Record<Attribute, number>, attack: number, fmt: (n: number) => string): Sheet['strikes'] {
-  if (c.classId !== 'kineticist') return [];
-  const dice = 1 + Math.floor((c.level - 1) / 4);
+  const own = c.classId === 'kineticist';
+  const elements = own ? kineticElements({ value: (key) => pickValue(c, 'class', key) }, c.level) : archetypeElements(c);
+  // The archetype's blasts only get dice from Improved Elemental Blast.
+  const dice = 1 + (own ? Math.floor((c.level - 1) / 4) : featsAt(c, c.level).filter((f) => f.name === 'Improved Elemental Blast').length);
   const parts: Part[] = [{ label: 'Class DC minus 10', value: attack, note: 'Constitution and your kineticist proficiency' }];
-  return kineticElements({ value: (key) => pickValue(c, 'class', key) }, c.level).flatMap((id) => {
+  return elements.flatMap((id) => {
     const blast = blastOf(id), die = blast.die.replace(/^1/, String(dice)), name = `Elemental Blast: ${id}`, types = blast.types.join(' or ');
     return [false, true].map((ranged) => {
       const damage = `${die}${!ranged && a.str ? fmt(a.str) : ''} ${types}`;
@@ -1227,7 +1230,8 @@ export function buildSheet(c: Choices): Sheet | null {
       ...(cls.id === 'solarian' ? [] : [...archetypeSolarWeapon(c), ...(hasSolarFlare(c) ? solarStrikes(c).slice(1).map((w) => ({ ...w, rank: archetypeSolarWeapon(c)[0]?.rank })) : [])]
         .flatMap((w) => (w.traits.includes('Two-Hand d10') ? [strike(w, 1), strike(w, 2)] : [strike(w)]))),
       ...solar.map((w) => strike(w)),
-      ...elementalBlasts(c, a, key + P(pr.classDC), fmt),
+      ...mindWeapon(c).map((w) => strike(w)),
+      ...elementalBlasts(c, a, cls.id === 'kineticist' ? key + P(pr.classDC) : a.con + P(archetypeClassDCs(c).find((x) => x.classId === 'kineticist')?.rank ?? 0), fmt),
       ...held.map(({ item, hands }) => strike(item, hands))],
     feats: grantedFeatNames(c),
     chosenFeats: chosen,

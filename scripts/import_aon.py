@@ -377,7 +377,7 @@ def items():
         return {
             "id": f"{kind}-{slug(s['name'])}-{num}", "name": s["name"], "kind": kind,
             "price": s.get("price") or 0, "bulk": s.get("bulk") or 0, "level": s.get("level") or 0,
-            "rarity": s.get("rarity", "common"), "traits": s.get("trait_raw") or [],
+            "rarity": s.get("rarity", "common"), "traits": [re.sub(r"\bD(?=\d)", "d", t) for t in s.get("trait_raw") or []],
             "summary": clean(s.get("summary") or "").replace(" …", "…"), "url": s["url"],
             "text": spell_body(s["markdown"].partition("\n---\n")[2]),
             **({"version": v} if (v := version_text(s)) else {}),

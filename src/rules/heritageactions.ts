@@ -12,6 +12,7 @@ interface Unnamed extends Inline { part: RegExp }
 const LISTED: Record<string, string> = {
   'ancient-blooded-dwarf': 'Call on Ancient Blood',
   'jinxed-halfling': 'Jinx',
+  'sharpshooter-automaton': 'Automaton Aim',
   'sf-defiant-shirren': 'Rebellious Defiance',
   'sf-iridescent-shirren': 'Shimmering Dazzle',
   'sf-unbound-lashunta': 'Unbound Mind',
