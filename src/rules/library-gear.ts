@@ -54,18 +54,33 @@ const SPECIAL: Record<string, Special> = {
   Tideplate: { base: 'Full Plate', potency: 1, resilient: 1 },
 };
 
-/** GM Core shields say their Hardness and Hit Points in words, for each version or for all of them. */
+/** Shields of GM Core and later books say their Hardness and Hit Points in words, for each version or for all of them. */
 function shieldStats(i: LibraryItem, version?: { name: string; text?: string }): Special | undefined {
-  if (i.source !== 'gm-core' || i.section !== 'Shields') return undefined;
+  if (i.source === 'sf-player-core' || i.source.startsWith('player-core') || i.section !== 'Shields') return undefined;
   const stats = [version?.text, i.text].map((t) => t?.match(/Hardness (\d+), HP (\d+)/)).find(Boolean);
   const name = version?.name ?? i.name;
-  const base = i.text.match(/\*\*Base Shield\*\* (.+)/)?.[1] ?? (/Tower Shield/.test(name) ? 'Tower Shield' : /Buckler/.test(name) ? 'Buckler' : /^Duskwood/.test(name) ? 'Wooden Shield' : 'Steel Shield');
+  // "Buckler, Tower Shield": it changes from one into the other.
+  const base = i.text.match(/\*\*Base Shield\*\* ([^,\n]+)/)?.[1] ?? (/Tower Shield/.test(name) ? 'Tower Shield' : /Buckler/.test(name) ? 'Buckler' : /^Duskwood/.test(name) ? 'Wooden Shield' : 'Steel Shield');
   // The martyr's shield is "a lesser sturdy shield".
   return { base, change: stats ? { hardness: Number(stats[1]), hp: Number(stats[2]) } : name === "Martyr's Shield" ? { hardness: 10, hp: 80 } : undefined };
 }
 
-function withStats(item: ItemDef, book: ItemDef[], shield?: Special): ItemDef {
-  const s = shield ?? (item.source?.startsWith('sf-') ? undefined : SPECIAL[item.name]);
+/** Damage dice of runes named in words, for magic weapons that come with them ("+1 striking shock light mace"). */
+const RUNE_WORDS: Record<string, string> = { corrosive: '1d6 acid', flaming: '1d6 fire', frost: '1d6 cold', shock: '1d6 electricity', thundering: '1d6 sonic', wounding: '1d6 persistent bleed' };
+
+/** Later books name what a magic weapon or armor is made from, and say its runes in the first sentence about it, for each version or for all of them. */
+function runesInWords(i: LibraryItem, version?: { name: string; text?: string }): Special | undefined {
+  const base = i.text.match(/\*\*Base (?:Weapon|Armor)\*\* (.+)/)?.[1];
+  if (!base) return undefined;
+  const words = [version?.text, i.text].map((t) => t?.match(/\+([1-4]) (?!status|circumstance|item|weapon)([^.,(]+)/)).find(Boolean);
+  if (!words) return undefined;
+  const grade = (rune: string) => { const m = words[2].match(new RegExp(`(?:(major|greater) )?${rune}\\b`)); return !m ? 0 : m[1] === 'major' ? 3 : m[1] === 'greater' ? 2 : 1; };
+  const extra = words[2].split(' ').map((w) => RUNE_WORDS[w]).filter(Boolean);
+  return { base, potency: Number(words[1]), dice: 1 + grade('striking'), resilient: grade('resilient') || undefined, ...(extra.length && { extra }) };
+}
+
+function withStats(item: ItemDef, book: ItemDef[], found?: Special): ItemDef {
+  const s = found ?? (item.source?.startsWith('sf-') ? undefined : SPECIAL[item.name]);
   const plain = s && book.find((i) => i.name === s.base && !i.source?.startsWith('sf-'));
   if (!s || !plain) return item;
   return {
@@ -87,5 +102,5 @@ export function libraryGear(book: ItemDef[]): ItemDef[] {
     id: gearId(i, v), name: v?.name ?? i.name, kind: 'gear', price: v?.price ?? i.price, bulk: v?.bulk ?? i.bulk, level: v?.level ?? i.level,
     rarity: i.rarity, traits: i.traits, url: i.url, source: i.source, text: i.text, summary: (v?.text || i.text).replace(/\*\*/g, '').replace(/\[\[[^\]]*\]\] ?/g, '').replace(/\n/g, ' '),
     ...(v?.text && { version: v.text }), ...(v?.priceNote && { priceNote: v.priceNote }),
-  }, book, shieldStats(i, v))));
+  }, book, shieldStats(i, v) ?? (SPECIAL[v?.name ?? i.name] ? undefined : runesInWords(i, v)))));
 }

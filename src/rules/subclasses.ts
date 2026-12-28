@@ -3,11 +3,14 @@
 import type { Attribute, Skill } from './types';
 import { subclasses as TEXT1 } from './pf2e-text';
 import { subclasses as TEXT2 } from './pf2e-pc2-text';
+import { subclasses as TEXT_HOTW } from './pf2e-hotw-text';
 import { subclasses as TEXT_SF } from './sf2e-text';
+import { bookOn } from './sources';
 import { spells as SF_SPELLS } from './sf2e-spells';
 import { classFeatures } from './all';
 
-const TEXT = { ...TEXT1, ...TEXT2, ...TEXT_SF };
+const TEXT = { ...TEXT1, ...TEXT2, ...TEXT_SF, muse: { ...TEXT1.muse, ...TEXT_HOTW.muse }, patron: { ...TEXT1.patron, ...TEXT_HOTW.patron } };
+const HOTW = 'howl-of-the-wild';
 
 export interface SubclassOption {
   id: string;
@@ -32,6 +35,8 @@ export interface SubclassOption {
   extraClassFeat?: { trait?: string; label: string };
   /** Spells added for free: sorcerer gifts by rank (0 = cantrip), oracle granted spells. */
   gifts?: Record<number, string>;
+  /** Source book, when it isn't the class's own. */
+  source?: string;
   /** Focus spell this option starts with (sorcerer bloodline, oracle revelation). */
   focusSpell?: string;
 }
@@ -62,6 +67,7 @@ export const SUBCLASSES: Record<string, SubclassGroup[]> = {
     maestro: { icon: 'lyre', summary: 'Pure musical mastery. You gain the Lingering Composition feat.', feats: ['Lingering Composition'] },
     polymath: { icon: 'compass', summary: 'A bit of everything. You gain the Versatile Performance feat.', feats: ['Versatile Performance'] },
     warrior: { icon: 'crossedSwords', summary: 'Songs of battle. You gain the Martial Performance feat.', feats: ['Martial Performance'] },
+    zoophonia: { icon: 'zoophonia', summary: 'The voices of animals. You gain the Zoophonic Communication feat.', feats: ['Zoophonic Communication'], source: HOTW },
   })],
   cleric: [group('doctrine', 'Doctrine', 'Pick how you serve your deity.', {
     'cloistered-cleric': { icon: 'book', summary: 'Focused on divine magic. You gain the Domain Initiate feat.', feats: ['Domain Initiate'] },
@@ -93,6 +99,9 @@ export const SUBCLASSES: Record<string, SubclassGroup[]> = {
     'spinner-of-threads': { icon: 'hourglass', summary: 'Occult spells. Trained in Occultism.', tradition: 'Occult', skills: ['Occultism'] },
     'starless-shadow': { icon: 'moon', summary: 'Occult spells. Trained in Occultism.', tradition: 'Occult', skills: ['Occultism'] },
     'wilding-steward': { icon: 'oak', summary: 'Primal spells. Trained in Nature.', tradition: 'Primal', skills: ['Nature'] },
+    'devourer-of-decay': { icon: 'mushroom', summary: 'Primal spells. Trained in Nature.', tradition: 'Primal', skills: ['Nature'], source: HOTW },
+    'ripple-in-the-deep': { icon: 'wave', summary: 'Primal spells. Trained in Nature.', tradition: 'Primal', skills: ['Nature'], source: HOTW },
+    'whisper-of-wings': { icon: 'featherWing', summary: 'Primal spells. Trained in Nature.', tradition: 'Primal', skills: ['Nature'], source: HOTW },
   })],
   wizard: [
     group('arcane-school', 'Arcane school', 'Pick the school where you studied magic.', {
@@ -286,6 +295,8 @@ Object.assign(SUBCLASSES, {
 });
 
 export const subclassGroups = (classId: string | null | undefined) => (classId ? SUBCLASSES[classId] ?? [] : []);
+/** Whether a character's books include an option that a later book added to a class. */
+export const optionOn = (sources: string[] | undefined, o: { source?: string }) => !o.source || bookOn(sources, o.source);
 export const allSubclassOptions = () => Object.values(SUBCLASSES).flat().flatMap((g) => g.options);
 
 // Later upgrades inside a subclass's rules text (an alchemist's Field Discovery at 5th level...).

@@ -133,7 +133,7 @@ describe('spells chosen inside heritages and feats', () => {
   it('every feat that asks for a spell has something to offer', () => {
     // Class, level and extra set-up that let each feat work.
     const setups: Partial<Choices>[] = [
-      { classId: 'bard' }, { classId: 'wizard' }, { classId: 'sorcerer', subclass: { bloodline: 'bloodline-imperial' }, picks: { 'x/none': '' } },
+      { classId: 'bard' }, { ancestryId: 'surki', heritageId: null, picks: { 'ancestry/magiphage': 'Occult' } }, { classId: 'wizard' }, { classId: 'sorcerer', subclass: { bloodline: 'bloodline-imperial' }, picks: { 'x/none': '' } },
       { classId: 'oracle', subclass: { mystery: 'mystery-bones' } }, { classId: 'druid', subclass: { 'druidic-order': 'druidic-order-leaf' } },
       { classId: 'mystic', subclass: { connection: 'connection-akashic' }, sources: ['sf-player-core'], ancestryId: 'sf-human', heritageId: null },
       { classId: 'witchwarper', subclass: { paradox: 'paradox-anomaly' }, sources: ['sf-player-core'], ancestryId: 'sf-human', heritageId: null },

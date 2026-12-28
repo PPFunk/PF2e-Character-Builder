@@ -115,6 +115,7 @@ describe('training tables', () => {
       }
       const givesLore = /gain the Additional Lore/.test(text) || /trained in [\w ]*\bLore\b/.test(text.replace(/If you[^.]*\./g, ''));
       if (givesLore && !FEAT_LORES[f.name] && !LORES[f.name] && !picks.some((d) => d.pick.kind === 'lore' || (d.pick.kind === 'list' && d.pick.options.some((o) => o.lore)))) wrong.push(`${f.name}: Lore`);
+      if (f.name === 'Surki Lore') wrong.splice(0, wrong.length, ...wrong.filter((x) => !x.startsWith('Surki Lore: '))); // the skill of its magiphage tradition
       for (const l of FEAT_LORES[f.name]?.names ?? []) if (!text.includes(l)) wrong.push(`${f.name}: ${l} is not in its text`);
     }
     expect([...new Set(wrong)]).toEqual([]);

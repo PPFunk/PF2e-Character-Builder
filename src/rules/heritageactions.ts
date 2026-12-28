@@ -20,6 +20,9 @@ const LISTED: Record<string, string> = {
 const INLINE: Record<string, Inline> = {
   'elfbane-hobgoblin': { name: 'Resist Elf Magic', actions: 'Reaction', traits: [] },
   'frilled-lizardfolk': { name: 'Threatening Approach', actions: 'Two Actions', traits: [] },
+  'kaleidoscopic-athamaru': { name: 'Dazzle Seeker', actions: 'Reaction', traits: ['Misfortune'] },
+  'pelagic-merfolk': { name: 'Shielding Wave', actions: 'Single Action', traits: ['Primal', 'Water'] },
+  'slabsoul-minotaur': { name: 'Raise Slabs', actions: 'Two Actions', traits: ['Divine', 'Earth'] },
   'poisonhide-tripkee': { name: 'Toxic Skin', actions: 'Reaction', traits: ['Poison'] },
   'venomtail-kobold': { name: 'Tail Toxin', actions: 'Single Action', traits: ['Manipulate'] },
 };
@@ -27,6 +30,7 @@ const INLINE: Record<string, Inline> = {
 const UNNAMED: Record<string, Unnamed> = {
   'chameleon-gnome': { name: 'Shift Coloration', actions: 'Single Action', traits: [], part: /When you're in an area where.*$/s },
   'unseen-lizardfolk': { name: 'Shift Coloration', actions: 'Single Action', traits: [], part: /When you're in an area where.*$/s },
+  'lantern-surki': { name: 'Shed Light', actions: 'Single Action', traits: ['Light', 'Magical', 'Manipulate'], part: /You can use an Interact action to shed light.*?another Interact action\./s },
   'fruit-leshy': { name: 'Healing Fruit', actions: 'Single Action', traits: ['Healing', 'Vitality'], part: /At dawn each day.*$/s },
   'sharp-eared-catfolk': { name: 'Point Out by Sound', actions: 'Free Action', traits: [], part: /As long as you're aware of a creature via sound.*$/s },
   'sf-meyel-s-chosen-pahtra': { name: 'Reroll a Failed Save', actions: 'Free Action', traits: ['Fortune'], part: /The first time each day.*$/s },

@@ -37,7 +37,11 @@ export const SKILL_ATTRIBUTE: Record<Skill, Attribute> = {
 /** A boost slot: either a fixed attribute, or 'free' (player picks any). */
 export type BoostSlot = Attribute | 'free';
 
-export type Rarity = 'common' | 'uncommon';
+export type Rarity = 'common' | 'uncommon' | 'rare';
+export type Size = 'Tiny' | 'Small' | 'Medium' | 'Large';
+
+/** An unarmed attack an ancestry, heritage or feat gives. In the brawling group unless it says otherwise. */
+export interface UnarmedAttack { name: string; damage: string; traits: string[]; group?: string }
 
 export interface Heritage {
   id: string;
@@ -59,7 +63,11 @@ export interface Heritage {
   /** Extra attribute boost and flaw (Starfinder lashunta heritages). */
   boost?: Attribute; flaw?: Attribute;
   /** Changes the ancestry's size. */
-  size?: 'Small' | 'Medium' | 'Large';
+  size?: Size;
+  /** Unarmed attacks. One with the name of an ancestry attack replaces it (littlehorn minotaur). */
+  strikes?: UnarmedAttack[];
+  /** Speeds besides land Speed, like "Swim Speed 25 ft". */
+  movement?: string[];
   /** Its page on Archives of Nethys. */
   url?: string;
   /** Extra traits, whose ancestry feats you can then take (borai, prismeni). */
@@ -72,7 +80,7 @@ export interface Ancestry {
   id: string;
   name: string;
   hp: number;
-  size: 'Small' | 'Medium' | 'Large';
+  size: Size;
   speed: number;
   boosts: BoostSlot[];
   flaws: Attribute[];
@@ -80,6 +88,10 @@ export interface Ancestry {
   languages: string[];
   summary: string;
   special?: string;
+  strikes?: UnarmedAttack[];
+  movement?: string[];
+  /** Said instead of the numbers while they still depend on a choice (awakened animal). */
+  varies?: { hp: string; size: string; speed: string };
   rarity?: Rarity;
   source?: string;
 }

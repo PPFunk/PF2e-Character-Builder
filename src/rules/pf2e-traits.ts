@@ -8,6 +8,14 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "Feats with the additive trait allow you to add special substances to alchemical consumables you create when you use Quick Alchemy to create a consumable (you can't use additives with quick vials). You can add only one additive to a single alchemical item, you can add an additive only once per round, and most additive abilities specify a subset of alchemical consumables you can add them to.",
 "url": "/Traits.aspx?ID=795"
 },
+"Adjusted": {
+"text": "The equipment comes with an adjustment described in its entry. This adjustment is built into the equipment permanently, meaning the equipment can't have another adjustment added, nor can it be swapped out for a different adjustment. If the adjustment alters the item's base statistics, such as adding the noisy trait, that's reflected in the equipment's table entry.",
+"url": "/Traits.aspx?ID=468"
+},
+"Adjustment": {
+"text": "Items with this trait are intended to alter existing pieces of equipment, typically armors, shields, and weapons. The given item will note which type of equipment it modifies. An adjustment that modifies armor can't modify explorer's clothing. A piece of equipment can only be affected by a single adjustment at a time. Unless otherwise noted, adding or removing an adjustment requires using a 10-minute activity and a repair kit.",
+"url": "/Traits.aspx?ID=380"
+},
 "Agile": {
 "text": "The multiple attack penalty you take with this weapon on the second attack on your turn is –4 instead of –5, and –8 instead of –10 on the third and subsequent attacks in the turn.",
 "url": "/Traits.aspx?ID=526"
@@ -40,6 +48,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "When you Invest an Item that has the apex trait, it improves one of your attributes, either increasing the attribute’s modifier by 1 or to a total of +4, whichever would give you a higher score. This gives you all the benefits of the new attribute modifier until the investiture runs out: increasing Intelligence lets you become trained in an additional skill and learn a new language, increasing Constitution gives you more Hit Points, and so on.\nAn apex item grants this benefit only the first time it’s invested within a 24-hour period, and you can benefit from only one apex item at a time. If you attempt to invest an apex item when you already have one invested, you don’t gain the attribute modifier increase, though you do gain any other effects of Investing the Item.",
 "url": "/Traits.aspx?ID=532"
 },
+"Aquadynamic": {
+"text": "This armor is designed for use underwater, with streamlined design and buoyant materials used in strategic places. You don't apply the armor's check penalty to Acrobatics or Athletics checks in water or similar liquids.",
+"url": "/Traits.aspx?ID=469"
+},
 "Arcane": {
 "text": "This magic comes from the arcane tradition, which is built on logic and rationality. Anything with this trait is magical.\nA creature with this trait is primarily constituted of or has a strong connection to arcane magic.",
 "url": "/Traits.aspx?ID=534"
@@ -51,6 +63,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Artifact": {
 "text": "Items with this trait are artifacts. These magic items can't be crafted by normal means, and they can't be damaged by normal means. Artifacts are always rare or unique.",
 "url": "/Traits.aspx?ID=537"
+},
+"Athamaru": {
+"text": "Athamarus are fishlike aquatic humanoids.",
+"url": "/Traits.aspx?ID=741"
 },
 "Attached": {
 "text": "An attached weapon must be combined with another piece of gear to be used. The trait lists what type of item the weapon must be attached to. You must be wielding or wearing the item the weapon is attached to in order to attack with it. For example, shield spikes are attached to a shield, allowing you to attack with the spikes instead of a shield bash. An attached weapon is usually bolted onto or built into the item it’s attached to, and typically an item can have only one weapon attached to it. An attached weapon can be affixed to an item with 10 minutes of work and a successful DC 10 Crafting check; this includes the time needed to remove the weapon from a previous item, if necessary. Typically the weapon can't be used if the item it's attached to is broken. If an item is destroyed, its attached weapon can usually be salvaged.",
@@ -67,6 +83,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Aura": {
 "text": "An aura is an emanation that continually ebbs out from you, affecting creatures within a certain radius. Aura can also refer to the magical signature of an item.",
 "url": "/Traits.aspx?ID=542"
+},
+"Awakened Animal": {
+"text": "Awakened animals were once normal creatures before they gained sapience.",
+"url": "/Traits.aspx?ID=787"
 },
 "Backstabber": {
 "text": "When you hit an off-guard creature, this weapon deals 1 precision damage in addition to its normal damage. The precision damage increases to 2 if the weapon is a +3 weapon.",
@@ -88,6 +108,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "An alchemical bomb combines volatile alchemical components that explode when the bomb hits a creature or object. Most alchemical bombs deal damage, though some produce other effects.",
 "url": "/Traits.aspx?ID=548"
 },
+"Brace": {
+"text": "A brace weapon is effective at damaging moving opponents. When you Ready to Strike an opponent that moves within your reach, until the start of your next turn Strikes with the brace weapon deal an additional 2 precision damage for each weapon damage die it has.",
+"url": "/Traits.aspx?ID=471"
+},
 "Bravado": {
 "text": "Actions with this trait can grant panache, depending on the result of the check involved. If you succeed at the check on a bravado action, you gain panache, and if you fail (but not critically fail) the check, you gain panache but only until the end of your next turn. These effects can be applied even if the action had no other effect due to a failure or a creature's immunity.",
 "url": "/Traits.aspx?ID=801"
@@ -96,9 +120,21 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "The armor covers you so completely that it provides benefits against some damaging effects. On Reflex saves to avoid a damaging effect, such as a fireball, you add a +3 modifier instead of your Dexterity modifier",
 "url": "/Traits.aspx?ID=549"
 },
+"Capacity": {
+"text": "Weapons that have the capacity trait typically have multiple barrels or chambers capable of containing a bolt or round of ammunition. Capacity is always accompanied by a number indicating the number of barrels or chambers. After a capacity weapon is fired, you can select the next loaded barrel or chamber as an Interact action that doesn't require a free hand. You can use abilities that let or require you to Interact to reload to switch barrels or chambers of a capacity weapon instead. Each barrel or chamber can be individually reloaded after it's fired as a separate Interact action.",
+"url": "/Traits.aspx?ID=845"
+},
+"Catalyst": {
+"text": "Items with the catalyst trait are consumables that alter or magnify specific spells. Using a catalyst adds the manipulate trait to the spell. Activating a catalyst is part of Casting the Spell. The catalyst might increase the number of actions required to Cast the Spell, as indicated in the catalyst's Activate entry. You can draw the catalyst as part of Casting the Spell.",
+"url": "/Traits.aspx?ID=791"
+},
 "Catfolk": {
 "text": "A creature with this trait is a member of the catfolk ancestry. Catfolk are humanoids with feline features. An ability with this trait can be used or selected only by catfolk. An item with this trait is created and used by catfolk.",
 "url": "/Traits.aspx?ID=746"
+},
+"Centaur": {
+"text": "Centaurs have humanoid upper bodies and equine lower bodies.",
+"url": "/Traits.aspx?ID=747"
 },
 "Champion": {
 "text": "This indicates abilities from the champion class.",
@@ -112,9 +148,21 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "This indicates abilities from the cleric class.",
 "url": "/Traits.aspx?ID=554"
 },
+"Clockwork": {
+"text": "Clockworks are intricate, complex constructs that can be programmed to perform specific functions. A clockwork creature must be wound regularly to function.",
+"url": "/Traits.aspx?ID=874"
+},
+"Coda": {
+"text": "Instruments with the coda trait work mostly like staves and have the staff trait. There are two differences: Coda instruments are in the form of musical instruments, and they can be prepared only by bards. Because they're not physically staves, you can't attack with a coda instrument, nor can you etch it with weapon runes.\nThe process of preparing a coda instrument involves playing significant portions of songs related to the spells within the instrument—either old standards or ones of your own creation. This leaves magical reverberations within the instrument that allow you to complete the songs by playing their coda later in the day.",
+"url": "/Traits.aspx?ID=472"
+},
 "Cold": {
 "text": "Effects with this trait deal cold damage. Creatures with this trait have a connection to magical cold.",
 "url": "/Traits.aspx?ID=555"
+},
+"Combination": {
+"text": "Combination weapons combine the functionality of melee weapons and ranged weapons in unique or unusual ways. A combination weapon has a ranged form or usage and a melee weapon form or usage. The combination weapons table lists the ranged weapon statistics first and the melee weapon statistics indented beneath, just above the ammunition. Switching between the melee weapon usage and the ranged weapon usage requires an Interact action. However, if your last action was a successful melee Strike against a foe using a combination weapon, you can make a ranged Strike with the combination weapon against that foe without fully switching to the ranged weapon usage, firing the ranged weapon just as you hit with the melee attack. In this case, the combination weapon returns to its melee usage after the ranged weapon Strike.\nSince a combination weapon is one weapon with two usages, both usages share any fundamental runes. You can put a property rune on a combination weapon as long as it's appropriate for either of the two usages, but if only one of the usages meets the property rune's requirements, the effects of the property rune only apply for that usage. For instance, a vorpal axe musket only applies the vorpal property rune when you're using it as an axe. Due to their complexity, combination weapons can't have another weapon, such as a bayonet or reinforced stock, attached to them.",
+"url": "/Traits.aspx?ID=417"
 },
 "Comfort": {
 "text": "The armor is so comfortable that you can rest normally while wearing it.",
@@ -140,6 +188,14 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "An action with this trait requires a degree of mental concentration and discipline.",
 "url": "/Traits.aspx?ID=561"
 },
+"Concussive": {
+"text": "These weapons smash as much as puncture. When determining a creature's resistance or immunity to damage from this weapon, use the weaker of the target's resistance or immunity to piercing or to bludgeoning. For instance, if the creature were immune to piercing and had no resistance or immunity to bludgeoning damage, it would take full damage from a concussive weapon. Resistance or immunity to all physical damage, or all damage, applies as normal.",
+"url": "/Traits.aspx?ID=401"
+},
+"Conrasu": {
+"text": "A people that are made of cosmic force given consciousness and housed within unique exoskeletons. Conrasus craft and use these weapons.",
+"url": "/Traits.aspx?ID=343"
+},
 "Consecration": {
 "text": "A consecration spell enhances an area for an extended period of time. A given area can have only a single consecration effect at a time. The new effect attempts to counteract any existing one in areas of overlap.",
 "url": "/Traits.aspx?ID=562"
@@ -151,6 +207,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Contact": {
 "text": "A contact poison is activated by applying it to an item or directly onto a living creature’s skin. The first creature to touch the affected item must attempt a saving throw against the poison; if the poison is applied directly, the creature must attempt a saving throw immediately when the poison touches its skin. Contact poisons are infeasible to apply to a creature via a weapon attack due to the logistics of delivering them without poisoning yourself. Typically, the onset time of a contact poison is 1 minute.",
 "url": "/Traits.aspx?ID=565"
+},
+"Critical Fusion": {
+"text": "Critical fusion is a trait for combination weapons that grants you two additional options for the critical specialization effect when using the combination weapon's melee version to make a melee attack while the ranged weapon is loaded. If you choose to use one of them, it replaces the melee usage's normal critical specialization effect.\nFirst, if the ranged weapon is a firearm, you can discharge it to create a loud bang and concussion, using the critical specialization effect for firearms instead of the melee weapon group's critical specialization effect. Second, you can choose to discharge the ranged weapon to increase the critical hit's momentum or shoot the foe as you attack in melee, dealing 2 additional damage per weapon damage die. Both of these options discharge the ranged weapon, which typically means you have to reload it before firing it again.",
+"url": "/Traits.aspx?ID=402"
 },
 "Curse": {
 "text": "A curse is an effect that places some long-term affliction on a creature. Curses are always magical and are typically the result of a spell or trap. Effects with this trait can be removed only by effects that specifically target curses.",
@@ -175,6 +235,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Death": {
 "text": "An effect with the death trait kills you immediately if it reduces you to 0 HP. Some death effects can bring you closer to death or slay you outright without reducing you to 0 HP.",
 "url": "/Traits.aspx?ID=571"
+},
+"Deflecting": {
+"text": "This shield is designed to block or divert certain types of attacks or weapons. Increase the shield's Hardness against the listed type of attack by 2.",
+"url": "/Traits.aspx?ID=473"
 },
 "Detection": {
 "text": "Effects with this trait attempt to determine the presence or location of a person, object, or aura.",
@@ -244,6 +308,14 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "This effect alters a creature’s emotions. Effects with this trait always have the mental trait as well. Creatures with special training or that have mechanical or artificial intelligence are immune to emotion effects.",
 "url": "/Traits.aspx?ID=590"
 },
+"Enchantment": {
+"text": "Effects and magic items with this trait are associated with the enchantment school of magic, typically involving mind control, emotion alteration, and other mental effects.",
+"url": "/Traits.aspx?ID=61"
+},
+"Entrench": {
+"text": "You can position yourself in the armor or reposition its articulated pieces to better protect against some attacks. If you're trained in this armor, while wearing it you can spend a single action to gain a +1 circumstance bonus to AC against a certain type of attack until the start of your next turn. The entrench trait lists the type of attack this bonus applies against, typically entrench melee or entrench ranged.",
+"url": "/Traits.aspx?ID=474"
+},
 "Evocation": {
 "text": "Effects and magic items with this trait are associated with the evocation school of magic, typically involving energy and elemental forces.",
 "url": "/Traits.aspx?ID=65"
@@ -267,6 +339,14 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Fatal": {
 "text": "The fatal trait includes a die size. On a critical hit, the weapon’s damage die increases to that die size instead of the normal die size, and the weapon adds one additional damage die of the listed size.",
 "url": "/Traits.aspx?ID=597"
+},
+"Fatal Aim": {
+"text": "It’s possible to hold the stock of this weapon under one arm so you can fire it with a single hand as long as the other hand isn’t holding a weapon, shield, or anything else you would need to move and position, to ensure the weapon doesn’t slip out from under your arm. However, if you use both hands, the weapon can make fatal attacks. When you wield the weapon in two hands, it gains the fatal trait with the listed damage die. Holding the weapon underarm stably enough to fire is significantly more complicated than just releasing one hand from the weapon, so to switch between the two grips, you must do so with an Interact action rather than Releasing or as part of reloading.",
+"url": "/Traits.aspx?ID=404"
+},
+"Faun": {
+"text": "A creature with this trait is a member of the faun ancestry. Fauns are fun-loving, goatlike people who pursue art and whimsy. They typically have low-light vision. An ability with this trait can be used or selected only by fauns.",
+"url": "/Traits.aspx?ID=964"
 },
 "Fear": {
 "text": "Fear effects evoke the emotion of fear. Effects with this trait always have the mental and emotion traits as well.",
@@ -300,6 +380,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "An item with this trait can give you an additional Focus Point. This focus point is separate from your focus pool and doesn’t count toward the cap on your focus pool. You can gain this benefit only if you have a focus pool, and there might be restrictions on how the point can be used. You can’t gain more than 1 Focus Point per day from focused items.",
 "url": "/Traits.aspx?ID=609"
 },
+"Foldaway": {
+"text": "This shield can collapse into a smaller form attached to a gauntlet for stability and easy travel. You can use an Interact action to deploy or stow the shield. While it's deployed, you can Raise the Shield as long as you have that hand free or are holding an object of light Bulk that's not a weapon in that hand. The shield impedes the use of your hand while it's deployed. Though you can still hold items in that hand, you can't wield weapons in that hand, operate anything that takes two hands, or attack with the gauntlet.\nA foldaway shield must be attached to a gauntlet for stability. It can be affixed to an item with 10 minutes of work and a successful DC 10 Crafting check; this includes the time needed to remove the shield from a previous gauntlet, if necessary. If the gauntlet is destroyed, the foldaway shield can usually be salvaged. The collapsible nature of the shield makes it impossible to affix an attached weapon to it.",
+"url": "/Traits.aspx?ID=476"
+},
 "Force": {
 "text": "Effects with this trait deal force damage or create objects made of pure magical force.",
 "url": "/Traits.aspx?ID=610"
@@ -315,6 +399,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Free-Hand": {
 "text": "This weapon doesn’t take up your hand, usually because it is built into your armor. A free-hand weapon can’t be Disarmed. You can use the hand covered by your free-hand weapon to wield other items, perform manipulate actions, and so on. You can’t attack with a free-hand weapon if you’re wielding anything in that hand or otherwise using that hand. When you’re not wielding anything and not otherwise using the hand, you can use abilities that require you to have a hand free as well as those that require you to be wielding a weapon in that hand. Each of your hands can have only one free-hand weapon on it.",
 "url": "/Traits.aspx?ID=613"
+},
+"Fulu": {
+"text": "Fulus are small paper charms that can be affixed to a suit of armor, a shield, a weapon, a creature, or even a structure. Some fulus are composed of multiple such charms, taking effect only once all have been affixed. Normal fulus have effects immediately once affixed, while fulu talismans have an effect only once activated. Once a fulu has been activated, it lasts for the given duration and then burns out. Unless otherwise noted, fulus expire one year after being created, reverting to mundane paper.\nAll fulus have the fulu and consumable traits. Fulus also have a tradition trait—either arcane, divine, occult or primal—determined by the magical tradition of its creator. For example, a fulu created by a priest would have the divine trait, whereas a witch who dabbles in fate might create a fulu with the occult trait. Some fulus also have the talisman trait, if they work similarly to talismans (such as being affixed to a suit of armor, a shield, or a weapon.\nEach fulu's stat block indicates the type of item or creature it can be affixed to. Affixing or removing a fulu requires using the Affix a Fulu activity, or the Affix a Talisman action instead if the fulu is also a talisman.",
+"url": "/Traits.aspx?ID=378"
 },
 "Fungus": {
 "text": "Fungal creatures have the fungus trait. They are distinct from normal fungi.",
@@ -336,9 +424,17 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "A creature with this trait is a small, frantic goblinoid. Goblins tend to have darkvision. An ability with this trait can be used or chosen only by goblins. A weapon with this trait is created and used by goblins.",
 "url": "/Traits.aspx?ID=618"
 },
+"Graft": {
+"text": "An item that has the graft trait is a living tissue sample that has been implanted into a host. It’s permanently a part of the subject’s body and reduces the number of items that creature can invest per day by 1. Each graft has the invested trait to indicate this limitation—a graft is like an invested item that the host creature has no choice but to invest. If a creature gets a new graft when their limit on invested items has already been reduced to zero, the host body rejects the graft. Once fully implanted, a graft cannot take damage separately.\nIf a graft is ever severed from the host body, it can be reattached by any effect that can typically reattach limbs or organs, such as the regenerate spell. A grafter can remove a graft using the same process required to implant one, though this does not necessarily restore any organs replaced by the graft initially. Grafts typically require specialized storage conditions, such as alchemical tanks, to remain viable outside of a host. Grafts can usually be upgraded into their greater versions by having a grafter apply additional surgeries, mutagenic development, or similar medical procedures.",
+"url": "/Traits.aspx?ID=790"
+},
 "Grapple": {
 "text": "You can use this weapon to Grapple with the Athletics skill even if you don't have a free hand. This uses the weapon's reach (if different from your own) and adds the weapon's item bonus to attack rolls as an item bonus to the Athletics check. If you critically fail a check to Grapple using the weapon, you can drop the weapon to take the effects of a failure instead of a critical failure.",
 "url": "/Traits.aspx?ID=619"
+},
+"Grimoire": {
+"text": "Grimoires are valuable types of spellbooks, and the magic imbued within their pages augments the spells of a specialized caster.",
+"url": "/Traits.aspx?ID=962"
 },
 "Guardian": {
 "text": "This trait indicates abilities from the guardian class.",
@@ -364,13 +460,25 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "A weapon with the hampering trait includes a disruptive limb or flange. After you hit with the weapon, you can use an Interact action to give the target a –10-foot circumstance penalty to all Speeds. The penalty ends after the target takes a move action, at the start of your next turn, if you attack with the weapon, or if you move out of reach of the target, whichever comes first.",
 "url": "/Traits.aspx?ID=806"
 },
+"Harnessed": {
+"text": "This shield features a special brace or opening designed to hold lances or other jousting weapons. Jousters often use these shields as a backup in narrow passages and other places where they're unable to ride a mount. You can Interact to lock a weapon with the jousting trait in place in the shield, enabling you to use two hands to wield the shield and weapon simultaneously. If you're not wielding the combined unit with both hands, you can use neither the weapon nor the shield.\nWhile you have the shield raised, you can gain the jousting benefit of a weapon as if you were mounted. Because a significant portion of the weapon needs to be braced behind the shield, the weapon's reach is reduced by 5 feet if it is greater than 5 feet.",
+"url": "/Traits.aspx?ID=477"
+},
 "Healing": {
 "text": "A healing effect restores a creature’s body, typically by restoring Hit Points, but sometimes by removing diseases or other debilitating effects.",
 "url": "/Traits.aspx?ID=623"
 },
+"Hefty": {
+"text": "A hefty shield is so heavy that raising it takes more effort. Raising a Shield with the hefty trait is a two-action activity unless your Strength modifier equals or exceeds the number with the trait.",
+"url": "/Traits.aspx?ID=478"
+},
 "Hex": {
 "text": "A hex is a spell caused by your patron’s direct attention and intervention. Your patron does not take well to being disturbed repeatedly, so you can cast only one spell that has the hex trait each turn; attempts to use a second automatically fail and usually cause your familiar to hiss in displeasure as your patron rejects your call.",
 "url": "/Traits.aspx?ID=624"
+},
+"Hindering": {
+"text": "This armor is so heavy and bulky it slows you down no matter what. You take a –5 penalty to all your Speeds (to a minimum of a 5-foot Speed). This is separate from and in addition to the armor's Speed penalty, and affects you even if your Strength or an ability lets you reduce or ignore the armor's Speed penalty.",
+"url": "/Traits.aspx?ID=479"
 },
 "Hobgoblin": {
 "text": "A creature with this trait is a tall, militaristic goblinoid. Hobgoblins tend to have darkvision. An ability with this trait can be used or selected only by hobgoblins. An item with this trait is created and used by hobgoblins.",
@@ -392,6 +500,14 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "An ability with this trait can take a character completely out of the fight or even kill them, and it’s harder to use on a more powerful character. If a spell has the incapacitation trait, any creature of more than twice the spell’s rank treats the result of their check to prevent being incapacitated by the spell as one degree of success better, or the result of any check the spellcaster made to incapacitate them as one degree of success worse. If any other effect has the incapacitation trait, a creature of higher level than the item, creature, or hazard generating the effect gains the same benefits.",
 "url": "/Traits.aspx?ID=631"
 },
+"Incarnate": {
+"text": "A spell with the incarnate trait is similar in theme to spells that summon creatures, but it doesn’t conjure a minion with the summoned trait. Instead, when summoned, the incarnate creature takes its Arrive action when you finish Casting the Spell. At the end of your next turn, the incarnate creature can either Step, Stride, or take the action for another movement type it has (such as Climb or Burrow), and then takes its Depart action. The spell then ends. The names of specific Arrive and Depart actions are listed in italics after the word “Arrive” or “Depart” respectively, along with any traits.\nA creature summoned by an incarnate spell acts in your interests, directs its effects away from you and your allies as much as possible, and might listen to your requests, but ultimately makes its own decisions. If the spell indicates that the incarnate makes a decision, the GM determines what the incarnate would do. It might even become more inclined to do precisely as you wish over multiple summonings.\nThe incarnate is not fully a creature. It can’t take any other actions, nor can it be targeted or harmed by Strikes, spells, or other effects unless they would be able to target or end a spell effect (such as dispel magic). It has a size for the purposes of determining its placement for effects, but it doesn’t block movement. If applicable, its effects use your spell DCs and spell attack modifier.",
+"url": "/Traits.aspx?ID=786"
+},
+"Incorporeal": {
+"text": "An incorporeal creature or object has no physical form. It can pass through solid objects, including walls. When inside an object, an incorporeal creature can’t perceive, attack, or interact with anything outside the object, and if it starts its turn in an object, it’s slowed 1 until the end of its turn. A corporeal and an incorporeal creature can pass through one another, but they can’t end their movement in each other’s space.\nAn incorporeal creature can’t attempt Strength-based checks against physical creatures or objects—only against incorporeal ones—unless those objects have the ghost touch property rune. Likewise, a corporeal creature can’t attempt Strength-based checks against incorporeal creatures or objects.\nIncorporeal creatures usually have immunity to effects or conditions that require a physical body, like disease, poison, and precision damage. They usually have resistance against all damage (except force damage and damage from Strikes with the ghost touch property rune), with double the resistance against non-magical damage.",
+"url": "/Traits.aspx?ID=632"
+},
 "Ingested": {
 "text": "An ingested poison is activated by applying it to food or drink to be consumed by a living creature, or by placing it directly into a living creature’s mouth. A creature attempts a saving throw against such a poison when it consumes the poison or the food or drink treated with the poison. The onset time of ingested poisons typically ranges anywhere from 1 minute to 1 day",
 "url": "/Traits.aspx?ID=633"
@@ -403,6 +519,14 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Injury": {
 "text": "An injury poison is activated by applying it to a weapon or ammunition, and it affects the target of the first Strike made using the poisoned item. If that Strike is a success and deals piercing or slashing damage, the target must attempt a saving throw against the poison. On a failed Strike, the target is unaffected, but the poison remains on the weapon and you can try again. On a critical failure, or if the Strike fails to deal slashing or piercing damage for some other reason, the poison is spent but the target is unaffected. Only one injury poison can be applied to a weapon or ammunition at a time.",
 "url": "/Traits.aspx?ID=635"
+},
+"Inscribed": {
+"text": "The equipment, typically an armor or shield, has been treated so it can be inscribed with magical symbols using the same methods as Crafting a scroll. Inscribed attire can hold one scroll inscribed on it. You need a free hand to Activate the scroll, but you don't need to Interact to draw it. You can also Activate the magic to erase the scroll the equipment currently contains. You can't inscribe a new scroll onto the equipment if a scroll is currently inscribed on it or if the equipment is broken.",
+"url": "/Traits.aspx?ID=480"
+},
+"Integrated": {
+"text": "This shield has been created to include a weapon in its construction, which works like an attached weapon but can't be removed from the shield. This also prevents other attached weapons from being added to the shield. The integrated weapon's damage is listed alongside the trait, such as “integrated d6 S,” with any traits in parentheses. Unless otherwise noted in the shield's description, an integrated weapon is a martial weapon in the shield weapon group and requires one hand to attack with. The attached weapon can have runes etched onto it like other attached weapons. You can continue fighting normally with the integrated weapon if the shield is broken, but if the shield is destroyed, so is the weapon.",
+"url": "/Traits.aspx?ID=481"
 },
 "Intelligent": {
 "text": "An item with this trait is intelligent and has its own will and personality, as well as several statistics that most items don’t have. Intelligent items can’t be crafted by normal means, and they are always rare or unique.",
@@ -424,9 +548,21 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "A creature with this trait is a member of the kholo ancestry —humanoids that resemble hyenas. An ability with this trait can be used or selected only by kholos. An item with this trait is created and used by kholos.",
 "url": "/Traits.aspx?ID=758"
 },
+"Kickback": {
+"text": "A kickback weapon is extra powerful and difficult to use due to its high recoil. A kickback weapon deals 1 additional damage with all attacks. Firing a kickback weapon gives a –2 circumstance penalty to the attack roll, but characters with a +2 or more Strength modifier ignore the penalty. Attaching a kickback weapon to a deployed bipod, tripod, or other stabilizer can lower or negate this penalty.",
+"url": "/Traits.aspx?ID=409"
+},
 "Kobold": {
 "text": "A creature with this trait is a member of the kobold ancestry, reptilian humanoids who are usually Small and typically have darkvision. An ability with this trait can be used or selected only by kobolds.",
 "url": "/Traits.aspx?ID=759"
+},
+"Laminar": {
+"text": "The armor is made up of layered sections, so when it breaks, it isn't as much of a problem. The status penalty to AC if this armor is broken is –1 for broken medium armor, –2 for broken heavy armor, or no penalty for broken light armor.",
+"url": "/Traits.aspx?ID=482"
+},
+"Launching": {
+"text": "A mechanism within this shield can shoot projectiles, causing the shield to also function as a ranged weapon. The trait lists the type of weapon, such as “launching dart.” Striking with the launcher requires the same number of hands as normal, except that the hand holding the shield counts toward this total, so a one-handed ranged weapon would require only one hand. Reloading takes the normal number of Interact actions, to a minimum of 1 action, and you can't use the hand holding your shield to reload.",
+"url": "/Traits.aspx?ID=483"
 },
 "Leshy": {
 "text": "A creature with this trait is a member of the leshy ancestry. These small plant or fungus creatures are humanoid in form. An ability with this trait can be used or selected only by leshies. A weapon with this trait is created and used by leshies.",
@@ -448,6 +584,14 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "A creature with this trait is a member of the lizardfolk ancestry, a family of reptilian humanoids. An ability with this trait can be used or selected only by lizardfolk.",
 "url": "/Traits.aspx?ID=760"
 },
+"Locathah": {
+"text": "Locathahs are fishlike aquatic humanoids.",
+"url": "/Traits.aspx?ID=356"
+},
+"Lozenge": {
+"text": "You Activate an alchemical lozenge by putting it in your mouth. It stays there, slowly dissolving and releasing its ingredients over time. You can bite a lozenge for a secondary effect. The action this takes is noted in the item. As soon as this secondary effect is over, the lozenge is used up and its benefits for you end. You can drink elixirs, potions, and beverages with a lozenge in your mouth, but you can't benefit from more than one lozenge at a time. If you have two lozenges in your mouth at the same time, both become inert. You can also spit out a lozenge as a single action to end its effect and make it inert. A lozenge dissolves due to its alchemical ingredients, so it typically still works even if you don't have saliva.",
+"url": "/Traits.aspx?ID=484"
+},
 "Magical": {
 "text": "Something with the magical trait is imbued with magical energies not tied to a specific tradition of magic. Some items or effects are closely tied to a particular tradition of magic. In these cases, the item has the arcane, divine, occult, or primal trait instead of the magical trait. Any of these traits indicate that the item is magical.",
 "url": "/Traits.aspx?ID=644"
@@ -468,6 +612,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "A mental effect can alter the target’s mind. It has no effect on an object or a mindless creature.",
 "url": "/Traits.aspx?ID=647"
 },
+"Merfolk": {
+"text": "These aquatic humanoids have an upper body similar to a human and a lower body similar to a fish.",
+"url": "/Traits.aspx?ID=761"
+},
 "Metal": {
 "text": "Effects with the metal trait conjure or manipulate metal. Those that manipulate metal have no effect in an area without metal. Creatures with this trait consist primarily of metal or have a connection to magical metal.\nThese planes consist of chaotic and shifting structures and oceans of metal. Metal planes tend to exist in a state of change and decay, leaving plentiful pockets of air for visitors to breathe or move within. Creatures unlucky enough to be entombed in the plane’s substance risk suffocation if they can’t phase through metal. Wood creatures find the lack of stability and soil on a metal plane disconcerting and often fail to thrive in such environments.",
 "url": "/Traits.aspx?ID=505"
@@ -476,9 +624,17 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "Actions with the metamagic trait, usually from metamagic feats, tweak the properties of your spells. You must use a metamagic action directly before Casting the Spell you want to alter. If you use any action (including free actions and reactions) other than Cast a Spell directly after, you waste the benefits of the metamagic action. Any additional effects added by a metamagic action are part of the spell’s effect, not of the metamagic action itself.",
 "url": "/Traits.aspx?ID=107"
 },
+"Minotaur": {
+"text": "Minotaurs are horned, bovine humanoids with a mastery of mazes and puzzles.",
+"url": "/Traits.aspx?ID=788"
+},
 "Misfortune": {
 "text": "A misfortune effect detrimentally alters how you roll your dice. You can never have more than one misfortune effect alter a single roll. If multiple misfortune effects would apply, the GM decides which is worse and applies it. If a fortune effect and a misfortune effect would apply to the same roll, the two cancel each other out, and you roll normally.",
 "url": "/Traits.aspx?ID=654"
+},
+"Missive": {
+"text": "A missive is a piece of magical stationery that must be crafted and composed before it can be activated. All missives have the missive and consumable traits. Missives are often constructed of paper, parchment, or vellum, but any other thin, portable material that can hold writing or embossing upon it can be crafted into missives. After being crafted, the missive is a blank sheet until a message is composed upon it, completing its magic.",
+"url": "/Traits.aspx?ID=485"
 },
 "Modular": {
 "text": "The weapon has multiple configurations that you can switch between using an Interact action. Typically, switching between configurations of a modular weapon allows it to deal different types of damage (listed in the trait, such as “modular B, P, or S”), though it's possible for a modular weapon's description to list more complicated configurations.",
@@ -503,6 +659,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Necromancer": {
 "text": "This indicates abilities from the necromancer class.",
 "url": "/Traits.aspx?ID=950"
+},
+"Necromancy": {
+"text": "Effects and magic items with this trait are associated with the necromancy school of magic, typically involving forces of life and death.",
+"url": "/Traits.aspx?ID=117"
 },
 "Negative": {
 "text": "Effects with this trait heal undead creatures with negative energy, deal negative damage to living creatures, or manipulate negative energy. Planes with this trait are vast, empty reaches that suck the life from the living. Creatures with this trait are natives of the Negative Energy Plane. They can survive the basic environmental effects of the Negative Energy Plane.",
@@ -556,6 +716,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "These effects transform the target into a new form. A target can't be under the effect of more than one polymorph effect at a time. If it comes under the effect of a second polymorph effect, the second polymorph effect attempts to counteract the first. If it succeeds, it takes effect, and if it fails, the spell has no effect on that target. Any Strikes specifically granted by a polymorph effect are magical. Unless otherwise stated, polymorph spells don't allow the target to take on the appearance of a specific individual creature.\nIf you take on a battle form with a polymorph spell, the special statistics can be adjusted only by circumstance bonuses, status bonuses, and penalties. Unless otherwise noted, the battle form prevents you from casting spells, speaking, and using most manipulate actions that require hands. (If there's doubt about whether you can use an action, the GM decides.) Your gear is absorbed into you; the constant abilities of your gear still function, but you can't activate any items. You lose your Speeds and gain those of the battle form. If a polymorph effect causes you to increase in size, you must have space to expand into or the effect is disrupted.",
 "url": "/Traits.aspx?ID=670"
 },
+"Ponderous": {
+"text": "The armor has moving parts or other complications that lengthen the wearer's initial reaction time. While wearing the armor, you take a –1 penalty to initiative checks. If you don't meet the armor's required Strength modifier, this penalty increases to be equal to the armor's check penalty if it's worse.",
+"url": "/Traits.aspx?ID=486"
+},
 "Positive": {
 "text": "Effects with this trait heal living creatures with positive energy, deal positive energy damage to undead, or manipulate positive energy. Planes with this trait are awash with life energy of such intensity that it can harm living creatures. Creatures with this trait are natives of the Positive Energy Plane. They can survive the basic environmental effects of the Positive Energy Plane.",
 "url": "/Traits.aspx?ID=128"
@@ -583,6 +747,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Primal": {
 "text": "This magic comes from the primal tradition, connecting to the natural world and instinct. Anything with this trait is magical.\nA creature with this trait is primarily constituted of or has a strong connection to primal magic.",
 "url": "/Traits.aspx?ID=676"
+},
+"Processed": {
+"text": "An alchemical consumable with the processed trait can be created with Quick Alchemy but is too complex to create in a single action. Using Quick Alchemy to create a processed item takes 1 minute. If the item would take more than 3 actions to Activate, the time the item remains potent after you create it is equal to its activation time. For instance, a processed item that takes 10 minutes to Activate would remain potent for 10 minutes when created with Quick Alchemy instead of remaining potent only until the start of your next turn. This trait doesn't change other specifics of Quick Alchemy. You could, for example, use double brew to create two of the same processed item over the course of 1 minute.",
+"url": "/Traits.aspx?ID=487"
 },
 "Propulsive": {
 "text": "You add half your Strength modifier (if positive) to damage rolls with a propulsive ranged weapon. If you have a negative Strength modifier, you add your full Strength modifier instead.",
@@ -620,6 +788,18 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "This weapon can be used to attack enemies up to 10 feet away instead of only adjacent enemies. For creatures with reach, the weapon increases their reach by 5 feet.",
 "url": "/Traits.aspx?ID=684"
 },
+"Recovery": {
+"text": "Recovery weapons are thrown weapons designed to return to the thrower when they miss the target. When you make an unsuccessful thrown Strike with this weapon, it flies back to your hand after the Strike is complete, allowing you to try again. If your hands are full when the weapon returns, it falls to the ground in your space.",
+"url": "/Traits.aspx?ID=489"
+},
+"Relic": {
+"text": "Nethys note: this trait has not been defined, but has been used for relic seeds and set relics.",
+"url": "/Traits.aspx?ID=494"
+},
+"Repeating": {
+"text": "A repeating weapon is a type of ranged weapon with a shorter reload time. These weapons can't be loaded with individual bolts or bullets like other crossbows and firearms; instead, they require a magazine of specialized ammunition to be loaded into a special slot. Once that magazine is in place, the ammunition is automatically loaded each time the weapon is cocked to fire, reducing its reload to the value in its reload entry (typically 0). When the ammunition runs out, a new magazine must be loaded, which requires a free hand and 3 Interact actions (to remove the old magazine, retrieve the new magazine, and slot the new magazine in place). These actions don't need to be consecutive and are the same as Interacting to reload.",
+"url": "/Traits.aspx?ID=374"
+},
 "Revelation": {
 "text": "Effects with this trait see things as they truly are.",
 "url": "/Traits.aspx?ID=686"
@@ -631,6 +811,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Sanctified": {
 "text": "If you are holy or unholy, your sanctified actions and spells gain the same trait.",
 "url": "/Traits.aspx?ID=519"
+},
+"Scatter": {
+"text": "This weapon fires a cluster of pellets in a wide spray. Scatter always has an area listed with it, indicating the radius of the spray. On a hit, the primary target of attacks with a scatter weapon take the listed damage, and the target and all other creatures within the listed radius around it take 1 point of splash damage per weapon damage die.",
+"url": "/Traits.aspx?ID=413"
 },
 "Scroll": {
 "text": "A scroll contains a single spell you can cast without a spell slot.",
@@ -647,6 +831,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Shadow": {
 "text": "Magic with this trait involves shadows or the energy of the Netherworld.\nPlanes with this trait are umbral with murky light. In the Netherworld, the radius of all light from light sources and the areas of light spells are halved.",
 "url": "/Traits.aspx?ID=693"
+},
+"Shield Throw": {
+"text": "A shield with this trait is designed to be thrown as a ranged attack. When thrown, the shield is a martial thrown ranged weapon. Its damage dice and type are the same as its shield bash attack, but if the shield includes an attached weapon or integrated weapon, you can choose to attack with it instead when you throw the shield. You add your Strength modifier to damage, as typical of a thrown weapon. The trait also includes the range increment.",
+"url": "/Traits.aspx?ID=490"
 },
 "Shove": {
 "text": "You can use this weapon to Shove with the Athletics skill even if you don't have a free hand. This uses the weapon's reach (if different from your own) and adds the weapon's item bonus to attack rolls as an item bonus to the Athletics check. If you critically fail a check to Shove using the weapon, you can drop the weapon to take the effects of a failure instead of a critical failure.",
@@ -671,6 +859,14 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Sorcerer": {
 "text": "This indicates abilities from the sorcerer class.",
 "url": "/Traits.aspx?ID=824"
+},
+"Spellgun": {
+"text": "The spellgun trait appears on items that can generate a magical effect that flies out like a bullet. You can make either a spell attack roll with a spellgun or a ranged attack roll using your proficiency with simple firearms. Spellguns have a range increment, which applies regardless of which type of attack roll you make. Though you can use your modifier for simple firearms, a spellgun isn't actually a firearm. You don't get the damage of a firearm Strike, nor other benefits like critical specialization. Similarly, you can't load or reload a spellgun, affix talismans to one, make a spellgun Strike as part of an action that lets you make a firearm Strike, and so on.",
+"url": "/Traits.aspx?ID=491"
+},
+"Spellheart": {
+"text": "Spellhearts are permanent items that work similarly to talismans. You affix a spellheart using the Affix a Spellheart activity, which is otherwise identical to Affix a Talisman. The limit of one talisman per item remains—an item can have one spellheart or one talisman, not both. When casting a cantrip from a spellheart, you can use your own spell attack roll or spell DC if it's higher. Crafting a spellheart requires the spells the spellheart can cast. For example, a major five-feather wreath requires air walk, gale blast, and wall of wind.",
+"url": "/Traits.aspx?ID=391"
 },
 "Spellshape": {
 "text": "Actions with the spellshape trait tweak the properties of your spells. You must use a spellshape action directly before casting the spell you want to alter. If you use any action (including free actions and reactions) other than casting a spell directly after, you waste the benefits of the spellshape action. The benefit is also lost if your turn ends before you cast the spell. Any additional effects added by a spellshape action are part of the spell's effect, not of the spellshape action itself.",
@@ -708,6 +904,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "This indicates abilities from the summoner class.",
 "url": "/Traits.aspx?ID=954"
 },
+"Surki": {
+"text": "Surkis are a subterranean insectile ancestry that absorb ambient magic and evolve unique adaptations.",
+"url": "/Traits.aspx?ID=789"
+},
 "Swashbuckler": {
 "text": "This trait indicates abilities from the swashbuckler class.",
 "url": "/Traits.aspx?ID=825"
@@ -719,6 +919,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Talisman": {
 "text": "A talisman is a small object affixed to armor, a shield, or a weapon (called the affixed item). You must be wielding or wearing an item to activate a talisman attached to it. Once activated, a talisman burns out permanently.",
 "url": "/Traits.aspx?ID=709"
+},
+"Tattoo": {
+"text": "A magical tattoo has the tattoo trait. It's permanently a part of the subject's body, and reduces the number of items that creature can invest per day by 1. Each tattoo has the invested trait to indicate this limitation—a magical tattoo is like an invested item that the tattooed creature has no choice but to invest. If the tattoo loses its magic or is destroyed, it no longer reduces your investiture.\nJust like a physical magic item, a magical tattoo can be counteracted by spells like dispel magic or disjunction. If destroyed, the tattoo fades from the skin.\nIf a creature gets a new magical tattoo when their limit on invested items has already been reduced to zero, the new tattoo's magic fails to take hold, and it becomes a non-magical tattoo instead. However, a tattooist can alter an existing tattoo when they Craft a tattoo, modifying the old one into a different magical tattoo and removing the old effect. Magical tattoos can usually be upgraded into their greater versions by having a tattooist add to or modify the existing tattoo.",
+"url": "/Traits.aspx?ID=262"
 },
 "Tech": {
 "text": "Note from Nethys: no description was provided for this trait",
@@ -743,6 +947,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Thrown": {
 "text": "You can throw this weapon as a ranged attack; it is a ranged weapon when thrown. You add your Strength modifier to damage as you would for a melee weapon. When this trait appears on a melee weapon, it also includes the range increment. Ranged weapons with this trait use the range increment in the weapon's Range entry.",
 "url": "/Traits.aspx?ID=711"
+},
+"Training": {
+"text": "A training weapon is designed to be used when training an animal to participate in combat by identifying the target for the animal to attack. Striking a creature with a training weapon gives your animal companion or your bonded animal a +1 circumstance bonus to its next attack roll against that target.",
+"url": "/Traits.aspx?ID=492"
 },
 "Trap": {
 "text": "A hazard constructed to hinder interlopers.",
@@ -771,6 +979,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Unholy": {
 "text": "Effects with the unholy trait are tied to powerful magical forces of cruelty and sin. They often have stronger effects on holy creatures. Creatures with this trait are strongly devoted to unholy causes, and often have weakness to holy. If a creature with weakness to unholy uses an unholy item or effect, it takes damage from its weakness.",
 "url": "/Traits.aspx?ID=521"
+},
+"Vehicular": {
+"text": "A vehicular weapon is attached to a vehicle or worn by a mount and can typically only be wielded by the driver of the vehicle or the mount's primary rider. The driver or rider can control a vehicular weapon with the same hands they use to steer the vehicle or guide the mount. A vehicular weapon can be Disarmed by knocking the controls (typically reins for a mount or a steering device for a vehicle) out of the wielder's hands.",
+"url": "/Traits.aspx?ID=493"
 },
 "Versatile": {
 "text": "A versatile weapon can be used to deal a different type of damage than its listed type. This trait indicates the alternate damage type. For instance, a piercing weapon with versatile S can deal piercing or slashing damage. You choose the damage type each time you attack.",

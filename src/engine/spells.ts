@@ -124,6 +124,8 @@ export function archetypeSpellSlots(c: Choices): SpellSlot[] {
 
 /** The archetype spell slots a feat gives: a dedication's cantrips, "Basic Bard Spellcasting" and so on, or the second slots of a breadth feat. */
 export function slotsFromFeat(c: Choices, feat: string): SpellSlot[] {
+  const special = Object.keys(CASTING).flatMap((n) => Object.entries(CASTING[n].feats ?? {}).map(([step, f]) => ({ n, step, f }))).find((x) => x.f === feat);
+  if (special) return special.step === 'Dedication' ? [] : slotsFromFeat(c, `${special.step} ${special.n} Spellcasting`);
   const breadth = Object.keys(CASTING).find((n) => CASTING[n].breadth === feat);
   const m = feat.match(/^(?:(Basic|Expert|Master) (.+) Spellcasting|(.+) Dedication)$/);
   const name = breadth ?? m?.[2] ?? m?.[3];
@@ -148,6 +150,7 @@ function spellsForArchetype(c: Choices, slot: SpellSlot): SpellDef[] {
   return ALL_SPELLS.filter((s) => bookOn(c.sources, s.source) && s.type === (slot.rank ? 'Spell' : 'Cantrip') && (s.traditions.includes(x.tradition!) || deity.has(s.id) || extra.has(s.id))
     && s.rank <= Math.max(1, slot.rank) && !taken.has(s.id)
     // An eldritch archer's cantrip has to be one that needs a spell attack roll.
+    && (!CASTING[x.name]?.trait || s.traits.includes(CASTING[x.name].trait!))
     && (x.name !== 'Eldritch Archer' || slot.rank > 0 || s.traits.includes('Attack')))
     .sort((a, b) => b.rank - a.rank || (a.rarity === 'common' ? 0 : 1) - (b.rarity === 'common' ? 0 : 1) || a.name.localeCompare(b.name));
 }
@@ -198,6 +201,7 @@ export function grantedSpells(c: Choices): GrantedSpell[] {
   if (cls.id === 'bard') {
     add('Courageous Anthem', 'Composition cantrip');
     add('Counter Performance', 'Composition focus spell');
+    if (featsAt(c, c.level).some((f) => f.name === "Songbird's Call")) add("Songbird's Call", 'Composition focus spell');
     for (const o of subs) { const m = field(o.text, 'Muse Spell'); if (m) add(m, `${o.name} muse`, 'Added to your repertoire'); }
   }
   if (cls.id === 'cleric') {

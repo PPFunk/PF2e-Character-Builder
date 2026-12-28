@@ -37,7 +37,7 @@ describe('player tools library', () => {
   });
   it('has every kind of item of both Player Cores and GM Core, as gear a character can carry', () => {
     const eq = equipmentOf('pf2e');
-    const count = (section: string) => eq.filter((i) => i.section === section).length;
+    const count = (section: string) => eq.filter((i) => i.section === section && ['player-core', 'player-core-2', 'gm-core'].includes(i.source)).length;
     expect({ staves: count('Staves'), wands: count('Wands'), snares: count('Snares'), worn: count('Worn items'), held: count('Held items'), talismans: count('Talismans'), animals: count('Animals') })
       .toEqual({ staves: 18, wands: 11, snares: 27, worn: 84, held: 21, talismans: 42, animals: 4 });
     for (const s of ['pf2e', 'sf2e'] as const) for (const i of equipmentOf(s)) if (i.section !== 'Services') {
@@ -110,7 +110,8 @@ describe('player tools library', () => {
       expect(all.filter((a) => a.multiclass).map((a) => a.name)).toEqual(classesOf(s).map((c) => c.name));
       for (const a of all) {
         expect(a.feats.length, a.name).toBeGreaterThan(2);
-        expect(a.feats[0].name).toBe(`${a.name} Dedication`);
+        // The two archetype artifacts of Treasure Vault start with the item, not a dedication.
+        if (!['Gelid Shard', 'Ursine Avenger Hood'].includes(a.name)) expect(a.feats[0].name).toBe(`${a.name} Dedication`);
         for (const f of a.feats) expect(f.id, a.name).toBeTruthy();
       }
     }

@@ -24,7 +24,7 @@ import { isPlayerSection, type PlayerSection } from './playerSections';
 import { setActiveSystem, type SystemId } from './rules/sources';
 
 type Route = { page: 'hub' } | { page: 'characters' } | { page: 'campaigns' } | { page: 'gm' }
-  | { page: 'player'; section?: PlayerSection; entry?: string } | { page: 'character'; id: string; sheet: boolean } | { page: 'campaign'; id: string }
+  | { page: 'player'; section?: PlayerSection; entry?: string } | { page: 'character'; id: string; sheet: boolean; /** Opened from this campaign: back goes there. */ campaign?: string } | { page: 'campaign'; id: string }
   | { page: 'encounters'; id: string } | { page: 'encounter'; id: string; encounter: string }
   | { page: 'npcs'; id: string } | { page: 'npc'; id: string; npc: string } | { page: 'party-sheet'; id: string; sheet: string };
 
@@ -35,10 +35,13 @@ export interface HubInfo { system: SystemId; title: string; subtitle: string }
  *  #pf2e/player/<section>/<entry> the player tools (#pf2e/player/classes/bard), #pf2e/c/<id> a character's builder, #pf2e/c/<id>/sheet its sheet,
  *  #pf2e/campaign/<id> a campaign, #pf2e/campaign/<id>/encounters its encounters, .../encounters/<eid> one encounter
  *  #pf2e/campaign/<id>/npcs its NPCs, .../npcs/<nid> one NPC, #pf2e/campaign/<id>/party/<sheet> another player's
- *  character in a shared campaign (#sf2e... for Starfinder). */
+ *  character in a shared campaign, #pf2e/campaign/<id>/c/<character>[/sheet] your own character opened from a campaign
+ *  (#sf2e... for Starfinder). */
 function routeFromHash(system: SystemId): Route {
   const m = location.hash.match(new RegExp(`^#${system}/c/([^/]+)(/sheet)?$`));
   if (m && getCharacter(m[1])) return { page: 'character', id: m[1], sheet: Boolean(m[2]) };
+  const own = location.hash.match(new RegExp(`^#${system}/campaign/([^/]+)/c/([^/]+)(/sheet)?$`));
+  if (own && getCampaign(own[1])) return getCharacter(own[2]) ? { page: 'character', id: own[2], sheet: Boolean(own[3]), campaign: own[1] } : { page: 'campaign', id: own[1] };
   const p = location.hash.match(new RegExp(`^#${system}/campaign/([^/]+)/party/([^/]+)$`));
   if (p && getCampaign(p[1])) return { page: 'party-sheet', id: p[1], sheet: decodeURIComponent(p[2]) };
   const n = location.hash.match(new RegExp(`^#${system}/campaign/([^/]+)/npcs(?:/([^/]+))?$`));
@@ -54,6 +57,9 @@ function routeFromHash(system: SystemId): Route {
   if (list) return { page: list[1] as 'characters' | 'campaigns' | 'gm' };
   return { page: 'hub' };
 }
+
+/** Where a character's builder lives; its sheet adds /sheet. */
+const characterAddress = (system: SystemId, id: string, campaign?: string) => `#${system}${campaign ? `/campaign/${campaign}` : ''}/c/${id}`;
 
 /** One game: its menu, then the characters, campaigns and tools behind it. */
 export function SystemApp({ onHome, info }: { onHome: () => void; info: HubInfo }) {
@@ -87,14 +93,19 @@ export function SystemApp({ onHome, info }: { onHome: () => void; info: HubInfo 
       : r.page === 'encounters' ? `#${system}/campaign/${r.id}/encounters` : r.page === 'encounter' ? `#${system}/campaign/${r.id}/encounters/${r.encounter}`
       : r.page === 'party-sheet' ? `#${system}/campaign/${r.id}/party/${encodeURIComponent(r.sheet)}`
       : r.page === 'npcs' ? `#${system}/campaign/${r.id}/npcs` : r.page === 'npc' ? `#${system}/campaign/${r.id}/npcs/${r.npc}`
-      : `#${system}/c/${r.id}${r.sheet ? '/sheet' : ''}`;
+      : `${characterAddress(system, r.id, r.campaign)}${r.sheet ? '/sheet' : ''}`;
     try { if (location.hash !== hash) location.hash = hash; } catch { /* address can't change here */ }
     window.scrollTo(0, 0);
   };
 
-  if (route.page === 'character') return <CharacterEditor key={`${route.id}:${openFresh}`} id={route.id} startOnSheet={route.sheet} onBack={() => go({ page: 'characters' })} />;
-  if (route.page === 'campaign') return <CampaignPage key={`${route.id}:${openFresh}`} id={route.id} info={info} onBack={() => go({ page: 'campaigns' })} openEncounters={() => go({ page: 'encounters', id: route.id })} openNpcs={() => go({ page: 'npcs', id: route.id })} openSheet={(sheet) => go({ page: 'party-sheet', id: route.id, sheet })} />;
-  if (route.page === 'party-sheet') return <PartySheetPage key={route.sheet} campaignId={route.id} sheetId={route.sheet} onBack={() => go({ page: 'campaign', id: route.id })} />;
+  if (route.page === 'character') {
+    const { id, campaign } = route;
+    return <CharacterEditor key={`${id}:${openFresh}`} id={id} address={characterAddress(system, id, campaign)} startOnSheet={route.sheet}
+      backLabel={campaign ? `Back to ${getCampaign(campaign)?.name ?? 'the campaign'}` : 'Back to your characters'}
+      onBack={() => go(campaign ? { page: 'campaign', id: campaign } : { page: 'characters' })} />;
+  }
+  if (route.page === 'campaign') return <CampaignPage key={`${route.id}:${openFresh}`} id={route.id} info={info} onBack={() => go({ page: 'campaigns' })} openEncounters={() => go({ page: 'encounters', id: route.id })} openNpcs={() => go({ page: 'npcs', id: route.id })} openSheet={(sheet) => go({ page: 'party-sheet', id: route.id, sheet })} openOwn={(id, sheet) => go({ page: 'character', id, sheet, campaign: route.id })} />;
+  if (route.page === 'party-sheet') return <PartySheetPage key={route.sheet} campaignId={route.id} sheetId={route.sheet} openOwn={(id, sheet) => go({ page: 'character', id, sheet, campaign: route.id })} onBack={() => go({ page: 'campaign', id: route.id })} />;
   if (route.page === 'encounters') return <EncounterList key={`${route.id}:${openFresh}`} campaignId={route.id} info={info} onBack={() => go({ page: 'campaign', id: route.id })} open={(encounter) => go({ page: 'encounter', id: route.id, encounter })} />;
   if (route.page === 'npcs') return <NpcList key={`${route.id}:${openFresh}`} campaignId={route.id} info={info} onBack={() => go({ page: 'campaign', id: route.id })} open={(npc) => go({ page: 'npc', id: route.id, npc })} />;
   if (route.page === 'npc') return <NpcPage key={`${route.npc}:${openFresh}`} campaignId={route.id} id={route.npc} info={info} onBack={() => go({ page: 'npcs', id: route.id })} />;

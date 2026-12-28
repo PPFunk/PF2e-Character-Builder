@@ -1,6 +1,8 @@
 """Download Player Core (remaster) text from Archives of Nethys and write src/rules/pf2e-text.ts.
 
 Run from the project folder:  python3 scripts/import_aon.py
+Other books: add --book pc2 (Player Core 2), --book hotw (Howl of the Wild) or --book tv (Treasure Vault).
+Then run import_library.py, and last  python3 scripts/import_aon.py --traits
 Only descriptive text is generated here. The game numbers (boosts, skills, HP) live in
 src/rules/pf2e.ts, written by hand and checked against the same data.
 """
@@ -20,29 +22,40 @@ SUBCLASS_CATEGORIES = ["muse", "doctrine", "druidic-order", "hunters-edge", "rac
 CLASSES = ["Bard", "Cleric", "Druid", "Fighter", "Ranger", "Rogue", "Witch", "Wizard"]
 
 
-# Which book to import. "--book pc2" imports Player Core 2, skipping anything Player Core already has.
-BOOK = "Player Core 2" if "--book" in sys.argv and "pc2" in sys.argv else "Player Core"
-SUFFIX = "-pc2" if BOOK == "Player Core 2" else ""
-if SUFFIX:
-    OUT, FEATS_OUT, SPELLS_OUT, ITEMS_OUT = (p.replace("pf2e-", "pf2e-pc2-") for p in (OUT, FEATS_OUT, SPELLS_OUT, ITEMS_OUT))
-    SUBCLASS_CATEGORIES = ["bloodline", "cause", "instinct", "methodology", "mystery", "research-field", "style"]
-    CLASSES = ["Alchemist", "Barbarian", "Champion", "Investigator", "Monk", "Oracle", "Sorcerer", "Swashbuckler"]
+# Which book to import: its name on Archives of Nethys, the name shown in the files, the books whose entries to skip, and the
+# subclass pages and classes to read. "--book pc2" imports Player Core 2, and so on; without it, Player Core.
+CORE = ["Player Core", "Player Core 2", "GM Core"]
+BOOKS = {
+    "pc2": ("Player Core 2", "Player Core 2", CORE[:1], ["bloodline", "cause", "instinct", "methodology", "mystery", "research-field", "style"],
+            ["Alchemist", "Barbarian", "Champion", "Investigator", "Monk", "Oracle", "Sorcerer", "Swashbuckler"]),
+    "hotw": ("Howl of the Wild", "Howl of the Wild", CORE, ["muse", "patron", "lesson"], []),
+    "tv": ("Treasure Vault (Remastered)", "Treasure Vault", CORE, [], []),
+}
+KEY = sys.argv[sys.argv.index("--book") + 1] if "--book" in sys.argv else ""
+SUFFIX = f"-{KEY}" if KEY else ""
+BOOK, TITLE, SKIP = "Player Core", "Player Core", []
+if KEY:
+    OUT, FEATS_OUT, SPELLS_OUT, ITEMS_OUT = (p.replace("pf2e-", f"pf2e-{KEY}-") for p in (OUT, FEATS_OUT, SPELLS_OUT, ITEMS_OUT))
+    BOOK, TITLE, SKIP, SUBCLASS_CATEGORIES, CLASSES = BOOKS[KEY]
+# Books after Player Core 2 only offer the newest printing of anything.
+NEWEST_ONLY = KEY not in ("", "pc2")
+# Equipment the character builder's shop sells; import_library.py reads the rest.
+SHOP_CATEGORIES = ("Adventuring Gear", "Assistive Items", "Alchemical Items")
 
 
 def search(category):
-    must_not = [{"term": {"source.keyword": "Player Core"}}] if SUFFIX else []
     body = {
-        "size": 2000,
+        "size": 3000,
         "query": {"bool": {
             # Exact match on any listed source: some Player Core entries list another book first.
             "must": [{"term": {"category": category}}, {"term": {"source.keyword": BOOK}}],
-            "must_not": must_not,
+            "must_not": [{"term": {"source.keyword": b}} for b in SKIP],
         }},
     }
     req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=60) as r:
         hits = json.load(r)["hits"]["hits"]
-    return sorted((h["_source"] for h in hits), key=lambda s: s["name"])
+    return sorted((h["_source"] for h in hits if not (NEWEST_ONLY and h["_source"].get("exclude_from_search"))), key=lambda s: s["name"])
 
 
 def clean(md):
@@ -74,10 +87,19 @@ def section(md, title):
     return clean(m.group(1)) if m else ""
 
 
+def whole_sentences(s):
+    """The site cuts long summaries off mid-sentence: finish the last sentence from the page's own text."""
+    start = clean(s["summary"]).removesuffix("…").rstrip()
+    page = clean(s["markdown"])
+    at = page.find(start)
+    end = page.find(". ", at + len(start)) if at >= 0 else -1
+    return page[at:end + 1] if end >= 0 else clean(s["summary"])
+
+
 def main():
     out = {"ancestries": {}, "heritages": {}, "backgrounds": {}, "classes": {}}
     for s in search("ancestry"):
-        out["ancestries"][slug(s["name"])] = {"summary": clean(s["summary"]), "url": s["url"],
+        out["ancestries"][slug(s["name"])] = {"summary": whole_sentences(s) if KEY == "hotw" else clean(s["summary"]), "url": s["url"],
                                               **({"name": s["name"], "text": body(s["markdown"])[:1200]} if SUFFIX else {})}
     for s in search("heritage"):
         out["heritages"][slug(s["name"])] = {"name": s["name"], "text": body(s["markdown"]), "rarity": s["rarity"], "url": s["url"]}
@@ -106,8 +128,8 @@ def main():
     counts = {k: len(v) for k, v in out.items()}
     print("Fetched", counts, file=sys.stderr)
     with open(OUT, "w", encoding="utf-8") as f:
-        f.write("// GENERATED by scripts/import_aon.py from Archives of Nethys (" + BOOK + (", remastered" if not SUFFIX else "") + ").\n")
-        f.write("// Pathfinder " + BOOK + " text is used under the ORC License. Do not edit by hand.\n\n")
+        f.write("// GENERATED by scripts/import_aon.py from Archives of Nethys (" + TITLE + (", remastered" if not SUFFIX else "") + ").\n")
+        f.write("// Pathfinder " + TITLE + " text is used under the ORC License. Do not edit by hand.\n\n")
         for key, value in out.items():
             f.write(f"export const {key} = {json.dumps(value, ensure_ascii=False, indent=1)} as const;\n\n")
 
@@ -171,8 +193,8 @@ def feats():
         features[c] = sorted(features[c].values(), key=lambda f: (f["level"], f["name"]))
     print("Fetched", len(out), "feats and", sum(len(v) for v in features.values()), "class features", file=sys.stderr)
     with open(FEATS_OUT, "w", encoding="utf-8") as f:
-        f.write("// GENERATED by scripts/import_aon.py from Archives of Nethys (" + BOOK + (", remastered" if not SUFFIX else "") + ").\n")
-        f.write("// Pathfinder " + BOOK + " text is used under the ORC License. Do not edit by hand.\n")
+        f.write("// GENERATED by scripts/import_aon.py from Archives of Nethys (" + TITLE + (", remastered" if not SUFFIX else "") + ").\n")
+        f.write("// Pathfinder " + TITLE + " text is used under the ORC License. Do not edit by hand.\n")
         f.write("import type { FeatDef } from './types';\n\n")
         f.write(f"export const feats: FeatDef[] = {json.dumps(out, ensure_ascii=False, indent=0)};\n\n")
         f.write(f"export const classFeatures: Record<string, {{ level: number; name: string; text: string }}[]> = {json.dumps(features, ensure_ascii=False, indent=0)};\n")
@@ -217,8 +239,8 @@ def spells():
         })
     print("Fetched", len(out), "spells", file=sys.stderr)
     with open(SPELLS_OUT, "w", encoding="utf-8") as f:
-        f.write("// GENERATED by scripts/import_aon.py from Archives of Nethys (" + BOOK + (", remastered" if not SUFFIX else "") + ").\n")
-        f.write("// Pathfinder " + BOOK + " text is used under the ORC License. Do not edit by hand.\n")
+        f.write("// GENERATED by scripts/import_aon.py from Archives of Nethys (" + TITLE + (", remastered" if not SUFFIX else "") + ").\n")
+        f.write("// Pathfinder " + TITLE + " text is used under the ORC License. Do not edit by hand.\n")
         f.write("import type { SpellDef } from './types';\n\n")
         f.write(f"export const spells: SpellDef[] = {json.dumps(out, ensure_ascii=False, indent=0)};\n")
 
@@ -226,14 +248,16 @@ def spells():
 def traits():
     """Short rules text for every trait shown in the app, preferring the Player Core (remaster) wording."""
     used = set()
-    for path in (FEATS_OUT, SPELLS_OUT, FEATS_OUT.replace("pf2e-", "pf2e-pc2-"), SPELLS_OUT.replace("pf2e-", "pf2e-pc2-")):
+    def every_book(path):
+        return [path, *(path.replace("pf2e-", f"pf2e-{key}-") for key in BOOKS)]
+    for path in (*every_book(FEATS_OUT), *every_book(SPELLS_OUT)):
         with open(path, encoding="utf-8") as f:
             src = f.read()
         for block in re.findall(r'"traits": \[(.*?)\]', src, re.S):
             used.update(json.loads("[" + block + "]"))
     used.update(["Uncommon", "Rare"])
     # Item traits carry values ("Deadly d10", "Thrown 10 ft."); the description is under the base name.
-    for path in (ITEMS_OUT, ITEMS_OUT.replace("pf2e-", "pf2e-pc2-")):
+    for path in every_book(ITEMS_OUT):
       with open(path, encoding="utf-8") as f:
         for block in re.findall(r'"traits": \[(.*?)\]', f.read(), re.S):
             for tr in json.loads("[" + block + "]"):
@@ -249,7 +273,8 @@ def traits():
     with urllib.request.urlopen(req, timeout=60) as r:
         hits = [h["_source"] for h in json.load(r)["hits"]["hits"]]
     def score(s):
-        return (s.get("primary_source") == "Player Core", not s.get("remaster_id"), s.get("primary_source") == "Player Core 2")
+        return (s.get("primary_source") == "Player Core", not s.get("remaster_id"), s.get("primary_source") == "Player Core 2",
+                s.get("primary_source") in ("Howl of the Wild", "Treasure Vault (Remastered)"))
     best = {}
     for s in hits:
         n = s["name"]
@@ -337,7 +362,7 @@ def items():
         d.update({"ac": s.get("ac") or 0, "hardness": s.get("hardness") or 0, "hp": s.get("hp") or 0, "speedPenalty": int(sp.group(0)) if sp else 0})
         out.append(d)
     for s in sorted(search("equipment"), key=lambda s: (s["name"], s.get("price") is None)):
-        if s.get("item_category") not in ("Adventuring Gear", "Assistive Items", "Alchemical Items") or s["name"] == "Clothing (Explorer's)":
+        if s.get("item_category") not in SHOP_CATEGORIES or s["name"] == "Clothing (Explorer's)":
             continue
         # A reprinted item has a page for each printing: keep both, rules/all.ts offers the newest.
         if (s["name"], s["url"]) in seen:
@@ -349,8 +374,8 @@ def items():
     out = [d for d in out if d["price"] or d["kind"] != "gear" or not any(n.startswith(d["name"] + " (") for n in names)]
     print("Fetched", len(out), "items", file=sys.stderr)
     with open(ITEMS_OUT, "w", encoding="utf-8") as f:
-        f.write("// GENERATED by scripts/import_aon.py from Archives of Nethys (" + BOOK + (", remastered" if not SUFFIX else "") + ").\n")
-        f.write("// Pathfinder " + BOOK + " text is used under the ORC License. Do not edit by hand.\n")
+        f.write("// GENERATED by scripts/import_aon.py from Archives of Nethys (" + TITLE + (", remastered" if not SUFFIX else "") + ").\n")
+        f.write("// Pathfinder " + TITLE + " text is used under the ORC License. Do not edit by hand.\n")
         f.write("import type { ItemDef } from './types';\n\n")
         f.write(f"export const items: ItemDef[] = {json.dumps(out, ensure_ascii=False, indent=0)};\n")
 
@@ -375,10 +400,10 @@ if __name__ == "__main__":
         items()
         sys.exit()
     if "--spells" not in sys.argv:
-        main()
+        if KEY != "tv":  # Treasure Vault has no ancestries, backgrounds or classes
+            main()
         feats()
     spells()
     items()
     if not SUFFIX:
-        traits()
         senses()

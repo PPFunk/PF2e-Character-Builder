@@ -9,6 +9,8 @@ export type TrainRule = Skill
   | 'any'
   /** The skills of the option picked with a dedication feat (a bloodline, an order), of your deity, or of a tradition. */
   | 'sub' | 'deity' | 'tradition'
+  /** The skill of the magic a surki fed on. */
+  | 'magiphage'
   /** One of these, and any other skill only once you have them all. */
   | (Skill | 'sub')[]
   /** One of these; having either of them already is enough to pick any skill instead. */
@@ -36,6 +38,10 @@ export const FEAT_TRAINS: Record<string, TrainRule[]> = {
   'Tripkee Lore': two('Nature', 'Stealth'), 'Vampire Lore': two('Religion', 'Society'),
   'Arcane Dragonblood': ['Arcana'], 'Divine Dragonblood': ['Religion'], 'Occult Dragonblood': ['Occultism'], 'Primal Dragonblood': ['Nature'],
   'Snare Setter': ['Crafting'], Svetocher: ['Diplomacy'], 'Tinkering Fingers': ['Crafting'], 'Warren Navigator': ['Survival'], 'Well-Met Traveler': ['Diplomacy'],
+  // Howl of the Wild
+  'Athamaru Lore': two('Athletics', 'Nature'), 'Awakened Animal Lore': two('Arcana', 'Nature'), 'Centaur Lore': two('Medicine', 'Nature'), 'Merfolk Lore': two('Arcana', 'Society'),
+  'Minotaur Lore': two('Society', 'Stealth'), 'Surki Lore': ['Survival', 'magiphage'], 'Artisanal Crafter': ['Crafting'], 'Fascinated by Society': ['Society'],
+  Seasong: ['Performance'], "You're So Cute!": ['Performance'],
   // Starfinder Player Core
   'Android Lore': two('Crafting', 'Thievery'), 'Barathu Lore': two('Crafting', 'Medicine'), 'Borai Lore': two('Intimidation', 'Religion'),
   "Grandmother's Lore": two('Deception', 'Thievery'), 'Kasatha Lore': two('Diplomacy', 'Society'), 'Lashunta Lore': two('Occultism', 'Society'),
@@ -54,6 +60,8 @@ export const FEAT_LORES: Record<string, LoreRule> = {
   'Catfolk Lore': additional('Catfolk Lore'), 'Dragon Lore': additional('Dragon Lore'), 'Duskwalker Lore': additional('Boneyard Lore'), 'Hobgoblin Lore': additional('Hobgoblin Lore'),
   'Kholo Lore': additional('Kholo Lore'), 'Kobold Lore': additional('Kobold Lore'), 'Ratfolk Lore': additional('Ratfolk Lore'), 'Tengu Lore': additional('Tengu Lore'),
   'Tripkee Lore': additional('Tripkee Lore'), 'Vampire Lore': additional('Vampire Lore'), 'Underworld Investigator': { names: ['Underworld Lore'], how: 'trained' },
+  'Athamaru Lore': additional('Athamaru Lore'), 'Awakened Animal Lore': additional('Awakened Animal Lore'), 'Centaur Lore': additional('Centaur Lore'), 'Merfolk Lore': additional('Merfolk Lore'),
+  'Minotaur Lore': additional('Minotaur Lore'), 'Surki Lore': additional('Surki Lore'),
   'Android Lore': additional('Android Lore'), 'Barathu Lore': additional('Barathu Lore'), 'Borai Lore': additional('Borai Lore'), "Grandmother's Lore": additional('Lao Shu Po Lore'),
   'Kasatha Lore': additional('Kasatha Lore'), 'Lashunta Lore': additional('Lashunta Lore'), 'Pahtra Lore': additional('Pahtra Lore'), 'Prismeni Lore': additional('Prismeni Lore'),
   'Shirren Lore': additional('Shirren Lore'), 'Skittermander Lore': additional('Skittermander Lore'), 'Ysoki Lore': additional('Ysoki Lore'),

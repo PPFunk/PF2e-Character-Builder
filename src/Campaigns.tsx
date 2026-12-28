@@ -41,8 +41,8 @@ export function CampaignForm({ initial, onSave, onClose }: {
 }
 
 /** One campaign: its name and description, then the tools a GM will use (encounter builder and NPCs). */
-export function CampaignPage({ id, info, onBack, openEncounters, openNpcs, openSheet }: {
-  id: string; info: HubInfo; onBack: () => void; openEncounters: () => void; openNpcs: () => void; openSheet: (sheetId: string) => void;
+export function CampaignPage({ id, info, onBack, openEncounters, openNpcs, openSheet, openOwn }: {
+  id: string; info: HubInfo; onBack: () => void; openEncounters: () => void; openNpcs: () => void; openSheet: (sheetId: string) => void; openOwn: (charId: string, sheet: boolean) => void;
 }) {
   const [campaign, setCampaign] = useState(() => getCampaign(id));
   const [editing, setEditing] = useState(false);
@@ -75,7 +75,7 @@ export function CampaignPage({ id, info, onBack, openEncounters, openNpcs, openS
         </div>
       </section>
 
-      <PartySection campaign={campaign} system={info.system} onChanged={() => setCampaign(getCampaign(id))} onLeft={onBack} openSheet={openSheet} />
+      <PartySection campaign={campaign} system={info.system} onChanged={() => setCampaign(getCampaign(id))} onLeft={onBack} openSheet={openSheet} openOwn={openOwn} />
 
       <CampaignRules campaign={campaign} system={info.system} onSaved={() => { const next = getCampaign(id); setCampaign(next); if (next) pushCampaignInfo(next); }} />
 

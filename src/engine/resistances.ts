@@ -2,7 +2,7 @@
 // Ones that always count come first; ones that need something (raging, a stance, a certain attacker) say when.
 // Not listed: reactions and spells that give resistance against a single hit or for one round.
 import type { ItemDef } from '../rules/types';
-import { gearItem } from './runes';
+import { armorWorn } from './runes';
 import { hasRule } from './optional';
 import { sanctificationOf } from './deity';
 import { activePicks, dragonDamageType, listOption } from './picks';
@@ -25,6 +25,7 @@ export interface Resistance {
 export const HERITAGE_RESISTANCE: Record<string, string> = {
   'arctic-elf': 'Cold', 'charhide-goblin': 'Fire', 'forge-dwarf': 'Fire', 'grave-orc': 'Void', 'snow-goblin': 'Cold', 'strong-blooded-dwarf': 'Poison',
   'sandstrider-lizardfolk': 'Fire', 'smokeworker-hobgoblin': 'Fire', 'snow-rat': 'Cold', 'stormtossed-tengu': 'Electricity', 'winter-catfolk': 'Cold', 'winter-kholo': 'Cold',
+  'glacier-cavern-minotaur': 'Cold', 'reef-merfolk': 'Poison',
   'sf-early-stage-barathu': 'Precision', 'sf-rime-walker-pahtra': 'Cold', 'sf-sand-roamer': 'Fire',
 };
 
@@ -39,6 +40,7 @@ const FEAT_RESISTANCE: Record<string, { types: string[]; value: (half: number, l
   'Perfectly Balanced': { types: ['Cold', 'Fire'], value: () => 5 },
   'Swarm Evolution': { types: ['Acid'], value: (h) => h },
   'Void Blood': { types: ['Void'], value: (h) => h },
+  "Winter's Kiss": { types: ['Fire'], value: (h) => h },
   'Cobra Stance': { types: ['Poison'], value: (h) => h, when: 'in Cobra Stance' },
   'Ironblood Stance': { types: ['All damage'], value: (_, L) => 2 + [12, 16, 20].filter((x) => L >= x).length, when: 'in Ironblood Stance' },
   'Mutant Physique': { types: ['Physical'], value: (h) => h, when: 'using a juggernaut mutagen' },
@@ -153,7 +155,7 @@ export function resistances(c: Choices): Resistance[] {
     if (unpicked) missing(from, value, raging ? undefined : 'while raging');
   }
 
-  out.push(...armorResistances(c, gearItem(c, c.armorWorn), names));
+  out.push(...armorResistances(c, armorWorn(c), names));
 
   // Resistances to the same damage don't add up: keep the highest. Zero or less protects from nothing.
   const always = new Map<string, Resistance>();

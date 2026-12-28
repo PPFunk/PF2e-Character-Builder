@@ -17,7 +17,7 @@ import { archetypeCastingRanks, archetypeSpellSlots, slotsFromFeat, spellRoll, c
 import type { GrantedSpell, SpellSlot } from './engine/spells';
 import type { SpellDef } from './rules/types';
 import { BOOST_LEVELS, maxSkillRank, skillIncreaseLevels } from './rules/progression';
-import { annotateUpgrades, subclassGroups } from './rules/subclasses';
+import { annotateUpgrades, optionOn, subclassGroups } from './rules/subclasses';
 import { type ActionDef } from './rules/pf2e-actions';
 import { CHAMPION_REACTIONS, CLASS_ACTIONS, actionLists } from './rules/actions';
 import type { FeatDef } from './rules/types';
@@ -35,7 +35,7 @@ import { versionLine } from './engine/itemnotes';
 import { LibraryText } from './PlayerTools';
 import { CLASS_KITS, findItem, PACK_CONTENTS, WEAPON_TRAINING, bulkText, coins, itemByName, linesPrice, startingWealth } from './rules/equipment';
 import type { KitLine } from './rules/equipment';
-import { etch, etchedOn, etchesOnto, runeProblem } from './engine/runes';
+import { bodyArmor, etch, etchedOn, etchesOnto, runeProblem } from './engine/runes';
 import { addLines, carryShield, wield, bulkLimits, equipmentProblems, foundQty, owned, paidFor, purse, setQty, spent, totalBulk } from './engine/equipment';
 import type { ItemDef } from './rules/types';
 import { getCharacter, normalize, saveCharacter } from './roster';
@@ -49,7 +49,7 @@ import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
 import { featTraining, trainingNote } from './engine/training';
 import { clearOwner, PickControls } from './Picks';
 import { heritageActions, heritageText } from './rules/heritageactions';
-import { APPRENTICE_SOLAR_PICKS, CLASS_PICKS, HERITAGE_PICKS, SUBCLASS_PICKS } from './rules/picks';
+import { ANCESTRY_PICKS, APPRENTICE_SOLAR_PICKS, CLASS_PICKS, HERITAGE_PICKS, SUBCLASS_PICKS } from './rules/picks';
 import { resistances, type Resistance } from './engine/resistances';
 import { activePicks, extraSpells, featPicks, innateSpells, pickLabel, pickProblems, pickSummary } from './engine/picks';
 import { toLines, type BreakdownLine } from './engine/dice';
@@ -127,7 +127,7 @@ const traitTextFor = () => (activeSystem() === 'sf2e' ? { ...pfTraitText, ...sfT
  * Someone else's character, shared into a campaign: the whole sheet to look at (and roll dice from),
  * with every editing control hidden. Nothing here is ever saved.
  */
-export function SharedSheet({ choices, label, onBack, backLabel }: { choices: Choices; label: string; onBack: () => void; backLabel: string }) {
+export function SharedSheet({ choices, label, onBack, backLabel, onEdit }: { choices: Choices; label: string; onBack: () => void; backLabel: string; /** Only for the character's own player: open it to change it. */ onEdit?: () => void }) {
   const c = inPlay(normalize(structuredClone(choices)));
   setActiveSystem(systemOf(c.sources));
   const brand = systemOf(c.sources) === 'sf2e' ? 'SF2E' : 'PF2E';
@@ -141,7 +141,9 @@ export function SharedSheet({ choices, label, onBack, backLabel }: { choices: Ch
           <BackButton label={backLabel} onClick={onBack} />
           <div className="brand">{brand}<small>{label}</small></div>
           <HeroPoints c={c} set={nothing} />
-          <span className="view-only-badge" title="You can look at this sheet and roll from it, but only its player can change it">View only</span>
+          {onEdit
+            ? <button className="cog" aria-label="Edit character" title="Edit character" onClick={onEdit}><Icon name="cog" size={26} /></button>
+            : <span className="view-only-badge" title="You can look at this sheet and roll from it, but only its player can change it">View only</span>}
         </header>
         <SheetHead c={c} set={nothing} />
       </SheetTop>
@@ -156,11 +158,11 @@ export function SharedSheet({ choices, label, onBack, backLabel }: { choices: Ch
   );
 }
 
-/** The builder and character sheet for one saved character. onBack goes to the character list. */
-export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBack: () => void; startOnSheet?: boolean }) {
-  // Addresses: #pf2e/c/<id> is the builder, #pf2e/c/<id>/sheet the character sheet (#sf2e/... for Starfinder).
+/** The builder and character sheet for one saved character. onBack goes to where it was opened from (the character list or a campaign). */
+export function CharacterEditor({ id, address, onBack, backLabel, startOnSheet }: { id: string; address: string; onBack: () => void; backLabel: string; startOnSheet?: boolean }) {
+  // `address` is the builder (#pf2e/c/<id>, or #pf2e/campaign/<campaign>/c/<id> from a campaign); the character sheet adds /sheet.
   const system = activeSystem();
-  const BUILDER_HASH = `#${system}/c/${id}`;
+  const BUILDER_HASH = address;
   const SHEET_HASH = `${BUILDER_HASH}/sheet`;
   const isSheetHash = () => location.hash === SHEET_HASH;
   const [saved, setC] = useState<Choices>(() => getCharacter(id)?.choices ?? emptyChoices());
@@ -226,7 +228,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
     <div className="sheet-page">
       <SheetTop>
         <header className="sheet-bar">
-          <BackButton label="Back to your characters" onClick={onBack} />
+          <BackButton label={backLabel} onClick={onBack} />
           <div className="brand">{brand}<small>Character Sheet</small></div>
           <HeroPoints c={c} set={set} />
           <button className="cog" aria-label="Edit character" title="Edit character" onClick={() => openBuilder()}><Icon name="cog" size={26} /></button>
@@ -246,7 +248,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
     <div className="app">
       <aside className="sidebar">
         <div className="side-head">
-          <BackButton label="Back to your characters" onClick={onBack} />
+          <BackButton label={backLabel} onClick={onBack} />
           <div className="brand">{brand}<small>Character Builder · Prototype</small></div>
           <button className="books-btn" onClick={() => setPickingSources(true)} title="Change source books">Books</button>
           <button className="books-btn" onClick={() => setPickingCampaign(true)} title="Choose a campaign">Campaign</button>
@@ -332,7 +334,7 @@ export function TileGrid<T extends { id: string; name: string; rarity?: string }
     <div className={`tiles ${small ? 'compact' : ''}`}>
       {items.map((it) => (
         <button key={it.id} className={`tile ${selected === it.id ? 'selected' : ''}`} onClick={() => onPick(it.id)} title={it.name}>
-          <span className="tile-icon"><Icon name={it.id} size={small ? 42 : 52} />{it.rarity === 'uncommon' && <span className="rare" title="Uncommon">U</span>}</span>
+          <span className="tile-icon"><Icon name={it.id} size={small ? 42 : 52} />{(it.rarity === 'uncommon' || it.rarity === 'rare') && <span className="rare" title={it.rarity === 'rare' ? 'Rare' : 'Uncommon'}>{it.rarity === 'rare' ? 'R' : 'U'}</span>}</span>
           <span className="tile-name">{it.name.replace(ANCESTRY_SUFFIX, '')}</span>
         </button>
       ))}
@@ -340,13 +342,16 @@ export function TileGrid<T extends { id: string; name: string; rarity?: string }
   );
 }
 
-function Detail({ title, text, features, children, uncommon }: { title?: string; text?: string; features?: { icon: string; label: string; value: ReactNode }[]; children?: ReactNode; uncommon?: boolean }) {
+/** Labels marked **like this** in bold, each on its own line. */
+const boldLabels = (text: string) => text.replace(/([^\n]) (\*\*[^*]+\*\*)/g, '$1\n$2').split('**').map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part));
+
+function Detail({ title, text, features, children, rarity }: { title?: string; text?: string; features?: { icon: string; label: string; value: ReactNode }[]; children?: ReactNode; rarity?: string }) {
   if (!title) return <p className="empty">Choose one above to see what it gives you.</p>;
   return (
     <div className="detail">
       <h2>{title}</h2>
-      {uncommon && <p className="uncommon">Uncommon: ask your Game Master before picking this.</p>}
-      {text && <p className="desc">{text}</p>}
+      {(rarity === 'uncommon' || rarity === 'rare') && <p className="uncommon">{rarity === 'rare' ? 'Rare' : 'Uncommon'}: ask your Game Master before picking this.</p>}
+      {text && <p className="desc">{boldLabels(text)}</p>}
       {features && features.length > 0 && (
         <div className="features">
           {features.map((f) => (
@@ -383,16 +388,17 @@ function AncestryStep({ c, set }: StepProps) {
   const fixed = ancestryFixed(anc, c.altAncestryBoosts);
   return (
     <section>
-      <TileGrid items={ancestries.filter((x) => bookOn(c.sources, x.source))} selected={c.ancestryId} onPick={(id) => id !== c.ancestryId && set({ ancestryId: id, heritageId: c.heritageId && versatileHeritages.some((h) => h.id === c.heritageId) ? c.heritageId : null, ancestryFree: [] })} />
-      <Detail title={anc?.name} text={anc?.summary} features={anc && [
-        { icon: 'hp', label: 'Hit Points', value: `${anc.hp}` },
-        { icon: 'speed', label: 'Speed', value: `${anc.speed} ft` },
-        { icon: 'size', label: 'Size', value: anc.size },
+      <TileGrid items={ancestries.filter((x) => bookOn(c.sources, x.source))} selected={c.ancestryId} onPick={(id) => id !== c.ancestryId && set({ ancestryId: id, heritageId: c.heritageId && versatileHeritages.some((h) => h.id === c.heritageId) ? c.heritageId : null, ancestryFree: [], picks: clearOwner(c, 'ancestry').picks })} />
+      <Detail title={anc?.name} text={anc?.summary} rarity={anc?.rarity === 'rare' ? 'rare' : undefined} features={anc && [
+        { icon: 'hp', label: 'Hit Points', value: anc.varies?.hp ?? `${anc.hp}` },
+        { icon: 'speed', label: 'Speed', value: anc.varies ? anc.varies.speed.replace(/^./, (x) => x.toUpperCase()) : `${anc.speed} ft` },
+        { icon: 'size', label: 'Size', value: anc.varies?.size ?? anc.size },
         { icon: 'senses', label: 'Senses', value: anc.vision },
         { icon: 'language', label: 'Languages', value: anc.languages.join(', ') },
         { icon: 'boosts', label: 'Boosts', value: anc.boosts.map((b) => (b === 'free' ? 'Free' : short(b))).join(', ') + (anc.flaws.length ? ` · Flaw ${anc.flaws.map(short).join(', ')}` : '') },
         ...(anc.special ? [{ icon: 'feat', label: 'Special', value: anc.special }] : []),
       ]}>
+        {anc && ANCESTRY_PICKS[anc.id] && <PickControls c={c} set={set} owner="ancestry" defs={ANCESTRY_PICKS[anc.id]} title={`Your ${anc.name.toLowerCase()} choices`} />}
         {anc && (
           <div className="choices">
             <h3>Ancestry boosts</h3>
@@ -430,7 +436,7 @@ function HeritageStep({ c, set }: StepProps) {
       <TileGrid items={heritagesFor(anc.id).filter((x) => bookOn(c.sources, x.source))} selected={c.heritageId} onPick={pick} />
       <h3 className="group">Versatile heritages <small>(any ancestry, in place of the ones above)</small></h3>
       <TileGrid items={versatileHeritages.filter((x) => bookOn(c.sources, x.source))} selected={c.heritageId} onPick={pick} />
-      <Detail title={h?.name} text={h && heritageText(h)} uncommon={h?.rarity === 'uncommon'}>
+      <Detail title={h?.name} text={h && heritageText(h)} rarity={h?.rarity}>
         {h && HERITAGE_PICKS[h.id] && <PickControls c={c} set={set} owner="heritage" defs={HERITAGE_PICKS[h.id]} title={`Your ${h.name} choices`} />}
         {h && <HeritageActions h={h} />}
         {h && <HeritageFeats c={c} h={h} />}
@@ -674,7 +680,7 @@ function SubclassStep({ c, set }: StepProps) {
         <div key={g.id} className="subclass-group">
           {groups.length > 1 && <h3 className="group-title">{g.label}</h3>}
           <p className="hint">{g.prompt}</p>
-          <TileGrid items={g.options} selected={c.subclass[g.id] ?? null} small={g.options.length > 5} onPick={(id) => {
+          <TileGrid items={g.options.filter((o) => optionOn(c.sources, o))} selected={c.subclass[g.id] ?? null} small={g.options.length > 5} onPick={(id) => {
             setFocus(id);
             const patch: Partial<Choices> = { subclass: { ...c.subclass, [g.id]: id } };
             // Changing racket can make the old key attribute or extra skill invalid.
@@ -1303,7 +1309,7 @@ function ArchetypeSpells({ c, onPick }: { c: Choices; onPick: (s: SpellSlot) => 
       ))}
       {focus.length > 0 && (
         <div className="level-block">
-          <h3 className="level-title">Focus spells from feats</h3>
+          <h3 className="level-title">{focus.every((x) => x.spell?.type === 'Cantrip') ? 'Cantrips from feats' : 'Focus spells from feats'}</h3>
           <GrantedSpells list={focus} />
         </div>
       )}
@@ -1437,7 +1443,8 @@ export function itemStats(i: ItemDef): string {
 
 /** Which weapon, armor or shield a rune is etched onto. Several copies of the same rune each get their own list. */
 function RuneControl({ c, set, rune }: StepProps & { rune: ItemDef }) {
-  const fits = owned(c).map((x) => x.item).filter(etchesOnto(rune)!);
+  const own = bodyArmor(c);
+  const fits = [...(own ? [own] : []), ...owned(c).map((x) => x.item)].filter(etchesOnto(rune)!);
   return <>{etchedOn(c, rune).map((host, i) => (
     <label key={i} className="etch">On
       <select className="text" value={host} aria-label={`What ${rune.name} is on`} onChange={(e) => set(etch(c, rune, i, e.target.value))}>
@@ -1452,6 +1459,7 @@ function RuneControl({ c, set, rune }: StepProps & { rune: ItemDef }) {
 function GearControls({ c, set, item }: StepProps & { item: ItemDef }) {
   if (useReadOnly()) return null;
   if (etchesOnto(item)) return <RuneControl c={c} set={set} rune={item} />;
+  if (item.kind === 'armor' && bodyArmor(c)) return <p className="small">Can't be worn: your {bodyArmor(c)!.name.toLowerCase()} can't come off.</p>;
   if (item.kind === 'armor') {
     const on = c.armorWorn === item.id;
     return <div className="seg"><button className={on ? 'on' : ''} onClick={() => set({ armorWorn: on ? null : item.id })}>{on ? 'Worn' : 'Wear'}</button>
@@ -2273,7 +2281,7 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
           </div>
         );
       })}
-      {s.casting.filter((x) => x.cantrips > 0).map((x) => {
+      {s.casting.filter((x) => x.cantrips > 0 || Object.keys(x.slots).length > 0 || archetypeGiven.some((g) => g.casting === x.id && g.spell?.type === 'Cantrip')).map((x) => {
         const at = { c, open, onToggle: setOpen, dc: x.dc, attack: x.attack, attackParts: x.parts };
         const known = [
           ...archetypeSpellSlots(c).filter((y) => y.casting === x.id && y.rank === 0).map((y) => getSpell(c.spells[y.key])).filter((y): y is SpellDef => Boolean(y)).map((spell) => ({ spell, why: undefined as string | undefined })),
@@ -2283,7 +2291,7 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
         return (
           <div key={x.id} className="cast-rank">
             <h4>{castingTitle(x)}: cantrips <small className="row-sub">{x.tradition ?? ''} · spell DC {x.dc} · attack {fmt(x.attack)}</small></h4>
-            {known.length === 0 && <p className="small empty-slot">No cantrips picked yet. Pick them on the Spells step.</p>}
+            {known.length === 0 && x.cantrips > 0 && <p className="small empty-slot">No cantrips picked yet. Pick them on the Spells step.</p>}
             {known.map(({ spell, why }) => <CastRow {...at} key={spell.id} id={`${x.id}-${spell.id}`} spell={spell} sub={why} rank={Math.max(1, Math.ceil(s.level / 2))} action={<span className="flag warn-flag">At will</span>} />)}
             {archetypeCastingRanks(c, x.id).map((r) => {
               const key = `${x.id}/${r.rank}`;
