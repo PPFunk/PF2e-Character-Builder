@@ -16,6 +16,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "Items with this trait are intended to alter existing pieces of equipment, typically armors, shields, and weapons. The given item will note which type of equipment it modifies. An adjustment that modifies armor can't modify explorer's clothing. A piece of equipment can only be affected by a single adjustment at a time. Unless otherwise noted, adding or removing an adjustment requires using a 10-minute activity and a repair kit.",
 "url": "/Traits.aspx?ID=380"
 },
+"Aftermath": {
+"text": "This trait describes feats that represent special abilities gained after exposure to the weird and deadly.",
+"url": "/Traits.aspx?ID=896"
+},
 "Agile": {
 "text": "The multiple attack penalty you take with this weapon on the second attack on your turn is –4 instead of –5, and –8 instead of –10 on the third and subsequent attacks in the turn.",
 "url": "/Traits.aspx?ID=526"
@@ -36,6 +40,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "This indicates abilities from the alchemist class.",
 "url": "/Traits.aspx?ID=812"
 },
+"Amp": {
+"text": "An amp is a special thoughtform that modifies the properties of your psi cantrips. Psi cantrips each have their own amp, and feats with the amp trait provide different amps you can apply to psi cantrips in place of their normal amps.",
+"url": "/Traits.aspx?ID=897"
+},
 "Animal": {
 "text": "An animal is a creature with a relatively low intelligence. It typically doesn’t have an Intelligence attribute modifier over –4, can’t speak languages, and can’t be trained in Intelligence-based skills.",
 "url": "/Traits.aspx?ID=531"
@@ -48,6 +56,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "When you Invest an Item that has the apex trait, it improves one of your attributes, either increasing the attribute’s modifier by 1 or to a total of +4, whichever would give you a higher score. This gives you all the benefits of the new attribute modifier until the investiture runs out: increasing Intelligence lets you become trained in an additional skill and learn a new language, increasing Constitution gives you more Hit Points, and so on.\nAn apex item grants this benefit only the first time it’s invested within a 24-hour period, and you can benefit from only one apex item at a time. If you attempt to invest an apex item when you already have one invested, you don’t gain the attribute modifier increase, though you do gain any other effects of Investing the Item.",
 "url": "/Traits.aspx?ID=532"
 },
+"Apparition": {
+"text": "Apparitions are spiritual entities who generally lack the power, cohesiveness, or attachments to enter or affect the physical world. Unlike a ghost or phantom, an apparition does not need to have ever been a living creature and could be the spiritual memory of a particularly meaningful location or event. Apparitions are reliant on animists to interact with other people and things, and generally can't be targeted or affected by spells and abilities other than those of the animist they are attuned to. Animist feats and abilities that affect spirits affect apparitions only if they specifically say so.\nAnimist abilities with the apparition trait involve one or more of your apparitions acting alongside you. You must be attuned to at least one apparition to use an apparition ability, and some abilities might state in their requirements more specifically which apparition you must be attuned to. Typically, you're assumed to always attune to your apparitions during your daily preparations, but in some rare circumstances or as a result of certain animist abilities, your apparitions might be dispersed or separated from you for a time; you aren't attuned to dispersed apparitions.",
+"url": "/Traits.aspx?ID=837"
+},
 "Aquadynamic": {
 "text": "This armor is designed for use underwater, with streamlined design and buoyant materials used in strategic places. You don't apply the armor's check penalty to Acrobatics or Athletics checks in water or similar liquids.",
 "url": "/Traits.aspx?ID=469"
@@ -59,6 +71,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Archetype": {
 "text": "This feat belongs to an archetype.",
 "url": "/Traits.aspx?ID=535"
+},
+"Ardande": {
+"text": "Ardandes are planar scions descended from kizidhar and other beings of elemental wood.",
+"url": "/Traits.aspx?ID=498"
 },
 "Artifact": {
 "text": "Items with this trait are artifacts. These magic items can't be crafted by normal means, and they can't be damaged by normal means. Artifacts are always rare or unique.",
@@ -84,6 +100,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "An aura is an emanation that continually ebbs out from you, affecting creatures within a certain radius. Aura can also refer to the magical signature of an item.",
 "url": "/Traits.aspx?ID=542"
 },
+"Automaton": {
+"text": "Automatons are living constructs sustained by a magical core.",
+"url": "/Traits.aspx?ID=398"
+},
 "Awakened Animal": {
 "text": "Awakened animals were once normal creatures before they gained sapience.",
 "url": "/Traits.aspx?ID=787"
@@ -108,9 +128,17 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "An alchemical bomb combines volatile alchemical components that explode when the bomb hits a creature or object. Most alchemical bombs deal damage, though some produce other effects.",
 "url": "/Traits.aspx?ID=548"
 },
+"Bottled Breath": {
+"text": "Bottles of breath are enchanted bottles of cloud and mist, first developed by the denizens of the Plane of Air. You can Activate an item with the bottled breath trait as you inhale it or cause another creature to inhale it. You can make another creature inhale bottled breath only if that creature is within reach and willing or so helpless that it can't resist. You usually need only one hand to consume a bottled breath or make another creature inhale it.\nThe bottled breath is held in a user's lungs, and its effects last as long as the user holds its breath. This is typically a maximum number of rounds equal to 5 + its Constitution modifier, but this time can be reduced due to the creature's actions or it taking damage, or extended by abilities that increase the amount of time a creature can hold its breath.\nSome bottled breath consumables have a special effect when you exhale them. Since you're exhaling the breath, doing this expends the item.",
+"url": "/Traits.aspx?ID=499"
+},
 "Brace": {
 "text": "A brace weapon is effective at damaging moving opponents. When you Ready to Strike an opponent that moves within your reach, until the start of your next turn Strikes with the brace weapon deal an additional 2 precision damage for each weapon damage die it has.",
 "url": "/Traits.aspx?ID=471"
+},
+"Brandish": {
+"text": "The brandish trait indicates an ability that involves you waving or otherwise actively displaying your banner. To use an ability that has the brandish trait, you must be holding your banner in one hand or wielding a weapon it is attached to. Since you have to be actively signaling with your banner to direct your squadmates while using a tactic with the brandish trait, you cannot use free actions or reactions granted as part of a brandish tactic unless specifically noted otherwise.",
+"url": "/Traits.aspx?ID=857"
 },
 "Bravado": {
 "text": "Actions with this trait can grant panache, depending on the result of the check involved. If you succeed at the check on a bravado action, you gain panache, and if you fail (but not critically fail) the check, you gain panache but only until the end of your next turn. These effects can be applied even if the action had no other effect due to a failure or a creature's immunity.",
@@ -132,6 +160,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "A creature with this trait is a member of the catfolk ancestry. Catfolk are humanoids with feline features. An ability with this trait can be used or selected only by catfolk. An item with this trait is created and used by catfolk.",
 "url": "/Traits.aspx?ID=746"
 },
+"Censer": {
+"text": "An item with the censer trait must be filled with incense to Activate it, which ignites the incense and causes the censer to exude a cloud of smoke. The smoke creates an aura in an emanation from the censer's square. The smoke lasts for 1 minute but is immediately dispersed by a strong wind (ending the activation) or if you Dismiss the activation to snuff out the incense. Unless specifically noted otherwise, the smoke from a censer isn't thick enough to make creatures concealed, and you can choose to be immune to the smoke of any censer you Activate. You must be holding a censer to Activate it, but if you Release the censer, the incense continues to burn from the censer's location.\nA magical censer requires incense, as noted in its activation, which can be purchased in most settlements. You can use an alchemical or magical incense item for this purpose, but the magic of the censer overwhelms the incense and negates any other magical or alchemical properties it has. You can typically use the censer without activating it to burn incense as though it were a mundane censer.",
+"url": "/Traits.aspx?ID=500"
+},
 "Centaur": {
 "text": "Centaurs have humanoid upper bodies and equine lower bodies.",
 "url": "/Traits.aspx?ID=747"
@@ -151,6 +183,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Clockwork": {
 "text": "Clockworks are intricate, complex constructs that can be programmed to perform specific functions. A clockwork creature must be wound regularly to function.",
 "url": "/Traits.aspx?ID=874"
+},
+"Cobbled": {
+"text": "This firearm is cobbled together and likely to misfire. No matter how well you upkeep it, on a failed attack roll, the attack misses and you must roll a DC 5 flat check. If you fail this check, the weapon misfires.",
+"url": "/Traits.aspx?ID=400"
 },
 "Coda": {
 "text": "Instruments with the coda trait work mostly like staves and have the staff trait. There are two differences: Coda instruments are in the form of musical instruments, and they can be prepared only by bards. Because they're not physically staves, you can't attack with a coda instrument, nor can you etch it with weapon runes.\nThe process of preparing a coda instrument involves playing significant portions of songs related to the spells within the instrument—either old standards or ones of your own creation. This leaves magical reverberations within the instrument that allow you to complete the songs by playing their coda later in the day.",
@@ -175,6 +211,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Companion": {
 "text": "An item with this trait can be worn by an animal companion or similar creature. A companion can have up to two items invested.",
 "url": "/Traits.aspx?ID=558"
+},
+"Composite": {
+"text": "A composite impulse combines multiple elements. You can gain an impulse with the composite trait only if your kinetic elements include all the elements listed in the impulse's traits.",
+"url": "/Traits.aspx?ID=501"
 },
 "Composition": {
 "text": "To cast a composition cantrip or focus spell, you use a type of Performance. If the spell requires an auditory performance, you might recite a poem, sing a song, or perform a dramatic monologue. If the spell requires a visual performance, you might dance or pantomime. You can cast only one composition spell each turn, and you can have only one active at a time. If you cast a new composition spell, any ongoing effects from your previous composition spell end immediately.",
@@ -208,6 +248,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "A contact poison is activated by applying it to an item or directly onto a living creature’s skin. The first creature to touch the affected item must attempt a saving throw against the poison; if the poison is applied directly, the creature must attempt a saving throw immediately when the poison touches its skin. Contact poisons are infeasible to apply to a creature via a weapon attack due to the logistics of delivering them without poisoning yourself. Typically, the onset time of a contact poison is 1 minute.",
 "url": "/Traits.aspx?ID=565"
 },
+"Contract": {
+"text": "A contract is a type of item that magically establishes an agreement between multiple parties and typically grants magical benefits.",
+"url": "/Traits.aspx?ID=329"
+},
 "Critical Fusion": {
 "text": "Critical fusion is a trait for combination weapons that grants you two additional options for the critical specialization effect when using the combination weapon's melee version to make a melee attack while the ranged weapon is loaded. If you choose to use one of them, it replaces the melee usage's normal critical specialization effect.\nFirst, if the ranged weapon is a firearm, you can discharge it to create a loud bang and concussion, using the critical specialization effect for firearms instead of the melee weapon group's critical specialization effect. Second, you can choose to discharge the ranged weapon to increase the critical hit's momentum or shoot the foe as you attack in melee, dealing 2 additional damage per weapon damage die. Both of these options discharge the ranged weapon, which typically means you have to reload it before firing it again.",
 "url": "/Traits.aspx?ID=402"
@@ -240,9 +284,17 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "This shield is designed to block or divert certain types of attacks or weapons. Increase the shield's Hardness against the listed type of attack by 2.",
 "url": "/Traits.aspx?ID=473"
 },
+"Destiny": {
+"text": "The destiny trait indicates the first feat in a mythic destiny. You must be a mythic character of 12th- level to select a destiny and cannot take subsequent feats in that mythic destiny without first taking the destiny feat.",
+"url": "/Traits.aspx?ID=838"
+},
 "Detection": {
 "text": "Effects with this trait attempt to determine the presence or location of a person, object, or aura.",
 "url": "/Traits.aspx?ID=574"
+},
+"Deviant": {
+"text": "This trait describes strange supernatural or paranormal abilities",
+"url": "/Traits.aspx?ID=898"
 },
 "Dhampir": {
 "text": "A creature with this trait has the dhampir versatile heritage. These humanoids are the offspring of vampires and members of other ancestries.",
@@ -263,6 +315,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Divine": {
 "text": "This magic comes from the divine tradition, drawing power from deities or similar sources. Anything with this trait is magical.\nA creature with this trait is primarily constituted of or has a strong connection to divine magic.",
 "url": "/Traits.aspx?ID=579"
+},
+"Double Barrel": {
+"text": "This weapon has two barrels that are each loaded separately. You can fire both barrels of a double barrel weapon in a single Strike to increase the weapon damage die by one step. If the weapon has the fatal trait, this increases the fatal die by one step.",
+"url": "/Traits.aspx?ID=403"
 },
 "Downtime": {
 "text": "A mode of play in which characters are not adventuring. Days pass quickly at the table, and characters engage in longterm activities.",
@@ -316,6 +372,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "You can position yourself in the armor or reposition its articulated pieces to better protect against some attacks. If you're trained in this armor, while wearing it you can spend a single action to gain a +1 circumstance bonus to AC against a certain type of attack until the start of your next turn. The entrench trait lists the type of attack this bonus applies against, typically entrench melee or entrench ranged.",
 "url": "/Traits.aspx?ID=474"
 },
+"Esoterica": {
+"text": "The esoterica trait is present in many thaumaturge feats and class features that incorporate the various talismans, supernatural trinkets, and other objects you carry with you. Abilities that have the esoterica trait require you to be in possession of your esoterica to use them. Normally, you're assumed to always have your esoterica with you, but in some rare circumstances, you might either not have them on hand or have your gear stripped from you.",
+"url": "/Traits.aspx?ID=899"
+},
 "Evocation": {
 "text": "Effects and magic items with this trait are associated with the evocation school of magic, typically involving energy and elemental forces.",
 "url": "/Traits.aspx?ID=65"
@@ -352,9 +412,17 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "Fear effects evoke the emotion of fear. Effects with this trait always have the mental and emotion traits as well.",
 "url": "/Traits.aspx?ID=598"
 },
+"Fey": {
+"text": "Creatures of the First World are called the fey",
+"url": "/Traits.aspx?ID=599"
+},
 "Fighter": {
 "text": "This indicates abilities from the fighter class.",
 "url": "/Traits.aspx?ID=601"
+},
+"Figurehead": {
+"text": "While many ships are adorned with decorative carvings, daring crews sometimes procure magical figureheads for their vessels. Installing an item with the figurehead trait takes 1 hour. The item then shifts slightly to match the vessel's purpose or crew as determined by the attuned creature, such as gaining avian features on a tengu vessel. A ship can have only one figurehead attached to it at a time; attaching another one suppresses all the figureheads.\nA figurehead can be activated only by a creature that's attuned to it, a process that takes 1 hour and can be performed while the creature is installing the figurehead. Only one creature can be attuned to the figurehead at a time unless otherwise noted. The attuned creature can activate the figurehead from anywhere aboard the vessel. Typically, the owner or captain of the vessel attunes to their vessel's figurehead.\nThe figureheads presented here assume the vehicles they attach to are sailing ships or similar aquatic vessels, but figureheads might be modified or crafted to function on other vehicles instead.",
+"url": "/Traits.aspx?ID=512"
 },
 "Finesse": {
 "text": "You can use your Dexterity modifier instead of your Strength modifier on attack rolls using this melee weapon. You still calculate damage using Strength.",
@@ -407,6 +475,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Fungus": {
 "text": "Fungal creatures have the fungus trait. They are distinct from normal fungi.",
 "url": "/Traits.aspx?ID=614"
+},
+"Gadget": {
+"text": "Gadgets are consumable technological inventions with innovative uses.",
+"url": "/Traits.aspx?ID=405"
 },
 "General": {
 "text": "A type of feat that any character can select, regardless of ancestry and class, as long as they meet the prerequisites. You can select a feat with this trait when your class grants a general feat.",
@@ -492,9 +564,17 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "A creature with this trait is a member of the human ancestry. Humans are a diverse array of people known for their adaptability. An ability with this trait can be used or selected only by humans.",
 "url": "/Traits.aspx?ID=627"
 },
+"Ikon": {
+"text": "An item with the ikon trait is a special item provided or created by an exemplar's divinity that is so tied to that exemplar that it can serve as a sacred vessel for their might. You gain three ikons at first level. Each ikon has a passive immanence ability and an activated transcendence ability. A feat with the ikon trait imbues one of your ikons with further capabilities. Whenever you gain a feat with the ikon trait, choose which of your ikons gains that ability; if you have multiple ikons that meet the feat's usage requirements, you can take the feat multiple times to apply its effects to another one of your ikons. These feats list what ikon they can be imbued into, and any number of them can be imbued into a single ikon.",
+"url": "/Traits.aspx?ID=840"
+},
 "Illusion": {
 "text": "Effects and magic items with this trait involve false sensory stimuli. Magic with the illusion trait creates false sensory stimuli. Sometimes illusions allow creatures a chance to disbelieve the spell, which lets the creature ignore the spell if it succeeds at doing so. This usually happens when a creature Seeks, Interacts, or otherwise spends actions to engage with the illusion, comparing the result of its Perception check (or another check or save the GM chooses) to the caster's spell DC. Mental illusions typically provide rules in the spell's description for disbelieving the effect (usually via a Will save).\nIf a creature engages with an illusion in a way that would prove it's not what it seems, the creature might know that an illusion is present, but it still can't ignore the illusion without successfully disbelieving it. Disbelieving a visual illusion makes it and those things it blocks seem hazy and indistinct, which might block vision enough to leave the other side concealed.",
 "url": "/Traits.aspx?ID=629"
+},
+"Impulse": {
+"text": "The primary magical actions kineticists use are called impulses. You can use an impulse only if your kinetic aura is active and channeling that element, and only if you have a hand free to shape the elemental flow. The impulse trait means the action has the concentrate trait unless another ability changes this. If an impulse allows you to choose an element, you can choose any element you're channeling, and the impulse gains that element's trait.",
+"url": "/Traits.aspx?ID=502"
 },
 "Incapacitation": {
 "text": "An ability with this trait can take a character completely out of the fight or even kill them, and it’s harder to use on a more powerful character. If a spell has the incapacitation trait, any creature of more than twice the spell’s rank treats the result of their check to prevent being incapacitated by the spell as one degree of success better, or the result of any check the spellcaster made to incapacitate them as one degree of success worse. If any other effect has the incapacitation trait, a creature of higher level than the item, creature, or hazard generating the effect gains the same benefits.",
@@ -508,6 +588,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "An incorporeal creature or object has no physical form. It can pass through solid objects, including walls. When inside an object, an incorporeal creature can’t perceive, attack, or interact with anything outside the object, and if it starts its turn in an object, it’s slowed 1 until the end of its turn. A corporeal and an incorporeal creature can pass through one another, but they can’t end their movement in each other’s space.\nAn incorporeal creature can’t attempt Strength-based checks against physical creatures or objects—only against incorporeal ones—unless those objects have the ghost touch property rune. Likewise, a corporeal creature can’t attempt Strength-based checks against incorporeal creatures or objects.\nIncorporeal creatures usually have immunity to effects or conditions that require a physical body, like disease, poison, and precision damage. They usually have resistance against all damage (except force damage and damage from Strikes with the ghost touch property rune), with double the resistance against non-magical damage.",
 "url": "/Traits.aspx?ID=632"
 },
+"Infusion": {
+"text": "Actions with the infusion trait tweak your kineticist impulses. You must use an infusion action directly before the impulse action you want to alter. If you use any action (including free actions and reactions) other than an impulse action directly after, you waste the benefits of the infusion action. Any additional effects added by an infusion action are part of the impulse's effect, not of the infusion action itself.",
+"url": "/Traits.aspx?ID=503"
+},
 "Ingested": {
 "text": "An ingested poison is activated by applying it to food or drink to be consumed by a living creature, or by placing it directly into a living creature’s mouth. A creature attempts a saving throw against such a poison when it consumes the poison or the food or drink treated with the poison. The onset time of ingested poisons typically ranges anywhere from 1 minute to 1 day",
 "url": "/Traits.aspx?ID=633"
@@ -515,6 +599,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Inhaled": {
 "text": "An inhaled poison is activated by unleashing it from its container. Once unleashed, the poison creates a cloud filling a 10-foot cube lasting for 1 minute or until a strong wind dissipates the cloud. Every creature entering this cloud is exposed to the poison and must attempt a saving throw against it; a creature aware of the poison before entering the cloud can use a single action to hold its breath and gain a +2 circumstance bonus to the saving throw for 1 round.",
 "url": "/Traits.aspx?ID=634"
+},
+"Injection": {
+"text": "This weapon can be filled with a liquid, usually an injury poison. Immediately after a successful attack with the weapon, you can inject the target with the loaded contents with a single Interact action. (If the target is willing, the injection takes only 1 Interact action total.) Refilling the weapon with a new substance requires 3 Interact actions and uses two hands.",
+"url": "/Traits.aspx?ID=407"
 },
 "Injury": {
 "text": "An injury poison is activated by applying it to a weapon or ammunition, and it affects the target of the first Strike made using the poisoned item. If that Strike is a success and deals piercing or slashing damage, the target must attempt a saving throw against the poison. On a failed Strike, the target is unaffected, but the poison remains on the weapon and you can try again. On a critical failure, or if the Strike fails to deal slashing or piercing damage for some other reason, the poison is spent but the target is unaffected. Only one injury poison can be applied to a weapon or ammunition at a time.",
@@ -532,6 +620,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "An item with this trait is intelligent and has its own will and personality, as well as several statistics that most items don’t have. Intelligent items can’t be crafted by normal means, and they are always rare or unique.",
 "url": "/Traits.aspx?ID=636"
 },
+"Inventor": {
+"text": "This indicates abilities from the inventor class.",
+"url": "/Traits.aspx?ID=408"
+},
 "Invested": {
 "text": "A character can invest only 10 magical items that have the invested trait. None of the magical effects of the item apply if the character hasn’t invested it, nor can it be activated, though the character still gains any normal benefits from wearing the physical item (like a hat keeping rain off their head).",
 "url": "/Traits.aspx?ID=637"
@@ -539,6 +631,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Investigator": {
 "text": "This trait indicates abilities from the investigator class.",
 "url": "/Traits.aspx?ID=818"
+},
+"Jotunborn": {
+"text": "A creature with this trait is a member of the jotunborn ancestry. Jotunborn are large people forged from the blood of an ancient group of giants called titans and usually have low-light vision. An ability with this trait can be used or selected only by jotunborn. A weapon with this trait is created and used by jotunborn.",
+"url": "/Traits.aspx?ID=860"
 },
 "Jousting": {
 "text": "The weapon is suited for mounted combat with a harness or similar means. When mounted, if you moved at least 10 feet on the action before your attack, add a circumstance bonus to damage for that attack equal to the number of damage dice for the weapon. In addition, while mounted, you can wield the weapon in one hand, changing the damage die to the listed value. As a part of your action to Mount a creature, you can switch your grip on a jousting weapon to one-handed. After that, changing your grip takes the same actions. If you dismount while wielding a jousting weapon onehanded, you can switch to using two hands as part of that action if you have a hand free at that point. If not, you'll still be holding the weapon in one hand, but not wielding it.",
@@ -551,6 +647,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Kickback": {
 "text": "A kickback weapon is extra powerful and difficult to use due to its high recoil. A kickback weapon deals 1 additional damage with all attacks. Firing a kickback weapon gives a –2 circumstance penalty to the attack roll, but characters with a +2 or more Strength modifier ignore the penalty. Attaching a kickback weapon to a deployed bipod, tripod, or other stabilizer can lower or negate this penalty.",
 "url": "/Traits.aspx?ID=409"
+},
+"Kineticist": {
+"text": "This indicates abilities from the kineticist class.",
+"url": "/Traits.aspx?ID=504"
 },
 "Kobold": {
 "text": "A creature with this trait is a member of the kobold ancestry, reptilian humanoids who are usually Small and typically have darkvision. An ability with this trait can be used or selected only by kobolds.",
@@ -624,6 +724,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "Actions with the metamagic trait, usually from metamagic feats, tweak the properties of your spells. You must use a metamagic action directly before Casting the Spell you want to alter. If you use any action (including free actions and reactions) other than Cast a Spell directly after, you waste the benefits of the metamagic action. Any additional effects added by a metamagic action are part of the spell’s effect, not of the metamagic action itself.",
 "url": "/Traits.aspx?ID=107"
 },
+"Mindshift": {
+"text": "An action with this trait can always be altered to use the raw power of your mind. When you take this action, you can choose to replace any damage it deals with mental damage, give it the mental trait, and replace any save it requires with a Will save. The action loses any traits matching damage types it no longer deals.",
+"url": "/Traits.aspx?ID=900"
+},
 "Minotaur": {
 "text": "Minotaurs are horned, bovine humanoids with a mastery of mazes and puzzles.",
 "url": "/Traits.aspx?ID=788"
@@ -635,6 +739,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Missive": {
 "text": "A missive is a piece of magical stationery that must be crafted and composed before it can be activated. All missives have the missive and consumable traits. Missives are often constructed of paper, parchment, or vellum, but any other thin, portable material that can hold writing or embossing upon it can be crafted into missives. After being crafted, the missive is a blank sheet until a message is composed upon it, completing its magic.",
 "url": "/Traits.aspx?ID=485"
+},
+"Modification": {
+"text": "A feat with this trait alters the construction of your innovation. If you have the reconfigure class feature, you can retrain such a feat more easily",
+"url": "/Traits.aspx?ID=410"
 },
 "Modular": {
 "text": "The weapon has multiple configurations that you can switch between using an Interact action. Typically, switching between configurations of a modular weapon allows it to deal different types of damage (listed in the trait, such as “modular B, P, or S”), though it's possible for a modular weapon's description to list more complicated configurations.",
@@ -656,13 +764,13 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "Mutagens are a special type of elixir that temporarily transmogrify the subject's body and mind. Typically, only alchemists have the expertise to craft mutagens.\nA mutagen always conveys one or more beneficial effects (listed in the Benefit entry) and one or more detrimental effects (shown in the Drawback entry). Mutagens are polymorph effects, and a subsequent polymorph effect attempts to counteract an existing effect; the counteract check for a mutagen uses the item's level and a modifier equal to that level's DC – 10.",
 "url": "/Traits.aspx?ID=808"
 },
+"Mythic": {
+"text": "Options with this trait grant or utilize mythic power. Feats with the mythic trait can only be taken by mythic characters, who are typically characters with a mythic Calling.\nMonsters with the mythic trait have access to a pool of Mythic Points and are particularly strong for creatures of their level. Many mythic monsters are either resistant or entirely immune to attacks from non-mythic creatures and weapons.\nSpells with the mythic trait require the expenditure of a Mythic Point in order to be cast, and items with the mythic trait require the expenditure of a Mythic Point in order to use their activated abilities.\nWeapons with the mythic trait overcome the resistances and immunities of mythic monsters.",
+"url": "/Traits.aspx?ID=835"
+},
 "Necromancer": {
 "text": "This indicates abilities from the necromancer class.",
 "url": "/Traits.aspx?ID=950"
-},
-"Necromancy": {
-"text": "Effects and magic items with this trait are associated with the necromancy school of magic, typically involving forces of life and death.",
-"url": "/Traits.aspx?ID=117"
 },
 "Negative": {
 "text": "Effects with this trait heal undead creatures with negative energy, deal negative damage to living creatures, or manipulate negative energy. Planes with this trait are vast, empty reaches that suck the life from the living. Creatures with this trait are natives of the Negative Energy Plane. They can survive the basic environmental effects of the Negative Energy Plane.",
@@ -699,6 +807,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Orc": {
 "text": "A creature with this trait is a member of the orc ancestry. These green-skinned people tend to have darkvision. An ability with this trait can be used or selected only by orcs. An item with this trait is created and used by orcs.",
 "url": "/Traits.aspx?ID=666"
+},
+"Overflow": {
+"text": "Powerful impulses temporarily overdraw the energy of your kinetic gate. When you use an impulse that has the overflow trait, your kinetic aura deactivates until you revitalize it (typically with Channel Elements). Extinguishing your element this severely is taxing, and consequently, you can use only one overflow impulse per round, even if you reactivate your kinetic gate.",
+"url": "/Traits.aspx?ID=506"
 },
 "Parry": {
 "text": "This weapon can be used defensively to block attacks. While wielding this weapon, if your proficiency with it is trained or better, you can spend a single action to position your weapon defensively, gaining a +1 circumstance bonus to AC until the start of your next turn.",
@@ -756,6 +868,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "You add half your Strength modifier (if positive) to damage rolls with a propulsive ranged weapon. If you have a negative Strength modifier, you add your full Strength modifier instead.",
 "url": "/Traits.aspx?ID=677"
 },
+"Psyche": {
+"text": "Your psyche must be unleashed to use abilities that have the psyche trait, and they end automatically when your unleashed psyche subsides.",
+"url": "/Traits.aspx?ID=901"
+},
 "Psychic": {
 "text": "This indicates abilities from the psychic class.",
 "url": "/Traits.aspx?ID=894"
@@ -791,6 +907,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Recovery": {
 "text": "Recovery weapons are thrown weapons designed to return to the thrower when they miss the target. When you make an unsuccessful thrown Strike with this weapon, it flies back to your hand after the Strike is complete, allowing you to try again. If your hands are full when the weapon returns, it falls to the ground in your space.",
 "url": "/Traits.aspx?ID=489"
+},
+"Reflection": {
+"text": "A creature with this trait has the reflection versatile heritage. Reflections are beings who are copies of living people, whether through cloning, planar duplication, or another mechanism. An ability with this trait can be used or selected only by reflections.",
+"url": "/Traits.aspx?ID=902"
 },
 "Relic": {
 "text": "Nethys note: this trait has not been defined, but has been used for relic seeds and set relics.",
@@ -888,6 +1008,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "A stance is a general combat strategy that you enter by using an action with the stance trait, and you remain in for some time. A stance lasts until you get knocked out, until its requirements (if any) are violated, until the encounter ends, or until you use a stance action again, whichever comes first. After you take an action with the stance trait, you can’t take another one for 1 round. You can enter or be in a stance only in encounter mode. You can Dismiss a stance.",
 "url": "/Traits.aspx?ID=701"
 },
+"Steam": {
+"text": "Items with this trait are powered by engines that boil water to produce steam and move their components.",
+"url": "/Traits.aspx?ID=415"
+},
 "Structure": {
 "text": "A spell, item activation, or ability with the structure trait creates a magical building or other structure. The structure must be created on a plot of land free of other structures. The structure adapts to the natural terrain, adopting the structural requirements for being built there. The structure adjusts around small features such as ponds or spires of rock, but it can't be created on water or other nonsolid surfaces. If created on snow, sand dunes, or other soft surfaces with a solid surface underneath, the structure's foundation (if any) reaches the solid ground. If the structure is on a solid but unstable surface, such as a swamp or an area plagued by tremors, roll a DC 3 flat check each day; on a failure, the structure begins to sink or collapse.\nThe structure doesn't harm creatures within the area when it appears, and it can't be created within a crowd or in a densely populated area. Any creature inadvertently caught inside the structure when it's created ends up unharmed inside the complete structure and always has a clear path of escape. A creature inside the structure when the effect ends isn't harmed, and it lands harmlessly on the ground if it was on an upper level of the structure.",
 "url": "/Traits.aspx?ID=704"
@@ -920,9 +1044,17 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "A talisman is a small object affixed to armor, a shield, or a weapon (called the affixed item). You must be wielding or wearing an item to activate a talisman attached to it. Once activated, a talisman burns out permanently.",
 "url": "/Traits.aspx?ID=709"
 },
+"Talos": {
+"text": "Taloses are planar scions descended from zuhras.",
+"url": "/Traits.aspx?ID=507"
+},
 "Tattoo": {
 "text": "A magical tattoo has the tattoo trait. It's permanently a part of the subject's body, and reduces the number of items that creature can invest per day by 1. Each tattoo has the invested trait to indicate this limitation—a magical tattoo is like an invested item that the tattooed creature has no choice but to invest. If the tattoo loses its magic or is destroyed, it no longer reduces your investiture.\nJust like a physical magic item, a magical tattoo can be counteracted by spells like dispel magic or disjunction. If destroyed, the tattoo fades from the skin.\nIf a creature gets a new magical tattoo when their limit on invested items has already been reduced to zero, the new tattoo's magic fails to take hold, and it becomes a non-magical tattoo instead. However, a tattooist can alter an existing tattoo when they Craft a tattoo, modifying the old one into a different magical tattoo and removing the old effect. Magical tattoos can usually be upgraded into their greater versions by having a tattooist add to or modify the existing tattoo.",
 "url": "/Traits.aspx?ID=262"
+},
+"Tearing": {
+"text": "This weapon is edged with curved teeth that leave bleeding wounds. When you hit a creature with this weapon, it deals an additional 1 persistent bleed damage. This increases to 2 persistent bleed damage if the weapon has a greater striking rune.",
+"url": "/Traits.aspx?ID=841"
 },
 "Tech": {
 "text": "Note from Nethys: no description was provided for this trait",
@@ -952,6 +1084,14 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "A training weapon is designed to be used when training an animal to participate in combat by identifying the target for the animal to attack. Striking a creature with a training weapon gives your animal companion or your bonded animal a +1 circumstance bonus to its next attack roll against that target.",
 "url": "/Traits.aspx?ID=492"
 },
+"Transcendence": {
+"text": "Transcendence channels the might of an exemplar's divine spark through one of their ikons to surpass the mortal and enact a miraculous deed. Each ikon has an action with the transcendence trait, and using it is called Sparking Transcendence. To use the action, your divine spark must be empowering that ikon and you must have the ikon ready to use (typically holding a weapon ikon or wearing a worn ikon). Immediately after you Spark Transcendence, your divine spark is forcefully ejected from that ikon, coming to rest in another ikon of your choice. You can Spark Transcendence only once each round. As it comes from your divine spark, a transcendence action has the divine trait.",
+"url": "/Traits.aspx?ID=842"
+},
+"Transmutation": {
+"text": "Effects and magic items with this trait are associated with the transmutation school of magic, typically changing something’s form.",
+"url": "/Traits.aspx?ID=157"
+},
 "Trap": {
 "text": "A hazard constructed to hinder interlopers.",
 "url": "/Traits.aspx?ID=715"
@@ -979,6 +1119,10 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "Unholy": {
 "text": "Effects with the unholy trait are tied to powerful magical forces of cruelty and sin. They often have stronger effects on holy creatures. Creatures with this trait are strongly devoted to unholy causes, and often have weakness to holy. If a creature with weakness to unholy uses an unholy item or effect, it takes damage from its weakness.",
 "url": "/Traits.aspx?ID=521"
+},
+"Unstable": {
+"text": "Unstable actions are experimental applications of your innovation that even you can’t fully predict. When you take an unstable action, attempt a DC 15 flat check immediately after applying its effects. This DC is 13 if you’re legendary in Crafting. On a failure, the innovation malfunctions in a spectacular (though harmless) fashion, such as a belch of smoke or shower of sparks, and it becomes incapable of being used for further unstable actions. On a critical failure, you also take an amount of fire damage equal to half your level. You can spend 10 minutes retuning your innovation and making adjustments to return it to functionality, at which point you can use unstable actions with that innovation again.\nTo take an unstable action, you must be using your innovation (for example, wearing an armor innovation or wielding a weapon innovation). If you have a minion innovation, some unstable actions are taken by the minion instead of you. In these cases, only the minion can take that action, and the minion needs to have been Commanded that turn to take the action. If you critically fail the flat check, the minion takes the damage instead of you.\nSome actions have an Unstable Function entry, which you can use to add the unstable trait for a bigger benefit. If you’re unable to use unstable actions, you can still use the action normally, but you can’t use the unstable function.",
+"url": "/Traits.aspx?ID=416"
 },
 "Vehicular": {
 "text": "A vehicular weapon is attached to a vehicle or worn by a mount and can typically only be wielded by the driver of the vehicle or the mount's primary rider. The driver or rider can control a vehicular weapon with the same hands they use to steer the vehicle or guide the mount. A vehicular weapon can be Disarmed by knocking the controls (typically reins for a mount or a steering device for a vehicle) out of the wielder's hands.",
@@ -1012,9 +1156,17 @@ export const traitText: Record<string, { text: string; url: string }> = {
 "text": "A wand contains a single spell which you can cast once per day.",
 "url": "/Traits.aspx?ID=731"
 },
+"Wandering": {
+"text": "Wandering identifies animist feats attuned to particular types of apparitions. These feats require you to have attuned to an apparition who matches their prerequisites when you select them, and represent knowledge and ability pulled from that specific bond. When you make your daily preparations, you can retrain any wandering feat you know for any other wandering feat available at the level you took the exchanged feat (including lower-level wandering feats, as usual). You must meet all the new feat's other prerequisites.",
+"url": "/Traits.aspx?ID=843"
+},
 "Water": {
 "text": "Effects with the water trait either manipulate or conjure water. Those that manipulate water have no effect in an area without water. Creatures with this trait consist primarily of water or have a connection to magical water.\nPlanes with this trait are mostly liquid. Visitors who can’t breathe water or reach an air pocket likely drown. The rules for aquatic combat aquatic combat usually apply, including the inability to cast fire spells or use actions with the fire trait. Creatures with a weakness to water take damage equal to double their weakness at the end of each round.",
 "url": "/Traits.aspx?ID=732"
+},
+"Whetstone": {
+"text": "Whetstones are magically enhanced items designed to increase a weapon’s effectiveness, sometimes taking the form of literal stones, but often instead constructed of materials with a metaphorical link to the whetstone’s effect. They’re similar to talismans, though unlike talismans, they don’t need to be Affixed ahead of time. Whetstones have the whetstone trait.\nClick here for the full rules on Whetstones.",
+"url": "/Traits.aspx?ID=861"
 },
 "Witch": {
 "text": "This trait indicates abilities from the witch class.",
