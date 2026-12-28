@@ -17,6 +17,8 @@ import { gearItem, handwraps } from './runes';
 import type { ItemDef } from '../rules/types';
 import type { SubclassOption } from '../rules/subclasses';
 import { addFlat, strikeBonuses, type Applied, type BonusContext, type Extra } from './bonuses';
+import { hitOptions, strikePenalties, type AttackPenalty, type AttackWeapon } from './attacks';
+import { grantedSpells } from './spells';
 import { activeEffects, activeMods, modsFor, type EffectDef, type EffectInfo, type Mod } from './effects';
 import { picksForFeat } from '../rules/picks';
 import { deityBackground, deityFeatProblems, deityProblems, deitySkillGrants, getDeity, isFavoredWeapon, needsDeity } from './deity';
@@ -25,7 +27,7 @@ import { pickValue, solarWeapon } from './picks';
 import { featSkills, featTraining, loreSkills, todaysSkills, type LoreSkill } from './training';
 import { adoptedAncestries, assuranceSkills, pickProblems, dragonDamageType, pickedGroups, pickMovement, pickSaveRanks, pickSpeed, pickStrikes, pickTrainedSkills } from './picks';
 import {
-  archetypeArmor, archetypeClassDCs, archetypeGrantedFeats, archetypeInstinct, archetypeOffers, archetypePrereq, archetypeProblems, archetypeSaves, archetypeSkillRanks,
+  archetypeArmor, archetypeClassDCs, archetypeFocusSpells, archetypeGrantedFeats, archetypeInstinct, archetypeOffers, archetypePrereq, archetypeProblems, archetypeSaves, archetypeSkillRanks,
   archetypeSolarWeapon, hasSolarFlare, resiliency, spellSources, weaponTraining, type Casting,
 } from './archetypes';
 import { GRANTED_FEATS, STRONG_FISTS, isArchetypeFeat } from '../rules/archetypes';
@@ -606,8 +608,14 @@ export function effectInfo(c: Choices): EffectInfo {
   const shield = gearItem(c, c.shieldId);
   return { level: c.level, classId: c.classId ?? null, subclassIds: getSubclasses(c).map((o) => o.id),
     con: attributesAt(c, c.level).con, shieldAc: shield?.ac, shieldName: shield?.name, sf: isSf(c.sources),
-    feats: new Set(featsAt(c, c.level).map((f) => f.name)), archetypeInstinct: archetypeInstinct(c), unarmored: !wornArmor(c) };
+    feats: new Set(featsAt(c, c.level).map((f) => f.name)), archetypeInstinct: archetypeInstinct(c), unarmored: !wornArmor(c),
+    spells: specialSpells(c),
+    masterSkills: new Set(Object.entries(skillRanksAt(c, c.level)).filter(([, rank]) => rank >= 3).map(([name]) => name)) };
 }
+
+/** Names of the focus spells and other spells a character gets from their class, deity and feats. */
+const specialSpells = (c: Choices): Set<string> =>
+  new Set([...grantedSpells(c), ...archetypeFocusSpells(c)].map((x) => x.name));
 
 /** What the damage bonus rules need to know about a character. */
 export function bonusContext(c: Choices): BonusContext {
@@ -618,7 +626,7 @@ export function bonusContext(c: Choices): BonusContext {
     weaponRank: profsAt(c, c.level).weapons,
     active: new Set(activeEffects(info, c.effects).map((e) => e.def.id)),
     mods: [...activeMods(info, c.effects), ...pickSpeed(c).map((x): Mod => ({ label: x.label, type: 'status', value: x.value, when: (t) => t.has('speed') }))],
-    rageType: dragonDamageType(c), archetypeInstinct: info.archetypeInstinct,
+    rageType: dragonDamageType(c), archetypeInstinct: info.archetypeInstinct, spells: info.spells,
   };
 }
 
@@ -844,11 +852,18 @@ const solarStrikes = (c: Choices) => [
   { name: 'Solar flare (photon)', damage: '1d6 F', traits: ['Attuned', 'Solarian'], category: 'Martial', ranged: true, range: 30, group: 'Brawling' },
 ];
 
+/** An ability that changes one attack roll (Hunter's Aim...): `attack` is the whole bonus with it. */
+export interface HitExtra { label: string; when: string; attack: number; parts: Part[] }
+
 /** What decides how well a character uses a weapon. `rank` sets a lowest proficiency rank. */
 type ArmedWith = { name?: string; /** The ordinary weapon a magic one is made from. */ base?: string; category?: string; ranged?: boolean; group?: string; hands?: string; traits?: string[]; rank?: Rank };
 
 /** Weapons in hand. Older saves without this list wield weapons in order until both hands are full. */
 export type Strike = { name: string; attack: number; damage: string; traits: string[]; range?: string; map: string; trained: boolean;
+  /** Where the second and third attack numbers in `map` come from, and better ones that only count sometimes. */
+  penalty: AttackPenalty; otherPenalties: AttackPenalty[];
+  /** Abilities that change a single attack roll, with the whole bonus worked out. */
+  hitExtras: HitExtra[];
   /** What is already added to the damage, and situational extras to roll instead. */
   applied: Applied[]; extras: Extra[];
   /** How to hit and damage add up, for the roll result. */
@@ -1002,8 +1017,7 @@ export function buildSheet(c: Choices): Sheet | null {
   const info = effectInfo(c);
   const apprentice = apprenticeKind(c);
   const solar = apprentice !== 'solarian' ? [] : solarStrikes(c).filter((w) => (c.apprenticeSolar === 'weapon' ? w.name === 'Solar weapon' : c.apprenticeSolar === 'flare' && w.name !== 'Solar weapon'));
-  const flurry = cls.id === 'ranger' && info.subclassIds.includes('hunters-edge-flurry') && bctx.active?.has('hunt-prey');
-  const strike = (w: ArmedWith & { name: string; damage?: string; traits: string[]; range?: number; rage?: boolean; potency?: number; extraDamage?: ItemDef['extraDamage'] }, hands = 1) => {
+  const strike = (w: ArmedWith & { name: string; damage?: string; traits: string[]; range?: number; rage?: boolean; potency?: number; extraDamage?: ItemDef['extraDamage']; reload?: string }, hands = 1) => {
     const base = w.traits.map((t) => t.split(' ')[0]);
     const rank = weaponRank(w);
     const attr = w.ranged ? a.dex : base.includes('Finesse') ? Math.max(a.str, a.dex) : a.str;
@@ -1024,32 +1038,48 @@ export function buildSheet(c: Choices): Sheet | null {
     if (auto.on) die = die.replace(/^\d+/, String(auto.dice));
     // Item bonus to attack rolls: a magic weapon's potency, or Tracking N on Starfinder weapon grades (automatic bonuses replace it).
     const tracking = auto.on ? 0 : w.potency ?? Number(w.traits.find((x) => /^Tracking \d/.test(x))?.split(' ')[1] ?? 0);
+    // Runic Weapon and Runic Body: the better of the spell and the weapon's own bonus and dice.
+    const spellGrade = auto.on || base.includes('Area') ? 0 : c.effects?.[w.category === 'Unarmed' ? 'runic-body' : 'runic-weapon'] ?? 0;
+    const spellName = w.category === 'Unarmed' ? 'Runic Body' : info.sf ? 'Enhance Weapon' : 'Runic Weapon';
+    const itemBonus = Math.max(tracking, spellGrade);
+    const gradeBefore = die;
+    if (spellGrade) die = die.replace(/^\d+/, (n) => String(Math.max(Number(n), spellGrade + 1)));
     const agile = base.includes('Agile');
     const usesDex = w.ranged || (base.includes('Finesse') && a.dex > a.str);
     const kind = [w.ranged ? 'ranged' : 'melee', ...(agile ? ['agile'] : [])];
-    const hitFx = modsFor(mods, ['check', 'attack', 'strike', ...kind, usesDex ? 'dex' : 'str']);
-    const dmgFx = modsFor(mods, ['damage', 'strike', ...kind, ...(strDmg ? ['str'] : [])]);
-    const attack = attr + P(rank) + tracking + auto.attack + hitFx.total;
+    const hitTags = ['check', 'attack', 'strike', ...kind, usesDex ? 'dex' : 'str'];
+    const hitFx = modsFor(mods, hitTags);
+    const dmgFx = modsFor(mods, ['damage', 'strike', ...kind, ...(w.category === 'Unarmed' ? [] : ['weapon']), ...(base.includes('Volley') ? ['volley'] : []), ...(strDmg ? ['str'] : [])]);
+    const attackBase = attr + P(rank) + itemBonus + auto.attack;
+    const attack = attackBase + hitFx.total;
     const runeDmg = w.extraDamage ?? [];
     const dmgText = [addFlat(`${die}${bonus ? fmt(bonus) : ''} ${DMG[type] ?? type}`, dmgFx.total), ...runeDmg.map((x) => x.value)].join(' + ');
-    const extra = strikeBonuses(bctx, w, dmgText);
+    const extra = strikeBonuses(bctx, { ...w, rank }, dmgText);
     const applied: Applied[] = [
       ...(specDmg ? [{ label: 'Weapon specialization', value: fmt(specDmg) }] : []),
       ...runeDmg.map((x) => ({ label: x.label, value: `+${x.value}` })),
       ...extra.applied,
     ];
     const attrName = w.ranged ? 'Dexterity' : base.includes('Finesse') && a.dex > a.str ? 'Dexterity (finesse)' : 'Strength';
-    const attackParts: Part[] = [{ label: attrName, value: attr }, profPart(rank, PL), ...(tracking ? [{ label: w.potency ? 'Item bonus (magic weapon)' : 'Item bonus (tracking)', value: tracking }] : []), ...potency(auto.attack), ...hitFx.parts];
+    const itemPart = spellGrade > tracking ? spellName : w.potency ? 'magic weapon' : 'tracking';
+    const baseParts: Part[] = [{ label: attrName, value: attr }, profPart(rank, PL), ...(itemBonus ? [{ label: `Item bonus (${itemPart})`, value: itemBonus }] : []), ...potency(auto.attack)];
+    const attackParts: Part[] = [...baseParts, ...hitFx.parts];
     const damageParts = [{ label: `${w.name} damage die`, value: `${die} ${DMG[type] ?? type}` },
       ...(simplicity ? [{ label: "Deadly Simplicity (deity's favored weapon)", value: `${baseDie} → ${dieBefore}` }] : []),
       ...(auto.dice > 1 ? [{ label: 'Devastating attacks (automatic bonus)', value: `${auto.dice} dice` }] : []),
       ...(strDmg ? [{ label: w.ranged ? (base.includes('Propulsive') ? 'Strength (half, propulsive)' : flare ? 'Strength (solar flare)' : 'Strength (thrown)') : 'Strength', value: fmt(strDmg) }] : []),
       ...dmgFx.parts.map((p) => ({ label: p.label, value: fmt(p.value) })), ...applied];
     const effectDmg = dmgFx.total || (extra.applied.some((x) => x.toggle) ? 1 : 0);
-    const [map2, map3] = flurry ? (agile ? [2, 4] : [3, 6]) : agile ? [4, 8] : [5, 10];
+    const armed: AttackWeapon = { name: w.name, traits: w.traits, ranged: w.ranged, group: w.group, reload: w.reload, rank, favored: isFavoredWeapon(c, w.base ?? w.name) };
+    const { main: penalty, others: otherPenalties } = strikePenalties(bctx, armed);
+    // Worked out with the turned-on effects, so that bonuses of the same kind don't stack. Ones that then change nothing are left out.
+    const hitExtras: HitExtra[] = hitOptions(bctx, armed).flatMap(({ label, when, type, value }) => {
+      const fx = modsFor([...mods, { label, type, value, when: () => true }], hitTags);
+      return fx.total === hitFx.total ? [] : [{ label: `${label} ${fmt(fx.total - hitFx.total)}`, when, attack: attackBase + fx.total, parts: [...baseParts, ...fx.parts] }];
+    });
     return { name: w.name + (twoHand && hands === 2 ? ' (2 hands)' : ''), attack, damage: extra.damage, traits: w.traits, applied, extras: extra.extras, attackParts, damageParts,
-      range: w.range ? `${w.range} ft.` : undefined, map: `${fmt(attack - map2)} / ${fmt(attack - map3)}`, trained: rank > 0,
-      fx: { hit: hitFx.total, dmg: effectDmg } };
+      range: w.range ? `${w.range} ft.` : undefined, map: `${fmt(attack + penalty.second)} / ${fmt(attack + penalty.third)}`, penalty, otherPenalties, hitExtras, trained: rank > 0,
+      fx: { hit: hitFx.total + (spellGrade > tracking ? spellGrade - tracking : 0), dmg: effectDmg || (die !== gradeBefore ? 1 : 0) } };
   };
   // Handwraps of mighty blows give unarmed attacks the benefits of the handwraps' runes.
   const wraps = handwraps(c);

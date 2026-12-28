@@ -11,6 +11,7 @@ import {
   attributesAt, featSlots, featsForSlot, getFeat, levelProblems, prereqStatus, skillRanksAt, SLOT_NAMES,
 } from './engine/character';
 import type { FeatSlot, SpellUse } from './engine/character';
+import { skillAttackPenalties, type AttackPenalty } from './engine/attacks';
 import { armorCategories, bonusContext, heritageFeats, freshUse, handOptions, handsUsed, prof, profPart, wieldedWeapons } from './engine/character';
 import { archetypeCastingRanks, archetypeSpellSlots, slotsFromFeat, spellRoll, casterOf, castingRanks, focusPool, fontPool, getSpell, grantedSpells, RANK_LABEL, spellProblems, spellSlots, spellsForSlot, canRepeat, nextSlot, slotGroup } from './engine/spells';
 import type { GrantedSpell, SpellSlot } from './engine/spells';
@@ -2019,6 +2020,30 @@ export function DamageNotes({ name, b, parts }: { name: string; b: Pick<Bonused,
   );
 }
 
+/** Chips that roll to hit with an ability that changes one attack (Hunter's Aim, Double Shot...). */
+export function HitNotes({ x }: { x: SheetData['strikes'][number] }) {
+  if (!x.hitExtras.length) return null;
+  return (
+    <span className="dmg-notes"><span className="dmg-extras">{x.hitExtras.map((h) => (
+      <RollCheck key={h.label} className="dmg-chip hit-chip" label={`${x.name}: ${h.label}`} bonus={h.attack} parts={toLines(h.parts)}>
+        {h.label} to hit <small>{h.when}</small>
+      </RollCheck>))}</span></span>
+  );
+}
+
+/** Second and third attack in a turn. Smaller penalties that only count sometimes (Flurry against your prey) get their own line. */
+function LaterAttacks({ name, attack, parts, main, others }: { name: string; attack: number; parts: Part[]; main: AttackPenalty; others: AttackPenalty[] }) {
+  const rolls = (p: AttackPenalty) => [p.second, p.third].map((n, i) => (
+    <span key={i}>{i > 0 && ' / '}<RollCheck label={`${name}: ${i ? '3rd' : '2nd'} attack${p.when ? ` (${p.when})` : ''}`} bonus={attack + n} className="roll-small"
+      parts={[...toLines(parts), { label: `Multiple attack penalty${p.label ? ` (${p.label})` : ''}`, value: `${n}` }]}>{fmt(attack + n)}</RollCheck></span>));
+  return (<>
+    <span className={`row-sub map ${main.label ? 'fx-up' : ''}`} title={`2nd and 3rd attack in a turn${main.label ? ` (${main.label})` : ''}`}>{rolls(main)}</span>
+    {others.map((p) => (
+      <span key={p.label} className="row-sub map map-when" title={`2nd and 3rd attack in a turn with ${p.label}: ${p.when}`}><small>{p.when}</small><span>{rolls(p)}</span></span>
+    ))}
+  </>);
+}
+
 /** Column names above a list of weapons or spells. */
 function ColHead({ first, last }: { first: string; last?: boolean }) {
   return (
@@ -2039,10 +2064,10 @@ function CombatTab({ c, set, s }: StepProps & { s: SheetData }) {
           <div key={x.name} className="row strike">
             <span className="row-name"><span><ItemName item={findItem(x.name)} label={x.name} /></span>{!x.trained && <span className="flag bad">untrained</span>}
               <span className="traits">{x.traits.map((t) => <TraitTag key={t} name={t} />)}{x.range && <span className="row-sub"> range {x.range}</span>}</span>
+              <HitNotes x={x} />
               <DamageNotes name={x.name} b={x} parts={x.damageParts} /></span>
             <span className="c-hit"><RollCheck className={`pill ${fxClass(x.fx?.hit)}`} label={`${x.name}: to hit`} bonus={x.attack} parts={toLines(x.attackParts)} />
-              <span className="row-sub map" title="2nd and 3rd attack in a turn">{x.map.split(' / ').map((m, i) => (
-                <span key={i}>{i > 0 && ' / '}<RollCheck label={`${x.name}: ${i ? '3rd' : '2nd'} attack`} bonus={Number(m)} className="roll-small" parts={[...toLines(x.attackParts), { label: 'Multiple attack penalty', value: `${Number(m) - x.attack}` }]}>{m}</RollCheck></span>))}</span></span>
+              <LaterAttacks name={x.name} attack={x.attack} parts={x.attackParts} main={x.penalty} others={x.otherPenalties} /></span>
             <span className="c-dmg"><RollDamage className={fxClass(x.fx?.dmg)} label={`${x.name}: damage`} text={x.damage} parts={x.damageParts} /></span>
           </div>
         ))}
@@ -2399,6 +2424,18 @@ export function actionSections(c: Choices, s: SheetData): ActionSection[] {
   const fromFeats = featActions(c).filter((x) => !taken.has(x.feat.name));
   const featRows = (group: FeatActionGroup): ActionEntry[] => fromFeats.filter((x) => x.group === group)
     .map((x) => ({ key: x.feat.name, a: featAsAction(x.feat), sub: x.level > 1 ? `Feat, level ${x.level}` : 'Feat' }));
+  // An action's roll. Ones with the attack trait also show the second and third attack in a turn.
+  const attackRules = bonusContext(c);
+  const checkFor = (a: ActionDef, use: SheetData['skills'][number]) => {
+    const pill = <RollCheck className="pill" label={`${a.name} (${use.name})`} bonus={use.total} parts={toLines(use.parts)} />;
+    if (!a.traits.includes('Attack')) return pill;
+    const p = skillAttackPenalties(attackRules, a.name, use.rank);
+    return <>{pill}<LaterAttacks name={`${a.name} (${use.name})`} attack={use.total} parts={use.parts} main={p.main} others={p.others} /></>;
+  };
+  const basicRows = (): ActionEntry[] => list(BASIC).map((e) => {
+    const use = e.key === 'Escape' ? best(['Acrobatics', 'Athletics']) : undefined;
+    return use ? { ...e, sub: `${use.name}, or your unarmed attack`, right: checkFor(e.a, use) } : e;
+  });
   const list = (names: string[], filter: (n: string) => boolean = () => true): ActionEntry[] =>
     names.filter(filter).map((n) => ACTION_BY_NAME.get(n)).filter((a): a is ActionDef => Boolean(a)).map((a) => ({ key: a.name, a }));
   const skillRow = (x: (typeof SKILL_ACTIONS)[number]): ActionEntry[] => {
@@ -2408,7 +2445,7 @@ export function actionSections(c: Choices, s: SheetData): ActionSection[] {
     const ok = !x.trained || (use?.rank ?? 0) >= 1;
     const skills = x.skills.length > 3 ? `${use?.name ?? x.skills[0]} or another listed skill` : x.skills.join(' or ');
     return [{ key: a.name, a, dim: !ok, sub: `${skills}${x.trained ? ok ? ' · trained' : ' · needs trained' : ''}`,
-      right: use && ok ? <RollCheck className="pill" label={`${x.name} (${use.name})`} bonus={use.total} parts={toLines(use.parts)} /> : undefined }];
+      right: use && ok ? checkFor(a, use) : undefined }];
   };
   const ancestry = getAncestry(c);
   const heritage = getHeritage(c);
@@ -2418,7 +2455,7 @@ export function actionSections(c: Choices, s: SheetData): ActionSection[] {
     { id: 'archetype', title: 'Archetype actions', note: archetypeNames(c).length ? `from ${archetypeNames(c).join(' and ')}` : undefined, rows: [...givenRows, ...featRows('archetype')] },
     { id: 'ancestry', title: `${ancestry?.name ?? 'Ancestry'} actions`, note: 'from your heritage and ancestry feats', rows: [...heritageRows, ...featRows('ancestry')] },
     { id: 'feat', title: 'Skill and general feat actions', rows: featRows('other') },
-    { id: 'basic', title: 'Basic actions', note: 'anyone can use these', rows: list(BASIC) },
+    { id: 'basic', title: 'Basic actions', note: 'anyone can use these', rows: basicRows() },
     { id: 'specialty', title: 'Specialty basic actions', note: 'for special situations', rows: list(SPECIALTY, (n) => caster || !['Cast a Spell', 'Sustain', 'Dismiss'].includes(n)) },
     { id: 'skill-u', title: 'Skill actions: untrained', note: 'anyone can try these', rows: SKILL_ACTIONS.filter((x) => !x.trained).flatMap(skillRow) },
     { id: 'skill-t', title: 'Skill actions: trained only', note: 'you must be trained in the skill', rows: SKILL_ACTIONS.filter((x) => x.trained).flatMap(skillRow) },

@@ -1,7 +1,7 @@
 // The sheet's Simple tab: the few things a new player needs, in plain words. It shows the same numbers as the other tabs.
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { ActionRules, actionSections, DamageNotes, SpellDetail } from './App';
+import { ActionRules, actionSections, DamageNotes, HitNotes, SpellDetail } from './App';
 import { ACTION_GLYPH, actionGlyph } from './ActionChoices';
 import { useReadOnly } from './Common';
 import { RollCheck, RollDamage } from './Dice';
@@ -67,7 +67,7 @@ function AttackCard({ s, x }: { s: SheetData; x: SheetData['strikes'][number] })
   // Starfinder area weapons don't roll to hit: everyone in the area rolls to dodge.
   const area = x.traits.some((t) => /^Area\b/.test(t));
   const tracking = Number(x.traits.find((t) => /^Tracking /.test(t))?.match(/\d+/)?.[0] ?? 0);
-  const [second, third] = x.map.split(' / ').map(Number);
+  const later = (p: { second: number; third: number }) => `${fmt(x.attack + p.second)} for the 2nd attack, ${fmt(x.attack + p.third)} for the 3rd`;
   const name = x.name.replace(/ \(2 hands\)$/, '');
   const damage = <RollDamage className={`simple-roll ${fxClass(x.fx?.dmg)}`} label={`${x.name}: damage`} text={x.damage} parts={x.damageParts}><span>{area ? 'Roll damage' : 'If you hit, roll damage'}</span><b>{x.damage}</b></RollDamage>;
   return (
@@ -78,9 +78,10 @@ function AttackCard({ s, x }: { s: SheetData; x: SheetData['strikes'][number] })
           : <RollCheck className={`simple-roll main ${fxClass(x.fx?.hit)}`} label={`${x.name}: to hit`} bonus={x.attack} parts={toLines(x.attackParts)}><span>Roll to hit</span><b>d20 {fmt(x.attack)}</b></RollCheck>}
         {damage}
       </div>
+      <HitNotes x={x} />
       <DamageNotes name={x.name} b={x} parts={x.damageParts} />
       <span className="simple-hint">{area ? `Anyone who rolls lower takes the full damage. ${s.classDC + tracking} or higher means half.`
-        : <>Attacking again in the same turn is harder: {fmt(second)} for the 2nd attack, {fmt(third)} for the 3rd.{x.range ? ` Range ${x.range.replace(/\.$/, '')}.` : ''}</>}</span>
+        : <>Attacking again in the same turn is harder: {later(x.penalty)}{x.penalty.label ? ` (${x.penalty.label})` : ''}.{x.otherPenalties.map((p) => ` With ${p.label} (${p.when}): ${later(p)}.`).join('')}{x.range ? ` Range ${x.range.replace(/\.$/, '')}.` : ''}</>}</span>
     </div>
   );
 }

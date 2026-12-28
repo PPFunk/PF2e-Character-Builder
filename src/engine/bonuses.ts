@@ -20,6 +20,8 @@ export interface BonusContext {
   weaponRank: number;
   /** Effect toggles that are on (by id), and the modifiers they give. */
   active?: Set<string>; mods?: Mod[];
+  /** Focus spells and other spells the character gets from class, deity and feats. */
+  spells?: Set<string>;
   /** Dragon instinct: the picked dragon's breath damage type. */
   rageType?: string;
   /** Instinct ability gained by an archetype barbarian, as an option id. */
@@ -70,7 +72,7 @@ function rageDamage(ctx: BonusContext): { value: number; label: string; also?: {
 }
 
 /** Bonuses for a weapon or unarmed Strike. `damage` already holds the attribute and weapon specialization. */
-export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?: boolean; /** Animal instinct attack, only while raging. */ rage?: boolean }, damage: string): Bonused {
+export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?: boolean; /** Animal instinct attack, only while raging. */ rage?: boolean; /** Proficiency rank with it. */ rank?: number }, damage: string): Bonused {
   const L = ctx.level;
   const base = w.traits.map((t) => t.split(' ')[0]);
   const agileOrFinesse = base.includes('Agile') || base.includes('Finesse');
@@ -129,7 +131,13 @@ export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?:
   if (ctx.feats.has('Expert Backstabber') && base.includes('Backstabber')) extras.push({ label: 'Backstabber +2', when: 'target is off-guard', damage: addDice(out, '2 precision') });
   if (ctx.classId === 'ranger' && ctx.subclassIds.includes('hunters-edge-precision')) {
     const n = L >= 19 ? 3 : L >= 11 ? 2 : 1;
+    const before = out;
     situational('hunt-prey', 'Precision edge', 'first hit on your hunted prey each round', (d) => addDice(d, `${n}d8 precision`), `+${n}d8`);
+    // Masterful Hunter: later hits in the round deal some too.
+    if (L >= 17 && w.rank! >= 3) {
+      extras.push({ label: `Precision edge +${n - 1}d8`, when: 'second hit on your prey in a round', damage: addDice(before, `${n - 1}d8 precision`) });
+      if (L >= 19) extras.push({ label: 'Precision edge +1d8', when: 'third hit on your prey in a round', damage: addDice(before, '1d8 precision') });
+    }
   }
   if (ctx.classId === 'investigator' && (agileOrFinesse || w.ranged)) {
     const n = 1 + [5, 9, 13, 17].filter((x) => L >= x).length;
@@ -145,6 +153,15 @@ export function strikeBonuses(ctx: BonusContext, w: { traits: string[]; ranged?:
     const n = Math.ceil(L / 2);
     situational('photon', 'Photon', 'while photon-attuned', (d) => `${d} + ${n} fire`, `+${n} fire`);
   }
+  // Abilities that change a single Strike; their attack roll is in attacks.ts.
+  const unarmed = base.includes('Unarmed');
+  if (ctx.feats.has('Deadly Aim') && w.ranged) {
+    const n = L >= 15 ? 8 : L >= 11 ? 6 : 4;
+    extras.push({ label: `Deadly Aim +${n} damage`, when: 'against your prey, with -2 to hit', damage: addFlat(out, n) });
+  }
+  const surge = L >= 17 ? 3 : L >= 9 ? 2 : 1; // focus spells heighten to half your level: 5th rank at 9, 9th rank at 17
+  if (ctx.spells?.has('Inner Upheaval') && unarmed) extras.push({ label: `Inner Upheaval +${surge}d6`, when: 'on its Strikes: force, spirit, vitality or void', damage: addDice(out, `${surge}d6 spirit`) });
+  if (ctx.spells?.has('Weapon Surge') && !unarmed) extras.push({ label: `Weapon Surge +${surge}d6`, when: 'next Strike with this weapon', damage: addDice(out, `${surge}d6 spirit`) });
   const dice = diceCount(damage);
   if (ctx.feats.has("Duelist's Challenge") && melee) extras.push({ label: `Duelist's Challenge +${dice}`, when: 'against your dueling opponent, with one one-handed weapon and a free hand', damage: addFlat(out, dice) });
   if (ctx.feats.has('Mountain Strategy')) extras.push({ label: `Mountain Strategy +${dice}`, when: 'against giants, goblins, hryngars and orcs', damage: addFlat(out, dice) });
