@@ -13,9 +13,10 @@ import { conditionDef, conditionPenalty } from './engine/conditions';
 import type { Combatant } from './engine/combatants';
 import type { Stat } from './engine/conditions';
 import { toLines } from './engine/dice';
+import { withCost, withCosts } from './engine/creaturespells';
 import { isAbility, rollBits } from './engine/statblock';
 import { DiceProvider, RollCheck, RollTerms } from './Dice';
-import { ACTION_GLYPH } from './ActionChoices';
+import { actionGlyph, costWords } from './ActionChoices';
 import { CREATURE_BOOKS, creatureByUrl, glossaryFor, searchCreatures } from './rules/creatures';
 import type { Creature, GlossaryEntry } from './rules/creatures';
 import { Popover } from './App';
@@ -122,13 +123,15 @@ const glossaryAreas = (g: GlossaryEntry) => (['spell', 'action', 'creature-abili
 /** Text with **bold** labels, [[Single Action]] markers, areas marked by markAreas() and, when a glossary is given, tappable {{text|address}} links. */
 function Rich({ text, glossary, areas }: { text: string; glossary?: Record<string, GlossaryEntry>; /** Areas of the abilities named in bold here. */ areas?: Map<string, Area[]> }) {
   const parts: ReactNode[] = [];
-  text.split(/(\*\*(?:[^*]|\*(?!\*))+\*\*|\[\[[^\]]+\]\]|\{\{[^}]+\}\})/).forEach((bit, i) => {
-    if (bit.startsWith('**')) {
+  text.split(/(\{\{[^}]+\}\}\u00a0\[\[[^\]]+\]\]|\*\*(?:[^*]|\*(?!\*))+\*\*|\[\[[^\]]+\]\]|\{\{[^}]+\}\})/).forEach((bit, i) => {
+    // A spell and its casting cost (withCost) stay on one line.
+    if (/\}\}\u00a0\[\[/.test(bit)) parts.push(<span key={i} className="spell-cost"><Rich text={bit.replace('\u00a0', ' ')} glossary={glossary} /></span>);
+    else if (bit.startsWith('**')) {
       const name = bit.slice(2, -2), own = areas?.get(name) ?? [];
       const bold = <b><Rich text={name} glossary={glossary} /></b>;
       parts.push(own.length ? <AreaZone key={i} className="area-name" areas={own}>{bold}<AreaMark areas={own} /></AreaZone> : <Fragment key={i}>{bold}</Fragment>);
     }
-    else if (bit.startsWith('[[')) { const a = bit.slice(2, -2); parts.push(<span key={i} className="act" title={a}>{ACTION_GLYPH[a] ?? a}</span>); }
+    else if (bit.startsWith('[[')) { const a = bit.slice(2, -2); parts.push(<ActionCost key={i} cost={a} />); }
     else if (bit.startsWith('{{')) {
       const [label, url] = bit.slice(2, -2).split('|');
       const g = glossary?.[url];
@@ -138,12 +141,19 @@ function Rich({ text, glossary, areas }: { text: string; glossary?: Record<strin
   return <>{parts}</>;
 }
 
+/** Action symbols, or the time when casting takes longer ("10 minutes"). */
+function ActionCost({ cost }: { cost: string }) {
+  const glyph = actionGlyph(cost), words = costWords(cost);
+  return glyph === cost ? <span className="act act-time">({cost})</span> : <span className="act" role="img" aria-label={words} title={words}>{glyph}</span>;
+}
+
 const KIND_NAME: Record<string, string> = { trait: 'Trait', spell: 'Spell', equipment: 'Item', weapon: 'Weapon', armor: 'Armor', shield: 'Shield', ammunition: 'Ammunition', action: 'Action', 'creature-ability': 'Ability', condition: 'Condition', skill: 'Skill', ritual: 'Ritual', language: 'Language', disease: 'Disease', deity: 'Deity', affliction: 'Affliction' };
 
 /** A linked word in a stat block; tap for its pop-up, like the trait pop-ups on the character sheet. */
 function GlossaryPop({ label, entry, chip }: { label: string; entry: GlossaryEntry; chip?: boolean }) {
   return (
     <Popover label={label} buttonClass={chip ? 'trait-chip glink-chip' : 'glink'} title={`${entry.name}${KIND_NAME[entry.kind] ? ` · ${KIND_NAME[entry.kind]}` : ''}`}>
+      {entry.actions && <span className="trait-pop-line"><b>Cast</b> {actionGlyph(entry.actions) === entry.actions ? entry.actions : <><ActionCost cost={entry.actions} /> ({costWords(entry.actions)})</>}</span>}
       {entry.text.split('\n').map((line, i) => <span key={i} className="trait-pop-line"><Rich text={markAreas(line, line.startsWith('**Area**'))} /></span>)}
       <a href={entry.url} target="_blank" rel="noreferrer">More on Archives of Nethys</a>
     </Popover>
@@ -194,7 +204,7 @@ function FullBlock({ c, system, who, glossary }: { c: Creature; system: SystemId
       {acPenalty !== 0 && c.ac !== null && <p className="hint">Red numbers already count this creature's conditions. Its AC is <b className="lowered">{c.ac - who.levelOff + acPenalty}</b> right now.</p>}
       {c.block.split('\n').map((line, i) => line === '---' ? <hr key={i} />
         : line.startsWith('## ') ? <h3 key={i}>{line.slice(3)}</h3>
-        : <p key={i} className={line.startsWith('• ') ? 'bullet' : undefined}><RollLine line={line} who={who} system={system} glossary={glossary} /></p>)}
+        : <p key={i} className={line.startsWith('• ') ? 'bullet' : undefined}><RollLine line={withCosts(line, glossary)} who={who} system={system} glossary={glossary} /></p>)}
     </div></CasterSpace>
   );
 }
@@ -359,7 +369,7 @@ function EncounterPageContent({ campaignId, id, info, onBack }: Parameters<typeo
     return next;
   });
   const openFrom = (c: Combatant) => { if (c.book) setViewing({ creature: c.book, name: c.label, on: enc.tracker?.[c.key]?.conditions }); };
-  const blockText = (c: Combatant, text: string) => c.book && <RollLine line={text} who={rollerFor(c.book, c.label, enc.tracker?.[c.key]?.conditions, noLevel)} system={info.system} glossary={glossaryFor(info.system)} />;
+  const blockText = (c: Combatant, text: string, cost?: boolean) => c.book && <RollLine line={cost ? withCost(text, glossaryFor(info.system)) : text} who={rollerFor(c.book, c.label, enc.tracker?.[c.key]?.conditions, noLevel)} system={info.system} glossary={glossaryFor(info.system)} />;
   const cond = condInfo ? conditionDef(condInfo) : undefined;
   const popups = (
     <>

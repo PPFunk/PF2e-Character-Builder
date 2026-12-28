@@ -33,7 +33,7 @@ function Group({ g, spent, onSpent, line, levelOff }: { g: SpellGroup } & Shared
             {r.spells.map((s, k) => (
               <span key={k} className={`spell-name ${gone(s.pool) ? 'gone' : ''}`}>
                 {s.pool && <Boxes pool={s.pool} name={plain(s.text)} spent={spent} onSpent={onSpent} />}
-                <span>{line(s.text)}{s.note && <em> ({s.note})</em>}</span>
+                <span>{line(s.text, !r.rank.startsWith('Constant') && !/constant/i.test(s.note ?? ''))}{s.note && <em> ({s.note})</em>}</span>
               </span>
             ))}
           </span>
@@ -46,8 +46,8 @@ function Group({ g, spent, onSpent, line, levelOff }: { g: SpellGroup } & Shared
 
 interface Shared {
   spent: Record<string, number>; onSpent: (s: Record<string, number>) => void;
-  /** Shows stat block text with its pop-ups and rolls. */
-  line: (text: string) => ReactNode;
+  /** Shows stat block text with its pop-ups and rolls. `cost`: it is a spell to cast, so show how many actions that takes. */
+  line: (text: string, cost?: boolean) => ReactNode;
   /** Proficiency without level: what to take off the DCs. */
   levelOff: number;
 }
