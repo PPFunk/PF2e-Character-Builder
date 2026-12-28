@@ -4,7 +4,7 @@ import { buildSheet, emptyChoices } from './character';
 import type { Choices } from './character';
 import { CLASS_KITS, getItem, linesPrice, itemByName } from '../rules/equipment';
 import { items } from '../rules/all';
-import { addLines, equipmentProblems, purse, totalBulk } from './equipment';
+import { addCoins, addLines, equipmentProblems, gainItem, loseItem, purse, setQty, totalBulk } from './equipment';
 
 const fighter = (): Choices => ({
   ...emptyChoices(), ancestryId: 'dwarf', heritageId: 'rock-dwarf', ancestryFree: ['str'],
@@ -85,5 +85,40 @@ describe('equipment', () => {
     expect(buildSheet(c)!.strikes[1]).toMatchObject({ name: 'Bastard Sword (2 hands)', damage: '1d12+4 slashing' });
     c = { ...c, ...wield(c, bastard, 0)! };
     expect(buildSheet(c)!.strikes.map((x) => x.name)).toEqual(['Fist']);
+  });
+});
+
+describe('gold and items gained in play', () => {
+  const sword = itemByName('Longsword');
+  const having = (c: Choices, ...steps: ((c: Choices) => Partial<Choices>)[]) => steps.reduce((x, f) => ({ ...x, ...f(x) }), c);
+  const find = (c: Choices) => gainItem(c, sword);
+  const lose = (c: Choices) => loseItem(c, sword);
+  const buy = (c: Choices) => setQty(c, sword, (c.inventory[sword.id] ?? 0) + 1);
+  const sellBack = (c: Choices) => setQty(c, sword, (c.inventory[sword.id] ?? 0) - 1);
+
+  it('adds and takes away money', () => {
+    const c = having(fighter(), (x) => addCoins(x, 1234));
+    expect(purse(c)).toBe(2734);
+    expect(having(c, (x) => addCoins(x, -1234)).coinsAdded).toBeUndefined();
+  });
+  it('charges only for bought copies', () => {
+    const c = having(fighter(), find, buy);
+    expect(c.inventory[sword.id]).toBe(2);
+    expect(purse(c)).toBe(1500 - sword.price);
+    // The bought one goes back first; the found one is worth nothing back.
+    expect(purse(having(c, sellBack))).toBe(1500);
+    expect(purse(having(c, sellBack, sellBack))).toBe(1500);
+    // A copy bought after the found one is gone is paid for.
+    expect(purse(having(c, sellBack, sellBack, buy))).toBe(1500 - sword.price);
+  });
+  it('never moves money when items are found or used up', () => {
+    const c = having(fighter(), buy);
+    expect(purse(having(c, lose))).toBe(purse(c));
+    expect(having(c, lose).inventory[sword.id]).toBeUndefined();
+    const undone = having(c, find, lose);
+    expect([purse(undone), undone.inventory[sword.id], undone.coinsAdded]).toEqual([purse(c), 1, undefined]);
+  });
+  it('holds a found weapon when a hand is free, like a bought one', () => {
+    expect(having(fighter(), find).wielded).toEqual({ [sword.id]: 1 });
   });
 });

@@ -10,8 +10,30 @@ export function owned(c: Choices): { item: ItemDef; qty: number }[] {
   return Object.entries(c.inventory ?? {}).filter(([, n]) => n > 0)
     .map(([id, qty]) => ({ item: gearItem(c, id)!, qty })).filter((x) => x.item);
 }
-export const spent = (c: Choices) => owned(c).reduce((t, x) => t + x.item.price * x.qty, 0);
-export const purse = (c: Choices) => startingWealth(c.level) - spent(c);
+/** Copies that were found or given rather than bought. */
+export const foundQty = (c: Choices, id: string) => Math.min(c.found?.[id] ?? 0, c.inventory?.[id] ?? 0);
+/** What the character paid for all copies of an item. */
+export const paidFor = (c: Choices, item: ItemDef) => item.price * ((c.inventory?.[item.id] ?? 0) - foundQty(c, item.id));
+export const spent = (c: Choices) => owned(c).reduce((t, x) => t + paidFor(c, x.item), 0);
+export const purse = (c: Choices) => startingWealth(c.level) + (c.coinsAdded ?? 0) - spent(c);
+
+/** Puts money in the purse, or takes it out (negative). In copper. */
+export const addCoins = (c: Choices, cp: number): Partial<Choices> => ({ coinsAdded: (c.coinsAdded ?? 0) + cp || undefined });
+
+/** One more of an item without paying: treasure, a gift, a reward. */
+export function gainItem(c: Choices, item: ItemDef): Partial<Choices> {
+  const qty = (c.inventory[item.id] ?? 0) + 1;
+  return { ...setQty(c, item, qty), found: { ...c.found, [item.id]: foundQty(c, item.id) + 1 } };
+}
+/** One less of an item with no money back: used up, lost or given away. */
+export function loseItem(c: Choices, item: ItemDef): Partial<Choices> {
+  const before = purse(c);
+  const patch = setQty(c, item, (c.inventory[item.id] ?? 0) - 1);
+  // A found copy goes before a bought one, so the money spent stays as it was.
+  const free = foundQty(c, item.id);
+  if (free > 0 && patch.inventory![item.id]) patch.found = { ...c.found, [item.id]: free - 1 };
+  return { ...patch, ...addCoins(c, before - purse({ ...c, ...patch })) };
+}
 
 /** Total Bulk: light items count 1/10 each, and fractions are dropped. */
 export function totalBulk(c: Choices): number {
@@ -58,12 +80,18 @@ export function carryShield(c: Choices, item: ItemDef | null): Partial<Choices> 
   return { shieldId: item?.id ?? null, wielded };
 }
 
+/** Sets how many of an item the character has. New copies are bought; bought copies go back first, for their price. */
 export function setQty(c: Choices, item: ItemDef, qty: number): Partial<Choices> {
   const inventory = { ...c.inventory };
   const wielded = currentWield(c);
   const had = c.inventory[item.id] ?? 0;
   if (qty <= 0) delete inventory[item.id]; else inventory[item.id] = qty;
   const patch: Partial<Choices> = { inventory, wielded };
+  if (c.found) {
+    const found = { ...c.found, [item.id]: Math.min(foundQty(c, item.id), qty) };
+    if (found[item.id] <= 0) delete found[item.id];
+    patch.found = Object.keys(found).length ? found : undefined;
+  }
   if (qty <= 0) {
     if (c.armorWorn === item.id) patch.armorWorn = null;
     if (c.shieldId === item.id) patch.shieldId = null;

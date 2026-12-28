@@ -35,7 +35,7 @@ import { LibraryText } from './PlayerTools';
 import { CLASS_KITS, findItem, PACK_CONTENTS, WEAPON_TRAINING, bulkText, coins, itemByName, linesPrice, startingWealth } from './rules/equipment';
 import type { KitLine } from './rules/equipment';
 import { etch, etchedOn, etchesOnto, runeProblem } from './engine/runes';
-import { addLines, carryShield, wield, bulkLimits, equipmentProblems, owned, purse, setQty, spent, totalBulk } from './engine/equipment';
+import { addLines, carryShield, wield, bulkLimits, equipmentProblems, foundQty, owned, paidFor, purse, setQty, spent, totalBulk } from './engine/equipment';
 import type { ItemDef } from './rules/types';
 import { getCharacter, normalize, saveCharacter } from './roster';
 import { currentHp, gainTemp, heal, takeDamage } from './engine/hp';
@@ -43,6 +43,7 @@ import { activeSystem, aonUrl, bookOn, isSf, setActiveSystem, systemOf } from '.
 import { BackButton, ConfirmDialog, ReadOnly, useReadOnly } from './Common';
 import { useRemembered } from './remember';
 import { spellBonuses, type Bonused } from './engine/bonuses';
+import { AddGear } from './AddGear';
 import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
 import { featTraining, trainingNote } from './engine/training';
 import { clearOwner, PickControls } from './Picks';
@@ -110,7 +111,7 @@ function resetPatch(step: number, c: Choices): Partial<Choices> | null {
     case 'Skills': return { extraSkills: [], ...(c.paragonSkill ? { paragonSkill: null } : {}) };
     case 'Feats': return { feats: {}, levelBoosts: {}, skillIncreases: {}, ...(c.potencySkills?.some(Boolean) ? { potencySkills: [] } : {}), ...(c.apex ? { apex: null } : {}) };
     case 'Spells': return { spells: {}, formulas: {} };
-    case 'Equipment': return { inventory: {}, armorWorn: null, shieldId: null };
+    case 'Equipment': return { inventory: {}, found: undefined, coinsAdded: undefined, armorWorn: null, shieldId: null };
     default: return null;
   }
 }
@@ -267,7 +268,7 @@ export function CharacterEditor({ id, onBack, startOnSheet }: { id: string; onBa
       {confirmReset && (
         <ConfirmDialog title="Reset choices?" confirmLabel="Reset" danger onClose={() => setConfirmReset(false)}
           onConfirm={() => { set(resetPatch(step, c)!); setConfirmReset(false); }}>
-          Clear your {stepLabel(step, c).toLowerCase()} choices?
+          Clear your {stepLabel(step, c).toLowerCase()} choices?{STEPS[step] === 'Equipment' && (c.found || c.coinsAdded) ? ` This also clears the ${isSf(c.sources) ? 'credits' : 'gold'} and items you added from the inventory.` : ''}
         </ConfirmDialog>
       )}
       {pickingCampaign && <CampaignPicker system={system} current={c.campaignId} onClose={() => setPickingCampaign(false)} onPick={(k) => { set(campaignLink(k)); setPickingCampaign(false); }} />}
@@ -1419,8 +1420,11 @@ export function SpellDetail({ s }: { s: SpellDef }) {
 
 /** The shop's tabs: weapons, armor and shields (ordinary and magic together), then the book's other kinds of gear. */
 const KIND_TABS: Partial<Record<ItemDef['kind'], string>> = { weapon: 'Weapons', ammo: 'Ammunition', armor: 'Armor', shield: 'Shields' };
-const shopTab = (e: LibraryItem) => KIND_TABS[e.item!.kind] ?? typeOfSection(e.section);
-const SHOP_TABS = [...new Set(['Weapons', 'Ammunition', 'Armor', 'Shields', ...SECTIONS.map(([, type]) => type)])];
+export const shopTab = (e: LibraryItem) => KIND_TABS[e.item!.kind] ?? typeOfSection(e.section);
+export const SHOP_TABS = [...new Set(['Weapons', 'Ammunition', 'Armor', 'Shields', ...SECTIONS.map(([, type]) => type)])];
+
+/** Everything the shop has for a character: their game's items, from the books they use. */
+export const shopStock = (c: Choices) => equipmentOf(systemOf(c.sources)).filter((e) => e.item && [e.source, ...(e.also ?? [])].some((b) => bookOn(c.sources, b)));
 
 export function itemStats(i: ItemDef): string {
   if (i.kind === 'weapon') return [i.damage, i.category, i.ranged ? `range ${i.range} ft.` : 'melee', i.hands && `${i.hands} hand${i.hands === '1' ? '' : 's'}`].filter(Boolean).join(' · ');
@@ -1643,7 +1647,7 @@ function EquipmentStep({ c, set }: StepProps) {
   const maxLevel = Math.max(0, c.level - 1);
   // A search looks through the whole shop, not just the open tab.
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const stock = equipmentOf(systemOf(c.sources)).filter((e) => e.item && [e.source, ...(e.also ?? [])].some((b) => bookOn(c.sources, b)));
+  const stock = shopStock(c);
   const tabs = SHOP_TABS.filter((t) => stock.some((e) => shopTab(e) === t));
   const list = stock.filter((e) => (words.length ? true : shopTab(e) === tab) && words.every((w) => `${e.name} ${e.versions?.map((v) => v.name).join(' ') ?? ''} ${e.traits.join(' ')} ${e.text}`.toLowerCase().includes(w)))
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
@@ -1655,6 +1659,7 @@ function EquipmentStep({ c, set }: StepProps) {
     <section className="shop">
       <div className="purse">
         <div><small>Starting money</small><b>{coins(wealth)}</b></div>
+        {c.coinsAdded ? <div><small>{c.coinsAdded > 0 ? 'Gained in play' : 'Used in play'}</small><b>{coins(Math.abs(c.coinsAdded))}</b></div> : null}
         <div><small>Spent</small><b>{coins(spent(c))}</b></div>
         <div className={left < 0 ? 'over' : ''}><small>Left</small><b>{coins(left)}</b></div>
       </div>
@@ -1740,7 +1745,7 @@ function EquipmentStep({ c, set }: StepProps) {
           <div key={item.id} className="row gear-row shop-gear">
             <PackName item={item} qty={qty} />
             <GearControls c={c} set={set} item={item} />
-            <span className="row-sub">{coins(item.price * qty)}</span>
+            <span className="row-sub">{foundQty(c, item.id) === qty ? 'found' : coins(paidFor(c, item))}</span>
             <button className="x" aria-label={`Sell back ${item.name}`} title="Remove" onClick={() => set(setQty(c, item, 0))}>×</button>
           </div>
         ))}
@@ -2509,6 +2514,8 @@ function InventoryTab({ c, set, s }: StepProps & { s: SheetData }) {
   const list = owned(c);
   const limits = bulkLimits(c);
   const bulk = totalBulk(c);
+  const ro = useReadOnly();
+  const [adding, setAdding] = useState(false);
   return (
     <>
       <div className="stats">
@@ -2516,8 +2523,10 @@ function InventoryTab({ c, set, s }: StepProps & { s: SheetData }) {
         <Stat label="Bulk" value={bulkText(bulk)} note={bulk > limits.max ? 'over your maximum' : bulk > limits.encumbered ? 'encumbered' : `encumbered over ${limits.encumbered}`} />
         <Stat label="Armor" value={<span className="word">{s.armorWorn ? <ItemName item={s.armorWorn} /> : 'None'}</span>} />
       </div>
+      {!ro && <button className="use add-gear-btn" onClick={() => setAdding(true)}>+ Add {isSf(c.sources) ? 'credits' : 'gold'} and items</button>}
+      {adding && <AddGear c={c} set={set} onClose={() => setAdding(false)} />}
       <h3>Your gear <small className="row-sub">hands in use {handsUsed(c)}/2</small></h3>
-      {list.length === 0 && <p className="small">Nothing bought yet. Buy gear on the Equipment step.</p>}
+      {list.length === 0 && <p className="small">Nothing here yet.{!ro && ' Add items with the button above, or buy your starting gear on the Equipment step.'}</p>}
       <div className="rows">
         {list.some(({ item }) => item.kind === 'weapon' || item.traits.includes('Bomb')) && <div className="row col-head gear-head" aria-hidden="true"><span className="row-name">Item</span><span className="c-hit">To hit</span><span className="c-dmg">Damage</span></div>}
         {list.map(({ item, qty }) => {

@@ -70,6 +70,10 @@ export interface Choices {
   used: SpellUse;
   /** Items bought, by item id, with how many. Ammunition counts bundles of 10. */
   inventory: Record<string, number>;
+  /** How many of those were found or given instead of bought, by item id: they cost nothing. */
+  found?: Record<string, number>;
+  /** Money gained (or lost, when negative) in play, in copper, on top of the starting money. */
+  coinsAdded?: number;
   /** Armor being worn and shield being carried (item ids from the inventory). */
   armorWorn: string | null;
   /** Runes etched onto items: rune item id → the item each copy of it is on ('' = none). See engine/runes.ts. */
