@@ -1641,3 +1641,31 @@ button.simple-row:hover, .simple-spell-text:hover { background: rgba(var(--gold-
 .etch { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--muted); }
 .etch select.text { width: auto; max-width: 14rem; padding: .3rem .5rem; font-size: .85rem; }
 .gear-note.gear-runes { color: var(--gold); }
+
+/* Add gold and items, opened from the Inventory tab */
+.purse:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 760px) { .purse:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.add-gear-btn { display: block; margin: .8rem 0 0; padding: .55rem 1.1rem; }
+.modal.add-gear { height: min(86vh, 900px); }
+.add-gear .modal-head h2 small { display: block; margin: .15rem 0 0; text-transform: none; letter-spacing: .02em; font-size: .9rem; }
+.add-money { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem; padding: .3rem 1.1rem .8rem; border-bottom: 1px solid var(--line); }
+.add-money label { display: flex; flex-direction: column; gap: .2rem; flex: 1 1 4.5rem; min-width: 0; color: var(--muted); font-size: .8rem; }
+.add-money input.text { min-width: 0; width: 100%; box-sizing: border-box; font-size: 1.05rem; }
+.add-money button { flex: 1 1 7rem; padding: .55rem .7rem; }
+.add-money button:disabled { opacity: .35; }
+.add-gear .modal-tools { padding-top: .7rem; }
+.add-gear .modal-tools .seg { width: 100%; }
+.add-gear .modal-tools .seg button { flex: 1; padding: .45rem .6rem; }
+.add-gear .modal-tools .hint { margin: 0; width: 100%; text-align: left; }
+.add-gear-row { border-bottom: 1px solid var(--line); }
+.add-gear-row > .cast-line { gap: .6rem; }
+.add-gear-more { align-self: center; margin: .5rem; }
+@media (max-width: 760px) {
+  .modal.swipe-sheet.add-gear { height: 92vh; }
+  .add-gear .modal-tools input.text, .add-gear .modal-tools select.text { min-width: 0; flex: 1 1 8rem; }
+}
+.modal-back:has(> .add-gear) { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.modal.add-gear, .add-gear-row, .add-gear .feat-row, .add-gear .feat-name { min-width: 0; }
+.add-gear .feat-name { overflow-wrap: anywhere; }
+.add-gear .price { white-space: normal; flex: 0 1 auto; max-width: 8rem; }
+@media (max-width: 760px) { .add-money label:only-of-type { flex-basis: 100%; } }

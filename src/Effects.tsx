@@ -92,7 +92,7 @@ function useSwipeClose(onClose: () => void) {
 }
 
 /** A window that slides up from the bottom on phones and can be swiped down to close. */
-function SwipeSheet({ className, label: name, onClose, children }: {
+export function SwipeSheet({ className, label: name, onClose, children }: {
   className: string; label: string; onClose: () => void;
   /** The window's content. Put `listRef` on its scrolling list, if it has one. */
   children: (listRef: RefObject<HTMLDivElement | null>) => ReactNode;
