@@ -27,7 +27,7 @@ import { items as daItems } from './pf2e-da-items';
 import { feats as ggFeats, classFeatures as ggFeatures } from './pf2e-gg-feats';
 import { spells as ggSpells } from './pf2e-gg-spells';
 import { items as ggItems } from './pf2e-gg-items';
-import { BATTLECRY, DARK, GUNS, RAGE, WAR } from './pf2e-classbooks';
+import { BATTLECRY, DARK, GUNS, INNOVATION_ARMOR, RAGE, WAR } from './pf2e-classbooks';
 import { feats as sfFeats, classFeatures as sfFeatures } from './sf2e-feats';
 import { spells as sfSpells } from './sf2e-spells';
 import { items as sfItems } from './sf2e-items';
@@ -66,4 +66,4 @@ const shopGear = [...newest.values()];
 const fromLibrary = libraryGear(shopGear);
 export const items: ItemDef[] = [...shopGear, ...fromLibrary];
 /** Every item, including old printings (saved characters may own one) and armor that is part of a character's body. */
-export const allPrintings: ItemDef[] = [...printings, ...fromLibrary, ...Object.values(BODY_ARMOR)];
+export const allPrintings: ItemDef[] = [...printings, ...fromLibrary, ...Object.values(BODY_ARMOR), ...Object.values(INNOVATION_ARMOR)];

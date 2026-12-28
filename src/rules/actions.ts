@@ -67,6 +67,23 @@ export const CLASS_ACTIONS: Record<string, { name: string; level: number; subcla
   rogue: [{ name: 'Debilitating Strike', level: 9 }, { name: 'Master Strike', level: 19 }],
   swashbuckler: [{ name: 'Confident Finisher', level: 1 }, { name: 'Opportune Riposte', level: 3 }],
   wizard: [{ name: 'Drain Bonded Item', level: 1 }],
+  // War of Immortals, Battlecry!, Rage of Elements, Dark Archive, Guns & Gears
+  exemplar: [{ name: 'Shift Immanence', level: 1 }],
+  guardian: [{ name: 'Taunt', level: 1 }, { name: 'Intercept Attack', level: 1 }],
+  kineticist: [{ name: 'Channel Elements', level: 1 }, { name: 'Elemental Blast', level: 1 }, { name: 'Base Kinesis', level: 1 }, { name: 'Extract Element', level: 3 }],
+  psychic: [{ name: 'Unleash Psyche', level: 1 }, { name: 'Restore the Mind', level: 1, subclass: 'subconscious-mind-emotional-acceptance' },
+    { name: 'Recall the Teachings', level: 1, subclass: 'subconscious-mind-gathered-lore' }, { name: 'Calculate Threats', level: 1, subclass: 'subconscious-mind-precise-discipline' },
+    { name: 'Fade into Daydreams', level: 1, subclass: 'subconscious-mind-wandering-reverie' }],
+  thaumaturge: [{ name: 'Exploit Vulnerability', level: 1 }, { name: "Amulet's Abeyance", level: 1, subclass: 'implement-amulet' }, { name: 'Ring Bell', level: 1, subclass: 'implement-bell' },
+    { name: 'Drink from the Chalice', level: 1, subclass: 'implement-chalice' }, { name: "Mirror's Reflection", level: 1, subclass: 'implement-mirror' }, { name: 'Fling Magic', level: 1, subclass: 'implement-wand' },
+    { name: "Implement's Interruption", level: 1, subclass: 'implement-weapon' }, { name: 'Intensify Vulnerability', level: 9 }],
+  gunslinger: [
+    { name: 'Reloading Strike', level: 1, subclass: 'way-drifter' }, { name: 'Into the Fray', level: 1, subclass: 'way-drifter' }, { name: 'Finish the Job', level: 9, subclass: 'way-drifter' }, { name: "Drifter's Wake", level: 15, subclass: 'way-drifter' },
+    { name: "Raconteur's Reload", level: 1, subclass: 'way-pistolero' }, { name: 'Ten Paces', level: 1, subclass: 'way-pistolero' }, { name: "Pistoler's Retort", level: 9, subclass: 'way-pistolero' }, { name: 'Grim Swagger', level: 15, subclass: 'way-pistolero' },
+    { name: 'Covered Reload', level: 1, subclass: 'way-sniper' }, { name: 'One Shot, One Kill', level: 1, subclass: 'way-sniper' }, { name: 'Vital Shot', level: 9, subclass: 'way-sniper' }, { name: 'Ghost Shot', level: 15, subclass: 'way-sniper' },
+    { name: 'Thoughtful Reload', level: 1, subclass: 'way-spellshot' }, { name: 'Energy Shot', level: 1, subclass: 'way-spellshot' }, { name: 'Recall Ammunition', level: 9, subclass: 'way-spellshot' }, { name: 'Dispelling Bullet', level: 15, subclass: 'way-spellshot' },
+    { name: 'Clear a Path', level: 1, subclass: 'way-vanguard' }, { name: 'Living Fortification', level: 1, subclass: 'way-vanguard' }, { name: 'Spinning Crush', level: 9, subclass: 'way-vanguard' }, { name: 'Siegebreaker', level: 15, subclass: 'way-vanguard' }],
+  inventor: [{ name: 'Overdrive', level: 1 }, { name: 'Explode', level: 1 }, { name: 'Command a Construct', level: 1, subclass: 'innovation-construct' }],
   // Starfinder Player Core
   envoy: [{ name: "Get 'Em", level: 1 }, { name: 'Into Position!', level: 1, subclass: 'leadership-style-from-the-front' },
     { name: 'Coordinate Ambush', level: 1, subclass: 'leadership-style-from-the-shadows' }, { name: 'Ready Arms!', level: 1, subclass: 'leadership-style-guns-blazing' },

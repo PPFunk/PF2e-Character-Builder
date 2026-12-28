@@ -1,6 +1,7 @@
 // Runes (GM Core): etched onto a character's weapons, armor and shields, where they change the numbers.
 // A rune is bought like any other item. Choices.etched says which item each copy of it is on.
 import { getItem } from '../rules/equipment';
+import { INNOVATION_ARMOR } from '../rules/pf2e-classbooks';
 import { BODY_ARMOR } from '../rules/pf2e-hotw';
 import type { ItemDef } from '../rules/types';
 import type { Choices } from './character';
@@ -43,7 +44,10 @@ export function etchesOnto(rune: ItemDef): ((host: ItemDef) => boolean) | undefi
 }
 
 /** Armor that is part of the character's body (a hardshell surki's carapace). */
-export const bodyArmor = (c: Choices): ItemDef | undefined => BODY_ARMOR[c.heritageId ?? ''];
+export const bodyArmor = (c: Choices): ItemDef | undefined => BODY_ARMOR[c.heritageId ?? ''] ?? innovationArmor(c);
+/** An armor inventor's innovation. They always wear it, and everyone else is untrained in it. */
+export const innovationArmor = (c: Choices): ItemDef | undefined =>
+  (c.classId === 'inventor' && c.subclass?.innovation === 'innovation-armor' ? INNOVATION_ARMOR[c.picks?.['sub:innovation-armor/suit'] ?? ''] : undefined);
 const have = (c: Choices, id: string) => (bodyArmor(c)?.id === id ? 1 : c.inventory?.[id] ?? 0);
 /** The items each copy of a rune is on, one entry per copy ('' = not etched yet). Items that were sold don't count. */
 export function etchedOn(c: Choices, rune: ItemDef): string[] {

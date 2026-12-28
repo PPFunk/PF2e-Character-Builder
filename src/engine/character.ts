@@ -22,9 +22,10 @@ import { hitOptions, strikePenalties, type AttackPenalty, type AttackWeapon } fr
 import { grantedSpells } from './spells';
 import { activeEffects, activeMods, modsFor, type EffectDef, type EffectInfo, type Mod } from './effects';
 import { picksForFeat } from '../rules/picks';
+import { ELEMENTS, kineticElements } from '../rules/classchoices';
 import { deityBackground, deityFeatProblems, deityProblems, deitySkillGrants, getDeity, isFavoredWeapon, needsDeity } from './deity';
 import { deityAttributes } from '../rules/deities';
-import { pickValue, solarWeapon } from './picks';
+import { classPicks, pickFeats, pickValue, solarWeapon } from './picks';
 import { featSkills, featTraining, loreSkills, todaysSkills, type LoreSkill } from './training';
 import { adoptedAncestries, assuranceSkills, pickProblems, dragonDamageType, pickedGroups, pickMovement, pickSaveRanks, pickSpeed, pickStrikes, pickTrainedSkills } from './picks';
 import {
@@ -174,6 +175,7 @@ export function doctrineOf(c: Choices): DoctrineId | null {
 export function allowedKeyAttributes(c: Choices): Attribute[] {
   const cls = getClass(c);
   if (!cls) return [];
+  if (cls.id === 'psychic') { const set = getSubclasses(c).find((o) => o.keyAttribute)?.keyAttribute; return set ? [set] : cls.keyAttribute; }
   if (cls.id !== 'rogue') return cls.keyAttribute;
   const extra = getSubclasses(c).map((o) => o.keyAttribute).filter((a): a is Attribute => Boolean(a));
   return ['dex', ...extra];
@@ -346,7 +348,7 @@ export function classProblems(c: Choices): string[] {
   if (cls.id === LEVEL_0_CLASS) return levelZeroProblems(c);
   const p: string[] = [];
   if (!bookOn(c.sources, cls.source)) p.push(`${cls.name} is from a book this character doesn't use.`);
-  if (!c.keyAttribute && cls.id !== 'rogue') p.push('Pick a key attribute.');
+  if (!c.keyAttribute && cls.id !== 'rogue' && cls.id !== 'psychic') p.push('Pick a key attribute.');
   if (cls.trainedSkills.some(Array.isArray) && !c.classSkillChoice) p.push('Pick your class skill.');
   return p;
 }
@@ -376,6 +378,7 @@ export function subclassProblems(c: Choices): string[] {
   for (const o of picked) if (o.skillChoice && !(c.subclassSkill && o.skillChoice.includes(c.subclassSkill))) p.push(`Pick the extra skill ${o.name} trains.`);
   if (needsDeity(c)) p.push(...deityProblems(c).filter((x) => !x.includes('background')));
   p.push(...pickProblems(c, 'subclass'));
+  if (cls.id === 'psychic' && c.keyAttribute && !allowedKeyAttributes(c).includes(c.keyAttribute)) p.push('Your subconscious mind uses another key attribute.');
   if (cls.id === 'rogue') {
     if (!c.keyAttribute) p.push('Pick a key attribute.');
     else if (!allowedKeyAttributes(c).includes(c.keyAttribute)) p.push('Your racket does not allow that key attribute.');
@@ -439,7 +442,9 @@ export function skillRanksAt(c: Choices, level: number): Record<Skill, Rank> {
     // Archetype feats that make you an expert or better come before that level's skill increase.
     for (const r of raised) if (r.level === L) ranks[r.skill] = Math.max(ranks[r.skill], r.rank === 'up' ? (ranks[r.skill] ? 2 : 1) : r.rank) as Rank;
     const paragon = hasRule(c, 'skill-paragon') && PARAGON_LEVELS.includes(L) ? c.paragonSkill : null;
-    for (const s of [paragon, increases.includes(L) ? c.skillIncreases[L] : null]) if (s && ranks[s] < maxSkillRank(L)) ranks[s] = (ranks[s] + 1) as Rank;
+    // Thaumaturges get an extra increase in a magical skill at 9th and 17th level.
+    const extra = cls.id === 'thaumaturge' ? pickValue(c, 'class', `increase-${L}`) as Skill | undefined : null;
+    for (const s of [paragon, increases.includes(L) ? c.skillIncreases[L] : null, extra]) if (s && ranks[s] < maxSkillRank(L)) ranks[s] = (ranks[s] + 1) as Rank;
   }
   return ranks;
 }
@@ -462,6 +467,7 @@ export function profsAt(c: Choices, level: number): Record<ProfStat, Rank> {
 
 export type SlotType = 'ancestry' | 'class' | 'skill' | 'general';
 export interface FeatSlot { key: string; level: number; type: SlotType; label: string; /** Only feats with this trait fit. */ trait?: string;
+  /** Only feats with all of these traits fit (a kineticist's impulses). */ traits?: string[];
   /** Highest feat level that fits, when lower than the slot's level (Natural Ambition gives a 1st-level class feat). */ maxLevel?: number;
   /** Set for a slot that comes from another feat (Natural Ambition, General Training): that feat's slot key. */ parent?: string;
   /** Takes feats of this class instead of the character's own (Basic Maneuver). */ of?: string; /** Takes another archetype's dedication feat (Social Purview, Multitalented). */ dedication?: 'any' | 'multiclass';
@@ -486,6 +492,11 @@ export function featSlots(c: Choices, upTo = c.level): FeatSlot[] {
   if (cls && hasRule(c, 'free-archetype')) for (const L of FREE_ARCHETYPE_LEVELS) if (L <= upTo) out.push({ key: `${L}-class-free`, level: L, type: 'class', label: 'Free archetype feat', archetypeOnly: true });
   for (const o of getSubclasses(c)) if (o.extraClassFeat) {
     out.push({ key: `1-class-${o.id}`, level: 1, type: 'class', label: o.extraClassFeat.label, trait: o.extraClassFeat.trait });
+  }
+  // Feats that come with a class feature (a kineticist's impulses).
+  for (const d of classPicks(c)) if (d.pick.kind === 'feat' && (d.level ?? 1) <= upTo) {
+    const level = d.level ?? 1;
+    out.push({ key: `class>${d.key}`, level, type: d.pick.type, label: d.label, maxLevel: typeof d.pick.level === 'number' ? d.pick.level : undefined, trait: d.pick.trait, traits: d.pick.traits });
   }
   const order: SlotType[] = ['ancestry', 'class', 'skill', 'general'];
   out.sort((a, b) => a.level - b.level || order.indexOf(a.type) - order.indexOf(b.type));
@@ -564,8 +575,14 @@ export function grantedFeatNames(c: Choices): string[] {
   out.push(...(getHeritage(c)?.feats ?? []));
   const cls = getClass(c);
   if (cls?.id === 'fighter' || cls?.id === 'druid' || cls?.id === 'champion') out.push('Shield Block');
+  if (['exemplar', 'commander', 'guardian', 'inventor'].includes(cls?.id ?? '')) out.push('Shield Block');
   if (cls?.id === 'fighter') out.push('Reactive Strike');
+  if (cls?.id === 'guardian' && c.level >= 3) out.push('Diehard');
+  if (cls?.id === 'thaumaturge') out.push('Dubious Knowledge');
+  if (cls?.id === 'inventor') out.push('Inventor');
   for (const o of getSubclasses(c)) out.push(...(o.feats ?? []));
+  if (c.subclass?.practice === 'practice-shaman' && c.level >= 2) out.push('Enhanced Familiar', ...(c.level >= 9 ? ['Incredible Familiar (Animist)'] : []));
+  out.push(...pickFeats(c));
   // Warpriest: Deadly Simplicity when the deity's favored weapon is simple or an unarmed attack.
   if (doctrineOf(c) === 'warpriest' && favoredWeaponItems(c).some((w) => w.category === 'Simple' || w.category === 'Unarmed')) out.push('Deadly Simplicity');
   out.push(...archetypeGrantedFeats(c), ...featTraining(c).flatMap((x) => x.feats));
@@ -656,11 +673,22 @@ function wornArmor(c: Choices): ItemDef | undefined {
   return worn?.category === 'Unarmored' ? undefined : worn;
 }
 
+/** A kineticist can only take impulses of their own elements. A slot that names an element takes no composite impulses. */
+function elementsFit(c: Choices, f: FeatDef, slot: FeatSlot): boolean {
+  const needs = ELEMENTS.filter((e) => f.traits.includes(e)).map((e) => e.toLowerCase());
+  if (!needs.length || c.classId !== 'kineticist') return true;
+  if (slot.traits?.some((t) => needs.includes(t.toLowerCase()))) return needs.length === 1;
+  const mine = kineticElements({ value: (key) => pickValue(c, 'class', key) }, slot.level);
+  return needs.every((e) => mine.includes(e));
+}
+
 export function featFitsSlot(c: Choices, f: FeatDef, slot: FeatSlot): boolean {
   if (archetypeOffers(c, f, slot).some((x) => x.level <= (slot.maxLevel ?? slot.level))) return true;
   if (isArchetypeFeat(f) || slot.dedication || slot.archetypeOnly) return false;
   if (f.level > (slot.maxLevel ?? slot.level)) return false;
   if (slot.trait && !f.traits.includes(slot.trait)) return false;
+  if (slot.traits && !slot.traits.every((t) => f.traits.includes(t))) return false;
+  if (f.traits.includes('Kineticist') && !elementsFit(c, f, slot)) return false;
   const cls = getClass(c);
   switch (slot.type) {
     case 'ancestry': return ancestryTraits(c).some((t) => f.traits.includes(t));
@@ -907,13 +935,15 @@ function armorCategoriesOf(c: Choices): string[] {
   if (apprenticeKind(c) === 'martial') return ['Light'];
   const out = [...(ARMOR_TRAINING[cls.id] ?? [])];
   const ids = getSubclasses(c).map((o) => o.id);
-  if (ids.includes('racket-ruffian')) out.push('Medium');
+  if (ids.includes('racket-ruffian') || ids.includes('racket-avenger')) out.push('Medium');
   if (ids.includes('doctrine-warpriest')) out.push('Light', 'Medium');
   if (ids.includes('leadership-style-from-the-front')) out.push('Medium');
   return [...new Set(out)];
 }
 /** Proficiency rank in a category of armor (or none), given the rank in the class's own armor. */
 export function armorRank(c: Choices, category: string | undefined, own: Rank): Rank {
+  // Guardians get better with medium and heavy armor first.
+  if (c.classId === 'guardian' && !['Medium', 'Heavy'].includes(category ?? '')) return c.level >= 15 ? 3 : c.level >= 11 ? 2 : 1;
   if (!category || category === 'Unarmored') return own;
   const byClass = armorCategoriesOf(c);
   return byClass.includes(category) ? own : archetypeArmor(c, byClass, own)[category] ?? 0;
@@ -922,6 +952,7 @@ export function armorRank(c: Choices, category: string | undefined, own: Rank): 
 function armorText(c: Choices, cls: ClassDef): string {
   const ids = getSubclasses(c).map((o) => o.id);
   if (ids.includes('racket-ruffian')) return 'Trained: light armor, medium armor (Ruffian) and unarmored.';
+  if (ids.includes('racket-avenger')) return 'Trained: light armor, medium armor (Avenger) and unarmored.';
   if (ids.includes('doctrine-warpriest')) return 'Trained: light armor, medium armor (Warpriest) and unarmored.';
   if (ids.includes('leadership-style-from-the-front')) return 'Trained: light armor, medium armor (From the Front) and unarmored.';
   if (cls.id === 'cleric') return 'Untrained in armor. Trained: unarmored.';

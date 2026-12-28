@@ -2,7 +2,7 @@
 // Their ancestries, heritages, backgrounds and classes. Game numbers were checked against Archives of Nethys (2e.aonprd.com) in December 2026.
 // Descriptive text comes from the pf2e-woi, -bc, -roe, -da and -gg files, which `scripts/import_aon.py --book woi` (and so on) generates.
 // These books are used under the ORC License.
-import type { Ancestry, Attribute, Background, ClassDef, Heritage, Skill, UnarmedAttack } from './types';
+import type { Ancestry, Attribute, Background, ClassDef, Heritage, ItemDef, Skill, UnarmedAttack } from './types';
 import { SKILLS } from './types';
 import * as WOI from './pf2e-woi-text';
 import * as BC from './pf2e-bc-text';
@@ -70,6 +70,15 @@ export const backgrounds3: Background[] = [...backgroundsOf(BC.backgrounds, BATT
 
 const text = <T extends string>(list: Record<T, { intro: string; combat: string; social: string; exploring: string }>, id: T, source: string) =>
   ({ intro: list[id].intro, combat: list[id].combat, social: list[id].social, exploring: list[id].exploring, source });
+/** An armor inventor's innovation, by its pick: always worn, and runes can be etched on it. */
+const suit = (id: string, name: string, stats: Partial<ItemDef>): ItemDef => ({ id: `innovation-${id}`, name, kind: 'armor', category: 'Medium', group: 'Composite', price: 0, level: 0, rarity: 'common', traits: [], bulk: 1,
+  summary: 'The armor innovation of an inventor. Everyone else is untrained in it.', text: 'Your innovation is a cutting-edge suit of medium armor with a variety of attached gizmos and devices. Its statistics come from the Innovation Armor table of Guns & Gears.',
+  url: GG.subclasses.innovation.armor.url, source: GUNS, ...stats });
+export const INNOVATION_ARMOR: Record<string, ItemDef> = {
+  power: suit('power', 'Power suit', { ac: 5, dexCap: 1, checkPenalty: -2, speedPenalty: -5, strength: 3, bulk: 2 }),
+  subterfuge: suit('subterfuge', 'Subterfuge suit', { ac: 2, dexCap: 4, checkPenalty: -1, strength: 0 }),
+};
+
 export const classes3: ClassDef[] = [
   { id: 'animist', name: 'Animist', hp: 8, keyAttribute: ['wis'], perception: 1, fortitude: 1, reflex: 1, will: 2,
     trainedSkills: ['Religion', ['Nature', 'Occultism']], extraSkills: 2, weaponRank: 1,
@@ -77,7 +86,7 @@ export const classes3: ClassDef[] = [
     spellcasting: { tradition: 'Divine' }, ...text(WOI.classes, 'animist', WAR) },
   { id: 'exemplar', name: 'Exemplar', hp: 10, keyAttribute: ['str', 'dex'], perception: 1, fortitude: 2, reflex: 1, will: 2,
     trainedSkills: ['Religion'], extraSkills: 3, weaponRank: 1,
-    weapons: 'Trained: simple, martial, and unarmed. Simple weapons and fists get a bigger damage die (Humble Strikes).', armor: 'Trained: light armor, medium armor and unarmored.', unarmoredRank: 1,
+    weapons: 'Trained: simple, martial, and unarmed. Simple weapons get a bigger damage die (Humble Strikes).', armor: 'Trained: light armor, medium armor and unarmored.', unarmoredRank: 1,
     ...text(WOI.classes, 'exemplar', WAR) },
   { id: 'commander', name: 'Commander', hp: 8, keyAttribute: ['int'], perception: 2, fortitude: 1, reflex: 2, will: 2,
     trainedSkills: ['Society'], extraSkills: 2, weaponRank: 1,

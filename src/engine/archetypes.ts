@@ -37,7 +37,7 @@ const opened = (c: Choices, a: Archetype, ids: Set<string>) => { const d = dedic
 
 /** Archetypes that let this feat go in a slot, with the level each one offers it at. A dedication opens the rest of its archetype. */
 export function archetypeOffers(c: Choices, f: FeatDef, slot: FeatSlot): { archetype: Archetype; level: number }[] {
-  if (slot.dedication ? !isDedication(f) : slot.parent || slot.trait) return [];
+  if (slot.dedication ? !isDedication(f) : slot.parent || slot.trait || slot.traits) return [];
   if (slot.type !== 'class' && !(slot.type === 'skill' && f.traits.includes('Skill'))) return [];
   const lists = archetypesWith(f).filter((a) => bookOn(c.sources, a.source) && !ownClass(c, a) && (slot.dedication !== 'multiclass' || a.multiclass));
   if (!lists.length) return [];
