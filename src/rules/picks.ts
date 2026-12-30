@@ -178,7 +178,7 @@ const dragon = (id: string, name: string, tradition: string, type: string): Pick
 export const SOLAR_TRAITS: PickOption[] = [
   ...['Disarm', 'Free-Hand', 'Grapple', 'Nonlethal', 'Parry', 'Shove', 'Sweep', 'Trip'].map((t) => ({ id: t, name: t })),
   { id: 'Versatile B', name: 'Versatile B' }, { id: 'Versatile P', name: 'Versatile P' }, { id: 'Versatile S', name: 'Versatile S' },
-  { id: 'Reach', name: 'Reach', note: 'counts as both traits' }, { id: 'Two-Hand d10', name: 'Two-Hand 1d10', note: 'counts as both traits' },
+  { id: 'Reach', name: 'Reach', note: 'counts as both' }, { id: 'Two-Hand d10', name: 'Two-Hand 1d10', note: 'counts as both' },
 ];
 
 /** Solar weapon traits that count as one: all an apprentice solarian can pick from. */
@@ -286,8 +286,8 @@ export const CLASS_PICKS: Record<string, PickDef[]> = {
   solarian: [
     { key: 'solar-damage', label: 'Solar weapon damage', pick: { kind: 'list', options: [
       { id: 'B', name: 'Bludgeoning' }, { id: 'P', name: 'Piercing' }, { id: 'S', name: 'Slashing' }] } },
-    { key: 'solar-trait-1', label: 'Solar weapon trait', optional: true, pick: { kind: 'list', options: SOLAR_TRAITS } },
-    { key: 'solar-trait-2', label: 'Second trait', optional: true, pick: { kind: 'list', options: SOLAR_TRAITS } },
+    { key: 'solar-trait-1', label: 'Solar weapon trait', optional: true, pick: { kind: 'list', options: SOLAR_TRAITS, distinct: 'solar-trait' } },
+    { key: 'solar-trait-2', label: 'Second trait', optional: true, pick: { kind: 'list', options: SOLAR_TRAITS, distinct: 'solar-trait' } },
     { key: 'solar-group', label: 'Solar weapon group', optional: true, pick: { kind: 'list', options:
       ['Axe', 'Brawling', 'Club', 'Flail', 'Hammer', 'Knife', 'Pick', 'Polearm', 'Spear', 'Sword'].map((g) => ({ id: g, name: g })) } },
   ],
