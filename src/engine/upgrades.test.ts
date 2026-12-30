@@ -3,7 +3,7 @@ import { itemByName } from '../rules/equipment';
 import { items } from '../rules/all';
 import { buildSheet, emptyChoices, type Choices } from './character';
 import { loseItem, purse, setQty } from './equipment';
-import { gearItem } from './runes';
+import { gearItem, runeProblem } from './runes';
 import { affixedTo, affixesOnto, emptySlot, fillSlot, fitsSlot, looseQty, upgradeSlots, useTalisman } from './upgrades';
 
 const id = (n: string) => itemByName(n).id;
@@ -55,6 +55,25 @@ describe('rune and talisman slots', () => {
   it('automatic bonuses open slots by level', () => {
     expect(open({ ...start(['Longsword'], 9), rules: ['auto-bonus'] }, 'Longsword')).toBe(1);
     expect(open({ ...start(['Longsword'], 10), rules: ['auto-bonus'] }, 'Longsword')).toBe(2);
+  });
+  it('automatic bonuses give potency, striking and resilient by level, with room for property runes', () => {
+    const auto = (c: Choices): Choices => ({ ...c, rules: ['auto-bonus'] });
+    const top = (level: number, host: string) => upgradeSlots(auto(start([host], level)), id(host)).slice(0, 2).map((s) => s.builtIn ?? s.locked);
+    expect(top(1, 'Longsword')).toEqual(['Starts at level 2', 'Starts at level 4']);
+    expect(top(12, 'Longsword')).toEqual(['+2', 'Greater striking']);
+    expect(top(4, 'Full Plate')).toEqual(['Starts at level 5', 'Starts at level 8']);
+    expect(top(11, 'Full Plate')).toEqual(['+2', 'Resilient']);
+    // Property runes work without a potency rune, and nothing warns about it.
+    const c = put(put(auto(start(['Longsword'], 10)), 'Longsword', 'Flaming'), 'Longsword', 'Frost');
+    expect(runeProblem(gearItem(c, id('Longsword'))!)).toBe('');
+    expect(buildSheet(c)!.gearStrikes[id('Longsword')].damage).toContain('1d6 fire + 1d6 cold');
+    expect(runeProblem(gearItem({ ...c, level: 9 }, id('Longsword'))!)).toContain('room for 1');
+    expect(() => put(c, 'Longsword', 'Weapon Potency (+1)')).toThrow('no slot');
+    expect(() => put(c, 'Longsword', 'Striking')).toThrow('no slot');
+    // One from before the rule was switched on stays, and can be taken off.
+    const old = auto(put(start(['Longsword']), 'Longsword', 'Weapon Potency (+1)')), slot = upgradeSlots(old, id('Longsword'))[0];
+    expect([slot.item?.name, slot.byLevel]).toEqual(['Weapon Potency (+1)', true]);
+    expect(looseQty({ ...old, ...emptySlot(old, id('Longsword'), slot) }, slot.item!)).toBe(1);
   });
   it('holds one talisman, which burns out when used', () => {
     const t = items.find((i) => i.traits.includes('Talisman') && affixesOnto(i)?.(itemByName('Longsword')))!;

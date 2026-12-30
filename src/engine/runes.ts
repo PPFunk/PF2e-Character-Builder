@@ -5,6 +5,7 @@ import { INNOVATION_ARMOR } from '../rules/pf2e-classbooks';
 import { BODY_ARMOR } from '../rules/pf2e-hotw';
 import type { ItemDef } from '../rules/types';
 import type { Choices } from './character';
+import { attackPotency, defensePotency, hasRule } from './optional';
 
 /** Extra damage dice on every hit, by property rune. (Greater versions change resistances and critical hits, not these dice.) */
 const RUNE_DAMAGE: Record<string, string> = {
@@ -78,7 +79,7 @@ export function withRunes(c: Choices, item: ItemDef): ItemDef {
   const runes = runesOn(c, item.id);
   if (!runes.length) return base;
   const best = runes.map(fundamentals).reduce((a, b) => ({ potency: Math.max(a.potency, b.potency), striking: Math.max(a.striking, b.striking), resilient: Math.max(a.resilient, b.resilient) }));
-  const out: ItemDef = { ...base, runes: runes.map((r) => r.name) };
+  const out: ItemDef = { ...base, runes: runes.map((r) => r.name), ...(hasRule(c, 'auto-bonus') && { runeRoom: (item.kind === 'armor' ? defensePotency : attackPotency)(c.level) }) };
   if (item.kind === 'armor') {
     const had = item.potency ?? 0, potency = Math.max(had, best.potency);
     // Fortification thickens the armor: 1 more Bulk, and 1 more Strength to ignore its penalties.
@@ -113,7 +114,8 @@ const FUNDAMENTAL = /^(?:Weapon Potency|Armor Potency|Striking|Resilient|Reinfor
 /** A weapon or suit of armor holds as many property runes as its potency bonus. Says so when there are too many. */
 export function runeProblem(item: ItemDef): string {
   const props = (item.runes ?? []).filter((n) => !FUNDAMENTAL.test(n) && !PART_OF.test(n));
-  const room = item.potency ?? 0;
-  if (props.length <= room) return '';
+  const room = item.runeRoom ?? item.potency ?? 0;
+  if (props.length <= room || item.kind === 'shield') return '';
+  if (item.runeRoom !== undefined) return room ? `At your level it has room for ${room} property rune${room > 1 ? 's' : ''}, but ${props.length} are etched.` : 'Your level is too low for property runes.';
   return room ? `Its +${room} potency rune has room for ${room} property rune${room > 1 ? 's' : ''}, but ${props.length} are etched.` : 'Property runes need a potency rune on the same item.';
 }

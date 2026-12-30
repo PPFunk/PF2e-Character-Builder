@@ -3,14 +3,15 @@ import { getItem } from '../rules/equipment';
 import type { ItemDef } from '../rules/types';
 import type { Choices } from './character';
 import { gainItem, loseItem, owned, setQty } from './equipment';
-import { attackPotency, defensePotency, hasRule } from './optional';
+import { attackPotency, defensePotency, hasRule, savePotency, strikeDice } from './optional';
 import { bodyArmor, etch, etchedOn, etchesOnto, gearItem, isHandwraps, runesOn, runeProblem } from './runes';
 
 export type SlotKind = 'potency' | 'striking' | 'resilient' | 'reinforcing' | 'property' | 'material' | 'talisman';
 export interface UpgradeSlot { kind: SlotKind; label: string;
   /** What is in it: a rune or talisman the character has. */ item?: ItemDef;
   /** Filled by the item itself, or by a ready-made set of runes: can't be taken out here. */ builtIn?: string;
-  /** Why nothing can go in it yet. */ locked?: string }
+  /** Why nothing can go in it yet. */ locked?: string;
+  /** Automatic bonuses: the character's level gives this one, so no rune goes in. */ byLevel?: boolean }
 
 const isWeapon = (i: ItemDef) => i.kind === 'weapon' || isHandwraps(i);
 /** Things that can hold runes and talismans: Pathfinder weapons, armor, shields and handwraps. Starfinder gear has upgrades instead. */
@@ -51,24 +52,32 @@ export function upgradeSlots(c: Choices, hostId: string): UpgradeSlot[] {
   const props = of('property');
   const specific = isSpecific(plain);
   const count = specific ? props.length : Math.max(3, props.length);
+  const steps = weapon ? attackPotency : defensePotency;
+  // Automatic bonuses: level gives these two. A rune from before the rule was on can only be taken off.
+  const fromLevel = (kind: SlotKind, label: string, item: ItemDef | undefined, at: (level: number) => number, name: (n: number) => string): UpgradeSlot => ({ kind, label, item, byLevel: true,
+    builtIn: !item && at(c.level) ? name(at(c.level)) : undefined, locked: !item && !at(c.level) ? `Starts at level ${firstLevel(at, 1)}` : undefined });
   return [
-    { kind: 'potency', label: 'Potency', item: set, builtIn: !set && own.potency ? `+${own.potency}` : undefined },
-    { kind: second, label: weapon ? 'Striking' : 'Resilient', item: secondRune, builtIn: !secondRune && given ? (weapon ? RANK : SAVE_RANK)[given] : undefined },
+    ...(auto ? [fromLevel('potency', 'Potency', set, steps, (n) => `+${n}`),
+      weapon ? fromLevel('striking', 'Striking', secondRune, (L) => strikeDice(L) - 1, (n) => RANK[n]) : fromLevel('resilient', 'Resilient', secondRune, savePotency, (n) => SAVE_RANK[n])]
+      : [{ kind: 'potency' as const, label: 'Potency', item: set, builtIn: !set && own.potency ? `+${own.potency}` : undefined },
+        { kind: second, label: weapon ? 'Striking' : 'Resilient', item: secondRune, builtIn: !secondRune && given ? (weapon ? RANK : SAVE_RANK)[given] : undefined }]),
     ...Array.from({ length: count }, (_, i): UpgradeSlot => ({ kind: 'property', label: 'Property', item: props[i],
-      locked: !props[i] && i >= room ? (auto ? `Opens at level ${[...Array(21).keys()].find((L) => (weapon ? attackPotency : defensePotency)(L) > i)}` : `Needs +${i + 1} potency`) : undefined })),
+      locked: !props[i] && i >= room ? (auto ? `Opens at level ${firstLevel(steps, i + 1)}` : `Needs +${i + 1} potency`) : undefined })),
     ...of('material').map((item): UpgradeSlot => ({ kind: 'material', label: 'Material', item })),
     ...spare.map((item): UpgradeSlot => ({ kind: 'potency', label: 'Extra potency', item })),
     talisman,
   ];
 }
+/** The level at which an automatic bonus reaches a step. */
+const firstLevel = (at: (level: number) => number, step: number) => Array.from({ length: 21 }, (_, L) => L).find((L) => at(L) >= step);
 const strikingIn = (name: string) => (!/striking|resilient/i.test(name) ? 0 : /major/i.test(name) ? 3 : /greater/i.test(name) ? 2 : 1);
 
 /** An item in the inventory, or armor that is part of the body, with its runes. */
 export const hostItem = (c: Choices, id: string): ItemDef | undefined => gearItem(c, id);
 export const upgradeNote = (c: Choices, host: ItemDef): string => {
   if (host.kind === 'shield') return 'Shields hold a reinforcing rune but no property runes.';
-  if (isSpecific(getItem(host.id) ?? host)) return "This is a special magic item. Its potency and striking or resilient runes can be improved, but it can't hold property runes.";
-  if (hasRule(c, 'auto-bonus')) return 'With automatic bonuses, your level gives the potency bonus and opens the property slots.';
+  if (isSpecific(getItem(host.id) ?? host)) return hasRule(c, 'auto-bonus') ? "This is a special magic item: it can't hold property runes. Your level gives its bonuses." : "This is a special magic item. Its potency and striking or resilient runes can be improved, but it can't hold property runes.";
+  if (hasRule(c, 'auto-bonus')) return `Automatic bonus progression is on: your level gives the potency and ${host.kind === 'armor' ? 'resilient' : 'striking'} bonuses and opens the property slots. ${runeProblem(host)}`.trim();
   return `A potency rune opens the property slots: +1 opens one, +2 two and +3 three. ${runeProblem(host)}`.trim();
 };
 
@@ -114,11 +123,14 @@ export const looseQty = (c: Choices, item: ItemDef): number =>
 
 /** Can this go in that slot of the item? */
 export function fitsSlot(c: Choices, host: ItemDef, slot: UpgradeSlot, item: ItemDef): boolean {
-  if (slot.locked || item.id === slot.item?.id) return false;
+  if (slot.locked || slot.byLevel || item.id === slot.item?.id) return false;
   if (slot.kind === 'talisman') return Boolean(affixesOnto(item)?.(host));
   if (!etchesOnto(item)?.(host) || runeKind(item) !== slot.kind) return false;
   return slot.kind !== 'property' || !runesOn(c, host.id).some((r) => r.id !== slot.item?.id && family(r.name) === family(item.name));
 }
+
+/** With automatic bonuses, potency, striking and resilient runes do nothing. */
+export const notNeeded = (c: Choices, item: ItemDef): boolean => hasRule(c, 'auto-bonus') && Boolean(etchesOnto(item)) && ['potency', 'striking', 'resilient'].includes(runeKind(item));
 
 /** Takes what is in a slot out. It goes back to the pack. */
 export function emptySlot(c: Choices, hostId: string, slot: UpgradeSlot): Partial<Choices> {

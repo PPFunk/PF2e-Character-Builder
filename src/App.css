@@ -1875,3 +1875,4 @@ button.inv-money:hover:not(:disabled) { background: rgba(var(--gold-rgb), .12); 
 .gear-row > .upgrade-line { grid-area: up; margin: 0; justify-self: start; }
 .gear-row:has(> .upgrade-line) .gear-runes { display: none; }
 @media (max-width: 360px) { .gear-row:not(.plain) .g-bulk .row-sub { display: none; } }
+.upgrade-slots .magic-slot.full:disabled { opacity: 1; border-style: dashed; cursor: default; }

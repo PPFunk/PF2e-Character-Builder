@@ -7,7 +7,7 @@ import { LibraryText } from './PlayerTools';
 import type { Choices } from './engine/character';
 import { purse } from './engine/equipment';
 import { versionLine } from './engine/itemnotes';
-import { emptySlot, fillSlot, fitsSlot, hostItem, looseFor, openHosts, takesUpgrades, upgradeNote, upgradeSlots, useTalisman as burnTalisman } from './engine/upgrades';
+import { emptySlot, fillSlot, fitsSlot, hostItem, looseFor, notNeeded, openHosts, takesUpgrades, upgradeNote, upgradeSlots, useTalisman as burnTalisman } from './engine/upgrades';
 import type { SlotKind, UpgradeSlot } from './engine/upgrades';
 import { Icon } from './icons';
 import { coins } from './rules/equipment';
@@ -23,7 +23,7 @@ const holds = (x: UpgradeSlot) => x.item?.name.replace(/^(?:Weapon|Armor) Potenc
 export function UpgradeLine({ c, item, onOpen }: { c: Choices; item: ItemDef; onOpen: (id: string) => void }) {
   const ro = useReadOnly();
   if (isSf(c.sources) || !takesUpgrades(item)) return null;
-  const full = upgradeSlots(c, item.id).filter((x) => holds(x));
+  const full = upgradeSlots(c, item.id).filter((x) => x.item || (holds(x) && !x.byLevel));
   if (ro && !full.length) return null;
   return (
     <button className="upgrade-line" onClick={() => onOpen(item.id)} aria-label={`Runes and talisman on ${item.name}`}>
@@ -36,6 +36,7 @@ export function UpgradeLine({ c, item, onOpen }: { c: Choices; item: ItemDef; on
 /** For a loose rune or talisman in the pack: puts it on something with an open slot. */
 export function PutOn({ c, set, item }: Props & { item: ItemDef }) {
   const hosts = openHosts(c, item);
+  if (notNeeded(c, item)) return <span className="row-sub">Not needed: your level gives this bonus</span>;
   if (!hosts.length) return <span className="row-sub">No open slot for this</span>;
   return (
     <label className="etch">Put on
@@ -86,8 +87,8 @@ export function UpgradeSheet({ c, set, id, onClose }: Props & { id: string; onCl
         {!slot && <>
           <p className="small inv-hint">{upgradeNote(c, host)}</p>
           <div className="magic-slots upgrade-slots">{slots.map((x, i) => (
-            <button key={i} className={`magic-slot ${holds(x) ? 'full' : ''} ${x.locked ? 'locked' : ''}`} disabled={Boolean(x.locked) || (ro && !x.item)} onClick={() => setAt(i)}>
-              {holds(x) ? <><Icon name={ICON[x.kind]} size={30} /><span className="slot-name">{holds(x)}</span><small>{x.label}{x.builtIn && !x.item ? ', built in' : ''}</small></>
+            <button key={i} className={`magic-slot ${holds(x) ? 'full' : ''} ${x.locked ? 'locked' : ''}`} disabled={Boolean(x.locked) || ((ro || x.byLevel) && !x.item)} onClick={() => setAt(i)}>
+              {holds(x) ? <><Icon name={ICON[x.kind]} size={30} /><span className="slot-name">{holds(x)}</span><small>{x.label}{x.byLevel ? (x.item ? ', not needed' : ', from your level') : x.builtIn && !x.item ? ', built in' : ''}</small></>
                 : <><span className="slot-plus" aria-hidden="true">{x.locked ? '' : ro ? '' : '+'}</span><span className="slot-name">{x.label}</span><small>{x.locked ?? 'Empty'}</small></>}
             </button>
           ))}</div>
@@ -110,7 +111,7 @@ export function UpgradeSheet({ c, set, id, onClose }: Props & { id: string; onCl
         {slot?.item && !list && !ro && <>
           <button className="cond-remove" onClick={() => { set(emptySlot(c, id, slot)); back(); }}>Take off</button>
           {slot.item.traits.includes('Talisman') && <button className="confirm-cancel" onClick={() => { set(burnTalisman(c, id, slot.item!)); back(); }}>Use it up</button>}
-          <button className="confirm-cancel" onClick={() => setPicking(true)}>Swap</button></>}
+          {!slot.byLevel && <button className="confirm-cancel" onClick={() => setPicking(true)}>Swap</button>}</>}
         <button className="confirm-ok" onClick={onClose}>Done</button>
       </div>
     </>)}</SwipeSheet>
