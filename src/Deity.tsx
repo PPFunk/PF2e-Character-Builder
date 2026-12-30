@@ -61,6 +61,7 @@ export function DeityCard({ c, set, d }: { c: Choices; set?: Set; d: DeityDef })
         return dom?.spell ? `${x} (${dom.spell})` : x;
       }).join(', ')}{d.altDomains.length ? `. Alternate: ${d.altDomains.join(', ')}` : ''}.</p>
       <p><b>Cleric spells:</b> {d.clericSpells.join(', ')}.</p>
+      <div className="deity-sanct">
       {canPick && (
         <div className="boost-row">
           <span>Sanctification</span>
@@ -72,6 +73,7 @@ export function DeityCard({ c, set, d }: { c: Choices; set?: Set; d: DeityDef })
       )}
       {cause && <p className="small">Your cause makes you {cause}{d.sanctification.includes(cause) ? '' : `, but ${d.name} doesn't allow ${cause} followers`}.</p>}
       {!canPick && !cause && sanct && <p className="small">You are {sanct}: you gain the {sanct} trait.</p>}
+      </div>
       <p className="small"><a href={d.url} target="_blank" rel="noreferrer">{d.name} on Archives of Nethys</a></p>
     </div>
   );

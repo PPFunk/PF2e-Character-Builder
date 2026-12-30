@@ -6,11 +6,14 @@ import { RulesText, SpellDetail } from './App';
 import { AreaMark } from './AreaShapes';
 import { spellAreas } from './engine/areas';
 import type { Choices } from './engine/character';
-import { listOption, pickKey, pickOptions, pickValue, pruneClassPicks, spellOptions, spellTaken } from './engine/picks';
+import { pickKey, pickOptions, pickValue, pruneClassPicks, spellOptions, spellTaken } from './engine/picks';
 import { getSpell, RANK_LABEL } from './engine/spells';
 import { Icon } from './icons';
 import { aonUrl } from './rules/sources';
 import { isLorePick, LORE_PICK, type PickDef } from './rules/picks';
+
+/** A closed drop-down cuts longer options short, so lists that have them open in a window instead. */
+const LONG_OPTION = 38;
 
 type Set = (patch: Partial<Choices>) => void;
 
@@ -61,8 +64,9 @@ export function PickControls({ c, set, owner, defs, title }: { c: Choices; set: 
           );
         }
         // Options with rules of their own open in a window, so they can be read before choosing.
-        if (d.pick.kind === 'list' && d.pick.options.some((o) => o.text)) {
-          const o = listOption(d, value);
+        const options = pickOptions(c, owner, d);
+        if ((d.pick.kind === 'list' || d.pick.kind === 'deity') && options.some((o) => o.text || (o.note && o.name.length + o.note.length > LONG_OPTION))) {
+          const o = options.find((x) => x.id === value);
           return (
             <button key={d.key} id={id} className={`slot ${o ? 'filled' : ''}`} onClick={() => setPicking(d)}>
               <span className="ring small"><Icon name="subclass" size={18} /></span>
@@ -71,7 +75,6 @@ export function PickControls({ c, set, owner, defs, title }: { c: Choices; set: 
             </button>
           );
         }
-        const options = pickOptions(c, owner, d);
         // "A Lore skill you name" opens a box for the name.
         const lore = d.pick.kind === 'skill' && isLorePick(value);
         return (
@@ -86,7 +89,7 @@ export function PickControls({ c, set, owner, defs, title }: { c: Choices; set: 
           </label>
         );
       })}
-      {picking?.pick.kind === 'list' && <OptionWindow c={c} owner={owner} def={picking} onClose={() => setPicking(null)} onPick={(id) => { put(picking.key, id); setPicking(null); }} />}
+      {(picking?.pick.kind === 'list' || picking?.pick.kind === 'deity') && <OptionWindow c={c} owner={owner} def={picking} onClose={() => setPicking(null)} onPick={(id) => { put(picking.key, id); setPicking(null); }} />}
       {picking?.pick.kind === 'spell' && <SpellWindow c={c} owner={owner} def={picking} onClose={() => setPicking(null)} onPick={(id) => { put(picking.key, id); setPicking(null); }} />}
     </div>
   );
@@ -115,15 +118,15 @@ export function OptionWindow({ c, owner, def, onPick, onClose }: { c: Choices; o
             return (
               <div key={o.id} className={`feat ${open === o.id ? 'open' : ''} ${mine ? 'current' : ''}`}>
                 <div className="spell-line">
-                  <button className="feat-row" onClick={() => setOpen(open === o.id ? null : o.id)}>
+                  <button className="feat-row" onClick={() => (o.text ? setOpen(open === o.id ? null : o.id) : !why && !mine && onPick(o.id))}>
                     <span className="feat-name">{o.name}<small className="row-sub"> {why ? `${why}. ` : ''}{o.note}</small></span>
                   </button>
                   {mine ? <button className="quick-add on" aria-label={`Remove ${o.name}`} title={`Chosen. Tap to remove ${o.name}`} onClick={() => onPick('')}>✓</button>
                     : <button className="quick-add" aria-label={`Choose ${o.name}`} title={why ?? `Choose ${o.name}`} disabled={Boolean(why)} onClick={() => onPick(o.id)}>+</button>}
                 </div>
-                {open === o.id && (
+                {open === o.id && o.text && (
                   <div className="feat-detail">
-                    <RulesText text={o.text ?? ''} />
+                    <RulesText text={o.text} />
                     {o.url && <p className="small"><a href={aonUrl(o.url)} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>}
                     <div className="feat-actions">
                       {mine ? <button onClick={() => onPick('')}>Remove this choice</button>

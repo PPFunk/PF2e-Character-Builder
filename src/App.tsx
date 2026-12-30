@@ -209,6 +209,8 @@ export function CharacterEditor({ id, address, onBack, backLabel, startOnSheet, 
   const brand = systemOf(c.sources) === 'sf2e' ? 'SF2E' : 'PF2E';
   const [step, setStep] = useState(() => keptStep(id));
   useEffect(() => keepStep(id, step), [id, step]);
+  // A new step opens at its top, not wherever the last one was scrolled to.
+  const goStep = (to: number) => { setStep(to); window.scrollTo(0, 0); };
   const [pickingSources, setPickingSources] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [pickingCampaign, setPickingCampaign] = useState(false);
@@ -268,6 +270,15 @@ export function CharacterEditor({ id, address, onBack, backLabel, startOnSheet, 
     getClass(c) ? `${coins(purse(c))} left` : undefined,
   ];
 
+  // On phones the steps are a strip that slides sideways: keep the current one in view.
+  const strip = useRef<HTMLElement>(null);
+  const stripText = values.join();
+  useLayoutEffect(() => {
+    const nav = strip.current, on = nav?.querySelector<HTMLElement>('.active');
+    if (!nav || !on || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
+  }, [step, onSheet, stripText]);
+
   if (onSheet) return (
     <DiceProvider>
     <div className="sheet-page">
@@ -299,11 +310,11 @@ export function CharacterEditor({ id, address, onBack, backLabel, startOnSheet, 
           <button className="books-btn" onClick={() => setPickingCampaign(true)} title="Choose a campaign">Campaign</button>
           <button className="books-btn" onClick={() => setPickingRules(true)} title="Optional rules">Rules</button>
         </div>
-        <nav className="steps">
+        <nav className="steps" ref={strip}>
           {STEPS.map((s, i) => (
-            <button key={s} className={`${i === step ? 'active' : ''} ${done[i] ? 'done' : ''}`} onClick={() => setStep(i)}>
+            <button key={s} className={`${i === step ? 'active' : ''} ${done[i] ? 'done' : ''}`} onClick={() => goStep(i)}>
               <span className="ring"><Icon name={stepIcon(i, c)} size={18} /></span>
-              <span className="label">{stepLabel(i, c)}<em>{values[i] ?? '—'}</em></span>
+              <span className="label">{stepLabel(i, c)}<em className={(values[i]?.length ?? 0) > 22 ? 'long' : undefined} title={values[i]}>{values[i] ?? '—'}</em></span>
             </button>
           ))}
         </nav>
@@ -342,17 +353,34 @@ export function CharacterEditor({ id, address, onBack, backLabel, startOnSheet, 
           {step === 8 && formulaSlots(c).length > 0 && <FormulasStep c={c} set={set} />}
           {step === 8 && (!formulaSlots(c).length || casterOf(c) || allSpells.length > 0) && <SpellsStep c={c} set={set} />}
           {step === 9 && <EquipmentStep c={c} set={set} />}
-          {problems[step].length > 0 && (
-            <ul className="todo">{problems[step].map((p) => <li key={p}>{p}</li>)}</ul>
-          )}
+          <StepStatus key={step} problems={problems[step]} />
         </div>
         <footer>
-          <button disabled={step === 0} onClick={() => setStep(step - 1)}>Back</button>
+          <button disabled={step === 0} onClick={() => goStep(step - 1)}>Back</button>
           {step < LAST
-            ? <button className="primary" onClick={() => setStep(step + 1)}>{stepLabel(step + 1, c)}</button>
+            ? <button className="primary" onClick={() => goStep(step + 1)}>{stepLabel(step + 1, c)}</button>
             : <button className="primary" onClick={openSheet}>Character sheet</button>}
         </footer>
       </main>
+    </div>
+  );
+}
+
+/** How many open points a step lists before "and N more". */
+const TODO_SHOWN = 5;
+/** What is still open on a step. It keeps the most room it has needed, so the page doesn't slide under the pointer when a point is settled. */
+function StepStatus({ problems }: { problems: string[] }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (el) el.style.minHeight = `${Math.max(parseFloat(el.style.minHeight) || 0, el.offsetHeight)}px`;
+  });
+  const all = [...new Set(problems)];
+  return (
+    <div className="step-status" ref={box} role="status">
+      {all.length > 0
+        ? <ul className="todo">{all.slice(0, TODO_SHOWN).map((p) => <li key={p}>{p}</li>)}{all.length > TODO_SHOWN && <li>And {all.length - TODO_SHOWN} more.</li>}</ul>
+        : <p className="todo-done">✓ This step is done.</p>}
     </div>
   );
 }
@@ -391,10 +419,22 @@ export function TileGrid<T extends { id: string; name: string; rarity?: string }
 const boldLabels = (text: string) => text.replace(/([^\n]) (\*\*[^*]+\*\*)/g, '$1\n$2').split('**').map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part));
 
 function Detail({ title, text, features, children, rarity }: { title?: string; text?: string; features?: { icon: string; label: string; value: ReactNode }[]; children?: ReactNode; rarity?: string }) {
+  const head = useRef<HTMLHeadingElement>(null);
+  const [below, setBelow] = useState(false);
+  // After a pick high up in a long grid, the text about it can be off the screen. A button then says so and goes there.
+  useEffect(() => {
+    const el = head.current;
+    if (!el) return;
+    // The large top margin counts everything above the window as seen, so only "further down" shows the button.
+    const see = new IntersectionObserver(([e]) => setBelow(!e.isIntersecting), { rootMargin: '100000px 0px -90px 0px' });
+    see.observe(el);
+    return () => see.disconnect();
+  }, [title]);
   if (!title) return <p className="empty">Choose one above to see what it gives you.</p>;
   return (
+    <>
     <div className="detail">
-      <h2>{title}</h2>
+      <h2 ref={head}>{title}</h2>
       {(rarity === 'uncommon' || rarity === 'rare') && <p className="uncommon">{rarity === 'rare' ? 'Rare' : 'Uncommon'}: ask your Game Master before picking this.</p>}
       {text && <p className="desc">{boldLabels(text)}</p>}
       {features && features.length > 0 && (
@@ -409,6 +449,8 @@ function Detail({ title, text, features, children, rarity }: { title?: string; t
       )}
       {children}
     </div>
+    {below && <div className="see-detail"><button onClick={() => head.current?.scrollIntoView({ block: 'center' })}>About {title} ↓</button></div>}
+    </>
   );
 }
 
@@ -417,7 +459,7 @@ function AttributePicker({ value, onChange, allowed = [...ATTRIBUTES], taken = [
   value: Attribute | null; onChange: (a: Attribute) => void; allowed?: Attribute[]; taken?: (Attribute | null)[];
 }) {
   return (
-    <div className="picker">
+    <div className={`picker ${allowed.length > 4 ? 'six' : ''}`}>
       {allowed.map((a) => (
         <button key={a} className={value === a ? 'on' : ''} disabled={value !== a && taken.includes(a)} onClick={() => onChange(a)} title={ATTRIBUTE_NAMES[a]}>
           {short(a)}
@@ -641,13 +683,6 @@ function ClassStep({ c, set }: StepProps) {
         { icon: 'warrior', label: 'Armor', value: cls.armor },
         ...(cls.spellcasting ? [{ icon: 'wizard', label: 'Spells', value: cls.spellcasting.tradition }] : []),
       ]}>
-        {cls && (
-          <div className="roleplay">
-            <div><span className="ring small"><Icon name="combat" size={20} /></span><h4>During combat encounters</h4><p>{cls.combat}</p></div>
-            <div><span className="ring small"><Icon name="exploring" size={20} /></span><h4>While exploring</h4><p>{cls.exploring}</p></div>
-            <div><span className="ring small"><Icon name="social" size={20} /></span><h4>During social encounters</h4><p>{cls.social}</p></div>
-          </div>
-        )}
         {cls && ((cls.keyAttribute.length > 1 && cls.id !== 'rogue' && cls.id !== 'psychic') || choice) && (
           <div className="choices">
             {cls.keyAttribute.length > 1 && cls.id !== 'rogue' && cls.id !== 'psychic' && (
@@ -664,6 +699,13 @@ function ClassStep({ c, set }: StepProps) {
                 </div>
               </div>
             )}
+          </div>
+        )}
+        {cls && (
+          <div className="roleplay">
+            <div><span className="ring small"><Icon name="combat" size={20} /></span><h4>During combat encounters</h4><p>{cls.combat}</p></div>
+            <div><span className="ring small"><Icon name="exploring" size={20} /></span><h4>While exploring</h4><p>{cls.exploring}</p></div>
+            <div><span className="ring small"><Icon name="social" size={20} /></span><h4>During social encounters</h4><p>{cls.social}</p></div>
           </div>
         )}
       </Detail>
@@ -694,6 +736,8 @@ const NO_SUBCLASS: Record<string, string> = {
   exemplar: 'Exemplars have no subclass. Your power sits in three ikons instead: pick them here. Your epithets come at 3rd, 7th and 15th level, on the Feats step.',
   commander: 'Commanders have no subclass. Pick the five tactics in your folio here. You prepare some of them each day.',
   guardian: 'Guardians have no subclass to pick. You shape yours with your feats instead. Go on to the next step.',
+  fighter: 'Fighters have no subclass to pick. They choose their fighting style through their feats instead. Go on to the next step.',
+  monk: 'Monks have no subclass to pick. You shape your martial art with your feats instead: stances, ki spells and special strikes. Go on to the next step.',
   kineticist: 'Kineticists have no subclass. Pick your kinetic gate and your element here. They decide which impulses you can take.',
 };
 
@@ -718,7 +762,7 @@ function SubclassStep({ c, set }: StepProps) {
       <p className="empty">{cls.id === 'solarian'
         ? 'Solarians have no subclass to pick: every solarian gets all three solar manifestations (solar flare, solar nimbus and solar weapon). They show on your character sheet.'
         : NO_SUBCLASS[cls.id] ? NO_SUBCLASS[cls.id]
-        : cls.id === LEVEL_0_CLASS ? `Nothing to choose here at level 0.${apprentice ? ` Your ${apprentice.name.toLowerCase()} choices come at level 1.` : ''}` : `The ${cls.name} has no subclass to pick in the Player Core. Fighters choose their fighting style through their feats instead. Go on to the next step.`}</p>
+        : cls.id === LEVEL_0_CLASS ? `Nothing to choose here at level 0.${apprentice ? ` Your ${apprentice.name.toLowerCase()} choices come at level 1.` : ''}` : `The ${cls.name} has no subclass to pick. Go on to the next step.`}</p>
       {classControls}
     </section>
   );
@@ -727,10 +771,13 @@ function SubclassStep({ c, set }: StepProps) {
   const all = groups.flatMap((g) => g.options);
   const detail = all.find((o) => o.id === focus) ?? shown;
   const keys = allowedKeyAttributes(c);
+  // Clerics and champions start with their deity. When the subclass itself asks for one (the avenger racket), or for
+  // another choice (a tome implement), that goes under the icons, so they stay where they are when you tap one.
+  const deityFirst = cls.id === 'cleric' || cls.id === 'champion' || Boolean(apprentice);
+  const deity = needsDeity(c) && <div className="subclass-group"><DeityPicker c={c} set={set} /></div>;
   return (
     <section>
-      {needsDeity(c) && <div className="subclass-group"><DeityPicker c={c} set={set} /></div>}
-      {classControls}
+      {deityFirst && deity}
       {apprentice && <p className="small">As an apprentice you only get the skills{groups.some((g) => g.options.some((o) => o.tradition)) ? ' and the spell list' : ''} from this for now. The rest starts at level 1.</p>}
       {groups.map((g) => (
         <div key={g.id} className="subclass-group">
@@ -755,6 +802,8 @@ function SubclassStep({ c, set }: StepProps) {
           }} />
         </div>
       ))}
+      {!deityFirst && deity}
+      {classControls}
       <Detail title={detail?.name} features={detail && [
         { icon: 'subclass', label: 'What you get', value: detail.summary },
         ...(detail.tradition ? [{ icon: 'wizard', label: 'Spell list', value: detail.tradition }] : []),
@@ -767,17 +816,6 @@ function SubclassStep({ c, set }: StepProps) {
         {detail && !apprentice && SUBCLASS_PICKS[detail.id]?.some((d) => (d.level ?? 1) > c.level) && (
           <p className="small">More to choose at higher levels: {SUBCLASS_PICKS[detail.id].filter((d) => (d.level ?? 1) > c.level).map((d) => d.label).join(', ')}.</p>
         )}
-        {detail && <RulesText text={annotateUpgrades(apprentice?.id ?? c.classId, detail.text, c.level)} />}
-        {!apprentice && detail?.feats?.map((name) => {
-          const f = getFeatByName(name, cls.id, c.sources);
-          return f && (
-            <div key={name} className="granted-feat">
-              <h3>Free feat: {f.name} <span className="row-sub">Level {f.level}{f.actions ? ` · ${f.actions}` : ''}</span></h3>
-              <FeatDetail f={f} pre={{ status: 'met', unmet: [], unknown: [] }} />
-            </div>
-          );
-        })}
-        {detail && <p className="small"><a href={aonUrl(detail.url)} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>}
         {picked.length > 0 && (cls.id === 'rogue' || picked.some((o) => o.skillChoice)) && (
           <div className="choices">
             {cls.id === 'rogue' && <div className="boost-row">
@@ -794,6 +832,17 @@ function SubclassStep({ c, set }: StepProps) {
             ))}
           </div>
         )}
+        {detail && <RulesText text={annotateUpgrades(apprentice?.id ?? c.classId, detail.text, c.level)} />}
+        {!apprentice && detail?.feats?.map((name) => {
+          const f = getFeatByName(name, cls.id, c.sources);
+          return f && (
+            <div key={name} className="granted-feat">
+              <h3>Free feat: {f.name} <span className="row-sub">Level {f.level}{f.actions ? ` · ${f.actions}` : ''}</span></h3>
+              <FeatDetail f={f} pre={{ status: 'met', unmet: [], unknown: [] }} />
+            </div>
+          );
+        })}
+        {detail && <p className="small"><a href={aonUrl(detail.url)} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>}
       </Detail>
     </section>
   );
@@ -857,7 +906,7 @@ function SkillStep({ c, set }: StepProps) {
           return (
             <button key={s} className={`${on ? 'on' : ''}`} disabled={isGranted || (!on && picks.length >= n)}
               onClick={() => set({ extraSkills: on ? picks.filter((x) => x !== s) : [...picks, s] })}>
-              {s}{isGranted ? <small> (already trained)</small> : fromFeats.has(s) && <small> (from {fromFeats.get(s)})</small>}
+              {s}{isGranted ? <small> already trained</small> : fromFeats.has(s) && <small> from {fromFeats.get(s)}</small>}
             </button>
           );
         })}
@@ -942,7 +991,7 @@ function LevelBoosts({ c, set, level }: StepProps & { level: number }) {
   return (
     <div className="boost-row level-boosts">
       <span>4 attribute boosts</span>
-      <div className="picker">
+      <div className="picker six">
         {ATTRIBUTES.map((a) => {
           const on = picks.includes(a);
           return (
@@ -970,7 +1019,7 @@ function SkillIncrease({ c, set, level }: StepProps & { level: number }) {
         {skillsFor(isSf(c.sources)).map((s) => {
           const next = ranks[s] + 1;
           const ok = next <= maxSkillRank(level);
-          return <option key={s} value={s} disabled={!ok}>{s}: {RANK_NAMES[ranks[s]]} → {ok ? RANK_NAMES[next] : `${RANK_NAMES[Math.min(next, 4)]} (needs level ${next === 3 ? 7 : 15})`}</option>;
+          return <option key={s} value={s} disabled={!ok}>{s}: {next > 4 ? 'already Legendary' : <>{RANK_NAMES[ranks[s]]} → {ok ? RANK_NAMES[next] : `${RANK_NAMES[next]} (needs level ${next === 3 ? 7 : 15})`}</>}</option>;
         })}
       </select>
     </div>
@@ -2344,10 +2393,11 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
   const setUsed = (patch: Partial<SpellUse>) => set({ used: { ...used, ...patch } });
   const ranks = castingRanks(c);
   const granted = grantedSpells(c);
+  // A cantrip can come from two places (prepared, and from a feat): it is one line on the sheet.
   const cantrips = [
     ...spellSlots(c).filter((x) => x.rank === 0 && x.kind !== 'choice').map((x) => getSpell(c.spells[x.key])).filter((x): x is SpellDef => Boolean(x)).map((spell) => ({ spell, why: '' })),
     ...granted.filter((g) => g.spell?.type === 'Cantrip').map((g) => ({ spell: g.spell!, why: g.why })),
-  ];
+  ].filter((x, i, list) => list.findIndex((y) => y.spell.id === x.spell.id) === i);
   // Focus spells from the class and from archetypes share one pool, but each uses its own spell DC.
   const archetypeGiven = archetypeFocusSpells(c);
   const statsOf = (id?: string) => s.casting.find((x) => x.id === id) ?? s.spell ?? s.casting[0];
