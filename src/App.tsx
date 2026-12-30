@@ -37,7 +37,8 @@ import { versionLine } from './engine/itemnotes';
 import { LibraryText } from './PlayerTools';
 import { CLASS_KITS, findItem, PACK_CONTENTS, WEAPON_TRAINING, bulkText, coins, itemByName, linesPrice, startingWealth } from './rules/equipment';
 import type { KitLine } from './rules/equipment';
-import { bodyArmor, etch, etchedOn, etchesOnto, runeProblem } from './engine/runes';
+import { affixesOnto, looseQty, upgradeSlots } from './engine/upgrades';
+import { bodyArmor, etchesOnto, runeProblem } from './engine/runes';
 import { addLines, carryShield, wield, bulkLimits, equipmentProblems, foundQty, owned, paidFor, purse, setQty, spent, totalBulk } from './engine/equipment';
 import type { ItemDef } from './rules/types';
 import { getCharacter, normalize, saveCharacter } from './roster';
@@ -48,6 +49,7 @@ import { BackButton, ConfirmDialog, ReadOnly, useReadOnly } from './Common';
 import { useRemembered } from './remember';
 import { spellBonuses, type Bonused } from './engine/bonuses';
 import { InventoryTab } from './Inventory';
+import { PutOn, UpgradeLine, UpgradeSheet } from './Upgrades';
 import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
 import { featTraining, trainingNote } from './engine/training';
 import { clearOwner, PickControls } from './Picks';
@@ -1492,24 +1494,13 @@ export function itemStats(i: ItemDef): string {
   return i.summary;
 }
 
-/** Which weapon, armor or shield a rune is etched onto. Several copies of the same rune each get their own list. */
-function RuneControl({ c, set, rune }: StepProps & { rune: ItemDef }) {
-  const own = bodyArmor(c);
-  const fits = [...(own ? [own] : []), ...owned(c).map((x) => x.item)].filter(etchesOnto(rune)!);
-  return <>{etchedOn(c, rune).map((host, i) => (
-    <label key={i} className="etch">On
-      <select className="text" value={host} aria-label={`What ${rune.name} is on`} onChange={(e) => set(etch(c, rune, i, e.target.value))}>
-        <option value="">{fits.length ? 'nothing yet' : 'nothing it fits on'}</option>
-        {fits.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-      </select>
-    </label>
-  ))}</>;
-}
-
 /** Wear or take off armor, carry or stow a shield, hold a weapon in 1 or 2 hands or stow it. */
 export function GearControls({ c, set, item }: StepProps & { item: ItemDef }) {
   if (useReadOnly()) return null;
-  if (etchesOnto(item)) return <RuneControl c={c} set={set} rune={item} />;
+  if (etchesOnto(item) || affixesOnto(item)) {
+    const on = [...(bodyArmor(c) ? [bodyArmor(c)!] : []), ...owned(c).map((x) => x.item)].filter((h) => upgradeSlots(c, h.id).some((x) => x.item?.id === item.id)).map((h) => h.name);
+    return <>{on.length > 0 && <span className="row-sub">On {on.join(' and ')}</span>}{looseQty(c, item) > 0 && <PutOn c={c} set={set} item={item} />}</>;
+  }
   if (item.kind === 'armor' && bodyArmor(c)) return <p className="small">Can't be worn: your {bodyArmor(c)!.name.toLowerCase()} can't come off.</p>;
   if (item.kind === 'armor') {
     const on = c.armorWorn === item.id;
@@ -1707,6 +1698,7 @@ function EquipmentStep({ c, set }: StepProps) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [opts, setOpts] = useState<number[]>([]);
+  const [upgrading, setUpgrading] = useState<string | null>(null);
   if (!cls) return <p className="empty">Choose a class first. It decides what gear you can use well.</p>;
   const kit = CLASS_KITS[cls.id] as (typeof CLASS_KITS)[string] | undefined; // none at level 0
   const wealth = startingWealth(c.level);
@@ -1811,12 +1803,13 @@ function EquipmentStep({ c, set }: StepProps) {
         })}
       </div>
 
+      {upgrading && <UpgradeSheet c={c} set={set} id={upgrading} onClose={() => setUpgrading(null)} />}
       <h3>Your gear <small className="row-sub">Bulk {bulkText(bulk)} · encumbered over {limits.encumbered}, max {limits.max} · hands in use {handsUsed(c)}/2</small></h3>
       {mine.length === 0 && <p className="small">Nothing yet. Buy the kit or pick items from the shop.</p>}
       <div className="rows">
         {mine.map(({ item, qty }) => (
           <div key={item.id} className="row gear-row shop-gear">
-            <PackName item={item} qty={qty} />
+            <PackName item={item} qty={qty}><UpgradeLine c={c} item={item} onOpen={setUpgrading} /></PackName>
             <GearControls c={c} set={set} item={item} />
             <span className="row-sub">{foundQty(c, item.id) === qty ? 'found' : coins(paidFor(c, item))}</span>
             <button className="x" aria-label={`Sell back ${item.name}`} title="Remove" onClick={() => set(setQty(c, item, 0))}>×</button>
