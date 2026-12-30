@@ -5,6 +5,7 @@ import type { ItemDef } from '../rules/types';
 import { attributesAt, featsAt, handOptions, handsUsed, wieldedWeapons } from './character';
 import type { Choices } from './character';
 import { gearItem } from './runes';
+import { attune, attuneLimit, attuned, canAttune, replacedBy } from './attune';
 
 export function owned(c: Choices): { item: ItemDef; qty: number }[] {
   return Object.entries(c.inventory ?? {}).filter(([, n]) => n > 0)
@@ -93,6 +94,7 @@ export function setQty(c: Choices, item: ItemDef, qty: number): Partial<Choices>
     patch.found = Object.keys(found).length ? found : undefined;
   }
   if (qty <= 0) {
+    if (c.invested) patch.invested = c.invested.filter((id) => id !== item.id);
     if (c.armorWorn === item.id) patch.armorWorn = null;
     if (c.shieldId === item.id) patch.shieldId = null;
     delete wielded[item.id];
@@ -103,6 +105,8 @@ export function setQty(c: Choices, item: ItemDef, qty: number): Partial<Choices>
   if (had > 0) return patch;
   // Newly bought: wear armor if none is worn, and hold a shield or weapon if a hand is free.
   const after: Choices = { ...c, ...patch } as Choices;
+  // A new magic item goes in a free slot, unless something is already worn there.
+  if (c.invested && item.kind !== 'armor' && canAttune(item) && attuned(c).length < attuneLimit(c) && !replacedBy(c, item)) Object.assign(patch, { invested: attune(c, item)?.invested });
   if (item.kind === 'armor' && !(c.armorWorn && c.inventory[c.armorWorn])) patch.armorWorn = item.id;
   if (item.kind === 'shield' && !(c.shieldId && c.inventory[c.shieldId]) && handsUsed(after) < 2) patch.shieldId = item.id;
   if (item.kind === 'weapon') {

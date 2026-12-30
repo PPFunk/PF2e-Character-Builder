@@ -26,6 +26,8 @@ import type { Heritage } from './rules/types';
 import { hasIcon, Icon } from './icons';
 import { BioTab, NotesTab } from './Notes';
 import { SimpleTab } from './Simple';
+import { CLASS_TABS, ClassTab } from './ClassTab';
+import { canRefocus, classNeedsRest, fullRest, refocus } from './engine/classtab';
 import { traitText as pfTraitText } from './rules/pf2e-traits';
 import { traitText as sfTraitText } from './rules/sf2e-traits';
 import { senseText } from './rules/pf2e-senses';
@@ -40,11 +42,12 @@ import { addLines, carryShield, wield, bulkLimits, equipmentProblems, foundQty, 
 import type { ItemDef } from './rules/types';
 import { getCharacter, normalize, saveCharacter } from './roster';
 import { currentHp, gainTemp, heal, takeDamage } from './engine/hp';
+import { ammoOf, areaSave, weaponFacts, type WeaponFact } from './engine/weaponstats';
 import { activeSystem, aonUrl, bookOn, isSf, setActiveSystem, systemOf } from './rules/sources';
 import { BackButton, ConfirmDialog, ReadOnly, useReadOnly } from './Common';
 import { useRemembered } from './remember';
 import { spellBonuses, type Bonused } from './engine/bonuses';
-import { AddGear } from './AddGear';
+import { InventoryTab } from './Inventory';
 import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
 import { featTraining, trainingNote } from './engine/training';
 import { clearOwner, PickControls } from './Picks';
@@ -124,7 +127,7 @@ function resetPatch(step: number, c: Choices): Partial<Choices> | null {
     case 'Heritage': return { heritageId: null };
     case 'Background': return { backgroundId: null, backgroundSkill: null, backgroundLore: null, backgroundBoost: null, backgroundFree: null, ...(c.deityId && !needsDeity(c) ? { deityId: null, sanctification: null } : {}) };
     case 'Class': if (levelZero && !c.apprentice) return { simpleWeapon: null };
-      return { ...(levelZero ? { simpleWeapon: null, apprenticeWeapon: null, apprenticeSolar: null } : {}), classId: null, keyAttribute: null, classSkillChoice: null, subclass: {}, subclassSkill: null, feats: {}, skillIncreases: {}, spells: {} };
+      return { ...(levelZero ? { simpleWeapon: null, apprenticeWeapon: null, apprenticeSolar: null } : {}), classId: null, keyAttribute: null, classSkillChoice: null, subclass: {}, subclassSkill: null, feats: {}, skillIncreases: {}, spells: {}, classPlay: undefined };
     case 'Subclass': if (levelZero && !c.apprentice) return null;
       return { subclass: {}, subclassSkill: null, spells: {}, ...withoutClassChoices(c), ...(c.classId === 'rogue' || c.classId === 'psychic' ? { keyAttribute: null } : {}), ...(c.deityId && needsDeity(c) ? { deityId: null, sanctification: null } : {}) };
     case 'Boosts': return { freeBoosts: [null, null, null, null] };
@@ -331,7 +334,7 @@ export function CharacterEditor({ id, address, onBack, backLabel, startOnSheet }
   );
 }
 
-type StepProps = { c: Choices; set: (p: Partial<Choices>) => void };
+export type StepProps = { c: Choices; set: (p: Partial<Choices>) => void };
 
 function AttributeBar({ c }: { c: Choices }) {
   const lvl = attributesAt(c, c.level);
@@ -527,7 +530,7 @@ function BackgroundStep({ c, set }: StepProps) {
 /** What picking a class sets, and what it clears from the class before it. */
 function classPatch(id: string): Partial<Choices> {
   const k = classes.find((x) => x.id === id)!;
-  return { classId: id, keyAttribute: k.keyAttribute.length === 1 ? k.keyAttribute[0] : null, classSkillChoice: null, subclass: {}, subclassSkill: null, feats: {}, skillIncreases: {}, spells: {} };
+  return { classId: id, keyAttribute: k.keyAttribute.length === 1 ? k.keyAttribute[0] : null, classSkillChoice: null, subclass: {}, subclassSkill: null, feats: {}, skillIncreases: {}, spells: {}, classPlay: undefined };
 }
 
 /** Level 0 characters (optional rule) have no class: they choose a simple weapon and, as apprentices, the class they are training for. */
@@ -1105,19 +1108,27 @@ function VersionList({ item }: { item: ItemDef }) {
   );
 }
 
+/** A weapon's range, reload, magazine and hands in one line. Tap one to read what it means. */
+export function WeaponStats({ facts }: { facts: WeaponFact[] }) {
+  return <span className="weapon-stats">{facts.map((f) => (
+    <Popover key={f.key} label={f.label} buttonClass={`weapon-stat ${f.key}`} title={f.title}>{f.lines.map((l) => <span key={l} className="trait-pop-line">{l}</span>)}</Popover>
+  ))}</span>;
+}
+
 /** Under an item's name in a list of gear: its level and the bonuses it gives. */
 function GearNote({ item }: { item: ItemDef }) {
   const parts = [versionsOf(item).length > 1 || item.level ? `Level ${item.level}` : '', versionLine(item)].filter(Boolean);
   const problem = runeProblem(item);
   return <>
     {parts.length > 0 && <small className="row-sub gear-note">{parts.join(' · ')}</small>}
+    {item.kind === 'weapon' && <WeaponStats facts={weaponFacts(item)} />}
     {item.runes && <small className="row-sub gear-note gear-runes">With {item.runes.join(', ')}</small>}
     {problem && <small className="row-sub gear-note bad">{problem}</small>}
   </>;
 }
 
 /** An item's name. Tap it for a pop-up with its price, stats and description. */
-function ItemName({ item, label }: { item: ItemDef | undefined; label?: ReactNode }) {
+export function ItemName({ item, label }: { item: ItemDef | undefined; label?: ReactNode }) {
   if (!item) return <>{label}</>;
   const facts = [`${itemPrice(item)}${item.kind === 'ammo' ? ' for 10' : ''}`, `${bulkText(item.bulk)} Bulk`, item.level ? `level ${item.level}` : ''].filter(Boolean).join(' · ');
   return (
@@ -1180,7 +1191,7 @@ function HeritageFeats({ c, h }: { c: Choices; h: Heritage }) {
 }
 
 /** A pack or kit's contents, shown under its row when the ▸ next to its name is tapped. */
-function PackName({ item, qty, children }: { item: ItemDef; qty: number; children?: ReactNode }) {
+export function PackName({ item, qty, children }: { item: ItemDef; qty: number; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const parts = PACK_CONTENTS[item.name];
   return (
@@ -1474,7 +1485,7 @@ export const SHOP_TABS = [...new Set(['Weapons', 'Ammunition', 'Armor', 'Shields
 export const shopStock = (c: Choices) => equipmentOf(systemOf(c.sources)).filter((e) => e.item && [e.source, ...(e.also ?? [])].some((b) => bookOn(c.sources, b)));
 
 export function itemStats(i: ItemDef): string {
-  if (i.kind === 'weapon') return [i.damage, i.category, i.ranged ? `range ${i.range} ft.` : 'melee', i.hands && `${i.hands} hand${i.hands === '1' ? '' : 's'}`].filter(Boolean).join(' · ');
+  if (i.kind === 'weapon') return [i.damage, i.category, ...weaponFacts(i).map((f) => f.label.toLowerCase()), ammoOf(i) && `uses ${ammoOf(i)}`].filter(Boolean).join(' · ');
   if (i.kind === 'armor') return [`${i.category}`, `AC +${i.ac}`, i.category !== 'Unarmored' && `Dex cap +${i.dexCap}`, i.strength ? `Str +${i.strength}` : '', i.speedPenalty ? `${i.speedPenalty} ft. speed` : ''].filter(Boolean).join(' · ');
   if (i.kind === 'shield') return [`+${i.ac} AC when raised`, `Hardness ${i.hardness}`, `HP ${i.hp}`].join(' · ');
   if (i.kind === 'ammo') return 'Bundle of 10';
@@ -1496,7 +1507,7 @@ function RuneControl({ c, set, rune }: StepProps & { rune: ItemDef }) {
 }
 
 /** Wear or take off armor, carry or stow a shield, hold a weapon in 1 or 2 hands or stow it. */
-function GearControls({ c, set, item }: StepProps & { item: ItemDef }) {
+export function GearControls({ c, set, item }: StepProps & { item: ItemDef }) {
   if (useReadOnly()) return null;
   if (etchesOnto(item)) return <RuneControl c={c} set={set} rune={item} />;
   if (item.kind === 'armor' && bodyArmor(c)) return <p className="small">Can't be worn: your {bodyArmor(c)!.name.toLowerCase()} can't come off.</p>;
@@ -1552,6 +1563,19 @@ function ACBreakdown({ s, label }: { s: SheetData; label: ReactNode }) {
     <Breakdown label={label} title="How your AC adds up" parts={s.acParts} total={s.ac} totalLabel="Armor Class" plain>
       {s.shield && !s.effects.some((e) => e.def.id === 'shield-raised') && <span className="trait-pop-line">Raise a Shield ({s.shield.name}): +{s.shield.ac} more until your next turn, for {s.ac + (s.shield.ac ?? 0)}. Turn on "Shield raised" under Effects on the Combat tab to count it.</span>}
     </Breakdown>
+  );
+}
+
+/** Under an area weapon's to hit number: the save everyone in the area makes. Some abilities (a soldier's Primary Target) use both. */
+export function AreaSave({ s, traits }: { s: SheetData; traits: string[] }) {
+  const save = areaSave(traits, s.classDC);
+  if (!save || !s.level) return null;
+  return (
+    <span className="area-save">{save.auto && <small>Auto-Fire</small>}
+      <Breakdown label={`Reflex DC ${save.dc}`} title={`${save.auto ? 'Auto-Fire' : 'Area Fire'}: Reflex save`} total={save.dc} totalLabel="Reflex DC" plain
+        parts={[{ label: 'Class DC', value: s.classDC }, ...(save.tracking ? [{ label: 'Weapon tracking', value: save.tracking }] : [])]}>
+        <span className="trait-pop-line">Everyone in the area rolls a basic Reflex save against this. Use the to hit number only when an ability also has you Strike.</span>
+      </Breakdown></span>
   );
 }
 
@@ -1803,7 +1827,8 @@ function EquipmentStep({ c, set }: StepProps) {
   );
 }
 
-const SHEET_TABS = ['Combat', 'Actions', 'Skills', 'Spells', 'Alchemy', 'Feats', 'Inventory', 'Character', 'Bio', 'Notes', 'Simple'] as const;
+// 'Class' is the tab with the class's own name for it (Apparitions, Ikons, Psyche...): see ClassTab.tsx.
+const SHEET_TABS = ['Combat', 'Class', 'Actions', 'Skills', 'Spells', 'Alchemy', 'Feats', 'Inventory', 'Character', 'Bio', 'Notes', 'Simple'] as const;
 type SheetTab = (typeof SHEET_TABS)[number];
 const RANK_LETTER = ['U', 'T', 'E', 'M', 'L'];
 
@@ -1858,7 +1883,7 @@ function Portrait({ c, set }: StepProps) {
 }
 
 /** Portrait, name, level, class and the four big numbers at the top of the sheet. */
-function SheetHead({ c, set }: StepProps) {
+export function SheetHead({ c, set }: StepProps) {
   const s = buildSheet(c);
   const ro = useReadOnly();
   if (!s) return null;
@@ -1890,7 +1915,7 @@ function SheetHead({ c, set }: StepProps) {
  * page; once it's gone a small tab stays at the top. Tap the tab, or drag it down, to slide the
  * whole area back into view; tap or drag it up to put it away again.
  */
-function SheetTop({ children }: { children: ReactNode }) {
+export function SheetTop({ children }: { children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
   const [past, setPast] = useState(false);
@@ -1978,7 +2003,7 @@ function SheetTop({ children }: { children: ReactNode }) {
 }
 
 /** The row of sheet tabs. It slides sideways only; arrows at the edges show (and scroll to) tabs that are off screen. */
-function SheetTabs({ tabs, current, onPick }: { tabs: readonly SheetTab[]; current: SheetTab; onPick: (t: SheetTab) => void }) {
+function SheetTabs({ tabs, current, onPick, className }: { tabs: readonly SheetTab[]; current: SheetTab; onPick: (t: SheetTab) => void; /** What this class calls its own tab. */ className?: string }) {
   const row = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState({ left: false, right: false });
   const measure = () => {
@@ -1999,19 +2024,19 @@ function SheetTabs({ tabs, current, onPick }: { tabs: readonly SheetTab[]; curre
     <div className="tabs-wrap">
       <button className={`tab-more left ${more.left ? 'show' : ''}`} aria-label="More tabs to the left" tabIndex={-1} onClick={() => nudge(-1)}>‹</button>
       <div ref={row} className="sheet-tabs" role="tablist" onScroll={measure}>
-        {tabs.map((t) => <button key={t} role="tab" aria-selected={t === current} className={t === current ? 'on' : ''} onClick={() => onPick(t)}>{t}</button>)}
+        {tabs.map((t) => <button key={t} role="tab" aria-selected={t === current} className={t === current ? 'on' : ''} onClick={() => onPick(t)}>{t === 'Class' ? className : t}</button>)}
       </div>
       <button className={`tab-more right ${more.right ? 'show' : ''}`} aria-label="More tabs to the right" tabIndex={-1} onClick={() => nudge(1)}>›</button>
     </div>
   );
 }
 
-function SheetStep({ c, set, problems, goTo }: StepProps & { problems: string[][]; goTo: (n: number) => void }) {
-  const [tab, setTab] = useState<SheetTab>('Combat');
+export function SheetStep({ c, set, problems, goTo, startTab = 'Combat' }: StepProps & { problems: string[][]; goTo: (n: number) => void; startTab?: SheetTab }) {
+  const [tab, setTab] = useState<SheetTab>(startTab);
   const s = buildSheet(c);
   const ro = useReadOnly();
   const open = problems.flatMap((p, i) => p.map((msg) => ({ msg, i })));
-  const tabs = SHEET_TABS.filter((t) => (t !== 'Spells' || s?.spell || s?.casting.length) && (t !== 'Alchemy' || hasAlchemy(c)));
+  const tabs = SHEET_TABS.filter((t) => (t !== 'Spells' || s?.spell || s?.casting.length) && (t !== 'Alchemy' || hasAlchemy(c)) && (t !== 'Class' || CLASS_TABS[c.classId ?? '']));
   const current = tabs.includes(tab) ? tab : 'Combat';
   return (
     <section className="sheet">
@@ -2023,9 +2048,10 @@ function SheetStep({ c, set, problems, goTo }: StepProps & { problems: string[][
       )}
       {!s ? <p className="empty">Pick an ancestry, background, and class to see your sheet.</p> : (
         <>
-          <SheetTabs tabs={tabs} current={current} onPick={setTab} />
+          <SheetTabs tabs={tabs} current={current} onPick={setTab} className={CLASS_TABS[c.classId ?? '']?.name} />
           <div className="sheet-body">
             {current === 'Combat' && <CombatTab c={c} set={set} s={s} />}
+            {current === 'Class' && <ClassTab c={c} set={set} s={s} />}
             {current === 'Skills' && <SkillsTab s={s} />}
             {current === 'Spells' && <SpellsTab c={c} set={set} s={s} />}
             {current === 'Alchemy' && hasAlchemy(c) && <AlchemyTab c={c} set={set} s={s} />}
@@ -2043,7 +2069,7 @@ function SheetStep({ c, set, problems, goTo }: StepProps & { problems: string[][
   );
 }
 
-type SheetData = NonNullable<ReturnType<typeof buildSheet>>;
+export type SheetData = NonNullable<ReturnType<typeof buildSheet>>;
 
 function Vital({ icon, label, value, sub, fx }: { icon: string; label: string; value: ReactNode; sub?: string; fx?: number }) {
   return (
@@ -2094,10 +2120,31 @@ function LaterAttacks({ name, attack, parts, main, others }: { name: string; att
 }
 
 /** Column names above a list of weapons or spells. */
-function ColHead({ first, last }: { first: string; last?: boolean }) {
+export function ColHead({ first, last }: { first: string; last?: boolean }) {
   return (
     <div className={`row col-head ${last ? 'cast-cols' : ''}`} aria-hidden="true">
       <span className="row-name">{first}</span><span className="c-hit">To hit</span><span className="c-dmg">Damage</span>{last && <span className="c-act" />}
+    </div>
+  );
+}
+
+/** Attacks with their to hit and damage rolls. */
+export function StrikeRows({ s, strikes }: { s: SheetData; strikes: SheetData['strikes'] }) {
+  return (
+    <div className="rows">
+      <ColHead first="Weapon" />
+      {strikes.map((x) => (
+        <div key={x.name} className="row strike">
+          <span className="row-name"><span><ItemName item={findItem(x.name.replace(/ \(2 hands\)$/, ''))} label={x.name} /></span>{!x.trained && <span className="flag bad">untrained</span>}
+            <WeaponStats facts={x.facts} />
+            {x.traits.length > 0 && <span className="traits">{x.traits.map((t) => <TraitTag key={t} name={t} />)}</span>}
+            <HitNotes x={x} />
+            <DamageNotes name={x.name} b={x} parts={x.damageParts} /></span>
+          <span className="c-hit"><RollCheck className={`pill ${fxClass(x.fx?.hit)}`} label={`${x.name}: to hit`} bonus={x.attack} parts={toLines(x.attackParts)} />
+            <LaterAttacks name={x.name} attack={x.attack} parts={x.attackParts} main={x.penalty} others={x.otherPenalties} /><AreaSave s={s} traits={x.traits} /></span>
+          <span className="c-dmg"><RollDamage className={fxClass(x.fx?.dmg)} label={`${x.name}: damage`} text={x.damage} parts={x.damageParts} /></span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -2107,20 +2154,7 @@ function CombatTab({ c, set, s }: StepProps & { s: SheetData }) {
     <>
       <EffectsPanel c={c} set={set} />
       <h3>Strikes</h3>
-      <div className="rows">
-        <ColHead first="Weapon" />
-        {s.strikes.map((x) => (
-          <div key={x.name} className="row strike">
-            <span className="row-name"><span><ItemName item={findItem(x.name)} label={x.name} /></span>{!x.trained && <span className="flag bad">untrained</span>}
-              <span className="traits">{x.traits.map((t) => <TraitTag key={t} name={t} />)}{x.range && <span className="row-sub"> range {x.range}</span>}</span>
-              <HitNotes x={x} />
-              <DamageNotes name={x.name} b={x} parts={x.damageParts} /></span>
-            <span className="c-hit"><RollCheck className={`pill ${fxClass(x.fx?.hit)}`} label={`${x.name}: to hit`} bonus={x.attack} parts={toLines(x.attackParts)} />
-              <LaterAttacks name={x.name} attack={x.attack} parts={x.attackParts} main={x.penalty} others={x.otherPenalties} /></span>
-            <span className="c-dmg"><RollDamage className={fxClass(x.fx?.dmg)} label={`${x.name}: damage`} text={x.damage} parts={x.damageParts} /></span>
-          </div>
-        ))}
-      </div>
+      <StrikeRows s={s} strikes={s.strikes} />
       <PinnedActions c={c} set={set} s={s} />
       <h3>Saving throws</h3>
       <div className="stats">{s.saves.map((x) => <Stat key={x.name} label={x.name} value={<RollCheck label={`${x.name} save`} bonus={x.total} className={`roll-stat ${fxClass(x.fx)}`} parts={toLines(x.parts)} />} note={RANK_NAMES[x.rank]} />)}</div>
@@ -2193,7 +2227,7 @@ function HeroPoints({ c, set }: StepProps) {
   );
 }
 
-function Pips({ total, used, onTap }: { total: number; used: number; onTap?: (i: number) => void }) {
+export function Pips({ total, used, onTap }: { total: number; used: number; onTap?: (i: number) => void }) {
   const ro = useReadOnly();
   if (ro) onTap = undefined;
   return (
@@ -2206,7 +2240,7 @@ function Pips({ total, used, onTap }: { total: number; used: number; onTap?: (i:
   );
 }
 
-function CastRow({ c, fromSlot = false, id, spell, sub, action, open, onToggle, dc, rank, attack, attackParts }: { c: Choices; fromSlot?: boolean; id: string; spell: SpellDef; sub?: string; action?: ReactNode; open: string | null; onToggle: (id: string | null) => void; dc: number; rank: number; attack: number; attackParts?: { label: string; value: number }[] }) {
+export function CastRow({ c, fromSlot = false, id, spell, sub, action, open, onToggle, dc, rank, attack, attackParts }: { c: Choices; fromSlot?: boolean; id: string; spell: SpellDef; sub?: string; action?: ReactNode; open: string | null; onToggle: (id: string | null) => void; dc: number; rank: number; attack: number; attackParts?: { label: string; value: number }[] }) {
   const base = spellRoll(spell, rank, attack, dc);
   const bonus = spellBonuses(bonusContext(c), spell, rank, fromSlot, base.damage);
   const roll = { ...base, damage: bonus.damage };
@@ -2278,10 +2312,10 @@ function CastingPanel({ c, set, s }: StepProps & { s: SheetData }) {
         <h3>Spells <small className="row-sub">{!caster ? (s.casting[0]?.apprentice ? 'From your apprenticeship' : 'From your feats') : caster.focusOnly ? 'Focus spells only' : caster.spontaneous ? 'Spontaneous: any spell you know can use a slot of its rank' : 'Prepared: each slot holds the spell you prepared'}</small></h3>
         <span className="rest-buttons">
           {focusMax > 0 && (
-            <button className="reset" disabled={Math.min(used.focus, focusMax) === 0} onClick={() => setUsed({ focus: Math.min(used.focus, focusMax) - 1 })}
-              title="Refocus: spend 10 minutes to get back 1 Focus Point">⧗ 10-minute Refocus</button>
+            <button className="reset" disabled={!canRefocus(c, focusMax)} onClick={() => set(refocus(c, focusMax))}
+              title={`Refocus: spend 10 minutes to get back ${c.classId === 'psychic' ? '2 Focus Points' : '1 Focus Point'}`}>⧗ 10-minute Refocus</button>
           )}
-          <button className="reset" disabled={!anyUsed} onClick={() => set({ used: freshUse() })} title="Full rest and daily preparations: refill all spell slots and Focus Points">☾ Full rest</button>
+          <button className="reset" disabled={!anyUsed && !classNeedsRest(c)} onClick={() => set(fullRest(c))} title="Full rest and daily preparations: refill all spell slots and Focus Points">☾ Full rest</button>
         </span>
       </div>
       {nothingPicked && <p className="small">No spells picked yet. Pick them on the Spells step.</p>}
@@ -2442,7 +2476,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
 
 
 /** One action on the Actions or Combat tab: what to show, and the key it is pinned by. */
-interface ActionEntry { key: string; a: ActionDef; sub?: ReactNode; right?: ReactNode; dim?: boolean }
+export interface ActionEntry { key: string; a: ActionDef; sub?: ReactNode; right?: ReactNode; dim?: boolean }
 interface ActionSection { id: string; title: string; note?: string; rows: ActionEntry[] }
 
 /** Basic, specialty, class, ancestry, feat, skill, exploration and downtime actions, grouped for the Actions tab. */
@@ -2532,7 +2566,7 @@ export function ActionRules({ a }: { a: ActionDef }) {
 }
 
 /** One action: name, cost and a short note; tap for the rules. The star adds it to (or takes it off) the Combat tab. */
-function ActionRow({ e, open, onToggle, pinned, onPin }: { e: ActionEntry; open: boolean; onToggle: () => void; pinned: boolean; onPin?: () => void }) {
+export function ActionRow({ e, open, onToggle, pinned, onPin }: { e: ActionEntry; open: boolean; onToggle: () => void; pinned: boolean; onPin?: () => void }) {
   const { a, sub, right, dim } = e;
   return (
     <div className={`feat action-row ${open ? 'open' : ''} ${dim ? 'dim' : ''}`}>
@@ -2552,7 +2586,7 @@ function ActionRow({ e, open, onToggle, pinned, onPin }: { e: ActionEntry; open:
 }
 
 /** Adds or removes an action from the Combat tab. */
-function togglePin(c: Choices, set: StepProps['set'], key: string) {
+export function togglePin(c: Choices, set: StepProps['set'], key: string) {
   const pins = c.pinnedActions ?? [];
   set({ pinnedActions: pins.includes(key) ? pins.filter((k) => k !== key) : [...pins, key] });
 }
@@ -2601,48 +2635,6 @@ function PinnedActions({ c, set, s }: StepProps & { s: SheetData }) {
   );
 }
 
-function InventoryTab({ c, set, s }: StepProps & { s: SheetData }) {
-  const list = owned(c);
-  const limits = bulkLimits(c);
-  const bulk = totalBulk(c);
-  const ro = useReadOnly();
-  const [adding, setAdding] = useState(false);
-  return (
-    <>
-      <div className="stats">
-        <Stat label="Coins" value={<span className="word">{coins(purse(c))}</span>} />
-        <Stat label="Bulk" value={bulkText(bulk)} note={bulk > limits.max ? 'over your maximum' : bulk > limits.encumbered ? 'encumbered' : `encumbered over ${limits.encumbered}`} />
-        <Stat label="Armor" value={<span className="word">{s.armorWorn ? <ItemName item={s.armorWorn} /> : 'None'}</span>} />
-      </div>
-      {!ro && <button className="use add-gear-btn" onClick={() => setAdding(true)}>+ Add {isSf(c.sources) ? 'credits' : 'gold'} and items</button>}
-      {adding && <AddGear c={c} set={set} onClose={() => setAdding(false)} />}
-      <h3>Your gear <small className="row-sub">hands in use {handsUsed(c)}/2</small></h3>
-      {list.length === 0 && <p className="small">Nothing here yet.{!ro && ' Add items with the button above, or buy your starting gear on the Equipment step.'}</p>}
-      <div className="rows">
-        {list.some(({ item }) => item.kind === 'weapon' || item.traits.includes('Bomb')) && <div className="row col-head gear-head" aria-hidden="true"><span className="row-name">Item</span><span className="c-hit">To hit</span><span className="c-dmg">Damage</span></div>}
-        {list.map(({ item, qty }) => {
-          const ws = s.gearStrikes[item.id];
-          const bomb = item.traits.includes('Bomb') ? itemDamageFor(c, item) : undefined;
-          return (
-          <div key={item.id} className={`row gear-row ${ws || bomb ? '' : 'no-roll'}`}>
-            <PackName item={item} qty={qty}>{(ws || bomb) && <DamageNotes name={item.name} b={(ws ?? bomb)!} parts={ws ? ws.damageParts : itemDamageParts(c, item)} />}</PackName>
-            <span className="c-hit">{ws ? <RollCheck className={fxClass(ws.fx?.hit)} label={`${item.name}: to hit`} bonus={ws.attack} parts={toLines(ws.attackParts)} /> : bomb ? <RollCheck label={`${item.name}: to hit`} bonus={bombAttack(c, item)} parts={toLines(bombAttackParts(c, item))} /> : ''}</span>
-            <span className="c-dmg">{ws ? <RollDamage className={fxClass(ws.fx?.dmg)} label={`${item.name}: damage`} text={ws.damage} parts={ws.damageParts} /> : bomb ? <RollDamage label={`${item.name}: damage`} text={bomb.damage} parts={itemDamageParts(c, item)} /> : ''}</span>
-            <span className="g-ctrl"><GearControls c={c} set={set} item={item} /></span>
-            <span className="row-sub g-bulk">{bulkText(item.bulk * qty)} Bulk</span>
-          </div>
-          );
-        })}
-      </div>
-      <h3>What you can use</h3>
-      <div className="rows">
-        <div className="row col"><span className="row-name">Weapons</span><span className="row-text">{s.weapons}</span></div>
-        <div className="row col"><span className="row-name">Armor</span><span className="row-text">{s.armor}</span></div>
-      </div>
-    </>
-  );
-}
-
 function CharacterTab({ c, s }: { c: Choices; s: SheetData }) {
   const picked = subclassGroups(c.classId).map((g) => [g.label, g.options.find((x) => x.id === c.subclass?.[g.id])?.name ?? 'Not picked yet'] as [string, string]);
   const deity = getDeity(c);
@@ -2670,7 +2662,7 @@ function CharacterTab({ c, s }: { c: Choices; s: SheetData }) {
   );
 }
 
-function Stat({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
+export function Stat({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
   return <div className="stat"><small>{label}</small><strong>{value}</strong>{note && <em>{note}</em>}</div>;
 }
 
