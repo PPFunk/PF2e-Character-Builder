@@ -1686,8 +1686,8 @@ button.simple-row:hover, .simple-spell-text:hover { background: rgba(var(--gold-
 .modal-head > .x:hover { border-color: var(--gold); }
 @media (pointer: coarse) {
   /* Small text buttons take taps a little outside their edges, without moving anything on the page. */
-  :is(.roll, .link, .item-name, .ac-btn, .pip, .section-toggle, .pack-toggle, .books-btn, .trait-pop .x, .roll-head .x, .update-notice .x) { position: relative; }
-  :is(.roll, .link, .item-name, .ac-btn, .section-toggle, .pack-toggle, .books-btn)::after { content: ""; position: absolute; inset: -.45rem -.3rem; }
+  :is(.roll, .link, .item-name, .weapon-stat, .ac-btn, .pip, .section-toggle, .pack-toggle, .books-btn, .trait-pop .x, .roll-head .x, .update-notice .x) { position: relative; }
+  :is(.roll, .link, .item-name, .weapon-stat, .ac-btn, .section-toggle, .pack-toggle, .books-btn)::after { content: ""; position: absolute; inset: -.45rem -.3rem; }
   :is(.trait-pop .x, .roll-head .x, .update-notice .x)::after { content: ""; position: absolute; inset: -.7rem; }
   .traits .trait { position: relative; }
   .traits .trait::after { content: ""; position: absolute; inset: -.15rem -.1rem; }
@@ -1709,3 +1709,9 @@ button.simple-row:hover, .simple-spell-text:hover { background: rgba(var(--gold-
   .sheet-head .lvl .badge { padding-left: .4rem; padding-right: .4rem; letter-spacing: .04em; }
 }
 @media (max-width: 350px) { .sheet-bar .hp-label { display: none; } }
+
+/* Range, reload, magazine and hands under a weapon's name */
+.weapon-stats { display: flex; flex-wrap: wrap; gap: .15rem .9rem; margin: .15rem 0; }
+.weapon-stat { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: .8rem; text-align: left; cursor: pointer; text-decoration: underline dotted var(--gold-dim); text-underline-offset: 3px; }
+.weapon-stat.reload { color: var(--gold-bright); }
+.weapon-stat:hover, .trait-wrap.open .weapon-stat { color: var(--gold-bright); text-decoration-color: var(--gold); }

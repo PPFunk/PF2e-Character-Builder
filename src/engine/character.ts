@@ -14,6 +14,7 @@ import { subclassGroups } from '../rules/subclasses';
 import { bookOn, isSf } from '../rules/sources';
 import { ARMOR_TRAINING, WEAPON_TRAINING } from '../rules/equipment';
 import { armorWorn, gearItem, handwraps } from './runes';
+import { reloadHint, weaponFacts, type WeaponFact } from './weaponstats';
 import { giftSenses, giftStrikes, landSpeed, noFist, otherSpeeds, pickedBody } from './gifts';
 import type { ItemDef } from '../rules/types';
 import type { SubclassOption } from '../rules/subclasses';
@@ -905,6 +906,8 @@ type ArmedWith = { name?: string; /** The ordinary weapon a magic one is made fr
 
 /** Weapons in hand. Older saves without this list wield weapons in order until both hands are full. */
 export type Strike = { name: string; attack: number; damage: string; traits: string[]; range?: string; map: string; trained: boolean;
+  /** Range, reload, magazine and hands, each with an explanation, and when to reload as one sentence. */
+  facts: WeaponFact[]; reloadHint?: string;
   /** Where the second and third attack numbers in `map` come from, and better ones that only count sometimes. */
   penalty: AttackPenalty; otherPenalties: AttackPenalty[];
   /** Abilities that change a single attack roll, with the whole bonus worked out. */
@@ -983,6 +986,8 @@ function elementalBlasts(c: Choices, a: Record<Attribute, number>, attack: numbe
       return { name: `${name} (${ranged ? 'ranged' : 'melee'})`, attack, damage, traits: ['Attack', 'Impulse', 'Kineticist', 'Primal'], applied: [],
         extras: a.con > 0 ? [{ label: `2 actions ${fmt(a.con)}`, when: 'as a 2-action blast (status bonus)', damage: addFlat(damage, a.con) }] : [],
         attackParts: parts, damageParts: [{ label: `${name} damage`, value: `${die} ${types}` }, ...(!ranged && a.str ? [{ label: 'Strength (melee)', value: fmt(a.str) }] : [])],
+        facts: [ranged ? { key: 'range', label: `Range ${blast.range} ft.`, title: `Range ${blast.range} feet`, lines: [`Reaches targets up to ${blast.range} feet away.`] }
+          : { key: 'range', label: 'Melee', title: 'Melee', lines: ['Hits targets within your reach.'] }],
         range: ranged ? `${blast.range} ft.` : undefined, map: `${fmt(attack - 5)} / ${fmt(attack - 10)}`, penalty: { second: -5, third: -10 }, otherPenalties: [], hitExtras: [], trained: true, fx: { hit: 0, dmg: 0 } };
     });
   });
@@ -1092,7 +1097,7 @@ export function buildSheet(c: Choices): Sheet | null {
   const info = effectInfo(c);
   const apprentice = apprenticeKind(c);
   const solar = apprentice !== 'solarian' ? [] : solarStrikes(c).filter((w) => (c.apprenticeSolar === 'weapon' ? w.name === 'Solar weapon' : c.apprenticeSolar === 'flare' && w.name !== 'Solar weapon'));
-  const strike = (w: ArmedWith & { name: string; damage?: string; traits: string[]; range?: number; rage?: boolean; potency?: number; extraDamage?: ItemDef['extraDamage']; reload?: string }, hands = 1) => {
+  const strike = (w: ArmedWith & { name: string; damage?: string; traits: string[]; range?: number; rage?: boolean; potency?: number; extraDamage?: ItemDef['extraDamage']; reload?: string; ammunition?: string; expend?: number }, hands = 1) => {
     const base = w.traits.map((t) => t.split(' ')[0]);
     const rank = weaponRank(w);
     const attr = w.ranged ? a.dex : base.includes('Finesse') ? Math.max(a.str, a.dex) : a.str;
@@ -1157,6 +1162,7 @@ export function buildSheet(c: Choices): Sheet | null {
       return fx.total === hitFx.total ? [] : [{ label: `${label} ${fmt(fx.total - hitFx.total)}`, when, attack: attackBase + fx.total, parts: [...baseParts, ...fx.parts] }];
     });
     return { name: w.name + (twoHand && hands === 2 ? ' (2 hands)' : ''), attack, damage: extra.damage, traits: w.traits, applied, extras: extra.extras, attackParts, damageParts,
+      facts: weaponFacts(twoHand && hands === 2 ? { ...w, hands: '2' } : w), reloadHint: reloadHint(w),
       range: w.range ? `${w.range} ft.` : undefined, map: `${fmt(attack + penalty.second)} / ${fmt(attack + penalty.third)}`, penalty, otherPenalties, hitExtras, trained: rank > 0,
       fx: { hit: hitFx.total + (spellGrade > tracking ? spellGrade - tracking : 0), dmg: effectDmg || (die !== gradeBefore ? 1 : 0) } };
   };

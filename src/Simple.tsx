@@ -81,7 +81,7 @@ function AttackCard({ s, x }: { s: SheetData; x: SheetData['strikes'][number] })
       <HitNotes x={x} />
       <DamageNotes name={x.name} b={x} parts={x.damageParts} />
       <span className="simple-hint">{area ? `Anyone who rolls lower takes the full damage. ${s.classDC + tracking} or higher means half.`
-        : <>Attacking again in the same turn is harder: {later(x.penalty)}{x.penalty.label ? ` (${x.penalty.label})` : ''}.{x.otherPenalties.map((p) => ` With ${p.label} (${p.when}): ${later(p)}.`).join('')}{x.range ? ` Range ${x.range.replace(/\.$/, '')}.` : ''}</>}</span>
+        : <>Attacking again in the same turn is harder: {later(x.penalty)}{x.penalty.label ? ` (${x.penalty.label})` : ''}.{x.otherPenalties.map((p) => ` With ${p.label} (${p.when}): ${later(p)}.`).join('')}{x.range ? ` Range ${x.range.replace(/\.$/, '')}.` : ''}</>}{x.reloadHint ? ` ${x.reloadHint}` : ''}</span>
     </div>
   );
 }

@@ -40,6 +40,7 @@ import { addLines, carryShield, wield, bulkLimits, equipmentProblems, foundQty, 
 import type { ItemDef } from './rules/types';
 import { getCharacter, normalize, saveCharacter } from './roster';
 import { currentHp, gainTemp, heal, takeDamage } from './engine/hp';
+import { ammoOf, weaponFacts, type WeaponFact } from './engine/weaponstats';
 import { activeSystem, aonUrl, bookOn, isSf, setActiveSystem, systemOf } from './rules/sources';
 import { BackButton, ConfirmDialog, ReadOnly, useReadOnly } from './Common';
 import { useRemembered } from './remember';
@@ -1105,12 +1106,20 @@ function VersionList({ item }: { item: ItemDef }) {
   );
 }
 
+/** A weapon's range, reload, magazine and hands in one line. Tap one to read what it means. */
+function WeaponStats({ facts }: { facts: WeaponFact[] }) {
+  return <span className="weapon-stats">{facts.map((f) => (
+    <Popover key={f.key} label={f.label} buttonClass={`weapon-stat ${f.key}`} title={f.title}>{f.lines.map((l) => <span key={l} className="trait-pop-line">{l}</span>)}</Popover>
+  ))}</span>;
+}
+
 /** Under an item's name in a list of gear: its level and the bonuses it gives. */
 function GearNote({ item }: { item: ItemDef }) {
   const parts = [versionsOf(item).length > 1 || item.level ? `Level ${item.level}` : '', versionLine(item)].filter(Boolean);
   const problem = runeProblem(item);
   return <>
     {parts.length > 0 && <small className="row-sub gear-note">{parts.join(' · ')}</small>}
+    {item.kind === 'weapon' && <WeaponStats facts={weaponFacts(item)} />}
     {item.runes && <small className="row-sub gear-note gear-runes">With {item.runes.join(', ')}</small>}
     {problem && <small className="row-sub gear-note bad">{problem}</small>}
   </>;
@@ -1474,7 +1483,7 @@ export const SHOP_TABS = [...new Set(['Weapons', 'Ammunition', 'Armor', 'Shields
 export const shopStock = (c: Choices) => equipmentOf(systemOf(c.sources)).filter((e) => e.item && [e.source, ...(e.also ?? [])].some((b) => bookOn(c.sources, b)));
 
 export function itemStats(i: ItemDef): string {
-  if (i.kind === 'weapon') return [i.damage, i.category, i.ranged ? `range ${i.range} ft.` : 'melee', i.hands && `${i.hands} hand${i.hands === '1' ? '' : 's'}`].filter(Boolean).join(' · ');
+  if (i.kind === 'weapon') return [i.damage, i.category, ...weaponFacts(i).map((f) => f.label.toLowerCase()), ammoOf(i) && `uses ${ammoOf(i)}`].filter(Boolean).join(' · ');
   if (i.kind === 'armor') return [`${i.category}`, `AC +${i.ac}`, i.category !== 'Unarmored' && `Dex cap +${i.dexCap}`, i.strength ? `Str +${i.strength}` : '', i.speedPenalty ? `${i.speedPenalty} ft. speed` : ''].filter(Boolean).join(' · ');
   if (i.kind === 'shield') return [`+${i.ac} AC when raised`, `Hardness ${i.hardness}`, `HP ${i.hp}`].join(' · ');
   if (i.kind === 'ammo') return 'Bundle of 10';
@@ -2111,8 +2120,9 @@ function CombatTab({ c, set, s }: StepProps & { s: SheetData }) {
         <ColHead first="Weapon" />
         {s.strikes.map((x) => (
           <div key={x.name} className="row strike">
-            <span className="row-name"><span><ItemName item={findItem(x.name)} label={x.name} /></span>{!x.trained && <span className="flag bad">untrained</span>}
-              <span className="traits">{x.traits.map((t) => <TraitTag key={t} name={t} />)}{x.range && <span className="row-sub"> range {x.range}</span>}</span>
+            <span className="row-name"><span><ItemName item={findItem(x.name.replace(/ \(2 hands\)$/, ''))} label={x.name} /></span>{!x.trained && <span className="flag bad">untrained</span>}
+              <WeaponStats facts={x.facts} />
+              {x.traits.length > 0 && <span className="traits">{x.traits.map((t) => <TraitTag key={t} name={t} />)}</span>}
               <HitNotes x={x} />
               <DamageNotes name={x.name} b={x} parts={x.damageParts} /></span>
             <span className="c-hit"><RollCheck className={`pill ${fxClass(x.fx?.hit)}`} label={`${x.name}: to hit`} bonus={x.attack} parts={toLines(x.attackParts)} />

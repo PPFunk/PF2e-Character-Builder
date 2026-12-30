@@ -536,7 +536,7 @@ function itemRow(i: LibraryItem): Row {
 function ItemBody({ i }: { i: LibraryItem }) {
   const pack = PACK_CONTENTS[i.name];
   const extra = i.item?.kind === 'armor' && i.item.checkPenalty ? `Check penalty ${i.item.checkPenalty}` : '';
-  const line = [i.item?.group && `${i.item.group} group`, extra, i.item?.reload && `Reload ${i.item.reload}`, i.item?.ammunition && `Uses ${i.item.ammunition}`, i.item?.kind === 'ammo' && 'Price is for 10'].filter(Boolean).join(' · ');
+  const line = [i.item?.group && `${i.item.group} group`, extra, i.item?.kind === 'ammo' && 'Price is for 10'].filter(Boolean).join(' · ');
   return <>
     <Traits traits={i.traits} rarity={i.rarity} />
     {line && <p className="small">{line}</p>}
