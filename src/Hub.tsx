@@ -100,7 +100,7 @@ export function SystemApp({ onHome, info }: { onHome: () => void; info: HubInfo 
 
   if (route.page === 'character') {
     const { id, campaign } = route;
-    return <CharacterEditor key={`${id}:${openFresh}`} id={id} address={characterAddress(system, id, campaign)} startOnSheet={route.sheet}
+    return <CharacterEditor key={id} fresh={openFresh} id={id} address={characterAddress(system, id, campaign)} startOnSheet={route.sheet}
       backLabel={campaign ? `Back to ${getCampaign(campaign)?.name ?? 'the campaign'}` : 'Back to your characters'}
       onBack={() => go(campaign ? { page: 'campaign', id: campaign } : { page: 'characters' })} />;
   }

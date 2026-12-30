@@ -86,7 +86,7 @@ function build(classId: string, x: Sample): Choices {
 }
 
 export const CLASS_IDS = Object.keys(CLASS_TABS);
-export const sample = (classId: string): Choices => build(classId, SAMPLES[classId]);
+export const sample = (classId: string, level = SAMPLES[classId].level): Choices => build(classId, { ...SAMPLES[classId], level });
 export const isStarfinder = (classId: string) => SAMPLES[classId].ancestry.startsWith('sf-');
 export const className = (classId: string) => classes.find((k) => k.id === classId)!.name;
 /** The feats a sample asks for that it didn't get, for the test. */

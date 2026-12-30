@@ -62,6 +62,9 @@ export function createCharacter(start: Partial<Choices> = {}): string {
 }
 
 export function saveCharacter(id: string, choices: Choices) {
+  // Opening a character isn't a change. Saving it anyway gave it a new time, so two devices with the same
+  // character open kept sending it to each other.
+  if (all()[id]?.choices === choices) return;
   all()[id] = { id, choices, updated: Date.now() };
   write(all());
 }
