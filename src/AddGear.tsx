@@ -1,4 +1,4 @@
-// "Add gold and items" on the Inventory tab: money and gear gained in play, after the starting gear is bought.
+// The two windows opened from the Inventory tab: money, and items found in play or bought.
 import { useMemo, useState } from 'react';
 import { itemPrice, itemStats, SHOP_TABS, shopStock, shopTab, VersionBody } from './App';
 import { SwipeSheet } from './Effects';
@@ -38,6 +38,21 @@ function Money({ c, set }: { c: Choices; set: Set }) {
   );
 }
 
+/** Money gained or spent in play. */
+export function MoneySheet({ c, set, onClose }: { c: Choices; set: Set; onClose: () => void }) {
+  const money = isSf(c.sources) ? 'credits' : 'gold';
+  return (
+    <SwipeSheet className="money-sheet" label={`Add or spend ${money}`} onClose={onClose}>{() => (<>
+      <div className="modal-head">
+        <h2>Add or spend {money}<small>You have {coins(purse(c))}</small></h2>
+        <button className="icon-btn x" aria-label="Close" onClick={onClose}>×</button>
+      </div>
+      <Money c={c} set={set} />
+      <div className="confirm-foot"><button className="confirm-ok" onClick={onClose}>Done</button></div>
+    </>)}</SwipeSheet>
+  );
+}
+
 export function AddGear({ c, set, onClose }: { c: Choices; set: Set; onClose: () => void }) {
   const [buying, setBuying] = useState(false);
   const [q, setQ] = useState('');
@@ -55,12 +70,11 @@ export function AddGear({ c, set, onClose }: { c: Choices; set: Set; onClose: ()
   const list = stock.filter((x) => (!tab || x.tab === tab) && words.every((w) => x.find.includes(w))).sort((a, b) => starts(b.item) - starts(a.item));
   const tabs = SHOP_TABS.filter((t) => stock.some((x) => x.tab === t));
   return (
-    <SwipeSheet className="add-gear" label={`Add ${money} and items`} onClose={onClose}>{(listRef) => (<>
+    <SwipeSheet className="add-gear" label="Add or buy items" onClose={onClose}>{(listRef) => (<>
       <div className="modal-head">
-        <h2>Add {money} and items<small>You have {coins(left)}</small></h2>
+        <h2>Add or buy items<small>You have {coins(left)}</small></h2>
         <button className="icon-btn x" aria-label="Close" onClick={onClose}>×</button>
       </div>
-      <Money c={c} set={set} />
       <div className="modal-tools">
         <div className="seg" role="group" aria-label="How you get items">
           <button className={buying ? '' : 'on'} aria-pressed={!buying} onClick={() => setBuying(false)}>Found or given</button>

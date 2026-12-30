@@ -93,7 +93,7 @@ export function PickControls({ c, set, owner, defs, title }: { c: Choices; set: 
 }
 
 /** Options with their rules (ikons, tactics, apparitions, modifications...). */
-function OptionWindow({ c, owner, def, onPick, onClose }: { c: Choices; owner: string; def: PickDef; onPick: (id: string) => void; onClose: () => void }) {
+export function OptionWindow({ c, owner, def, onPick, onClose }: { c: Choices; owner: string; def: PickDef; onPick: (id: string) => void; onClose: () => void }) {
   const value = pickValue(c, owner, def.key);
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<string | null>(value ?? null);

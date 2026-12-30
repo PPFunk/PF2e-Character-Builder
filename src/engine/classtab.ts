@@ -1,6 +1,8 @@
 // The parts of the rules text that the class tab shows on their own: an ikon's two effects, an implement's
 // benefits, a curse's stages, an amp. Cut out of the Archives of Nethys text, never rewritten.
 
+import { freshUse, type Choices } from './character';
+
 const clean = (x: string | undefined) => (x ?? '').replace(/^\s*---\s*$/gm, '').trim();
 
 export interface IkonParts { usage: string; immanence: string; name: string; traits: string; transcendence: string }
@@ -69,3 +71,40 @@ export function overdriveDamage(int: number, level: number, result: 'critical' |
   const more = level >= 15 ? 3 : level >= 7 ? 2 : level >= 3 ? 1 : 0;
   return result === 'failure' ? 1 : (result === 'critical' ? int : Math.floor(int / 2)) + more;
 }
+
+// ---------- Resting ----------
+
+/** What a class tab remembers from one day to the next: names, the day's choices, cases. The rest ends with a full rest. */
+const LASTING = /^(squad|tactics|bond|familiar|fam-(name|all)|day-folded|bless-.*|(case|ask|clue)-\d|talent-\d)$/;
+/** Curses that are a condition with the curse's value: the sheet counts them. */
+export const CURSE_CONDITION: Record<string, string> = { 'mystery-ancestors': 'clumsy', 'mystery-cosmos': 'enfeebled' };
+/** Sets an effect's value on the sheet, or takes it off at 0. */
+export function withEffect(c: Choices, id: string, value: number): Partial<Choices> {
+  const effects = { ...c.effects };
+  if (value > 0) effects[id] = value; else delete effects[id];
+  return { effects };
+}
+/** An oracle's curse at a value, with the condition it brings. */
+export function setCurse(c: Choices, value: number): Partial<Choices> {
+  const { curse: _, ...rest } = c.classPlay ?? {}, cond = CURSE_CONDITION[c.subclass?.mystery ?? ''];
+  return { classPlay: value > 0 ? { ...rest, curse: String(value) } : rest, ...(cond ? withEffect(c, cond, value) : {}) };
+}
+const curseOf = (c: Choices) => (c.classId === 'oracle' ? Number(c.classPlay?.curse) || 0 : 0);
+
+/** 10 minutes of Refocusing: a Focus Point back (two for a psychic), and what else it does for the class. */
+export function refocus(c: Choices, pool: number): Partial<Choices> {
+  const used = { ...freshUse(), ...c.used }, out: Partial<Choices> = { used: { ...used, focus: Math.max(0, Math.min(used.focus, pool) - (c.classId === 'psychic' ? 2 : 1)) } };
+  if (curseOf(c)) return { ...out, ...setCurse(c, curseOf(c) - 1) };
+  if (c.classId === 'mystic' && c.classPlay?.drained) { const { drained: _, ...classPlay } = c.classPlay; return { ...out, classPlay }; }
+  return out;
+}
+/** Whether Refocusing would change anything. */
+export const canRefocus = (c: Choices, pool: number) => Math.min(c.used?.focus ?? 0, pool) > 0 || curseOf(c) > 0 || (c.classId === 'mystic' && Boolean(c.classPlay?.drained));
+
+const spentToday = (c: Choices) => Object.keys(c.classPlay ?? {}).filter((k) => !LASTING.test(k));
+/** A full night's rest and daily preparations. */
+export function fullRest(c: Choices): Partial<Choices> {
+  const gone = spentToday(c);
+  return { used: freshUse(), ...(curseOf(c) ? setCurse(c, 0) : {}), ...(gone.length ? { classPlay: Object.fromEntries(Object.entries(c.classPlay!).filter(([k]) => !gone.includes(k))) } : {}) };
+}
+export const classNeedsRest = (c: Choices) => spentToday(c).length > 0;

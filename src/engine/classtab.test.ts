@@ -8,7 +8,7 @@ import { DiceProvider } from '../Dice';
 import { setActiveSystem } from '../rules/sources';
 import { optionTexts, subclassGroups } from '../rules/subclasses';
 import { buildSheet, getFeatByName } from './character';
-import { ampText, bloodMagic, curseParts, familiarPicks, IMPLEMENT_PARTS, ikonParts, labeled, maxCurse, overdriveDamage, section, tacticsPrepared, vitality, WAY_PARTS } from './classtab';
+import { ampText, bloodMagic, canRefocus, curseParts, familiarPicks, fullRest, IMPLEMENT_PARTS, ikonParts, labeled, maxCurse, overdriveDamage, refocus, section, setCurse, tacticsPrepared, vitality, WAY_PARTS } from './classtab';
 import { grantedSpells } from './spells';
 
 const options = (classId: string, i = 0) => subclassGroups(classId)[i].options;
@@ -18,7 +18,7 @@ describe('class tabs', () => {
     const c = sample(id);
     setActiveSystem(isStarfinder(id) ? 'sf2e' : 'pf2e');
     const html = renderToStaticMarkup(createElement(DiceProvider, null, createElement(ClassTab, { c, set: () => {}, s: buildSheet(c)! })));
-    expect({ top: html.includes('ct-state'), wrong: html.match(/.{30}(undefined|NaN|ct-empty).{60}/)?.[0], rules: html.split('How it works')[1]?.includes('feat-row'), missed: missedFeats(id) })
+    expect({ top: /ct-(state|day)/.test(html), wrong: html.match(/.{30}(undefined|NaN|ct-empty">(?!Refocus)).{60}/)?.[0], rules: html.split('How it works')[1]?.includes('feat-row'), missed: missedFeats(id) })
       .toEqual({ top: true, wrong: undefined, rules: true, missed: [] });
   });
   it('cuts every ikon into immanence and transcendence', () => {
@@ -51,5 +51,17 @@ describe('class tabs', () => {
     expect(vitality(1, 1)).toEqual({ max: 10, transfer: 10, perTurn: 4 });
     expect([overdriveDamage(4, 1, 'success'), overdriveDamage(4, 7, 'critical')]).toEqual([2, 6]);
     expect(getFeatByName('Enhanced Familiar', 'witch')).toBeTruthy();
+  });
+  it('resting: Refocus lowers a curse and fills a vitality network, a full rest clears the day but keeps names', () => {
+    const o = sample('oracle'), cursed = { ...o, subclass: { mystery: 'mystery-cosmos' }, ...setCurse({ ...o, subclass: { mystery: 'mystery-cosmos' } }, 2) };
+    expect([cursed.classPlay?.curse, cursed.effects?.enfeebled]).toEqual(['2', 2]);
+    const after = { ...cursed, ...refocus(cursed, 1) };
+    expect([after.classPlay?.curse, after.effects?.enfeebled]).toEqual(['1', 1]);
+    const slept = { ...cursed, ...fullRest(cursed) };
+    expect([slept.classPlay, slept.effects]).toEqual([{}, {}]);
+    const m = { ...sample('mystic'), classPlay: { drained: '12', bond: 'Jax' } };
+    expect([canRefocus(m, 1), refocus(m, 1).classPlay, fullRest(m).classPlay]).toEqual([true, { bond: 'Jax' }, { bond: 'Jax' }]);
+    const w = { ...sample('witch'), classPlay: { 'fam-name': 'Hemlock', 'fam-hurt': '5', familiar: 'Flier', hexed: '1' } };
+    expect(fullRest(w).classPlay).toEqual({ 'fam-name': 'Hemlock', familiar: 'Flier' });
   });
 });

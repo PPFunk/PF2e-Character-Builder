@@ -138,6 +138,13 @@ export function versionsOf(item: ItemDef): ItemDef[] {
   // An older printing of an item counts as its newest one.
   return versionCache.get(item.id) ?? versionCache.get(items.find((i) => i.name === item.name && i.kind === item.kind && i.source === item.source)?.id ?? '') ?? [item];
 }
+/** The broad type an item is sorted under ("Weapons", "Magic items"). */
+export function itemType(item: ItemDef): string {
+  typeCache ??= new Map((['pf2e', 'sf2e'] as const).flatMap((s) => equipmentOf(s)).flatMap((e) =>
+    [e.item, ...(e.versions ?? []).map((v) => v.item)].filter((i) => i !== undefined).map((i): [string, string] => [i.id, typeOfSection(e.section)])));
+  return typeCache.get(item.id) ?? typeOfSection(shopSection(item));
+}
+let typeCache: Map<string, string> | undefined;
 let versionCache: Map<string, ItemDef[]> | undefined;
 
 // ---------- Spells ----------

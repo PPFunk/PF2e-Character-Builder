@@ -1,6 +1,7 @@
 // The sheet's Simple tab: the few things a new player needs, in plain words. It shows the same numbers as the other tabs.
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { fullRest } from './engine/classtab';
 import { ActionRules, actionSections, DamageNotes, HitNotes, SpellDetail } from './App';
 import { ACTION_GLYPH, actionGlyph } from './ActionChoices';
 import { useReadOnly } from './Common';
@@ -9,7 +10,7 @@ import { fxClass } from './Effects';
 import { Icon } from './icons';
 import { hasAlchemy } from './engine/alchemy';
 import { spellBonuses } from './engine/bonuses';
-import { bonusContext, freshUse } from './engine/character';
+import { bonusContext } from './engine/character';
 import type { buildSheet, Choices } from './engine/character';
 import { toLines } from './engine/dice';
 import { currentHp } from './engine/hp';
@@ -81,7 +82,7 @@ function AttackCard({ s, x }: { s: SheetData; x: SheetData['strikes'][number] })
       <HitNotes x={x} />
       <DamageNotes name={x.name} b={x} parts={x.damageParts} />
       <span className="simple-hint">{area ? `Anyone who rolls lower takes the full damage. ${s.classDC + tracking} or higher means half.`
-        : <>Attacking again in the same turn is harder: {later(x.penalty)}{x.penalty.label ? ` (${x.penalty.label})` : ''}.{x.otherPenalties.map((p) => ` With ${p.label} (${p.when}): ${later(p)}.`).join('')}{x.range ? ` Range ${x.range.replace(/\.$/, '')}.` : ''}</>}</span>
+        : <>Attacking again in the same turn is harder: {later(x.penalty)}{x.penalty.label ? ` (${x.penalty.label})` : ''}.{x.otherPenalties.map((p) => ` With ${p.label} (${p.when}): ${later(p)}.`).join('')}{x.range ? ` Range ${x.range.replace(/\.$/, '')}.` : ''}</>}{x.reloadHint ? ` ${x.reloadHint}` : ''}</span>
     </div>
   );
 }
@@ -156,7 +157,7 @@ export function SimpleTab({ c, set, s }: TabProps) {
           </>}
           {spells.length > 0 && <>
             <div className="simple-spell-head"><h2>Your spells</h2>
-              {!ro && <button className="reset" disabled={!spentAny} onClick={() => set({ used: freshUse() })} title="A full night's rest gives all your spells back">☾ Full rest</button>}</div>
+              {!ro && <button className="reset" disabled={!spentAny} onClick={() => set(fullRest(c))} title="A full night's rest gives all your spells back">☾ Full rest</button>}</div>
             <p className="simple-lead">Casting uses actions too: count the <span className="act">◆</span> next to the name. Tap a spell to read it.</p>
             {spells.map((g) => (
               <div key={g.id}>

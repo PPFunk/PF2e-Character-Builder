@@ -3,23 +3,23 @@
 // effects that change numbers (Rage, panache, Aim) are the same switches as on the Combat tab.
 import { useState, type FC, type ReactNode } from 'react';
 import { actionGlyph } from './ActionChoices';
-import { ActionRow, CastRow, ColHead, Pips, Popover, RulesText, SpellDetail, Stat, StrikeRows, togglePin, TraitTag, type ActionEntry, type SheetData } from './App';
+import { ActionRow, CastRow, ColHead, Pips, Popover, RulesText, SpellDetail, Stat, StrikeRows, togglePin, TraitTag, WeaponStats, type ActionEntry, type SheetData } from './App';
 import { useReadOnly } from './Common';
 import { toggle } from './Effects';
 import { RollCheck, RollDamage } from './Dice';
 import { attunedApparitions } from './engine/apparitions';
 import { featsAt, freshUse, effectInfo, type Choices } from './engine/character';
-import { ampText, bloodMagic, curseParts, familiarPicks, IMPLEMENT_PARTS, ikonParts, labeled, maxCurse, overdriveDamage, section, tacticsPrepared, vitality, WAY_PARTS } from './engine/classtab';
+import { ampText, bloodMagic, canRefocus, classNeedsRest, CURSE_CONDITION, curseParts, fullRest, refocus, setCurse, withEffect, familiarPicks, IMPLEMENT_PARTS, ikonParts, labeled, maxCurse, overdriveDamage, section, tacticsPrepared, vitality, WAY_PARTS } from './engine/classtab';
 import { getDeity } from './engine/deity';
 import { toLines } from './engine/dice';
 import { availableEffects, rageText } from './engine/effects';
 import { featAsAction } from './engine/featactions';
 import { heal } from './engine/hp';
-import { activePicks, classPicks, listOption, pickedActions, pickKey, pickValue } from './engine/picks';
+import { activePicks, classPicks, listOption, pickedActions, pickKey, pickValue, pruneClassPicks } from './engine/picks';
 import { resistances } from './engine/resistances';
 import { curriculum, focusPool, grantedSpells, RANK_LABEL, spellByName } from './engine/spells';
 import { Icon } from './icons';
-import { PickControls } from './Picks';
+import { OptionWindow, PickControls } from './Picks';
 import { actionLists, CHAMPION_REACTIONS, CLASS_ACTIONS } from './rules/actions';
 import { classFeatures } from './rules/all';
 import { implementsOf, kineticElements } from './rules/classchoices';
@@ -52,11 +52,6 @@ function flip({ c, set }: P, id: string, on: boolean) {
   const def = availableEffects(effectInfo(c)).find((d) => d.id === id);
   if (def) toggle(c, set, def, on ? 1 : 0);
 }
-const withEffect = (c: Choices, id: string, value: number): Partial<Choices> => {
-  const effects = { ...c.effects };
-  if (value > 0) effects[id] = value; else delete effects[id];
-  return { effects };
-};
 const feature = (classId: string, name: string) => (classFeatures as Record<string, { name: string; level: number; text: string }[]>)[classId]?.find((f) => f.name.trim() === name);
 const myFeats = (c: Choices, ...traits: string[]) => featsAt(c, c.level).filter((f, i, all) => traits.some((t) => f.traits.includes(t)) && all.findIndex((x) => x.name === f.name) === i);
 const hasFeat = (c: Choices, name: string) => featsAt(c, c.level).some((f) => f.name === name);
@@ -123,14 +118,15 @@ function Names({ label, names, max, placeholder, onChange }: { label: string; na
   );
 }
 
-/** Focus Points, shared with the Spells tab. `refocus` replaces the button's effect when Refocusing does more for the class. */
-function Focus({ c, set, gain = 1, refocus }: Pick<P, 'c' | 'set'> & { gain?: number; refocus?: ReactNode }) {
+const RefocusButton = ({ c, set }: Pick<P, 'c' | 'set'>) => <Act off={!canRefocus(c, focusPool(c))} title="Refocus takes 10 minutes" onClick={() => set(refocus(c, focusPool(c)))}>⧗ Refocus</Act>;
+
+/** Focus Points, shared with the Spells tab. */
+function Focus({ c, set }: Pick<P, 'c' | 'set'>) {
   const max = focusPool(c);
   if (!max) return null;
   const used = { ...freshUse(), ...c.used }, spent = Math.min(used.focus, max);
   return (
-    <div className="ct-focus"><span>Focus Points</span><Pips total={max} used={spent} onTap={(i) => set({ used: { ...used, focus: max - (i + 1) } })} /><small className="row-sub">{max - spent} of {max} left</small>
-      {refocus ?? <Act off={!spent} title="Refocus takes 10 minutes" onClick={() => set({ used: { ...used, focus: Math.max(0, spent - gain) } })}>⧗ Refocus</Act>}</div>
+    <div className="ct-focus"><span>Focus Points</span><Pips total={max} used={spent} onTap={(i) => set({ used: { ...used, focus: max - (i + 1) } })} /><small className="row-sub">{max - spent} of {max} left</small><RefocusButton c={c} set={set} /></div>
   );
 }
 const focusLeft = (c: Choices) => focusPool(c) - Math.min(c.used?.focus ?? 0, focusPool(c));
@@ -178,39 +174,63 @@ const NoPick = ({ children }: { children: ReactNode }) => <p className="hint ct-
 
 // ---------- Pathfinder ----------
 
+/** The day's apparitions. The list folds away, and each line opens that apparition's block. */
 const Animist: FC<P> = (props) => {
   const { c, set, s } = props;
+  const ro = useReadOnly(), p = play(props);
+  const [open, setOpen] = useState<string | null>(null);
+  const [changing, setChanging] = useState<string | null>(null);
+  const [folded, setFolded] = useState(Boolean(p.get('day-folded')));
   const mine = attunedApparitions(c);
   const two = c.subclass?.practice === 'practice-medium' && c.level >= 9;
   const top = c.level >= 19 ? 10 : Math.ceil(c.level / 2);
   const defs = classPicks(c).filter((d) => d.key.startsWith('apparition-') && (d.level ?? 1) <= c.level);
+  const primary = mine.slice(0, two ? 2 : 1), window = defs.find((d) => d.key === changing);
   // The first apparition in the list is the primary one, so changing it swaps two places.
   const promote = (id: string) => {
     const keyOf = (x: string) => defs.find((d) => pickValue(c, 'class', d.key) === x)!.key;
-    const last = mine[two ? 1 : 0].id;
+    const last = primary[primary.length - 1].id;
     set({ picks: { ...c.picks, [pickKey('class', keyOf(last))]: id, [pickKey('class', keyOf(id))]: last } });
   };
-  const primary = mine.slice(0, two ? 2 : 1);
+  const choose = (key: string, id: string) => {
+    const picks = { ...c.picks };
+    if (id) picks[pickKey('class', key)] = id; else delete picks[pickKey('class', key)];
+    set(pruneClassPicks({ ...c, picks }));
+    setOpen(id || null);
+    setChanging(null);
+  };
+  const fold = () => { setFolded(!folded); if (!ro) p.put({ 'day-folded': folded ? '' : '1' }); };
   return (
     <>
-      <State icon="spiritTotem" on={mine.length > 0} title={primary.length ? <>Primary: {primary.map((a) => a.name).join(' and ')}</> : 'No apparitions attuned'}>
-        {primary.length ? 'Its vessel spell is yours to cast. Refocus to change which apparition is primary' : 'Pick today\'s apparitions below'}{hasFeat(c, 'Circle of Spirits') && primary.length ? ', or use Circle of Spirits in the middle of a fight.' : '.'}
-      </State>
+      <section className="ct-day" aria-label="Daily preparations">
+        <button className="ct-day-head on" aria-expanded={!folded} onClick={fold}>
+          <span className="ct-orb"><Icon name="spiritTotem" size={30} /></span>
+          <span className="ct-state-text"><b>Daily preparations</b><span>{primary.length ? `Primary: ${primary.map((a) => a.name).join(' and ')}` : 'Choose who to attune to today'}</span></span>
+          <span className="chev">›</span>
+        </button>
+        {!folded && defs.map((d) => {
+          const a = mine.find((x) => x.id === pickValue(c, 'class', d.key)), on = Boolean(a && primary.includes(a)), shown = Boolean(a && open === a.id);
+          if (!a) return <button key={d.key} className="ct-day-row" disabled={ro} onClick={() => setChanging(d.key)}><span className="ct-icon"><Icon name="ghost" size={24} /></span><span className="ct-title"><b>Choose an apparition</b><small>{d.label}</small></span><span className="chev">›</span></button>;
+          return (
+            <div key={d.key}>
+              <button className={`ct-day-row ${on ? 'on' : ''}`} aria-expanded={shown} onClick={() => setOpen(shown ? null : a.id)}>
+                <span className="ct-icon"><Icon name="ghost" size={24} /></span><span className="ct-title"><b>{a.name}</b><small>{a.vessel}{on ? '' : ', while primary'}</small></span>{on && <span className="ct-badge">Primary</span>}<span className="chev">›</span>
+              </button>
+              {shown && <div className="ct-day-body">
+                <div className="ct-body">
+                  <Part name="Vessel spell" lit={on}><p><SpellName name={a.vessel} />{!on && <small className="row-sub"> only while primary</small>}</p></Part>
+                  <Part name="Lore"><p>{a.lores.map((l) => <span key={l} className="ct-roll">{l} {skillRoll(s, l)}</span>)}</p></Part>
+                  <Part name="Apparition spells"><SpellList spells={a.spells} top={top} /></Part>
+                </div>
+                <div className="ct-foot"><span className="ct-btns"><Act onClick={() => setChanging(d.key)}>Change for today</Act>{!on && <Act main onClick={() => promote(a.id)}>Make primary</Act>}</span></div>
+              </div>}
+            </div>
+          );
+        })}
+      </section>
+      {window && <OptionWindow c={c} owner="class" def={window} onClose={() => setChanging(null)} onPick={(id) => choose(window.key, id)} />}
       <Focus c={c} set={set} />
-      <Head note="tap a spell to read it">Attuned today</Head>
-      <Cards>{mine.map((a) => {
-        const on = primary.includes(a);
-        return (
-          <Card key={a.id} icon="ghost" title={a.name} on={on} badge={on ? 'Primary' : undefined} more={optionTexts('apparition')[a.id].text}
-            action={!on && <Act main onClick={() => promote(a.id)}>Make primary</Act>}>
-            <Part name="Vessel spell" lit={on}><p><SpellName name={a.vessel} />{!on && <small className="row-sub"> only while primary</small>}</p></Part>
-            <Part name="Lore"><p>{a.lores.map((l) => <span key={l} className="ct-roll">{l} {skillRoll(s, l)}</span>)}</p></Part>
-            <Part name="Apparition spells"><SpellList spells={a.spells} top={top} /></Part>
-          </Card>
-        );
-      })}</Cards>
-      <Head note="choose who to attune to today">Daily preparations</Head>
-      <PickControls c={c} set={set} owner="class" defs={defs} />
+      {primary.length > 0 && <p className="hint ct-empty">Refocus to change which apparition is primary{hasFeat(c, 'Circle of Spirits') ? ', or use Circle of Spirits in the middle of a fight' : ''}.</p>}
       <Head>Apparition feats</Head>
       <Acts c={c} set={set} rows={myFeats(c, 'Apparition', 'Wandering').map((f) => featRow(f))} />
       <HowItWorks c={c} names={['Apparition Attunement', 'Animistic Practice', 'Third Apparition', 'Fourth Apparition', 'Supreme Incarnation']} />
@@ -274,7 +294,7 @@ const Psychic: FC<P> = (props) => {
         {out ? `Your damaging spells deal extra damage equal to double their rank (+${2 * Math.max(1, Math.ceil(c.level / 2))} at your best rank), and your psyche actions are open.`
           : free ? 'Free action at the start of your turn in a fight, if you cast a spell on your last turn.' : 'You are stupefied 1, already counted on your sheet, and can\'t unleash again yet.'}
       </State>
-      <Focus c={c} set={set} gain={2} />
+      <Focus c={c} set={set} />
       <Head note="spend a Focus Point to amp one">Psi cantrips</Head>
       {!psi.length && <NoPick>Pick your conscious mind on the Subclass step.</NoPick>}
       <SpellRows c={c} s={s} rows={psi.map((g) => ({ name: g.name, sub: g.why, action: <Act off={!canAmp} title="Spend 1 Focus Point on its amp" onClick={() => set(spendFocus(c))}>Amp</Act> }))} />
@@ -339,7 +359,7 @@ const Kineticist: FC<P> = (props) => {
       </State>
       <div className="stats"><Stat label="Class DC" value={s.classDC} note="for impulses" /><Stat label="Impulse attack" value={<RollCheck label="Impulse attack" bonus={s.classDC - 10} className="roll-stat" />} />{elements.map((e) => <Stat key={e} label="Element" value={<span className="word ct-el"><Icon name={ELEMENT_ICON[e]} size={20} /> {upper(e)}</span>} />)}</div>
       <Head note={on ? undefined : 'open your aura first'}>Elemental Blast</Head>
-      <StrikeRows strikes={s.strikes.filter((x) => x.name.startsWith('Elemental Blast'))} />
+      <StrikeRows s={s} strikes={s.strikes.filter((x) => x.name.startsWith('Elemental Blast'))} />
       <Head note="you also need a free hand">Impulses</Head>
       {!impulses.length && <NoPick>Pick your impulse feats on the Feats step.</NoPick>}
       <Cards>{impulses.map((f) => {
@@ -394,21 +414,16 @@ const Thaumaturge: FC<P> = (props) => {
   );
 };
 
-/** Curses that are a condition with the curse's value: the sheet counts them. */
-const CURSE_CONDITION: Record<string, string> = { 'mystery-ancestors': 'clumsy', 'mystery-cosmos': 'enfeebled' };
 const Oracle: FC<P> = (props) => {
   const { c, set, s } = props;
   const p = play(props), max = maxCurse(c.level), now = Math.min(p.num('curse'), max), mystery = s.subclasses[0];
   const curse = curseParts(mystery?.text ?? ''), cond = CURSE_CONDITION[mystery?.id ?? ''];
-  const to = (n: number, more: Partial<Choices> = {}) => p.put({ curse: n }, { ...(cond ? withEffect(c, cond, n) : {}), ...more });
+  const to = (n: number) => set(setCurse(c, n));
   const feats = myFeats(c, 'Cursebound');
-  const used = { ...freshUse(), ...c.used };
-  // Refocusing gives back a Focus Point and lowers the curse by 1.
-  const refocus = <Act off={!now && !used.focus} title="Refocus takes 10 minutes" onClick={() => to(Math.max(0, now - 1), { used: { ...used, focus: Math.max(0, used.focus - 1) } })}>⧗ Refocus{now > 0 && ', curse −1'}</Act>;
   return (
     <>
-      <State icon="burningEye" on={now > 0} title={now ? `Cursebound ${now}` : 'Your curse sleeps'} buttons={<><Act main off={now >= max} onClick={() => to(now + 1)}>Curse +1</Act>{refocus}</>}>
-        {now >= max ? "You're at your limit: no more cursebound abilities until you Refocus." : `Each cursebound ability raises it by 1. Your limit is ${max}.`}{cond && now ? ` ${upper(cond)} ${now} is counted on your sheet.` : ''}
+      <State icon="burningEye" on={now > 0} title={now ? `Cursebound ${now}` : 'Your curse sleeps'} buttons={<><Act main off={now >= max} onClick={() => to(now + 1)}>Curse +1</Act><RefocusButton c={c} set={set} /></>}>
+        {now >= max ? "You're at your limit: no more cursebound abilities until you Refocus." : `Each cursebound ability raises it by 1, and Refocusing lowers it by 1. Your limit is ${max}.`}{cond && now ? ` ${upper(cond)} ${now} is counted on your sheet.` : ''}
       </State>
       <div className="ct-steps" role="group" aria-label={`Cursebound ${now} of ${max}`}>{[1, 2, 3, 4].map((n) => <div key={n} className={`ct-step ${n <= now ? 'on' : ''} ${n > max ? 'off' : ''}`}><b>{n}</b><span>{n > max ? `Level ${n === 3 ? 11 : 17}` : n <= now ? 'Active' : 'Not yet'}</span></div>)}</div>
       <Head note={mystery && `${mystery.name} mystery`}>Your curse</Head>
@@ -421,7 +436,7 @@ const Oracle: FC<P> = (props) => {
       {!feats.length && <NoPick>None yet. They come from oracle feats.</NoPick>}
       <Cards>{feats.map((f) => <Card key={f.id} icon="sparkle" title={f.name} cost={f.actions} note={f.frequency || undefined} more={featAsAction(f).text} action={<Act main off={now >= max} onClick={() => to(now + 1)}>Use, curse +1</Act>} />)}</Cards>
       <Head>Revelation spells</Head>
-      <Focus c={c} set={set} refocus={refocus} />
+      <Focus c={c} set={set} />
       <SpellRows c={c} s={s} rows={grantedSpells(c).filter((g) => g.spell?.type === 'Focus').map((g) => ({ name: g.name, sub: g.why, action: <Act off={!focusLeft(c)} onClick={() => set(spendFocus(c))}>Cast</Act> }))} />
       <HowItWorks c={c} names={['Mystery', 'Major Curse', 'Extreme Curse']} />
     </>
@@ -439,7 +454,7 @@ const Barbarian: FC<P> = (props) => {
         {on ? `${rageText(effectInfo(c)).split('. ')[0]}. ${c.tempHp ? `${c.tempHp} temporary Hit Points left.` : 'Temporary Hit Points used up.'} Lasts 1 minute.` : rageText(effectInfo(c))}
       </State>
       <Head note={on ? 'Rage is counted' : 'without Rage'}>Strikes</Head>
-      <StrikeRows strikes={s.strikes.filter((x) => !x.range)} />
+      <StrikeRows s={s} strikes={s.strikes.filter((x) => !x.range)} />
       {inst ? <><Head>Instinct</Head><Card icon={inst.icon} title={`${inst.name} instinct`} on={on} note={inst.summary} more={inst.text}>
         {resist.length > 0 && <Part name="You resist while raging" lit={on}><p>{resist.map((r) => `${r.type} ${r.value}`).join(', ')}</p></Part>}</Card></> : <NoPick>Pick your instinct on the Subclass step.</NoPick>}
       <Head note={on ? 'open now' : 'only while raging'}>Rage abilities</Head>
@@ -498,6 +513,7 @@ const Gunslinger: FC<P> = (props) => {
       <Cards>{guns.map(({ id, item }) => { const x = s.gearStrikes[id], out = empty.includes(id); return (
         <Card key={id} icon={item!.group === 'Crossbow' ? 'bow' : 'revolver'} title={item!.name} on={!out} off={out} badge={out ? 'Empty' : 'Loaded'} note={x.traits.length ? <span className="traits">{x.traits.map((t) => <TraitTag key={t} name={t} />)}</span> : undefined}
           action={<Act main={out} onClick={() => p.put({ empty: out ? empty.filter((y) => y !== id) : [...empty, id] })}>{out ? 'Reload' : 'Fired'}</Act>}>
+          <WeaponStats facts={x.facts} />
           <p className="ct-line"><span className="ct-roll">To hit <RollCheck className="pill" label={`${item!.name}: to hit`} bonus={x.attack} parts={toLines(x.attackParts)} /></span><span className="ct-roll">Damage <RollDamage className="ct-dice" label={`${item!.name}: damage`} text={x.damage} parts={x.damageParts} /></span></p></Card>); })}</Cards>
       <Head note={way?.name}>Reload and deeds</Head>
       {!way && <NoPick>Pick your way on the Subclass step.</NoPick>}
@@ -601,7 +617,7 @@ const Ranger: FC<P> = (props) => {
       </State>
       <Field label="Prey" value={p.get('prey')} placeholder="Which creature?" onChange={(prey) => p.put({ prey })} />
       <Head note={on ? 'against your prey' : 'against anyone'}>Strikes</Head>
-      <StrikeRows strikes={s.strikes} />
+      <StrikeRows s={s} strikes={s.strikes} />
       <Head>Hunter's edge</Head>
       {edge ? <Card icon={edge.icon} title={edge.name} note={edge.summary} on={on} more={edge.text} /> : <NoPick>Pick your hunter's edge on the Subclass step.</NoPick>}
       <div className="stats ct-gap">{['Survival'].map((k) => <Stat key={k} label="Track your prey" value={<RollCheck label="Track your prey" className="roll-stat" bonus={(s.skills.find((x) => x.name === k)?.total ?? 0) + 2} />} note="Survival, +2 included" />)}<Stat label="Seek your prey" value={<RollCheck label="Seek your prey" className="roll-stat" bonus={s.perception + 2} />} note="Perception, +2 included" /></div>
@@ -646,7 +662,7 @@ const Monk: FC<P> = (props) => {
       {stances.length > 0 && <><Head note="one at a time">Stances</Head>
         <Cards>{stances.map((f) => <Card key={f.id} icon="lotus" title={f.name} cost={f.actions} on={f === now} badge={f === now ? 'Active' : undefined} action={f !== now && <Act main onClick={() => p.put({ stance: f.name })}>Enter stance</Act>}><RulesText text={featAsAction(f).text} /></Card>)}</Cards></>}
       <Head>Strikes</Head>
-      <StrikeRows strikes={s.strikes} />
+      <StrikeRows s={s} strikes={s.strikes} />
       {ki.length > 0 && <><Head>Qi spells</Head><Focus c={c} set={set} /><SpellRows c={c} s={s} rows={ki.map((g) => ({ name: g.name, sub: g.why, action: <Act off={!focusLeft(c)} onClick={() => set(spendFocus(c))}>Cast</Act> }))} /></>}
       <Head>Monk actions</Head>
       <Acts c={c} set={set} rows={[actRow(c, 'Flurry of Blows'), ...myFeats(c, 'Monk').filter((f) => f.actions && !f.traits.includes('Stance')).map((f) => featRow(f))]} />
@@ -718,7 +734,7 @@ const Wizard: FC<P> = (props) => {
   return (
     <>
       <State icon="crystal" on={drained.length < ranks.length} title={each ? `Bonded item: ${ranks.length - drained.length} of ${ranks.length} drains left` : drained.length ? 'Bonded item drained' : 'Bonded item charged'}
-        buttons={<>{!each && !drained.length && <Act main onClick={() => p.put({ drained: ['1'] })}>Drain Bonded Item</Act>}{drained.length > 0 && <Act onClick={() => p.put({ drained: '' })}>☾ Daily preparations</Act>}</>}>
+        buttons={<>{!each && !drained.length && <Act main onClick={() => p.put({ drained: ['1'] })}>Drain Bonded Item</Act>}</>}>
         {each ? 'Once a day for each rank: cast a spell of that rank again that you already cast today.' : drained.length ? 'It charges again when you prepare your spells tomorrow.' : 'Free action, once a day: cast a spell again that you already cast today, without a slot.'}
       </State>
       {each && <div className="ct-steps">{ranks.map((r) => <button key={r} disabled={ro} className={`ct-step ${drained.includes(r) ? 'off' : 'on'}`} onClick={() => p.put({ drained: drained.includes(r) ? drained.filter((x) => x !== r) : [...drained, r] })}><b>{r}</b><span>{drained.includes(r) ? 'Drained' : 'Drain'}</span></button>)}</div>}
@@ -770,8 +786,8 @@ const Mystic: FC<P> = (props) => {
   const spend = (more: Partial<Choices> = {}) => p.put({ drained: v.max - left + give }, more);
   return (
     <>
-      <State icon="heartShield" on={left > 0} title={`Vitality network: ${left} of ${v.max}`} buttons={<><Act off={full} onClick={() => p.put({ drained: Math.max(0, v.max - left - v.perTurn) })}>My turn: +{v.perTurn}</Act><Act off={full} title="Refocus: 10 minutes" onClick={() => p.put({ drained: 0 }, { used: { ...freshUse(), ...c.used, focus: Math.max(0, (c.used?.focus ?? 0) - 1) } })}>⧗ Refocus: refill</Act></>}>
-        <span className="ct-bar"><i style={{ width: `${(100 * left) / v.max}%` }} /></span>
+      <State icon="heartShield" on={left > 0} title={`Vitality network: ${left} of ${v.max}`} buttons={<><Act off={full} onClick={() => p.put({ drained: Math.max(0, v.max - left - v.perTurn) })}>My turn: +{v.perTurn}</Act><RefocusButton c={c} set={set} /></>}>
+        Refocusing refills it.<span className="ct-bar"><i style={{ width: `${(100 * left) / v.max}%` }} /></span>
       </State>
       <Head note={`up to ${v.transfer} at a time, within 60 feet`}>Transfer Vitality <span className="act">◆</span></Head>
       <div className="ct-focus"><span className="stepper"><button aria-label="Less" disabled={amount <= 1} onClick={() => setAmount(Math.max(1, amount - 1))}>−</button><b>{give}</b><button aria-label="More" disabled={amount >= Math.min(left, v.transfer)} onClick={() => setAmount(amount + 1)}>+</button></span><small className="row-sub">Hit Points</small>
@@ -799,7 +815,7 @@ const Operative: FC<P> = (props) => {
       </State>
       <Field label="Mark" value={p.get('mark')} placeholder="Which creature?" onChange={(mark) => p.put({ mark })} />
       <Head note={on ? 'against your mark' : 'without Aim'}>Ranged Strikes</Head>
-      <StrikeRows strikes={s.strikes.filter((x) => x.range)} />
+      <StrikeRows s={s} strikes={s.strikes.filter((x) => x.range)} />
       <Head>Specialization</Head>
       {spec ? <Cards><Card icon={spec.icon} title={`${spec.name}: exploit`} note={spec.summary} on><RulesText text={labeled(spec.text, 'Exploit')} /></Card>
         <Card icon={spec.icon} title={`${spec.name}: enhanced exploit`} note={c.level >= 9 ? undefined : 'Level 9 · not yet'} on={c.level >= 9} off={c.level < 9}><RulesText text={labeled(spec.text, 'Enhanced Exploit')} /></Card></Cards> : <NoPick>Pick your specialization on the Subclass step.</NoPick>}
@@ -830,7 +846,7 @@ const Solarian: FC<P> = (props) => {
       </State>
       <div className="ct-switch" role="group" aria-label="Stellar attunement">{([['graviton', 'planet', 'Graviton'], ['', 'eyeDark', 'Unattuned'], ['photon', 'sun', 'Photon']] as const).map(([id, icon, name]) => <button key={name} disabled={ro} aria-pressed={now === id} className={`${now === id ? 'on' : ''} ${id}`} onClick={() => to(id)}><Icon name={icon} size={26} />{name}</button>)}</div>
       <Head note={now ? undefined : 'attune first'}>Solar manifestations</Head>
-      <StrikeRows strikes={strikes} />
+      <StrikeRows s={s} strikes={strikes} />
       <Head note={now ? `showing the ${now} side` : undefined}>Attuned abilities</Head>
       <Cards>{surge && card(surge.name, surge.actions, surge.text, surge.traits, true)}{attuned.map((f) => card(f.name, f.actions, featAsAction(f).text, f.traits))}</Cards>
       <Head note="10 minutes to change">Re-forge your solar weapon</Head>
@@ -852,7 +868,7 @@ const Soldier: FC<P> = (props) => {
       <Names label="Suppressed enemies" names={foes} max={12} placeholder="Enemy" onChange={(suppressed) => p.put({ suppressed })} />
       <div className="stats ct-gap"><Stat label="Class DC" value={s.classDC} note="Reflex against your area attacks" />{s.armorWorn && <Stat label="Armor" value={<span className="word">{s.armorWorn.name}</span>} />}</div>
       <Head note={area.length ? 'area and automatic weapons' : 'no area weapon in hand'}>Heavy weapons</Head>
-      <StrikeRows strikes={guns} />
+      <StrikeRows s={s} strikes={guns} />
       <Head>Each time you fire</Head>
       <Cards><Card icon="target" title="1. Primary target" note="Free Strike before the area attack" on><RulesText text={feature('soldier', 'Primary Target')?.text ?? ''} /></Card>
         {style ? <Card icon={style.icon} title={`2. ${style.name}`} note="Your fighting style" on><RulesText text={style.text} /></Card> : <NoPick>Pick your fighting style on the Subclass step.</NoPick>}</Cards>
@@ -902,6 +918,12 @@ export const CLASS_TABS: Record<string, { name: string; Body: FC<P> }> = {
 };
 
 export function ClassTab(props: P) {
-  const Body = CLASS_TABS[props.c.classId ?? '']?.Body;
-  return Body ? <div className="class-tab"><Body key={props.c.classId} {...props} /></div> : null;
+  const { c, set } = props, Body = CLASS_TABS[c.classId ?? '']?.Body;
+  if (!Body) return null;
+  return (
+    <div className="class-tab">
+      <Body key={c.classId} {...props} />
+      <div className="ct-rest"><Act off={!classNeedsRest(c)} title="A full night's rest and daily preparations: clears what this tab counted, and refills spells and Focus Points" onClick={() => set(fullRest(c))}>☾ Full rest</Act></div>
+    </div>
+  );
 }

@@ -1686,8 +1686,8 @@ button.simple-row:hover, .simple-spell-text:hover { background: rgba(var(--gold-
 .modal-head > .x:hover { border-color: var(--gold); }
 @media (pointer: coarse) {
   /* Small text buttons take taps a little outside their edges, without moving anything on the page. */
-  :is(.roll, .link, .item-name, .ac-btn, .pip, .section-toggle, .pack-toggle, .books-btn, .trait-pop .x, .roll-head .x, .update-notice .x) { position: relative; }
-  :is(.roll, .link, .item-name, .ac-btn, .section-toggle, .pack-toggle, .books-btn)::after { content: ""; position: absolute; inset: -.45rem -.3rem; }
+  :is(.roll, .link, .item-name, .weapon-stat, .ac-btn, .pip, .section-toggle, .pack-toggle, .books-btn, .trait-pop .x, .roll-head .x, .update-notice .x) { position: relative; }
+  :is(.roll, .link, .item-name, .weapon-stat, .ac-btn, .section-toggle, .pack-toggle, .books-btn)::after { content: ""; position: absolute; inset: -.45rem -.3rem; }
   :is(.trait-pop .x, .roll-head .x, .update-notice .x)::after { content: ""; position: absolute; inset: -.7rem; }
   .traits .trait { position: relative; }
   .traits .trait::after { content: ""; position: absolute; inset: -.15rem -.1rem; }
@@ -1769,6 +1769,18 @@ button.simple-row:hover, .simple-spell-text:hover { background: rgba(var(--gold-
 .ct-names form .text { width: 11rem; min-width: 0; }
 .ct-chip { display: inline-flex; align-items: center; border: 1px solid var(--gold); border-radius: 99px; padding-left: .75rem; color: var(--gold-bright); background: rgba(var(--gold-rgb), .1); font-size: .88rem; }
 .ct-chip button { padding: .35rem .7rem; color: var(--muted); }
+/* An animist's day: a list that folds, each line opening its apparition. */
+.ct-day { border: 1px solid var(--gold); border-radius: 10px; background: linear-gradient(100deg, rgba(var(--gold-rgb), .16), rgba(0, 0, 0, .3) 70%); margin-bottom: .8rem; overflow: hidden; }
+.ct-day-head, .ct-day-row { display: flex; align-items: center; gap: .8rem; width: 100%; text-align: left; font: inherit; color: inherit; }
+.ct-day-head { padding: .85rem 1rem; }
+.ct-day-row { padding: .6rem 1rem; border-top: 1px solid var(--line); background: rgba(0, 0, 0, .3); }
+.ct-day-row:hover, .ct-day-head:hover { background: rgba(var(--gold-rgb), .1); }
+.ct-day-row .ct-badge { align-self: center; }
+.ct-day-row.on .ct-icon { color: var(--gold-bright); border-color: var(--gold); }
+.ct-day-row.on .ct-badge { background: linear-gradient(var(--btn-a), var(--btn-b)); border-color: var(--gold-bright); color: #1a140b; }
+.ct-day .chev { flex: none; line-height: 1; transition: transform .2s; }
+.ct-day [aria-expanded=true] > .chev { transform: rotate(90deg); }
+.ct-day-body { background: rgba(0, 0, 0, .3); }
 .ct-steps { display: flex; gap: .4rem; margin: 0 0 .8rem; }
 .ct-step { flex: 1; min-width: 0; display: grid; justify-items: center; gap: .1rem; padding: .5rem .2rem; border: 1px solid var(--line); border-radius: 8px; background: rgba(0, 0, 0, .3); transition: all .25s; }
 .ct-step b { font-size: 1.2rem; font-weight: 400; }
@@ -1787,9 +1799,63 @@ button.simple-row:hover, .simple-spell-text:hover { background: rgba(var(--gold-
 .ct-empty { text-align: left; margin: .3rem 0; }
 .ct-line { margin: .3rem 0; }
 .ct-more { margin-top: .5rem; }
+.ct-rest { display: flex; justify-content: center; margin-top: 1.5rem; }
 @media (max-width: 760px) {
   .ct-state > .ct-btns { width: 100%; }
   .ct-state > .ct-btns .ct-btn { flex: 1 1 auto; padding: .6rem .7rem; }
   .ct-state-text { flex-basis: 10rem; }
   .ct-field { grid-template-columns: 5.6rem minmax(0, 1fr); }
 }
+
+/* Range, reload, magazine and hands under a weapon's name */
+.weapon-stats { display: flex; flex-wrap: wrap; gap: .15rem .9rem; margin: .15rem 0; }
+.weapon-stat { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: .8rem; text-align: left; cursor: pointer; text-decoration: underline dotted var(--gold-dim); text-underline-offset: 3px; }
+.weapon-stat.reload { color: var(--gold-bright); }
+.weapon-stat:hover, .trait-wrap.open .weapon-stat { color: var(--gold-bright); text-decoration-color: var(--gold); }
+
+/* Inventory tab */
+.inv-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; align-items: stretch; }
+.inv-top .stat { font: inherit; color: inherit; }
+.inv-top .stat strong.word { display: block; font-size: 1.2rem; color: var(--gold-bright); }
+button.inv-money { cursor: pointer; border-color: var(--gold-dim); }
+button.inv-money:hover:not(:disabled) { background: rgba(var(--gold-rgb), .12); }
+.inv-money em { text-decoration: underline dotted var(--gold-dim); text-underline-offset: 3px; }
+.inv-of { font-size: .85rem; color: var(--muted); }
+.bulk-bar { display: block; height: 5px; margin: .3rem 0; border-radius: 3px; background: rgba(var(--gold-rgb), .15); overflow: hidden; }
+.bulk-bar > span { display: block; height: 100%; background: var(--gold); }
+.bulk-bar.heavy > span { background: #d9853b; } .bulk-bar.over > span { background: #d0483e; }
+.inv-hint { margin-top: 0; }
+.inv-search { width: 100%; margin-bottom: .5rem; }
+.magic-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; }
+.magic-slot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-height: 6.6rem; padding: .5rem .4rem; border: 1px dashed var(--gold-dim); border-radius: 8px; background: rgba(0, 0, 0, .25); color: var(--muted); text-align: center; }
+.magic-slot.full { border: 1px solid var(--gold); background: linear-gradient(rgba(var(--gold-rgb), .16), rgba(var(--gold-rgb), .04)); color: var(--gold); }
+.magic-slot:hover:not(:disabled) { border-color: var(--gold-bright); background: rgba(var(--gold-rgb), .14); }
+.magic-slot small { font-size: .72rem; color: var(--muted); }
+.slot-name { color: var(--ink); font-size: .85rem; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.slot-plus { font-size: 1.6rem; line-height: 1; color: var(--gold-dim); }
+.modal.slot-sheet, .modal.money-sheet { width: min(560px, 100%); }
+:is(.slot-sheet, .money-sheet) .modal-head h2 small { display: block; margin: .15rem 0 0; text-transform: none; letter-spacing: .02em; font-size: .9rem; }
+.slot-sheet .confirm-foot { flex-wrap: wrap; padding-top: .8rem; border-top: 1px solid var(--line); }
+.slot-option { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .7rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--line); color: var(--gold); }
+.slot-option b { color: var(--ink); font-weight: 400; } .slot-option small { display: block; color: var(--muted); font-size: .8rem; }
+.slot-option small.slot-swap { color: var(--gold-bright); }
+.pack-group { margin-bottom: .6rem; }
+.pack-group-head { width: 100%; padding: .55rem .2rem; text-align: left; color: var(--gold); letter-spacing: .06em; border-bottom: 1px solid var(--line); }
+.pack-group-head small { color: var(--muted); }
+.gear-row .g-bulk { display: flex; justify-content: flex-end; align-items: center; gap: .7rem; }
+.gear-row .g-bulk .row-sub { white-space: nowrap; }
+@media (max-width: 760px) {
+  .inv-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inv-add { grid-column: 1 / -1; padding: .7rem; }
+  .magic-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .magic-slot { min-height: 3.6rem; flex-direction: row; flex-wrap: wrap; column-gap: .5rem; }
+  .magic-slot.full { display: grid; grid-template-columns: auto minmax(0, 1fr); justify-content: start; justify-items: start; text-align: left; }
+  .magic-slot.full svg { grid-row: span 2; width: 28px; height: 28px; }
+}
+.area-save { display: block; margin-top: .25rem; font-size: .8rem; line-height: 1.25; } .area-save small { display: block; color: var(--muted); } .area-save .ac-btn { font-size: .8rem; }
+.gear-row.plain { display: flex; flex-wrap: nowrap; align-items: center; }
+.gear-row.plain .row-name { flex: 1 1 0; min-width: 0; } .gear-row.plain :is(.c-hit, .c-dmg, .g-ctrl) { display: none; }
+.pack-group > .rows > .row .row-name { color: var(--ink); }
+.gear-row .g-ctrl { min-width: 0; } .gear-row .etch { min-width: 0; max-width: 100%; } .gear-row .etch select.text { min-width: 0; max-width: 100%; }
+.gear-row.no-roll :is(.c-hit, .c-dmg) { display: none; }
+@media (max-width: 760px) { .gear-row:has(.etch) { grid-template-areas: "name name name" "ctrl ctrl ctrl" "bulk bulk bulk"; } }
