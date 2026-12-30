@@ -104,9 +104,9 @@ export function gearItem(c: Choices, id: string | null | undefined): ItemDef | u
 }
 /** The armor a character wears, with its runes. Body armor can't be taken off, and no other armor fits over it. */
 export const armorWorn = (c: Choices): ItemDef | undefined => gearItem(c, bodyArmor(c)?.id ?? c.armorWorn);
-/** The best handwraps of mighty blows the character has: their runes count for every unarmed attack. */
+/** The best handwraps of mighty blows the character is attuned to: their runes count for every unarmed attack. */
 export const handwraps = (c: Choices): ItemDef | undefined =>
-  Object.keys(c.inventory ?? {}).map((id) => gearItem(c, id)).filter((i): i is ItemDef => Boolean(i && isHandwraps(i)))
+  Object.keys(c.inventory ?? {}).map((id) => gearItem(c, id)).filter((i): i is ItemDef => Boolean(i && isHandwraps(i) && (!c.invested || c.invested.includes(i.id))))
     .sort((a, b) => (b.potency ?? 0) - (a.potency ?? 0) || (b.dice ?? 1) - (a.dice ?? 1))[0];
 
 const FUNDAMENTAL = /^(?:Weapon Potency|Armor Potency|Striking|Resilient|Reinforcing Rune)/;

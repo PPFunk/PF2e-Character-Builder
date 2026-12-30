@@ -33,6 +33,14 @@ export function reloadHint(w: WeaponNumbers): string {
   return `After each shot, spend ${cost} to reload before you can shoot again.${magazine}`;
 }
 
+/** The save against an area weapon or Auto-Fire (Starfinder): class DC plus the weapon's tracking. Undefined for weapons without one. */
+export function areaSave(traits: string[], classDC: number): { dc: number; tracking: number; auto: boolean } | undefined {
+  const auto = traits.includes('Automatic');
+  if (!auto && !traits.some((t) => /^Area\b/.test(t))) return undefined;
+  const tracking = Number(traits.find((t) => /^Tracking \d/.test(t))?.split(' ')[1] ?? 0);
+  return { dc: classDC + tracking, tracking, auto: auto && !traits.some((t) => /^Area\b/.test(t)) };
+}
+
 /** Range, reload, magazine and hands of a weapon, in the order they are shown. */
 export function weaponFacts(w: WeaponNumbers): WeaponFact[] {
   const out: WeaponFact[] = [];

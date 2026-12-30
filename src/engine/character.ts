@@ -85,6 +85,8 @@ export interface Choices {
   /** Runes etched onto items: rune item id → the item each copy of it is on ('' = none). See engine/runes.ts. */
   etched?: Record<string, string[]>;
   shieldId: string | null;
+  /** Magic items the character is attuned to (invested), by item id, in slot order. Worn armor isn't listed. Missing until the player changes a slot. See engine/attune.ts. */
+  invested?: string[];
   /** Weapons in hand, by item id: 1 or 2 hands. Weapons not listed are stowed. Missing on older saves. */
   wielded?: Record<string, 1 | 2>;
   /** Hero Points, 0 to 3. You start each session with 1. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { items } from '../rules/all';
-import { reloadHint, weaponFacts } from './weaponstats';
+import { areaSave, reloadHint, weaponFacts } from './weaponstats';
 
 const weapon = (name: string) => items.find((i) => i.kind === 'weapon' && i.name === name)!;
 const labels = (name: string) => weaponFacts(weapon(name)).map((f) => f.label);
@@ -15,6 +15,11 @@ describe('weapon stats', () => {
   it('shows the magazine of Starfinder guns, and the shape of area weapons', () => {
     expect(labels('Laser Rifle')).toEqual(['Range 100 ft.', 'Reload 1', '10 charges, 2 per shot', '2 hands']);
     expect(labels('Flamethrower')[0]).toBe('15 ft. cone');
+  });
+  it('gives area and automatic weapons a Reflex DC', () => {
+    expect(areaSave(weapon('Advanced Flamethrower').traits, 17)).toEqual({ dc: 18, tracking: 1, auto: false });
+    expect(areaSave(weapon('Rotolaser').traits, 17)).toEqual({ dc: 17, tracking: 0, auto: true });
+    expect(areaSave(weapon('Laser Rifle').traits, 17)).toBeUndefined();
   });
   it('says when to reload', () => {
     expect(reloadHint(weapon('Crossbow'))).toMatch(/^After each shot, spend 1 action/);

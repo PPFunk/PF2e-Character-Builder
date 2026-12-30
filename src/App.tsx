@@ -40,12 +40,12 @@ import { addLines, carryShield, wield, bulkLimits, equipmentProblems, foundQty, 
 import type { ItemDef } from './rules/types';
 import { getCharacter, normalize, saveCharacter } from './roster';
 import { currentHp, gainTemp, heal, takeDamage } from './engine/hp';
-import { ammoOf, weaponFacts, type WeaponFact } from './engine/weaponstats';
+import { ammoOf, areaSave, weaponFacts, type WeaponFact } from './engine/weaponstats';
 import { activeSystem, aonUrl, bookOn, isSf, setActiveSystem, systemOf } from './rules/sources';
 import { BackButton, ConfirmDialog, ReadOnly, useReadOnly } from './Common';
 import { useRemembered } from './remember';
 import { spellBonuses, type Bonused } from './engine/bonuses';
-import { AddGear } from './AddGear';
+import { InventoryTab } from './Inventory';
 import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
 import { featTraining, trainingNote } from './engine/training';
 import { clearOwner, PickControls } from './Picks';
@@ -1126,7 +1126,7 @@ function GearNote({ item }: { item: ItemDef }) {
 }
 
 /** An item's name. Tap it for a pop-up with its price, stats and description. */
-function ItemName({ item, label }: { item: ItemDef | undefined; label?: ReactNode }) {
+export function ItemName({ item, label }: { item: ItemDef | undefined; label?: ReactNode }) {
   if (!item) return <>{label}</>;
   const facts = [`${itemPrice(item)}${item.kind === 'ammo' ? ' for 10' : ''}`, `${bulkText(item.bulk)} Bulk`, item.level ? `level ${item.level}` : ''].filter(Boolean).join(' · ');
   return (
@@ -1189,7 +1189,7 @@ function HeritageFeats({ c, h }: { c: Choices; h: Heritage }) {
 }
 
 /** A pack or kit's contents, shown under its row when the ▸ next to its name is tapped. */
-function PackName({ item, qty, children }: { item: ItemDef; qty: number; children?: ReactNode }) {
+export function PackName({ item, qty, children }: { item: ItemDef; qty: number; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const parts = PACK_CONTENTS[item.name];
   return (
@@ -1505,7 +1505,7 @@ function RuneControl({ c, set, rune }: StepProps & { rune: ItemDef }) {
 }
 
 /** Wear or take off armor, carry or stow a shield, hold a weapon in 1 or 2 hands or stow it. */
-function GearControls({ c, set, item }: StepProps & { item: ItemDef }) {
+export function GearControls({ c, set, item }: StepProps & { item: ItemDef }) {
   if (useReadOnly()) return null;
   if (etchesOnto(item)) return <RuneControl c={c} set={set} rune={item} />;
   if (item.kind === 'armor' && bodyArmor(c)) return <p className="small">Can't be worn: your {bodyArmor(c)!.name.toLowerCase()} can't come off.</p>;
@@ -1561,6 +1561,19 @@ function ACBreakdown({ s, label }: { s: SheetData; label: ReactNode }) {
     <Breakdown label={label} title="How your AC adds up" parts={s.acParts} total={s.ac} totalLabel="Armor Class" plain>
       {s.shield && !s.effects.some((e) => e.def.id === 'shield-raised') && <span className="trait-pop-line">Raise a Shield ({s.shield.name}): +{s.shield.ac} more until your next turn, for {s.ac + (s.shield.ac ?? 0)}. Turn on "Shield raised" under Effects on the Combat tab to count it.</span>}
     </Breakdown>
+  );
+}
+
+/** Under an area weapon's to hit number: the save everyone in the area makes. Some abilities (a soldier's Primary Target) use both. */
+export function AreaSave({ s, traits }: { s: SheetData; traits: string[] }) {
+  const save = areaSave(traits, s.classDC);
+  if (!save || !s.level) return null;
+  return (
+    <span className="area-save">{save.auto && <small>Auto-Fire</small>}
+      <Breakdown label={`Reflex DC ${save.dc}`} title={`${save.auto ? 'Auto-Fire' : 'Area Fire'}: Reflex save`} total={save.dc} totalLabel="Reflex DC" plain
+        parts={[{ label: 'Class DC', value: s.classDC }, ...(save.tracking ? [{ label: 'Weapon tracking', value: save.tracking }] : [])]}>
+        <span className="trait-pop-line">Everyone in the area rolls a basic Reflex save against this. Use the to hit number only when an ability also has you Strike.</span>
+      </Breakdown></span>
   );
 }
 
@@ -2126,7 +2139,7 @@ function CombatTab({ c, set, s }: StepProps & { s: SheetData }) {
               <HitNotes x={x} />
               <DamageNotes name={x.name} b={x} parts={x.damageParts} /></span>
             <span className="c-hit"><RollCheck className={`pill ${fxClass(x.fx?.hit)}`} label={`${x.name}: to hit`} bonus={x.attack} parts={toLines(x.attackParts)} />
-              <LaterAttacks name={x.name} attack={x.attack} parts={x.attackParts} main={x.penalty} others={x.otherPenalties} /></span>
+              <LaterAttacks name={x.name} attack={x.attack} parts={x.attackParts} main={x.penalty} others={x.otherPenalties} /><AreaSave s={s} traits={x.traits} /></span>
             <span className="c-dmg"><RollDamage className={fxClass(x.fx?.dmg)} label={`${x.name}: damage`} text={x.damage} parts={x.damageParts} /></span>
           </div>
         ))}
@@ -2607,48 +2620,6 @@ function PinnedActions({ c, set, s }: StepProps & { s: SheetData }) {
             pinned onPin={ro ? undefined : () => togglePin(c, set, e.key)} />
         ))}</div>
       )}
-    </>
-  );
-}
-
-function InventoryTab({ c, set, s }: StepProps & { s: SheetData }) {
-  const list = owned(c);
-  const limits = bulkLimits(c);
-  const bulk = totalBulk(c);
-  const ro = useReadOnly();
-  const [adding, setAdding] = useState(false);
-  return (
-    <>
-      <div className="stats">
-        <Stat label="Coins" value={<span className="word">{coins(purse(c))}</span>} />
-        <Stat label="Bulk" value={bulkText(bulk)} note={bulk > limits.max ? 'over your maximum' : bulk > limits.encumbered ? 'encumbered' : `encumbered over ${limits.encumbered}`} />
-        <Stat label="Armor" value={<span className="word">{s.armorWorn ? <ItemName item={s.armorWorn} /> : 'None'}</span>} />
-      </div>
-      {!ro && <button className="use add-gear-btn" onClick={() => setAdding(true)}>+ Add {isSf(c.sources) ? 'credits' : 'gold'} and items</button>}
-      {adding && <AddGear c={c} set={set} onClose={() => setAdding(false)} />}
-      <h3>Your gear <small className="row-sub">hands in use {handsUsed(c)}/2</small></h3>
-      {list.length === 0 && <p className="small">Nothing here yet.{!ro && ' Add items with the button above, or buy your starting gear on the Equipment step.'}</p>}
-      <div className="rows">
-        {list.some(({ item }) => item.kind === 'weapon' || item.traits.includes('Bomb')) && <div className="row col-head gear-head" aria-hidden="true"><span className="row-name">Item</span><span className="c-hit">To hit</span><span className="c-dmg">Damage</span></div>}
-        {list.map(({ item, qty }) => {
-          const ws = s.gearStrikes[item.id];
-          const bomb = item.traits.includes('Bomb') ? itemDamageFor(c, item) : undefined;
-          return (
-          <div key={item.id} className={`row gear-row ${ws || bomb ? '' : 'no-roll'}`}>
-            <PackName item={item} qty={qty}>{(ws || bomb) && <DamageNotes name={item.name} b={(ws ?? bomb)!} parts={ws ? ws.damageParts : itemDamageParts(c, item)} />}</PackName>
-            <span className="c-hit">{ws ? <RollCheck className={fxClass(ws.fx?.hit)} label={`${item.name}: to hit`} bonus={ws.attack} parts={toLines(ws.attackParts)} /> : bomb ? <RollCheck label={`${item.name}: to hit`} bonus={bombAttack(c, item)} parts={toLines(bombAttackParts(c, item))} /> : ''}</span>
-            <span className="c-dmg">{ws ? <RollDamage className={fxClass(ws.fx?.dmg)} label={`${item.name}: damage`} text={ws.damage} parts={ws.damageParts} /> : bomb ? <RollDamage label={`${item.name}: damage`} text={bomb.damage} parts={itemDamageParts(c, item)} /> : ''}</span>
-            <span className="g-ctrl"><GearControls c={c} set={set} item={item} /></span>
-            <span className="row-sub g-bulk">{bulkText(item.bulk * qty)} Bulk</span>
-          </div>
-          );
-        })}
-      </div>
-      <h3>What you can use</h3>
-      <div className="rows">
-        <div className="row col"><span className="row-name">Weapons</span><span className="row-text">{s.weapons}</span></div>
-        <div className="row col"><span className="row-name">Armor</span><span className="row-text">{s.armor}</span></div>
-      </div>
     </>
   );
 }
