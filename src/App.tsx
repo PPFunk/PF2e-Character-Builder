@@ -182,8 +182,21 @@ export function SharedSheet({ choices, label, onBack, backLabel, onEdit }: { cho
   );
 }
 
+/** The step each character's builder was on, so a reload (or a visit to another page) doesn't go back to Ancestry. */
+const stepKey = (id: string) => `builder-step:${id}`;
+const keptSteps = new Map<string, number>(); // used when the browser blocks saving
+function keptStep(id: string): number {
+  let n = keptSteps.get(id);
+  try { n ??= Number(sessionStorage.getItem(stepKey(id)) ?? 0); } catch { /* storage blocked */ }
+  return n !== undefined && Number.isInteger(n) && n >= 0 && n <= LAST ? n : 0;
+}
+function keepStep(id: string, step: number) {
+  keptSteps.set(id, step);
+  try { sessionStorage.setItem(stepKey(id), String(step)); } catch { /* storage blocked */ }
+}
+
 /** The builder and character sheet for one saved character. onBack goes to where it was opened from (the character list or a campaign). */
-export function CharacterEditor({ id, address, onBack, backLabel, startOnSheet }: { id: string; address: string; onBack: () => void; backLabel: string; startOnSheet?: boolean }) {
+export function CharacterEditor({ id, address, onBack, backLabel, startOnSheet, fresh = 0 }: { /** Goes up when this character changed on another device. */ fresh?: number; id: string; address: string; onBack: () => void; backLabel: string; startOnSheet?: boolean }) {
   // `address` is the builder (#pf2e/c/<id>, or #pf2e/campaign/<campaign>/c/<id> from a campaign); the character sheet adds /sheet.
   const system = activeSystem();
   const BUILDER_HASH = address;
@@ -194,7 +207,8 @@ export function CharacterEditor({ id, address, onBack, backLabel, startOnSheet }
   // Money, rules text and look-ups follow this character's game.
   setActiveSystem(systemOf(c.sources));
   const brand = systemOf(c.sources) === 'sf2e' ? 'SF2E' : 'PF2E';
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(() => keptStep(id));
+  useEffect(() => keepStep(id, step), [id, step]);
   const [pickingSources, setPickingSources] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [pickingCampaign, setPickingCampaign] = useState(false);
@@ -219,6 +233,13 @@ export function CharacterEditor({ id, address, onBack, backLabel, startOnSheet }
     try { if (location.hash !== BUILDER_HASH) location.hash = BUILDER_HASH; } catch { /* address can't change here */ }
     window.scrollTo(0, 0);
   };
+  // Take in the other device's version without leaving the step, tab or window the player is on.
+  const [taken, setTaken] = useState(fresh);
+  if (taken !== fresh) {
+    setTaken(fresh);
+    const now = getCharacter(id)?.choices;
+    if (now) setC(now);
+  }
   useEffect(() => { saveCharacter(id, saved); }, [id, saved]);
   const set = (patch: Partial<Choices>) => setC((prev) => ({ ...prev, ...patch }));
   // The GM changed the campaign's optional rules while this character is open.
@@ -1039,11 +1060,49 @@ export function Popover({ label, buttonClass, title, children, hover }: { label:
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', esc); };
   }, [open]);
+  // On wide screens the card is placed on the window itself, so no box around the label can cut it off. It opens
+  // where there is more room (below or above), and scrolls inside when it's taller than that. Phones: see App.css.
+  const card = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const pop = card.current, anchor = pop?.previousElementSibling;
+    if (!open || !pop || !anchor) return;
+    const place = () => {
+      if (matchMedia('(max-width: 760px)').matches) {
+        pop.removeAttribute('style');
+        // Inside the pulled-down header "bottom" counts from the header, which would push the card off the top.
+        const bottom = parseFloat(getComputedStyle(pop).bottom), short = innerHeight - bottom - pop.getBoundingClientRect().bottom;
+        if (Math.abs(short) > 100) pop.style.bottom = `${bottom - short}px`;
+        return;
+      }
+      const a = anchor.getBoundingClientRect(), gap = 6, edge = 8;
+      Object.assign(pop.style, { position: 'fixed', right: 'auto', bottom: 'auto', overflowY: 'auto' });
+      const full = pop.scrollHeight + 2;
+      const below = innerHeight - a.bottom - gap - edge, above = a.top - gap - edge;
+      const up = full > below && above > below;
+      const height = Math.min(full, up ? above : below);
+      pop.style.maxHeight = `${height}px`;
+      const top = up ? a.top - gap - height : a.bottom + gap;
+      const left = Math.max(edge, Math.min(a.left, document.documentElement.clientWidth - pop.offsetWidth - edge));
+      pop.style.top = `${top}px`;
+      pop.style.left = `${left}px`;
+      // Inside a moving panel "fixed" counts from that panel: correct for the difference.
+      const r = pop.getBoundingClientRect();
+      if (Math.abs(r.top - top) > 1) pop.style.top = `${2 * top - r.top}px`;
+      if (Math.abs(r.left - left) > 1) pop.style.left = `${2 * left - r.left}px`;
+    };
+    const moved = (e: Event) => { if (!(e.target instanceof Node && pop.contains(e.target))) place(); };
+    place();
+    const size = new ResizeObserver(place);
+    size.observe(pop);
+    addEventListener('scroll', moved, true);
+    addEventListener('resize', place);
+    return () => { size.disconnect(); removeEventListener('scroll', moved, true); removeEventListener('resize', place); };
+  }, [open]);
   return (
     <span className={`trait-wrap ${open ? 'open' : ''}`} onPointerEnter={hover ? hoverTo(true) : undefined} onPointerLeave={hover ? hoverTo(false) : undefined}>
       <button type="button" className={buttonClass} aria-expanded={open} onClick={(e) => { e.stopPropagation(); click(); }}>{label}</button>
       {open && (
-        <span className={`trait-pop ${hover ? 'hover-pop' : ''}`} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <span ref={card} className={`trait-pop ${hover ? 'hover-pop' : ''}`} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
           <span className="trait-pop-head"><b>{title}</b><button type="button" className="x" aria-label="Close" onClick={() => setOpen(false)}>×</button></span>
           {children}
         </span>

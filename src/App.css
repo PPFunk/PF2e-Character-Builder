@@ -136,7 +136,7 @@ footer .primary::after { content: " ›"; }
 .subtitle { color: var(--muted); margin: .4rem 0 1rem; text-align: center; font-style: italic; }
 .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: .4rem; }
 .stat { border: 1px solid var(--line); border-radius: 6px; padding: .5rem .6rem; background: rgba(0, 0, 0, .35); text-align: center; }
-.stat small { display: block; color: var(--muted); font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; }
+.stat small { display: block; color: var(--muted); font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; }
 .stat strong { font-size: 1.5rem; color: var(--gold-bright); font-weight: 400; } .stat em { display: block; font-size: .72rem; color: var(--muted); font-style: normal; }
 .attrbar.big { grid-template-columns: repeat(6, minmax(0, 1fr)); } .attrbar.big strong { font-size: 1.3rem; }
 .attrbar .attr-short { display: none; }
@@ -362,7 +362,8 @@ select.text option { background: #15120e; color: var(--ink); }
 .trait-pop { position: absolute; z-index: 60; top: calc(100% + .35rem); left: 0; width: min(320px, 80vw); display: flex; flex-direction: column; gap: .35rem;
   padding: .6rem .75rem .7rem; background: #17120c; border: 1px solid var(--gold); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .6);
   font-size: .84rem; line-height: 1.45; color: var(--ink); text-transform: none; letter-spacing: 0; text-align: left; }
-.trait-pop-head { display: flex; align-items: center; justify-content: space-between; }
+.trait-pop-head { display: flex; align-items: center; justify-content: space-between; position: sticky; top: -.6rem; z-index: 1; margin: -.6rem -.75rem 0; padding: .6rem .75rem .2rem; background: #17120c; border-radius: 6px 6px 0 0; }
+.trait-pop > * { flex-shrink: 0; }
 .trait-pop-head b { color: var(--gold-bright); font-weight: 400; letter-spacing: .08em; text-transform: uppercase; font-size: .78rem; }
 .trait-pop .x { font-size: 1.1rem; line-height: 1; padding: 0 .2rem; color: var(--muted); }
 .trait-pop a { color: var(--gold); font-size: .78rem; }
@@ -422,6 +423,8 @@ select.text option { background: #15120e; color: var(--ink); }
 .item-name { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted var(--gold-dim); text-underline-offset: 3px; }
 .item-name:hover, .trait-wrap.open .item-name { color: var(--gold-bright); text-decoration-color: var(--gold); }
 .trait-pop.hover-pop .feat-detail { padding: 0; }
+/* Whole spells and items get a wider card, so less of it needs scrolling. */
+@media (min-width: 761px) { .trait-pop:is(.hover-pop, :has(.traits, .act-choices)) { width: min(460px, 80vw); } }
 .bg-feat { margin: .35rem 0; }
 /* Cards that open on hover stay short enough to read without the page moving under the mouse. */
 @media (min-width: 761px) { .hover-pop { max-height: min(55vh, 460px); overflow-y: auto; } }
@@ -550,7 +553,7 @@ select.text option { background: #15120e; color: var(--ink); }
 .c-dmg { width: 9.5rem; font-size: .86rem; color: var(--ink); }
 .c-act { width: 4.8rem; display: flex; justify-content: flex-end; }
 .col-head { padding-top: .2rem; padding-bottom: .3rem; border-bottom: 1px solid var(--gold-dim); }
-.col-head > span { font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.col-head > span { font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
 .row.strike { flex-wrap: nowrap; }
 .row.strike .row-name { flex: 1 1 0; min-width: 0; }
 .cast-line .c-hit { font-size: .86rem; color: var(--gold-bright); }
@@ -711,7 +714,8 @@ select.text option { background: #15120e; color: var(--ink); }
 .hp-links .link:disabled { opacity: .4; }
 .hp-hint { color: var(--muted); font-size: .74rem; line-height: 1.35; }
 .vital .hp-panel small, .vital .hp-panel { text-transform: none; letter-spacing: normal; font-size: .84rem; } .vital .hp-panel .hp-hint { font-size: .74rem; } .vital .hp-panel .ac-part small { font-size: .72rem; } .vital .hp-panel { font-weight: 400; color: var(--ink); line-height: 1.4; }
-@media (max-width: 760px) { .sheet-page .trait-pop { bottom: 4.4rem; max-height: calc(100vh - 6rem); } }
+/* Kept under the fixed fullscreen button, so the close button stays reachable. */
+@media (max-width: 760px) { .sheet-page .trait-pop { bottom: 4.4rem; max-height: calc(100vh - 8.4rem); max-height: calc(100dvh - 8.4rem - env(safe-area-inset-top, 0px)); } }
 
 /* ---------- Source books ---------- */
 .source-modal { width: min(560px, 100%); }
@@ -814,7 +818,7 @@ select.text option { background: #15120e; color: var(--ink); }
 .hit-chip { border-style: dashed; }
 @media (max-width: 760px) { .dmg-chip { border-radius: .8rem; } }
 .map-when { display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
-.map-when small { font-size: .66rem; color: var(--gold); }
+.map-when small { font-size: .68rem; color: var(--gold); }
 .dmg-chip:hover { background: rgba(201, 162, 90, .18); }
 .cast-notes { padding: 0 .3rem .4rem; }
 
@@ -1541,9 +1545,9 @@ body:has(.modal-back) .fullscreen-btn { z-index: 19; }
 body:has(.fullscreen-btn) { --fs-room: calc(var(--fs-size) + var(--fs-right) + .6rem); }
 .gm-screen { --page-w: 1400px; }
 body:has(.fullscreen-btn) :is(.hub-bar, .sheet-bar, .gm-tabs) { margin-right: max(0px, var(--fs-room) - .8rem - max(0px, (100vw - 12px - var(--page-w, 1000px)) / 2)); }
-/* On the start screen the account button sits right beside it. */
+/* On the start screen the account button sits right beside it. No transform here: it would trap the sign-in window inside the button's corner. */
 body:has(.fullscreen-btn) .home { position: static; }
-body:has(.fullscreen-btn) .home-account { top: calc(var(--fs-top) + var(--fs-size) / 2); right: var(--fs-room); transform: translateY(-50%); }
+body:has(.fullscreen-btn) .home-account { top: var(--fs-top); right: var(--fs-room); height: var(--fs-size); display: flex; align-items: center; }
 /* With a mouse-sized window whole pages keep clear of it, so nothing scrolls underneath. */
 @media (min-width: 761px) {
   body:has(.fullscreen-btn) .hub { padding-right: max(1.2rem, var(--fs-room) - max(0px, (100vw - 12px - var(--page-w, 1000px)) / 2)); }
@@ -1714,6 +1718,8 @@ button.simple-row:hover, .simple-spell-text:hover { background: rgba(var(--gold-
 /* The tab that belongs to one class (ClassTab.tsx). */
 .class-tab > h3 { margin-top: 1.5rem; }
 .class-tab { padding-top: .6rem; }
+/* A heading with nothing under it yet. */
+.class-tab > h3:has(+ :is(h3, :empty)) { display: none; }
 .class-tab .ct-note { text-transform: none; letter-spacing: 0; font-size: .78rem; }
 .ct-state { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; padding: .85rem 1rem; margin: 0 0 .8rem; border: 1px solid var(--gold-dim); border-radius: 10px; background: rgba(0, 0, 0, .35); transition: border-color .25s, box-shadow .25s, background .25s; }
 .ct-state.on { border-color: var(--gold); background: linear-gradient(100deg, rgba(var(--gold-rgb), .2), rgba(0, 0, 0, .3) 70%); box-shadow: 0 0 22px rgba(var(--gold-rgb), .16); }
@@ -1733,7 +1739,9 @@ button.simple-row:hover, .simple-spell-text:hover { background: rgba(var(--gold-
 .class-tab > .ct-card { margin-bottom: .7rem; }
 .ct-card { min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, .35); transition: border-color .25s, box-shadow .25s, opacity .25s; }
 .ct-card.on { border-color: var(--gold); box-shadow: 0 0 16px rgba(var(--gold-rgb), .14); }
-.ct-card.off { opacity: .62; }
+/* Dimmed part by part: fading the whole card would fade its pop-ups too, and put them under the next card. */
+.ct-card.off :is(.ct-icon, .ct-title > b, .ct-title > small:not(:has(.trait))) { opacity: .6; }
+.ct-card.off .ct-body { color: var(--muted); }
 .ct-card header { display: flex; align-items: center; gap: .65rem; padding: .7rem .8rem .55rem; }
 .ct-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9px; border: 1px solid var(--gold-dim); color: var(--gold); background: rgba(0, 0, 0, .4); }
 .ct-card.on .ct-icon { color: var(--gold-bright); border-color: var(--gold); }

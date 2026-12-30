@@ -107,6 +107,8 @@ function listen(u: User) {
     if (changes.length) {
       const stores = readStores();
       if (!stores) return;
+      // Something changed here a moment ago and not sent yet is newer than what arrives: note it first.
+      if (ready) scanLocal(state, stores, Date.now());
       const arrived = applyRemote(state, stores, changes);
       if (arrived.length) {
         writeStores(stores, new Set(arrived.map((a) => a.store)));
