@@ -28,7 +28,7 @@ export function UpgradeLine({ c, item, onOpen }: { c: Choices; item: ItemDef; on
   return (
     <button className="upgrade-line" onClick={() => onOpen(item.id)} aria-label={`Runes and talisman on ${item.name}`}>
       {full.map((x, i) => <span key={i} className="upgrade-chip"><Icon name={ICON[x.kind]} size={14} />{holds(x)}</span>)}
-      {!ro && <span className="upgrade-chip add">+ Runes and talisman</span>}
+      {!ro && <span className="upgrade-chip add">{full.length ? 'Change' : '+ Runes and talisman'}</span>}
     </button>
   );
 }

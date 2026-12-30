@@ -1871,3 +1871,7 @@ button.inv-money:hover:not(:disabled) { background: rgba(var(--gold-rgb), .12); 
 .upgrade-sheet h4 { margin: .4rem 0 0; color: var(--gold); font-weight: 400; } .upgrade-sheet .seg { align-self: flex-start; }
 .slot-read { padding: 0; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; } .slot-read b { text-decoration: underline dotted var(--gold-dim); text-underline-offset: 3px; }
 @media (max-width: 760px) { .upgrade-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); } .upgrade-slots .magic-slot:not(.full) { flex-direction: column; } }
+.gear-row:has(> .upgrade-line) { grid-template-areas: "name hit dmg" "up up up" "ctrl bulk bulk"; }
+.gear-row > .upgrade-line { grid-area: up; margin: 0; justify-self: start; }
+.gear-row:has(> .upgrade-line) .gear-runes { display: none; }
+@media (max-width: 360px) { .gear-row:not(.plain) .g-bulk .row-sub { display: none; } }

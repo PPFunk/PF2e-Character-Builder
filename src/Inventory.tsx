@@ -46,9 +46,10 @@ function GearRow({ c, set, s, item, qty, onLose, onUpgrade, slottable, children 
   const bomb = item.traits.includes('Bomb') ? itemDamageFor(c, item) : undefined;
   return (
     <div className={`row gear-row ${ws || bomb ? '' : 'no-roll'} ${ws || bomb || item.kind !== 'gear' && item.kind !== 'ammo' || slottable || part ? '' : 'plain'}`}>
-      <PackName item={item} qty={ro ? qty : 1}><UpgradeLine c={c} item={item} onOpen={onUpgrade} />{(ws || bomb) && <DamageNotes name={item.name} b={(ws ?? bomb)!} parts={ws ? ws.damageParts : itemDamageParts(c, item)} />}</PackName>
+      <PackName item={item} qty={ro ? qty : 1}>{(ws || bomb) && <DamageNotes name={item.name} b={(ws ?? bomb)!} parts={ws ? ws.damageParts : itemDamageParts(c, item)} />}</PackName>
       <span className="c-hit">{ws ? <><RollCheck className={fxClass(ws.fx?.hit)} label={`${item.name}: to hit`} bonus={ws.attack} parts={toLines(ws.attackParts)} /><AreaSave s={s} traits={ws.traits} /></> : bomb ? <RollCheck label={`${item.name}: to hit`} bonus={bombAttack(c, item)} parts={toLines(bombAttackParts(c, item))} /> : ''}</span>
       <span className="c-dmg">{ws ? <RollDamage className={fxClass(ws.fx?.dmg)} label={`${item.name}: damage`} text={ws.damage} parts={ws.damageParts} /> : bomb ? <RollDamage label={`${item.name}: damage`} text={bomb.damage} parts={itemDamageParts(c, item)} /> : ''}</span>
+      <UpgradeLine c={c} item={item} onOpen={onUpgrade} />
       <span className="g-ctrl">{part ? !ro && <PutOn c={c} set={set} item={item} /> : c.inventory[item.id] ? <GearControls c={c} set={set} item={item} /> : null}{children}</span>
       <span className="g-bulk">{item.bulk > 0 && <span className="row-sub">{bulkText(item.bulk * qty)} Bulk</span>}
         {!ro && c.inventory[item.id] > 0 && <span className="qty">
