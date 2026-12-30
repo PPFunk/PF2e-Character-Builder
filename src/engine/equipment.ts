@@ -4,7 +4,7 @@ import type { KitLine } from '../rules/equipment';
 import type { ItemDef } from '../rules/types';
 import { attributesAt, featsAt, handOptions, handsUsed, wieldedWeapons } from './character';
 import type { Choices } from './character';
-import { gearItem } from './runes';
+import { etchedOn, gearItem } from './runes';
 import { attune, attuneLimit, attuned, canAttune, replacedBy } from './attune';
 
 export function owned(c: Choices): { item: ItemDef; qty: number }[] {
@@ -93,7 +93,13 @@ export function setQty(c: Choices, item: ItemDef, qty: number): Partial<Choices>
     if (found[item.id] <= 0) delete found[item.id];
     patch.found = Object.keys(found).length ? found : undefined;
   }
+  // Losing a copy of a rune takes a loose one first, so the ones on gear stay.
+  if (c.etched?.[item.id] && qty < had) {
+    const on = etchedOn(c, item);
+    patch.etched = { ...c.etched, [item.id]: [...on.filter(Boolean), ...on.filter((h) => !h)].slice(0, Math.max(0, qty)) };
+  }
   if (qty <= 0) {
+    if (c.affixed) patch.affixed = Object.fromEntries(Object.entries(c.affixed).filter(([host, t]) => host !== item.id && t !== item.id));
     if (c.invested) patch.invested = c.invested.filter((id) => id !== item.id);
     if (c.armorWorn === item.id) patch.armorWorn = null;
     if (c.shieldId === item.id) patch.shieldId = null;

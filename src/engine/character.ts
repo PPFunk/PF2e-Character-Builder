@@ -84,6 +84,8 @@ export interface Choices {
   armorWorn: string | null;
   /** Runes etched onto items: rune item id → the item each copy of it is on ('' = none). See engine/runes.ts. */
   etched?: Record<string, string[]>;
+  /** Talisman or spellheart on an item: the item's id → the talisman's. See engine/upgrades.ts. */
+  affixed?: Record<string, string>;
   shieldId: string | null;
   /** Magic items the character is attuned to (invested), by item id, in slot order. Worn armor isn't listed. Missing until the player changes a slot. See engine/attune.ts. */
   invested?: string[];

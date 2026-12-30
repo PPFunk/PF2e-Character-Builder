@@ -1859,3 +1859,20 @@ button.inv-money:hover:not(:disabled) { background: rgba(var(--gold-rgb), .12); 
 .gear-row .g-ctrl { min-width: 0; } .gear-row .etch { min-width: 0; max-width: 100%; } .gear-row .etch select.text { min-width: 0; max-width: 100%; }
 .gear-row.no-roll :is(.c-hit, .c-dmg) { display: none; }
 @media (max-width: 760px) { .gear-row:has(.etch) { grid-template-areas: "name name name" "ctrl ctrl ctrl" "bulk bulk bulk"; } }
+
+/* Runes and talismans */
+.upgrade-line { display: flex; flex-wrap: wrap; gap: .3rem; margin: .3rem 0 0; padding: 0; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; }
+.upgrade-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .5rem; border: 1px solid var(--gold-dim); border-radius: 999px; font-size: .76rem; color: var(--gold-bright); background: rgba(var(--gold-rgb), .1); }
+.upgrade-chip.add { border-style: dashed; color: var(--gold); background: none; }
+.upgrade-line:hover .upgrade-chip { border-color: var(--gold); }
+.row-name:has(.upgrade-line) .gear-runes { display: none; }
+.upgrade-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.magic-slot.locked { opacity: .55; cursor: not-allowed; }
+.upgrade-sheet h4 { margin: .4rem 0 0; color: var(--gold); font-weight: 400; } .upgrade-sheet .seg { align-self: flex-start; }
+.slot-read { padding: 0; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; } .slot-read b { text-decoration: underline dotted var(--gold-dim); text-underline-offset: 3px; }
+@media (max-width: 760px) { .upgrade-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); } .upgrade-slots .magic-slot:not(.full) { flex-direction: column; } }
+.gear-row:has(> .upgrade-line) { grid-template-areas: "name hit dmg" "up up up" "ctrl bulk bulk"; }
+.gear-row > .upgrade-line { grid-area: up; margin: 0; justify-self: start; }
+.gear-row:has(> .upgrade-line) .gear-runes { display: none; }
+@media (max-width: 360px) { .gear-row:not(.plain) .g-bulk .row-sub { display: none; } }
+.upgrade-slots .magic-slot.full:disabled { opacity: 1; border-style: dashed; cursor: default; }

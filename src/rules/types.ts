@@ -202,6 +202,7 @@ export interface ItemDef {
   /** Handwraps of mighty blows: weapon damage dice of unarmed attacks. */ dice?: number;
   /** Damage dice property runes add to every hit. */ extraDamage?: { label: string; value: string }[];
   /** Names of the runes a character etched onto it (engine/runes.ts). */ runes?: string[];
+  /** Automatic bonus progression: property runes the character's level makes room for, instead of the potency rune. */ runeRoom?: number;
   // weapons
   damage?: string; hands?: string; category?: string; group?: string; ranged?: boolean; range?: number; reload?: string; ammunition?: string;
   /** Starfinder: charges or rounds each shot uses. */
