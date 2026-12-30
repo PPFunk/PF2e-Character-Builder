@@ -95,6 +95,8 @@ export interface Choices {
   tempHp?: number;
   /** Effect toggles that are on (Rage, Frightened 2...): effect id → value (1 for plain on/off). */
   effects?: Record<string, number>;
+  /** What the class's own tab keeps track of (prepared tactics, which ikon holds the spark, vitality left...), by name. See ClassTab.tsx. */
+  classPlay?: Record<string, string>;
   /** Actions the player added to the Combat tab from the Actions tab, by action name. */
   pinnedActions?: string[];
   /** Choices inside abilities and feats (dragon type, Assurance's skill...): "<owner>/<key>" → value. See engine/picks.ts. */

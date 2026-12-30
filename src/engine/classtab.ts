@@ -1,0 +1,71 @@
+// The parts of the rules text that the class tab shows on their own: an ikon's two effects, an implement's
+// benefits, a curse's stages, an amp. Cut out of the Archives of Nethys text, never rewritten.
+
+const clean = (x: string | undefined) => (x ?? '').replace(/^\s*---\s*$/gm, '').trim();
+
+export interface IkonParts { usage: string; immanence: string; name: string; traits: string; transcendence: string }
+/** An ikon's usage, its immanence (always on while it holds the spark) and its transcendence (the deed that sends the spark away). */
+export function ikonParts(text: string): IkonParts {
+  const usage = text.match(/\*\*Usage\*\* ([^\n]+)/)?.[1] ?? '';
+  const [, immanence = '', deed = ''] = text.match(/\*\*Immanence\*\*([\s\S]*?)\*\*Transcendence\*\*([\s\S]*)/) ?? [];
+  const m = clean(deed).match(/^(?:\(([^)]*)\))?\s*([^;*\n]+);?\s*([\s\S]*)$/);
+  return { usage, immanence: clean(immanence), traits: m?.[1] ?? '', name: (m?.[2] ?? 'Transcendence').trim(), transcendence: clean(m?.[3]) };
+}
+
+/** Text under a heading that stands alone on its line, up to the next of the headings. */
+export function section(text: string, heading: string, all: string[]): string {
+  const lines = text.split('\n');
+  const at = lines.findIndex((l) => l.replace(/\*\*/g, '').trim() === heading);
+  if (at < 0) return '';
+  const end = lines.findIndex((l, i) => i > at && all.includes(l.replace(/\*\*/g, '').trim()));
+  return clean(lines.slice(at + 1, end < 0 ? undefined : end).join('\n'));
+}
+export const IMPLEMENT_PARTS = ['Initiate Benefit', 'Adept Benefit', 'Intensify Benefit', 'Paragon Benefit'];
+export const WAY_PARTS = ["Slinger's Reload", 'Initial Deed', 'Advanced Deed', 'Greater Deed'];
+
+/** A bold label's text ("**Harmony** ..."), up to the next bold label at the start of a line. */
+export const labeled = (text: string, label: string): string =>
+  clean(text.match(new RegExp(`\\*\\*${label}\\*\\*\\s*([\\s\\S]*?)(?=\\n\\s*\\*\\*|$)`))?.[1]);
+
+/** An oracle's curse: its name, what it does, and the stages it has (some curses only grow with the value). */
+export function curseParts(text: string): { name: string; about: string; stages: Record<number, string> } {
+  const lines = text.split('\n');
+  const at = lines.findIndex((l) => /^\**Curse of /i.test(l));
+  const rest = at < 0 ? '' : lines.slice(at + 1).join('\n');
+  const stages: Record<number, string> = {};
+  for (const m of rest.matchAll(/\*\*Cursebound (\d)\*\* ?([^\n]+)/g)) stages[Number(m[1])] = m[2].trim();
+  return { name: at < 0 ? 'Oracular curse' : lines[at].replace(/\*\*/g, '').trim(), about: clean(rest.split('**Cursebound')[0]), stages };
+}
+
+/** What amping a psi cantrip does: from the conscious mind for the common ones, from the spell for the unique ones. */
+export function ampText(mind: string, cantrips: string[], name: string, spell: string): { always: string; amp: string } {
+  const own = section(mind, name, cantrips);
+  const from = own || spell;
+  const at = from.indexOf('**Amp');
+  return { always: own ? clean(at < 0 ? own : own.slice(0, at)).replace(/ ?It also gains the following amp\.?/i, '') : '', amp: at < 0 ? '' : clean(from.slice(at)) };
+}
+
+/** Name and text of a sorcerer's blood magic. */
+export function bloodMagic(text: string): { name: string; text: string } {
+  const m = text.match(/\*\*Blood Magic\s*[—–-]\s*([^*]+)\*\*\s*([\s\S]*?)(?=\n\*\*|\n(?:\*\*)?Draconic Exemplars|$)/);
+  return { name: m?.[1].trim() ?? 'Blood magic', text: clean(m?.[2]) };
+}
+
+/** A mystic's vitality network: how much it holds, what one Transfer Vitality moves, and what it regains each turn. */
+export const vitality = (level: number, spellRank: number) => ({
+  max: 6 + 4 * level, transfer: 10 + 10 * Math.floor(level / 5), perTurn: spellRank >= 4 ? 8 : spellRank >= 3 ? 6 : 4 });
+
+/** How many tactics a commander can have prepared. */
+export const tacticsPrepared = (level: number) => 3 + [7, 15, 19].filter((l) => l <= level).length;
+
+/** A witch's familiar: abilities to pick each day, on top of the one its patron gives. */
+export const familiarPicks = (level: number, enhanced: boolean) => (enhanced ? 4 : 2) + 1 + [6, 12, 18].filter((l) => l <= level).length;
+
+/** The highest cursebound value an oracle can reach. */
+export const maxCurse = (level: number) => 2 + [11, 17].filter((l) => l <= level).length;
+
+/** An inventor's extra damage from Overdrive, by result. Failure deals 1 fire damage. */
+export function overdriveDamage(int: number, level: number, result: 'critical' | 'success' | 'failure'): number {
+  const more = level >= 15 ? 3 : level >= 7 ? 2 : level >= 3 ? 1 : 0;
+  return result === 'failure' ? 1 : (result === 'critical' ? int : Math.floor(int / 2)) + more;
+}

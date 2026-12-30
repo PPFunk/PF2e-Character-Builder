@@ -26,6 +26,7 @@ import type { Heritage } from './rules/types';
 import { hasIcon, Icon } from './icons';
 import { BioTab, NotesTab } from './Notes';
 import { SimpleTab } from './Simple';
+import { CLASS_TABS, ClassTab } from './ClassTab';
 import { traitText as pfTraitText } from './rules/pf2e-traits';
 import { traitText as sfTraitText } from './rules/sf2e-traits';
 import { senseText } from './rules/pf2e-senses';
@@ -331,7 +332,7 @@ export function CharacterEditor({ id, address, onBack, backLabel, startOnSheet }
   );
 }
 
-type StepProps = { c: Choices; set: (p: Partial<Choices>) => void };
+export type StepProps = { c: Choices; set: (p: Partial<Choices>) => void };
 
 function AttributeBar({ c }: { c: Choices }) {
   const lvl = attributesAt(c, c.level);
@@ -1803,7 +1804,8 @@ function EquipmentStep({ c, set }: StepProps) {
   );
 }
 
-const SHEET_TABS = ['Combat', 'Actions', 'Skills', 'Spells', 'Alchemy', 'Feats', 'Inventory', 'Character', 'Bio', 'Notes', 'Simple'] as const;
+// 'Class' is the tab with the class's own name for it (Apparitions, Ikons, Psyche...): see ClassTab.tsx.
+const SHEET_TABS = ['Combat', 'Class', 'Actions', 'Skills', 'Spells', 'Alchemy', 'Feats', 'Inventory', 'Character', 'Bio', 'Notes', 'Simple'] as const;
 type SheetTab = (typeof SHEET_TABS)[number];
 const RANK_LETTER = ['U', 'T', 'E', 'M', 'L'];
 
@@ -1858,7 +1860,7 @@ function Portrait({ c, set }: StepProps) {
 }
 
 /** Portrait, name, level, class and the four big numbers at the top of the sheet. */
-function SheetHead({ c, set }: StepProps) {
+export function SheetHead({ c, set }: StepProps) {
   const s = buildSheet(c);
   const ro = useReadOnly();
   if (!s) return null;
@@ -1890,7 +1892,7 @@ function SheetHead({ c, set }: StepProps) {
  * page; once it's gone a small tab stays at the top. Tap the tab, or drag it down, to slide the
  * whole area back into view; tap or drag it up to put it away again.
  */
-function SheetTop({ children }: { children: ReactNode }) {
+export function SheetTop({ children }: { children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
   const [past, setPast] = useState(false);
@@ -1978,7 +1980,7 @@ function SheetTop({ children }: { children: ReactNode }) {
 }
 
 /** The row of sheet tabs. It slides sideways only; arrows at the edges show (and scroll to) tabs that are off screen. */
-function SheetTabs({ tabs, current, onPick }: { tabs: readonly SheetTab[]; current: SheetTab; onPick: (t: SheetTab) => void }) {
+function SheetTabs({ tabs, current, onPick, className }: { tabs: readonly SheetTab[]; current: SheetTab; onPick: (t: SheetTab) => void; /** What this class calls its own tab. */ className?: string }) {
   const row = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState({ left: false, right: false });
   const measure = () => {
@@ -1999,19 +2001,19 @@ function SheetTabs({ tabs, current, onPick }: { tabs: readonly SheetTab[]; curre
     <div className="tabs-wrap">
       <button className={`tab-more left ${more.left ? 'show' : ''}`} aria-label="More tabs to the left" tabIndex={-1} onClick={() => nudge(-1)}>‹</button>
       <div ref={row} className="sheet-tabs" role="tablist" onScroll={measure}>
-        {tabs.map((t) => <button key={t} role="tab" aria-selected={t === current} className={t === current ? 'on' : ''} onClick={() => onPick(t)}>{t}</button>)}
+        {tabs.map((t) => <button key={t} role="tab" aria-selected={t === current} className={t === current ? 'on' : ''} onClick={() => onPick(t)}>{t === 'Class' ? className : t}</button>)}
       </div>
       <button className={`tab-more right ${more.right ? 'show' : ''}`} aria-label="More tabs to the right" tabIndex={-1} onClick={() => nudge(1)}>›</button>
     </div>
   );
 }
 
-function SheetStep({ c, set, problems, goTo }: StepProps & { problems: string[][]; goTo: (n: number) => void }) {
-  const [tab, setTab] = useState<SheetTab>('Combat');
+export function SheetStep({ c, set, problems, goTo, startTab = 'Combat' }: StepProps & { problems: string[][]; goTo: (n: number) => void; startTab?: SheetTab }) {
+  const [tab, setTab] = useState<SheetTab>(startTab);
   const s = buildSheet(c);
   const ro = useReadOnly();
   const open = problems.flatMap((p, i) => p.map((msg) => ({ msg, i })));
-  const tabs = SHEET_TABS.filter((t) => (t !== 'Spells' || s?.spell || s?.casting.length) && (t !== 'Alchemy' || hasAlchemy(c)));
+  const tabs = SHEET_TABS.filter((t) => (t !== 'Spells' || s?.spell || s?.casting.length) && (t !== 'Alchemy' || hasAlchemy(c)) && (t !== 'Class' || CLASS_TABS[c.classId ?? '']));
   const current = tabs.includes(tab) ? tab : 'Combat';
   return (
     <section className="sheet">
@@ -2023,9 +2025,10 @@ function SheetStep({ c, set, problems, goTo }: StepProps & { problems: string[][
       )}
       {!s ? <p className="empty">Pick an ancestry, background, and class to see your sheet.</p> : (
         <>
-          <SheetTabs tabs={tabs} current={current} onPick={setTab} />
+          <SheetTabs tabs={tabs} current={current} onPick={setTab} className={CLASS_TABS[c.classId ?? '']?.name} />
           <div className="sheet-body">
             {current === 'Combat' && <CombatTab c={c} set={set} s={s} />}
+            {current === 'Class' && <ClassTab c={c} set={set} s={s} />}
             {current === 'Skills' && <SkillsTab s={s} />}
             {current === 'Spells' && <SpellsTab c={c} set={set} s={s} />}
             {current === 'Alchemy' && hasAlchemy(c) && <AlchemyTab c={c} set={set} s={s} />}
@@ -2043,7 +2046,7 @@ function SheetStep({ c, set, problems, goTo }: StepProps & { problems: string[][
   );
 }
 
-type SheetData = NonNullable<ReturnType<typeof buildSheet>>;
+export type SheetData = NonNullable<ReturnType<typeof buildSheet>>;
 
 function Vital({ icon, label, value, sub, fx }: { icon: string; label: string; value: ReactNode; sub?: string; fx?: number }) {
   return (
@@ -2094,10 +2097,30 @@ function LaterAttacks({ name, attack, parts, main, others }: { name: string; att
 }
 
 /** Column names above a list of weapons or spells. */
-function ColHead({ first, last }: { first: string; last?: boolean }) {
+export function ColHead({ first, last }: { first: string; last?: boolean }) {
   return (
     <div className={`row col-head ${last ? 'cast-cols' : ''}`} aria-hidden="true">
       <span className="row-name">{first}</span><span className="c-hit">To hit</span><span className="c-dmg">Damage</span>{last && <span className="c-act" />}
+    </div>
+  );
+}
+
+/** Attacks with their to hit and damage rolls. */
+export function StrikeRows({ strikes }: { strikes: SheetData['strikes'] }) {
+  return (
+    <div className="rows">
+      <ColHead first="Weapon" />
+      {strikes.map((x) => (
+        <div key={x.name} className="row strike">
+          <span className="row-name"><span><ItemName item={findItem(x.name)} label={x.name} /></span>{!x.trained && <span className="flag bad">untrained</span>}
+            <span className="traits">{x.traits.map((t) => <TraitTag key={t} name={t} />)}{x.range && <span className="row-sub"> range {x.range}</span>}</span>
+            <HitNotes x={x} />
+            <DamageNotes name={x.name} b={x} parts={x.damageParts} /></span>
+          <span className="c-hit"><RollCheck className={`pill ${fxClass(x.fx?.hit)}`} label={`${x.name}: to hit`} bonus={x.attack} parts={toLines(x.attackParts)} />
+            <LaterAttacks name={x.name} attack={x.attack} parts={x.attackParts} main={x.penalty} others={x.otherPenalties} /></span>
+          <span className="c-dmg"><RollDamage className={fxClass(x.fx?.dmg)} label={`${x.name}: damage`} text={x.damage} parts={x.damageParts} /></span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -2107,20 +2130,7 @@ function CombatTab({ c, set, s }: StepProps & { s: SheetData }) {
     <>
       <EffectsPanel c={c} set={set} />
       <h3>Strikes</h3>
-      <div className="rows">
-        <ColHead first="Weapon" />
-        {s.strikes.map((x) => (
-          <div key={x.name} className="row strike">
-            <span className="row-name"><span><ItemName item={findItem(x.name)} label={x.name} /></span>{!x.trained && <span className="flag bad">untrained</span>}
-              <span className="traits">{x.traits.map((t) => <TraitTag key={t} name={t} />)}{x.range && <span className="row-sub"> range {x.range}</span>}</span>
-              <HitNotes x={x} />
-              <DamageNotes name={x.name} b={x} parts={x.damageParts} /></span>
-            <span className="c-hit"><RollCheck className={`pill ${fxClass(x.fx?.hit)}`} label={`${x.name}: to hit`} bonus={x.attack} parts={toLines(x.attackParts)} />
-              <LaterAttacks name={x.name} attack={x.attack} parts={x.attackParts} main={x.penalty} others={x.otherPenalties} /></span>
-            <span className="c-dmg"><RollDamage className={fxClass(x.fx?.dmg)} label={`${x.name}: damage`} text={x.damage} parts={x.damageParts} /></span>
-          </div>
-        ))}
-      </div>
+      <StrikeRows strikes={s.strikes} />
       <PinnedActions c={c} set={set} s={s} />
       <h3>Saving throws</h3>
       <div className="stats">{s.saves.map((x) => <Stat key={x.name} label={x.name} value={<RollCheck label={`${x.name} save`} bonus={x.total} className={`roll-stat ${fxClass(x.fx)}`} parts={toLines(x.parts)} />} note={RANK_NAMES[x.rank]} />)}</div>
@@ -2193,7 +2203,7 @@ function HeroPoints({ c, set }: StepProps) {
   );
 }
 
-function Pips({ total, used, onTap }: { total: number; used: number; onTap?: (i: number) => void }) {
+export function Pips({ total, used, onTap }: { total: number; used: number; onTap?: (i: number) => void }) {
   const ro = useReadOnly();
   if (ro) onTap = undefined;
   return (
@@ -2206,7 +2216,7 @@ function Pips({ total, used, onTap }: { total: number; used: number; onTap?: (i:
   );
 }
 
-function CastRow({ c, fromSlot = false, id, spell, sub, action, open, onToggle, dc, rank, attack, attackParts }: { c: Choices; fromSlot?: boolean; id: string; spell: SpellDef; sub?: string; action?: ReactNode; open: string | null; onToggle: (id: string | null) => void; dc: number; rank: number; attack: number; attackParts?: { label: string; value: number }[] }) {
+export function CastRow({ c, fromSlot = false, id, spell, sub, action, open, onToggle, dc, rank, attack, attackParts }: { c: Choices; fromSlot?: boolean; id: string; spell: SpellDef; sub?: string; action?: ReactNode; open: string | null; onToggle: (id: string | null) => void; dc: number; rank: number; attack: number; attackParts?: { label: string; value: number }[] }) {
   const base = spellRoll(spell, rank, attack, dc);
   const bonus = spellBonuses(bonusContext(c), spell, rank, fromSlot, base.damage);
   const roll = { ...base, damage: bonus.damage };
@@ -2442,7 +2452,7 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
 
 
 /** One action on the Actions or Combat tab: what to show, and the key it is pinned by. */
-interface ActionEntry { key: string; a: ActionDef; sub?: ReactNode; right?: ReactNode; dim?: boolean }
+export interface ActionEntry { key: string; a: ActionDef; sub?: ReactNode; right?: ReactNode; dim?: boolean }
 interface ActionSection { id: string; title: string; note?: string; rows: ActionEntry[] }
 
 /** Basic, specialty, class, ancestry, feat, skill, exploration and downtime actions, grouped for the Actions tab. */
@@ -2532,7 +2542,7 @@ export function ActionRules({ a }: { a: ActionDef }) {
 }
 
 /** One action: name, cost and a short note; tap for the rules. The star adds it to (or takes it off) the Combat tab. */
-function ActionRow({ e, open, onToggle, pinned, onPin }: { e: ActionEntry; open: boolean; onToggle: () => void; pinned: boolean; onPin?: () => void }) {
+export function ActionRow({ e, open, onToggle, pinned, onPin }: { e: ActionEntry; open: boolean; onToggle: () => void; pinned: boolean; onPin?: () => void }) {
   const { a, sub, right, dim } = e;
   return (
     <div className={`feat action-row ${open ? 'open' : ''} ${dim ? 'dim' : ''}`}>
@@ -2552,7 +2562,7 @@ function ActionRow({ e, open, onToggle, pinned, onPin }: { e: ActionEntry; open:
 }
 
 /** Adds or removes an action from the Combat tab. */
-function togglePin(c: Choices, set: StepProps['set'], key: string) {
+export function togglePin(c: Choices, set: StepProps['set'], key: string) {
   const pins = c.pinnedActions ?? [];
   set({ pinnedActions: pins.includes(key) ? pins.filter((k) => k !== key) : [...pins, key] });
 }
@@ -2670,7 +2680,7 @@ function CharacterTab({ c, s }: { c: Choices; s: SheetData }) {
   );
 }
 
-function Stat({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
+export function Stat({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
   return <div className="stat"><small>{label}</small><strong>{value}</strong>{note && <em>{note}</em>}</div>;
 }
 

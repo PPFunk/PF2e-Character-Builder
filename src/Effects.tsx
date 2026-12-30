@@ -13,7 +13,7 @@ import { gainTemp } from './engine/hp';
 type Set = (patch: Partial<Choices>) => void;
 
 /** Switches an effect on (value 1) or off. Rage also gives its temporary Hit Points. */
-function toggle(c: Choices, set: Set, def: EffectDef, value: number) {
+export function toggle(c: Choices, set: Set, def: EffectDef, value: number) {
   const effects = { ...(c.effects ?? {}) };
   if (value > 0) effects[def.id] = value; else delete effects[def.id];
   let patch: Partial<Choices> = { effects };
