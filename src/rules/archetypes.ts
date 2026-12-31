@@ -126,6 +126,7 @@ export const ARCHETYPE_PICKS: Record<string, PickDef[]> = {
     dynamo('driver', 'Power driver', '1d6 B', 'automated: 1d6, shove', 'Shove'), dynamo('driver-manual', 'Power driver, manual', '1d8 B', 'needs a free hand: 1d8, shove', 'Shove'),
     dynamo('striker', 'Percussive striker', '1d4 B', 'automated: 1d4, agile and finesse', 'Agile', 'Finesse'),
     dynamo('striker-manual', 'Percussive striker, manual', '1d6 B', 'needs a free hand: 1d6, agile and finesse', 'Agile', 'Finesse')] } }],
+  'Call Gun': [{ key: 'weapon', label: "Today's gun or crossbow", optional: true, pick: { kind: 'weapon', groups: ['Crossbow', 'Firearm'] } }],
   'Vehicle Mechanic Dedication': text('Signature vehicle', 'a vehicle you or your party own', true),
   'Solarian Dedication': [{ key: 'solar-damage', label: 'Solar weapon damage', pick: { kind: 'list', options: [
     { id: 'B', name: 'Bludgeoning' }, { id: 'P', name: 'Piercing' }, { id: 'S', name: 'Slashing' }] } }],

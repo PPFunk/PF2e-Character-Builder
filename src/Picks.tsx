@@ -8,6 +8,7 @@ import { spellAreas } from './engine/areas';
 import type { Choices } from './engine/character';
 import { pickKey, pickOptions, pickValue, pruneClassPicks, spellOptions, spellTaken } from './engine/picks';
 import { getSpell, RANK_LABEL } from './engine/spells';
+import { weaponPickOptions } from './engine/weaponpicks';
 import { Icon } from './icons';
 import { aonUrl } from './rules/sources';
 import { isLorePick, LORE_PICK, type PickDef } from './rules/picks';
@@ -24,6 +25,15 @@ export function clearOwner(c: Choices, owner: string): Partial<Choices> {
   return { picks, feats };
 }
 
+interface Option { id: string; name: string; note?: string; disabled?: boolean; group?: string }
+/** The options of a drop-down, under headings when they have them (weapons by category). */
+export function PickOptions({ options, value }: { options: Option[]; value?: string }) {
+  const show = (list: Option[]) => list.map((o) => <option key={o.id} value={o.id} disabled={o.disabled && o.id !== value}>{o.name}{o.note ? ` (${o.note})` : ''}</option>);
+  const groups = [...new Set(options.map((o) => o.group))];
+  // One heading says nothing the label doesn't.
+  return groups.filter(Boolean).length < 2 ? <>{show(options)}</> : <>{groups.map((g) => (g ? <optgroup key={g} label={g}>{show(options.filter((o) => o.group === g))}</optgroup> : show(options.filter((o) => !o.group))))}</>;
+}
+
 export function PickControls({ c, set, owner, defs, title }: { c: Choices; set: Set; owner: string; defs: PickDef[]; title?: string }) {
   const [picking, setPicking] = useState<PickDef | null>(null);
   const shown = defs.filter((d) => d.pick.kind !== 'feat');
@@ -33,6 +43,11 @@ export function PickControls({ c, set, owner, defs, title }: { c: Choices; set: 
     if (value) picks[pickKey(owner, key)] = value; else delete picks[pickKey(owner, key)];
     // A cantrip picked from one tradition's list doesn't fit another's.
     for (const d of defs) if (d.pick.kind === 'spell' && d.pick.traditionFrom === key) delete picks[pickKey(owner, d.key)];
+    // Advanced Design swaps the list of weapons an innovation can start from.
+    for (const d of defs) if (d.pick.kind === 'weapon' && d.pick.advancedDesign && d.key !== key && key.startsWith('mod-')) {
+      const before = weaponPickOptions(c, owner, d.key, d.pick).find((o) => o.id === pickValue(c, owner, d.key));
+      if (before && !before.stray && weaponPickOptions({ ...c, picks }, owner, d.key, d.pick).find((o) => o.id === before.id)?.stray) delete picks[pickKey(owner, d.key)];
+    }
     set(owner === 'class' ? pruneClassPicks({ ...c, picks }) : { picks });
   };
   return (
@@ -82,7 +97,7 @@ export function PickControls({ c, set, owner, defs, title }: { c: Choices; set: 
             <span>{d.label}</span>
             <select id={id} className="text" value={lore ? LORE_PICK : value} onChange={(e) => put(d.key, e.target.value)}>
               <option value="">{d.optional ? 'None' : options.length ? 'Choose…' : d.pick.kind === 'deity' ? (d.pick.what === 'advanced' ? 'Pick a domain first' : 'Pick your deity first') : 'Nothing to choose yet'}</option>
-              {options.map((o) => <option key={o.id} value={o.id} disabled={o.disabled && o.id !== value}>{o.name}{o.note ? ` (${o.note})` : ''}</option>)}
+              <PickOptions options={options} value={value} />
             </select>
             {lore && <input className="text" autoFocus={value === LORE_PICK} aria-label="Lore name" placeholder="Name the Lore, e.g. Sailing" value={value.slice(LORE_PICK.length)}
               onChange={(e) => put(d.key, LORE_PICK + e.target.value)} />}

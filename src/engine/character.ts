@@ -26,7 +26,7 @@ import { picksForFeat } from '../rules/picks';
 import { blastOf, ELEMENTS, kineticElements } from '../rules/classchoices';
 import { deityBackground, deityFeatProblems, deityProblems, deitySkillGrants, getDeity, isAvenger, isFavoredWeapon, needsDeity } from './deity';
 import { deityAttributes } from '../rules/deities';
-import { activePicks, classPicks, pickFeats, pickValue, solarWeapon } from './picks';
+import { activePicks, classPicks, pickFeats, pickValue, secondSolarWeapon, solarWeapon } from './picks';
 import { featSkills, featTraining, loreSkills, todaysSkills, type LoreSkill } from './training';
 import { remembered } from './memo';
 import { adoptedAncestries, assuranceSkills, pickProblems, dragonDamageType, pickedGroups, pickMovement, pickSaveRanks, pickSpeed, pickStrikes, pickTrainedSkills } from './picks';
@@ -900,6 +900,7 @@ const stepDie = (d: string) => d.replace(/d(\d+)/, (_, n) => `d${({ 4: 6, 6: 8, 
 /** A solarian's solar weapon and solar flare (Solar Manifestations). The flare's damage depends on attunement. */
 const solarStrikes = (c: Choices) => [
   solarWeapon(c),
+  ...secondSolarWeapon(c),
   { name: 'Solar flare (graviton)', damage: '1d8 B', traits: ['Attuned', 'Solarian'], category: 'Martial', ranged: true, range: 15, group: 'Brawling' },
   { name: 'Solar flare (photon)', damage: '1d6 F', traits: ['Attuned', 'Solarian'], category: 'Martial', ranged: true, range: 30, group: 'Brawling' },
 ];
@@ -936,6 +937,9 @@ export function wieldedWeapons(c: Choices): { item: ItemDef; hands: 1 | 2 }[] {
   }
   return out;
 }
+
+/** Weapon categories the class trains. Warpriests add martial weapons at 3rd level. */
+export const weaponCategories = (c: Choices): string[] => [...(WEAPON_TRAINING[c.classId ?? ''] ?? ['Simple']), ...(doctrineOf(c) === 'warpriest' && c.level >= 3 ? ['Martial'] : [])];
 
 /** Hands in use by held weapons and a carried shield. */
 export function handsUsed(c: Choices): number {
@@ -1060,7 +1064,7 @@ export function buildSheet(c: Choices): Sheet | null {
     ? `${worn.name}${trainedArmor.includes(worn.category ?? '') ? '' : ' (untrained: no proficiency bonus)'}${!strongEnough ? `, needs Strength +${worn.strength}` : ''}`
     : 'no armor worn';
   // Strikes: fist plus every weapon bought.
-  const weaponCats = WEAPON_TRAINING[cls.id] ?? ['Simple'];
+  const weaponCats = weaponCategories(c);
   const groups = pickedGroups(c);
   // Archetypes can make weapons count as an easier category (Archer, Mauler) or set a lowest rank (Fighter Dedication).
   const training = weaponTraining(c);

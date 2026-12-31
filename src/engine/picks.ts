@@ -1,8 +1,8 @@
 // Choices inside abilities and feats (see rules/picks.ts): which ones a character has, what was picked,
 // and what the picks do to the rest of the character. Picks are saved in Choices.picks as
 // "<owner>/<key>" → value, where the owner is a feat slot key, "sub:<option id>", "ancestry", "heritage" or "class".
-import { classChoices } from '../rules/classchoices';
-import { ANCESTRY_PICKS, APPRENTICE_SOLAR_TRAITS, CLASS_PICKS, ELEMENT_LESSON_SPELL, HERITAGE_PICKS, SUBCLASS_PICKS, isLorePick, loreName, LORE_PICK, picksForFeat, type PickDef, type PickOption, type SpellPick, type SpellSource } from '../rules/picks';
+import { classChoices, INNOVATION_WEAPON } from '../rules/classchoices';
+import { ANCESTRY_PICKS, APPRENTICE_SOLAR_TRAITS, CLASS_PICKS, ELEMENT_LESSON_SPELL, HERITAGE_PICKS, SUBCLASS_PICKS, isLorePick, loreName, LORE_PICK, picksForFeat, TWIN_SOLAR_TRAITS, type PickDef, type PickOption, type SpellPick, type SpellSource } from '../rules/picks';
 import { items as ALL_ITEMS, spells as ALL_SPELLS } from '../rules/all';
 import { ancestries } from '../rules/pf2e';
 import { bookOn, isSf } from '../rules/sources';
@@ -17,6 +17,7 @@ import { featTraining } from './training';
 import { DOMAINS_LIST, getDomain } from '../rules/deities';
 import { optionOn, subclassGroups, type SubclassOption } from '../rules/subclasses';
 import { maxSkillRank } from '../rules/progression';
+import { trainedInMartial, weaponPickOptions } from './weaponpicks';
 
 export interface PickSource { owner: string; ownerName: string; level: number; defs: PickDef[] }
 export interface ActivePick { owner: string; ownerName: string; def: PickDef; level: number; value: string }
@@ -26,11 +27,16 @@ export const pickValue = (c: Choices, owner: string, key: string): string | unde
 
 /** Everything a feat in a slot asks for: its listed picks, plus ones that depend on the character (a skill to replace one already trained). */
 export const featPicks = (c: Choices, slot: FeatSlot, f: FeatDef | undefined): PickDef[] => (f ? [...picksForFeat(f), ...characterPicks(c, slot, f),
-  ...(pickValue(c, slot.key, 'lesson') === 'elements' ? [ELEMENT_LESSON_SPELL] : [])] : []);
+  ...(pickValue(c, slot.key, 'lesson') === 'elements' ? [ELEMENT_LESSON_SPELL] : []),
+  ...(f.name === 'Inventor Dedication' && pickValue(c, slot.key, 'sub') === 'innovation-weapon' ? [INNOVATION_WEAPON] : []),
+  // The feat trains martial weapons first, and an advanced one only if you already had those.
+  ...(f.name === 'Weapon Proficiency' && trainedInMartial(c, slot.key) ? [ADVANCED_WEAPON] : [])] : []);
+const ADVANCED_WEAPON: PickDef = { key: 'weapon', label: 'Advanced weapon', pick: { kind: 'weapon', categories: ['Advanced'], effect: 'trained' } };
+const twinWeapons = (c: Choices) => Object.values(c.feats).some((id) => getFeat(id)?.name === 'Twin Weapons');
 
 /** The choices that come with the character's class, at every level. Some depend on earlier ones (a kineticist's elements). */
 export const classPicks = (c: Choices): PickDef[] =>
-  [...(CLASS_PICKS[c.classId ?? ''] ?? []), ...classChoices(c.classId ?? '', { value: (key) => pickValue(c, 'class', key), subclass: c.subclass ?? {} })];
+  [...(CLASS_PICKS[c.classId ?? ''] ?? []).map((d): PickDef => (d.key.startsWith('solar-trait') && d.pick.kind === 'list' && twinWeapons(c) ? { ...d, pick: { ...d.pick, options: TWIN_SOLAR_TRAITS } } : d)), ...classChoices(c.classId ?? '', { value: (key) => pickValue(c, 'class', key), subclass: c.subclass ?? {} })];
 
 /** Leaves out class choices, and the feats that came with them, that no longer exist or fit after another choice changed. */
 export function pruneClassPicks(c: Choices): Partial<Choices> {
@@ -95,21 +101,26 @@ export function pickProblems(c: Choices, which: 'ancestry' | 'heritage' | 'subcl
   // A skill chosen in a feat that the class, background or an earlier feat trains as well.
   if (which === 'other') for (const t of featTraining(c)) for (const s of t.repeats) out.push(`${t.name}: you are already trained in ${s}, so choose another skill.`);
   // Solar weapon: Reach and Two-Hand use up both trait choices.
-  if (which === 'subclass' && getClass(c)?.id === 'solarian') {
-    const t = [pickValue(c, 'class', 'solar-trait-1'), pickValue(c, 'class', 'solar-trait-2')].filter(Boolean) as string[];
+  if (getClass(c)?.id === 'solarian') for (const owner of which === 'subclass' ? ['class'] : which === 'other' ? twinSlots(c) : []) {
+    const t = [pickValue(c, owner, 'solar-trait-1'), pickValue(c, owner, 'solar-trait-2')].filter(Boolean) as string[];
     if (t.length === 2 && t.some((x) => x === 'Reach' || x.startsWith('Two-Hand'))) out.push('Solar weapon: Reach and Two-Hand count as both traits, so leave the other trait empty.');
     if (t.length === 2 && t[0] === t[1]) out.push('Solar weapon: pick two different traits.');
   }
   return out;
 }
 
+/** The slots Twin Weapons is in. */
+const twinSlots = (c: Choices): string[] => featSlots(c).filter((s) => getFeat(c.feats[s.key])?.name === 'Twin Weapons').map((s) => s.key);
+/** The second solar weapon of Twin Weapons, once its damage is picked. */
+export const secondSolarWeapon = (c: Choices) => twinSlots(c).filter((owner) => pickValue(c, owner, 'solar-damage')).map((owner) => solarWeapon(c, owner, 'Solar weapon (second)'));
+
 /** The solarian's solar weapon with the picked damage type, traits and group. */
-export function solarWeapon(c: Choices): { name: string; damage: string; traits: string[]; category: string; group?: string } {
-  const type = pickValue(c, 'class', 'solar-damage') ?? 'Modular';
-  let traits = [pickValue(c, 'class', 'solar-trait-1'), pickValue(c, 'class', 'solar-trait-2')].filter(Boolean) as string[];
+export function solarWeapon(c: Choices, owner = 'class', name = 'Solar weapon'): { name: string; damage: string; traits: string[]; category: string; group?: string } {
+  const type = pickValue(c, owner, 'solar-damage') ?? 'Modular';
+  let traits = [pickValue(c, owner, 'solar-trait-1'), pickValue(c, owner, 'solar-trait-2')].filter(Boolean) as string[];
   // Apprentices get one trait, so not Reach or Two-Hand, which count as two.
   if (apprenticeOf(c)) traits = traits.filter((t) => APPRENTICE_SOLAR_TRAITS.some((x) => x.id === t)).slice(0, 1);
-  return { name: 'Solar weapon', damage: `1d8 ${type}`, traits: ['Attuned', 'Solarian', ...traits], category: 'Martial', group: pickValue(c, 'class', 'solar-group') };
+  return { name, damage: `1d8 ${type}`, traits: ['Attuned', 'Solarian', ...traits], category: 'Martial', group: pickValue(c, owner, 'solar-group') };
 }
 
 // ---------- What picks do ----------
@@ -232,7 +243,7 @@ const subclassOptions = (def: PickDef, sources?: string[]) => {
 const TRADITIONS = ['Arcane', 'Divine', 'Occult', 'Primal'];
 
 /** Options for a picker. Skills are limited to what makes sense (Assurance: skills you're trained in). */
-export function pickOptions(c: Choices, owner: string, def: PickDef): { id: string; name: string; note?: string; disabled?: boolean; text?: string; url?: string }[] {
+export function pickOptions(c: Choices, owner: string, def: PickDef): { id: string; name: string; note?: string; disabled?: boolean; text?: string; url?: string; /** Heading in the drop-down. */ group?: string }[] {
   const pk = def.pick;
   switch (pk.kind) {
     case 'skill': {
@@ -268,6 +279,7 @@ export function pickOptions(c: Choices, owner: string, def: PickDef): { id: stri
       if (!groups.includes('Brawling')) groups.push('Brawling');
       return groups.sort().map((g) => ({ id: g, name: g }));
     }
+    case 'weapon': return weaponPickOptions(c, owner, def.key, pk);
     case 'ancestry': return ancestries.filter((a) => bookOn(c.sources, a.source) && a.id !== c.ancestryId).map((a) => ({ id: a.id, name: a.name }));
     case 'deity': return deityPickOptions(c, pk.what, activePicks(c).filter((p) => p.def.pick.kind === 'deity' && p.def.pick.what === pk.what && !(p.owner === owner && p.def.key === def.key)).map((p) => p.value));
     case 'spell': { const taken = spellTaken(c, owner, def); return spellOptions(c, owner, def).map((s) => ({ id: s.id, name: s.name, note: taken(s), disabled: Boolean(taken(s)) })); }

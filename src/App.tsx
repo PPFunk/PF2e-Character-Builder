@@ -12,7 +12,7 @@ import {
 } from './engine/character';
 import type { FeatSlot, SpellUse } from './engine/character';
 import { skillAttackPenalties, type AttackPenalty } from './engine/attacks';
-import { armorCategories, bonusContext, heritageFeats, freshUse, handOptions, handsUsed, prof, profPart, wieldedWeapons } from './engine/character';
+import { armorCategories, bonusContext, heritageFeats, freshUse, handOptions, handsUsed, prof, profPart, weaponCategories, wieldedWeapons } from './engine/character';
 import { archetypeCastingRanks, archetypeSpellSlots, slotsFromFeat, spellRoll, casterOf, castingRanks, focusPool, fontPool, getSpell, spellByName, grantedSpells, RANK_LABEL, spellProblems, spellSlots, spellsForSlot, canRepeat, nextSlot, slotGroup } from './engine/spells';
 import type { GrantedSpell, SpellSlot } from './engine/spells';
 import type { SpellDef } from './rules/types';
@@ -31,11 +31,10 @@ import { canRefocus, classNeedsRest, fullRest, refocus } from './engine/classtab
 import { traitText as pfTraitText } from './rules/pf2e-traits';
 import { traitText as sfTraitText } from './rules/sf2e-traits';
 import { senseText } from './rules/pf2e-senses';
-import { items as ALL_ITEMS } from './rules/all';
 import { SECTIONS, equipmentOf, typeOfSection, versionsOf, type LibraryItem } from './rules/library';
 import { versionLine } from './engine/itemnotes';
 import { LibraryText } from './PlayerTools';
-import { CLASS_KITS, findItem, PACK_CONTENTS, WEAPON_TRAINING, bulkText, coins, itemByName, linesPrice, startingWealth } from './rules/equipment';
+import { CLASS_KITS, findItem, PACK_CONTENTS, bulkText, coins, itemByName, linesPrice, startingWealth } from './rules/equipment';
 import type { KitLine } from './rules/equipment';
 import { affixesOnto, looseQty, upgradeSlots } from './engine/upgrades';
 import { bodyArmor, etchesOnto, runeProblem } from './engine/runes';
@@ -52,7 +51,8 @@ import { InventoryTab } from './Inventory';
 import { PutOn, UpgradeLine, UpgradeSheet } from './Upgrades';
 import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
 import { featTraining, trainingNote } from './engine/training';
-import { clearOwner, PickControls } from './Picks';
+import { clearOwner, PickControls, PickOptions } from './Picks';
+import { weaponOptions } from './engine/weaponpicks';
 import { layOutTables } from './rules/tables';
 import { heritageActions, heritageText } from './rules/heritageactions';
 import { ANCESTRY_PICKS, APPRENTICE_SOLAR_PICKS, HERITAGE_PICKS, SUBCLASS_PICKS } from './rules/picks';
@@ -67,7 +67,7 @@ import { DeityCard, DeityPicker } from './Deity';
 import { deityBackground, getDeity, needsDeity, sanctificationOf } from './engine/deity';
 import { ACTION_GLYPH, ActionText, actionGlyph, costLabel } from './ActionChoices';
 import { featActions, featAsAction, type FeatActionGroup } from './engine/featactions';
-import { archetypeActions, archetypeFocusSpells, castings, archetypeNames, archetypeOffers, type Casting } from './engine/archetypes';
+import { archetypeActions, archetypeFocusSpells, castings, archetypeNames, archetypeOffers, weaponTraining, type Casting } from './engine/archetypes';
 import { GRANTED_FEATURES, isArchetypeFeat } from './rules/archetypes';
 import { classFeatures } from './rules/all';
 import { AutoBonusPanel, CampaignPicker, CharacterRules, RuleTags } from './OptionalRules';
@@ -609,13 +609,12 @@ function LevelZeroStep({ c, set }: StepProps) {
   const later = cls && (trainingGroups(c).length > 0 || needsDeity(c));
   const skillText = cls && [...fixedSkills, ...(choice ? [choice.join(' or ')] : []), ...(later ? [needsDeity(c) ? "your deity's skill (next step)" : `from your ${trainingGroups(c)[0].label.toLowerCase()} (next step)`] : [])].join(', ');
   const weaponRow = (category: string, label: string, value: string | null | undefined, put: (name: string | null) => void) => {
-    const names = ALL_ITEMS.filter((i) => i.kind === 'weapon' && i.category === category && i.level === 0 && bookOn(c.sources, i.source)).map((i) => i.name).sort();
     return (
       <div className="boost-row">
         <span>{label}</span>
         <select className="text" aria-label={label} value={value ?? ''} onChange={(e) => put(e.target.value || null)}>
           <option value="">Choose a weapon…</option>
-          {[...new Set(names)].map((n) => <option key={n}>{n}</option>)}
+          <PickOptions options={weaponOptions(c, (w) => w.category === category, value)} />
         </select>
       </div>
     );
@@ -1815,8 +1814,8 @@ function EquipmentStep({ c, set }: StepProps) {
   const kitPrice = linesPrice(kitLines);
   const kitOwned = kitLines.every((l) => (c.inventory[itemByName(l.name).id] ?? 0) >= l.qty);
   const trainedArmor = ['Unarmored', ...armorCategories(c)];
-  const trainedWeapons = WEAPON_TRAINING[cls.id] ?? [];
-  const knows = (i: ItemDef) => (cls.id === LEVEL_0_CLASS ? levelZeroTrained(c, i) : trainedWeapons.includes(i.category ?? ''));
+  const trainedWeapons = weaponCategories(c), training = weaponTraining(c);
+  const knows = (i: ItemDef) => (cls.id === LEVEL_0_CLASS ? levelZeroTrained(c, i) : trainedWeapons.includes(training.category(i) ?? '') || training.least({ ...i, category: training.category(i) }) > 0);
   const maxLevel = Math.max(0, c.level - 1);
   // A search looks through the whole shop, not just the open tab.
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);

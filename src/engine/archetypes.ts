@@ -18,6 +18,7 @@ import { apparitionSlots, apparitionSpells } from './apparitions';
 import { deityFocusSpells } from './deity';
 import { apprenticeKey, apprenticeKind, apprenticeOf, hasRule, trainingOptions } from './optional';
 import { activePicks, pickFocusSpells, pickValue } from './picks';
+import { pickedWeaponTraining } from './weaponpicks';
 import { casterOf, spellByName } from './spells';
 import { featTraining } from './training';
 
@@ -90,7 +91,7 @@ export function archetypePrereq(c: Choices, text: string, level: number, f: Feat
   if (save) return yes(profsAt(c, level)[save] >= 2);
   if (t === 'expert in at least one saving throw') { const p = profsAt(c, level); return yes(Math.max(p.fortitude, p.reflex, p.will) >= 2); }
   if (/^expert in (any kind of weapon|at least one weapon)/.test(t)) return yes(profsAt(c, level).weapons >= 2 || hasFeat(c, 'Diverse Weapon Expert', level));
-  if (t === 'trained in martial weapons') return yes((WEAPON_TRAINING[c.classId ?? ''] ?? []).includes('Martial') || hasFeat(c, 'Fighter Dedication', level) || hasFeat(c, 'Exemplar Dedication', level));
+  if (t === 'trained in martial weapons') return yes((WEAPON_TRAINING[c.classId ?? ''] ?? []).includes('Martial') || hasFeat(c, 'Fighter Dedication', level) || hasFeat(c, 'Exemplar Dedication', level) || hasFeat(c, 'Weapon Proficiency', level));
   if (t === 'trained in light armor and simple weapons') return yes(armorCategories(c).includes('Light'));
   if (t.startsWith('trained in at least one skill and expert')) {
     const r = Object.values(skillRanksAt(c, level));
@@ -202,8 +203,17 @@ export function archetypeArmor(c: Choices, own: string[], unarmored: Rank): Reco
 }
 
 type Weapon = { name?: string; base?: string; category?: string; ranged?: boolean; group?: string; hands?: string; traits?: string[] };
-/** How archetypes change weapon training: familiarity moves a weapon down a category, and some feats set a lowest rank. */
+/** How feats and archetypes change weapon training: familiarity moves a weapon down a category, and some feats set a lowest rank. */
 export function weaponTraining(c: Choices): { category: (w: Weapon) => string | undefined; least: (w: Weapon) => Rank } {
+  const picked = pickedWeaponTraining(c), archetype = archetypeWeaponTraining(c);
+  const rank = { Simple: 0, Martial: 1, Advanced: 2 } as Record<string, number>;
+  return {
+    // The easier category counts; they don't add up.
+    category: (w) => { const a = picked.category(w), b = archetype.category(w); return (rank[a ?? ''] ?? 9) < (rank[b ?? ''] ?? 9) ? a : b; },
+    least: (w) => Math.max(picked.least(w), archetype.least(w)) as Rank,
+  };
+}
+function archetypeWeaponTraining(c: Choices): { category: (w: Weapon) => string | undefined; least: (w: Weapon) => Rank } {
   const names = new Set(taken(c).map((x) => x.feat.name));
   const familiar = new Set(Object.entries(FAMILIAR_WEAPONS).filter(([n]) => names.has(n)).flatMap(([, w]) => w));
   const groups = new Set(Object.entries(FAMILIAR_GROUPS).filter(([n]) => names.has(n)).flatMap(([, g]) => g));

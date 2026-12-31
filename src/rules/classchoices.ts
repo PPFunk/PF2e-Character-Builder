@@ -177,13 +177,16 @@ function modifications(kind: string, upTo: number): PickOption[] {
 }
 const BOOST: Record<string, string> = { armor: 'your melee unarmed Strikes and one melee weapon', construct: "your construct's Strikes", weapon: 'Strikes with it', 'light-mortar': 'its attacks' };
 export const BOOST_TYPES = ['Acid', 'Bludgeoning', 'Cold', 'Electricity', 'Fire', 'Piercing', 'Slashing'];
+/** The weapon an inventor's weapon innovation starts from. */
+export const INNOVATION_WEAPON: PickDef = { key: 'base', label: 'Weapon it is built on', pick: { kind: 'weapon', categories: ['Simple', 'Martial'], build: true, advancedDesign: true } };
 const innovation = (kind: string): PickDef[] => [
   ...(kind === 'armor' ? [list('suit', 'Armor statistics', [
     { id: 'power', name: 'Power suit', note: 'AC +5, Dexterity cap +1, needs Strength +3' }, { id: 'subterfuge', name: 'Subterfuge suit', note: 'AC +2, Dexterity cap +4' }])] : []),
-  ...(kind === 'weapon' ? [{ key: 'base', label: 'Weapon it is built on', pick: { kind: 'text', placeholder: 'e.g. Longsword' } } as PickDef] : []),
+  ...(kind === 'weapon' ? [INNOVATION_WEAPON] : []),
   list('mod-1', 'Initial modification', modifications(kind, 0), { distinct: 'modification' }),
   list('mod-2', 'Breakthrough modification', modifications(kind, 1), { level: 7, distinct: 'modification' }),
   ...(kind === 'light-mortar' ? [] : [list('boost', `Offensive Boost: 1d6 extra damage on ${BOOST[kind]}`, BOOST_TYPES.map((t) => ({ id: t.toLowerCase(), name: t })), { level: 9 })]),
+  ...(kind === 'armor' ? [{ key: 'boost-weapon', label: "Today's weapon for Offensive Boost", level: 9, optional: true, pick: { kind: 'weapon', melee: true, build: true } } as PickDef] : []),
   list('mod-3', 'Revolutionary modification', modifications(kind, 2), { level: 15, distinct: 'modification' }),
 ];
 export const INNOVATION_PICKS: Record<string, PickDef[]> = Object.fromEntries(['armor', 'construct', 'weapon', 'light-mortar'].map((k) => [`innovation-${k}`, innovation(k)]));
