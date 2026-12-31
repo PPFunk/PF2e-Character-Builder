@@ -1974,3 +1974,12 @@ button.inv-money:hover:not(:disabled) { background: rgba(var(--gold-rgb), .12); 
 .sometimes-text small { display: block; margin-top: .15rem; font-style: italic; }
 @media (max-width: 560px) { .stats.rolls-four { grid-template-columns: 1fr 1fr; } }
 .skill-name .ac-btn { text-align: left; }
+
+/* The DC an action rolls against. */
+.dc-tag { color: var(--gold-bright); white-space: nowrap; }
+.dc-help { margin: 0 0 .5rem; } .dc-help b { color: var(--gold-bright); font-weight: 400; }
+.dc-pick { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.4rem; margin: .5rem 0; }
+.dc-answer { display: inline-flex; align-items: baseline; gap: .5rem; } .dc-answer b { min-width: 2.2rem; font-weight: 400; font-size: 1.8rem; line-height: 1.1; color: var(--gold-bright); }
+.dc-field { display: inline-flex; align-items: center; gap: .6rem; } .dc-field select.text { min-width: 0; }
+.dc-pick small { color: var(--muted); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; }
+.dc-pick .stepper button:disabled { opacity: .35; cursor: default; }

@@ -61,6 +61,8 @@ import { activePicks, classPicks, extraSpells, featPicks, innateSpells, pickLabe
 import { toLines, type BreakdownLine } from './engine/dice';
 import { archetypeAlchemy, bestVariant, bombAttack, bombAttackParts, itemDamageParts, itemDamageFor, dailyFormulas, dailyItems, formulaBook, formulaProblems, formulaSlots, formulasForSlot, getFormula, hasAlchemy, isAlchemist, isApprenticeAlchemist, itemHealing, preparedCount, preparedItems, vialMax } from './engine/alchemy';
 import type { Formula, FormulaSlot } from './engine/alchemy';
+import { DcHelp, DcTag } from './CheckDcs';
+import { checkDc } from './engine/checkdcs';
 import { DiceProvider, RollCheck, RollDamage } from './Dice';
 import { SourcePicker, sourceNames } from './Sources';
 import { DeityCard, DeityPicker } from './Deity';
@@ -2621,6 +2623,9 @@ function FeatsTab({ c, s }: { c: Choices; s: SheetData }) {
 export interface ActionEntry { key: string; a: ActionDef; sub?: ReactNode; right?: ReactNode; dim?: boolean }
 interface ActionSection { id: string; title: string; note?: string; rows: ActionEntry[] }
 
+/** Class actions that are a skill check. */
+const CLASS_CHECK: Record<string, string> = { Overdrive: 'Crafting', 'Exploit Vulnerability': 'Esoteric Lore' };
+
 /** Basic, specialty, class, ancestry, feat, skill, exploration and downtime actions, grouped for the Actions tab. */
 export function actionSections(c: Choices, s: SheetData): ActionSection[] {
   const { byName: ACTION_BY_NAME, basic: BASIC, specialty: SPECIALTY, exploration: EXPLORATION, downtime: DOWNTIME, skill: SKILL_ACTIONS } = actionLists(isSf(c.sources));
@@ -2637,9 +2642,10 @@ export function actionSections(c: Choices, s: SheetData): ActionSection[] {
     ...(CLASS_ACTIONS[c.classId ?? ''] ?? []).filter((x) => !x.subclass || subIds.includes(x.subclass)).map((x) => ({ name: x.name, level: x.level })),
     ...(c.classId === 'champion' ? subIds.map((id) => CHAMPION_REACTIONS[id]).filter(Boolean).map((name) => ({ name, level: 1 })) : []),
   ];
+  const classCheck = (a: ActionDef) => { const use = skill(CLASS_CHECK[a.name] ?? ''); return use && <RollCheck className="pill" label={`${a.name} (${use.name})`} bonus={use.total} parts={toLines(use.parts)} />; };
   const classRows: ActionEntry[] = classActs.flatMap((x) => {
     const a = ACTION_BY_NAME.get(x.name);
-    return a ? [{ key: a.name, a, dim: c.level < x.level, sub: c.level < x.level ? `Level ${x.level} · not yet` : undefined }] : [];
+    return a ? [{ key: a.name, a, dim: c.level < x.level, sub: c.level < x.level ? `Level ${x.level} · not yet` : CLASS_CHECK[a.name], right: c.level < x.level ? undefined : classCheck(a) }] : [];
   });
   // Tactics and ikons picked in the builder.
   for (const o of pickedActions(c)) if (!classRows.some((r) => r.key === o.name)) classRows.push({ key: o.name, sub: o.note,
@@ -2696,9 +2702,10 @@ export function actionSections(c: Choices, s: SheetData): ActionSection[] {
 }
 
 /** An action's cost, traits and rules. */
-export function ActionRules({ a }: { a: ActionDef }) {
+export function ActionRules({ a, c }: { a: ActionDef; /** Whose sheet it is on: shows the DC to roll against. */ c?: Choices }) {
   return (
     <div className="feat-detail">
+      {c && <DcHelp a={a} c={c} />}
       {a.actions && <p className="small"><b>Cost</b> {costLabel(a.actions)}</p>}
       {a.traits.length > 0 && <p className="traits">{a.traits.map((t) => <TraitTag key={t} name={t} />)}</p>}
       <ActionText text={a.text} name={a.name} actions={a.actions} render={(t) => <RulesText text={t} />} />
@@ -2708,21 +2715,22 @@ export function ActionRules({ a }: { a: ActionDef }) {
 }
 
 /** One action: name, cost and a short note; tap for the rules. The star adds it to (or takes it off) the Combat tab. */
-export function ActionRow({ e, open, onToggle, pinned, onPin }: { e: ActionEntry; open: boolean; onToggle: () => void; pinned: boolean; onPin?: () => void }) {
+export function ActionRow({ c, e, open, onToggle, pinned, onPin }: { c: Choices; e: ActionEntry; open: boolean; onToggle: () => void; pinned: boolean; onPin?: () => void }) {
   const { a, sub, right, dim } = e;
+  const hasDc = Boolean(checkDc(a, c));
   return (
     <div className={`feat action-row ${open ? 'open' : ''} ${dim ? 'dim' : ''}`}>
       <div className="cast-line">
         <button className="feat-row" onClick={onToggle}>
           <AreaZone className="feat-name" areas={areasIn(a.text)}>{a.name} {a.actions && <span className="act" title={a.actions}>{actionGlyph(a.actions)}</span>}<AreaMark areas={areasIn(a.text)} />
-            {sub && <small className="row-sub">{sub}</small>}</AreaZone>
+            {(sub || hasDc) && <small className="row-sub">{sub}{sub && hasDc && ' · '}{hasDc && <DcTag a={a} c={c} />}</small>}</AreaZone>
         </button>
         {right && <span className="c-hit">{right}</span>}
         {onPin && <button className={`pin-btn ${pinned ? 'on' : ''}`} onClick={onPin} aria-pressed={pinned}
           aria-label={pinned ? `Take ${a.name} off the Combat tab` : `Add ${a.name} to the Combat tab`}
           title={pinned ? 'On your Combat tab. Tap to remove it.' : 'Add to your Combat tab'}>{pinned ? '★' : '☆'}</button>}
       </div>
-      {open && <ActionRules a={a} />}
+      {open && <ActionRules a={a} c={c} />}
     </div>
   );
 }
@@ -2747,7 +2755,7 @@ function ActionsTab({ c, set, s }: StepProps & { s: SheetData }) {
           <h3><button className={`section-toggle ${shut[sec.id] ? '' : 'open'}`} aria-expanded={!shut[sec.id]} onClick={() => setShut({ ...shut, [sec.id]: !shut[sec.id] })}>
             {shut[sec.id] ? '▸' : '▾'} {sec.title}</button>{sec.note && <small className="row-sub"> {sec.note}</small>}</h3>
           {!shut[sec.id] && <div className="feat-list flat">{sec.rows.map((e) => (
-            <ActionRow key={e.key} e={e} open={open === `${sec.id}/${e.key}`} onToggle={() => setOpen(open === `${sec.id}/${e.key}` ? null : `${sec.id}/${e.key}`)}
+            <ActionRow key={e.key} c={c} e={e} open={open === `${sec.id}/${e.key}`} onToggle={() => setOpen(open === `${sec.id}/${e.key}` ? null : `${sec.id}/${e.key}`)}
               pinned={pins.includes(e.key)} onPin={ro ? undefined : () => togglePin(c, set, e.key)} />
           ))}</div>}
         </div>
@@ -2769,7 +2777,7 @@ function PinnedActions({ c, set, s }: StepProps & { s: SheetData }) {
       <h3>Actions</h3>
       {rows.length === 0 ? <p className="small">{ro ? 'No actions added here.' : 'Add your favorite actions here: tap ☆ next to any action on the Actions tab.'}</p> : (
         <div className="feat-list flat">{rows.map((e) => (
-          <ActionRow key={e.key} e={e} open={open === e.key} onToggle={() => setOpen(open === e.key ? null : e.key)}
+          <ActionRow key={e.key} c={c} e={e} open={open === e.key} onToggle={() => setOpen(open === e.key ? null : e.key)}
             pinned onPin={ro ? undefined : () => togglePin(c, set, e.key)} />
         ))}</div>
       )}
