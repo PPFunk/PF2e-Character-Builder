@@ -8,6 +8,7 @@ import { useReadOnly } from './Common';
 import { RollCheck, RollDamage } from './Dice';
 import { fxClass } from './Effects';
 import { Icon } from './icons';
+import { dcSentence } from './engine/checkdcs';
 import { hasAlchemy } from './engine/alchemy';
 import { spellBonuses } from './engine/bonuses';
 import { bonusContext } from './engine/character';
@@ -43,13 +44,14 @@ function Cost({ actions }: { actions: string }) {
 }
 
 /** Something you can do: icon, name, one plain sentence and the cost. Tap it for the full rules when there are any. */
-function DoRow({ icon, name, hint, actions, a }: { icon: string; name: string; hint: string; actions: string; a?: ActionDef }) {
+function DoRow({ icon, name, hint, actions, a, c }: { icon: string; name: string; hint: string; actions: string; a?: ActionDef; c?: Choices }) {
   const [open, setOpen] = useState(false);
-  const body = <><Icon name={icon} size={26} /><span><span className="simple-name">{name}</span><span className="simple-hint">{hint}</span></span><Cost actions={actions} /></>;
+  const against = a && c ? dcSentence(a, c) : '';
+  const body = <><Icon name={icon} size={26} /><span><span className="simple-name">{name}</span><span className="simple-hint">{hint}{against && ` ${against}`}</span></span><Cost actions={actions} /></>;
   return (
     <div className="simple-item">
       {a ? <button className="simple-row" aria-expanded={open} onClick={() => setOpen(!open)}>{body}</button> : <div className="simple-row">{body}</div>}
-      {open && a && <ActionRules a={a} />}
+      {open && a && <ActionRules a={a} c={c} />}
     </div>
   );
 }
@@ -147,12 +149,12 @@ export function SimpleTab({ c, set, s }: TabProps) {
           <Few show={2} noun="weapon" rows={strikes.map((x) => <AttackCard key={x.name} s={s} x={x} />)} />
           <DoRow icon="speed" name="Move" hint={`Walk up to ${s.speed} feet.`} actions="Single Action" />
           {s.shield && <DoRow icon="shield" name="Raise your shield" hint={`Armor Class goes up by ${s.shield.ac} until your next turn.`} actions="Single Action" />}
-          <Few show={5} noun="ability" rows={mine.map((e) => <DoRow key={e.key} icon="lightning" name={e.a.name} hint={actionHint(e.a)} actions={e.a.actions} a={e.a} />)} />
+          <Few show={5} noun="ability" rows={mine.map((e) => <DoRow key={e.key} icon="lightning" name={e.a.name} hint={actionHint(e.a)} actions={e.a.actions} a={e.a} c={c} />)} />
           {hasAlchemy(c) && <p className="simple-lead">Your bombs and elixirs are on the Alchemy tab.</p>}
           {reactions.length > 0 && <>
             <h3>When it isn't your turn</h3>
             <p className="simple-lead">You get 1 reaction each round.</p>
-            <Few show={4} noun="reaction" rows={reactions.map((e) => <DoRow key={e.key} icon={e.key === 'Shield Block' ? 'heartShield' : 'axe'} name={e.a.name} actions={e.a.actions} a={e.a}
+            <Few show={4} noun="reaction" rows={reactions.map((e) => <DoRow key={e.key} icon={e.key === 'Shield Block' ? 'heartShield' : 'axe'} name={e.a.name} actions={e.a.actions} a={e.a} c={c}
               hint={e.key === 'Shield Block' && s.shield ? `With your shield raised, take up to ${s.shield.hardness} less damage from a weapon or claw hit.` : actionHint(e.a)} />)} />
           </>}
           {spells.length > 0 && <>

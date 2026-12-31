@@ -10,6 +10,7 @@ import { RollCheck, RollDamage } from './Dice';
 import { attunedApparitions } from './engine/apparitions';
 import { featsAt, freshUse, effectInfo, type Choices } from './engine/character';
 import { ampText, bloodMagic, canRefocus, classNeedsRest, CURSE_CONDITION, curseParts, fullRest, refocus, setCurse, withEffect, familiarPicks, IMPLEMENT_PARTS, ikonParts, labeled, maxCurse, overdriveDamage, section, tacticsPrepared, vitality, WAY_PARTS } from './engine/classtab';
+import { levelDc } from './engine/checkdcs';
 import { getDeity } from './engine/deity';
 import { toLines } from './engine/dice';
 import { availableEffects, rageText } from './engine/effects';
@@ -139,7 +140,7 @@ function Acts({ c, set, rows }: Pick<P, 'c' | 'set'> & { rows: (ActionEntry | un
   const [open, setOpen] = useState<string | null>(null);
   const list = rows.filter((r): r is ActionEntry => Boolean(r)).filter((r, i, all) => all.findIndex((x) => x.key === r.key) === i);
   if (!list.length) return null;
-  return <div className="feat-list flat">{list.map((e) => <ActionRow key={e.key} e={e} open={open === e.key} onToggle={() => setOpen(open === e.key ? null : e.key)}
+  return <div className="feat-list flat">{list.map((e) => <ActionRow key={e.key} c={c} e={e} open={open === e.key} onToggle={() => setOpen(open === e.key ? null : e.key)}
     pinned={(c.pinnedActions ?? []).includes(e.key)} onPin={ro ? undefined : () => togglePin(c, set, e.key)} />)}</div>;
 }
 const actRow = (c: Choices, name: string, more: Partial<ActionEntry> = {}): ActionEntry | undefined => { const a = actionOf(c, name); return a && { key: a.name, a, ...more }; };
@@ -541,9 +542,9 @@ const Inventor: FC<P> = (props) => {
     <>
       <State icon="gears" on={Boolean(od)} title={od ? `${od === 'critical' ? 'Critical overdrive' : od === 'success' ? 'Overdrive' : 'Sputtering'}: +${overdriveDamage(int, c.level, od)}${od === 'failure' ? ' fire' : ''} damage` : 'Overdrive off'}
         buttons={od ? <Act onClick={() => p.put({ overdrive: '' })}>End</Act> : <><Act main onClick={() => p.put({ overdrive: 'critical' })}>Critical</Act><Act main onClick={() => p.put({ overdrive: 'success' })}>Success</Act><Act onClick={() => p.put({ overdrive: 'failure' })}>Failure</Act></>}>
-        {od ? 'Add it to every Strike for 1 minute.' : 'Roll Crafting against the DC for your level, then tap how it went.'}
+        {od ? 'Add it to every Strike for 1 minute.' : `Roll Crafting against DC ${levelDc(c, 'level', c.level)}, then tap how it went.`}
       </State>
-      <div className="stats"><Stat label="Crafting" value={skillRoll(s, 'Crafting')} note="to Overdrive" /><Stat label="On a success" value={`+${overdriveDamage(int, c.level, 'success')}`} note="Strike damage" /><Stat label="On a critical" value={`+${overdriveDamage(int, c.level, 'critical')}`} note="Strike damage" /><Stat label="Class DC" value={s.classDC} /></div>
+      <div className="stats"><Stat label="Crafting" value={skillRoll(s, 'Crafting')} note="to Overdrive" /><Stat label="Overdrive DC" value={levelDc(c, 'level', c.level)} note="standard for your level" /><Stat label="Rebuild DC" value={levelDc(c, 'level', c.level, 'Hard')} note={c.level >= 3 ? 'or Reconfigure, 1 day' : 'takes 1 day'} /><Stat label="On a success" value={`+${overdriveDamage(int, c.level, 'success')}`} note="Strike damage" /><Stat label="On a critical" value={`+${overdriveDamage(int, c.level, 'critical')}`} note="Strike damage" /><Stat label="Class DC" value={s.classDC} /></div>
       <Head note={inn ? undefined : 'not picked yet'}>Your innovation</Head>
       {inn && <Card icon={inn.icon} title={`${inn.name.replace(/ Innovation$/, '')} innovation`} on={!broken} off={broken} badge={broken ? 'Malfunction' : 'Working'} note={other.map((x) => `${x.def.label.split(':')[0]}: ${listOption(x.def, x.value)?.name ?? x.value}`).join(' · ') || inn.summary}
         action={broken ? <Act main title="Takes 10 minutes" onClick={() => p.put({ broken: '' })}>⧗ Retune</Act> : <Act onClick={() => p.put({ broken: '1' })}>Flat check failed</Act>}>
