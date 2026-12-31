@@ -174,6 +174,7 @@ export function SimpleTab({ c, set, s }: TabProps) {
           {s.saves.map((x) => <RollRow key={x.name} icon={SAVES[x.name]?.[0] ?? 'shield'} name={x.name} hint={SAVES[x.name]?.[1] ?? ''} label={`${x.name} save`} bonus={x.total} parts={x.parts} fx={x.fx} />)}
           <h3>Noticing things</h3>
           <RollRow icon="eye" name="Perception" hint="Spot danger, and see who goes first in a fight" label="Perception check" bonus={s.perception} parts={s.perceptionParts} fx={s.fx.perception} />
+          {s.initiative !== s.perception && <RollRow icon="speed" name="Initiative" hint="When a fight starts, see who goes first" label="Initiative" bonus={s.initiative} parts={s.initiativeParts} />}
           {skills.length > 0 && <>
             <h3>What you're good at</h3>
             <Few show={3} noun="skill" rows={skills.map((x) => {

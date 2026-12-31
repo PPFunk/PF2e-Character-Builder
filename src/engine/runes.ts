@@ -44,8 +44,13 @@ export function etchesOnto(rune: ItemDef): ((host: ItemDef) => boolean) | undefi
   };
 }
 
-/** Armor that is part of the character's body (a hardshell surki's carapace). */
-export const bodyArmor = (c: Choices): ItemDef | undefined => BODY_ARMOR[c.heritageId ?? ''] ?? innovationArmor(c);
+/** Armor that is part of the character's body (a hardshell surki's carapace, an automaton's reinforced chassis). */
+export const bodyArmor = (c: Choices): ItemDef | undefined => {
+  const L = c.level, grown = (ac: number, i: ItemDef): ItemDef => ({ ...i, ac });
+  if (c.heritageId === 'sf-plated-vesk') return grown(L >= 5 ? 4 : 3, BODY_ARMOR['sf-plated-vesk']);
+  if (Object.entries(c.feats).some(([slot, id]) => id && /reinforced-chassis/.test(id) && parseInt(slot) <= L)) return grown(L >= 10 ? 5 : L >= 5 ? 4 : 3, BODY_ARMOR['reinforced-chassis']);
+  return BODY_ARMOR[c.heritageId ?? ''] ?? innovationArmor(c);
+};
 /** An armor inventor's innovation. They always wear it, and everyone else is untrained in it. */
 export const innovationArmor = (c: Choices): ItemDef | undefined =>
   (c.classId === 'inventor' && c.subclass?.innovation === 'innovation-armor' ? INNOVATION_ARMOR[c.picks?.['sub:innovation-armor/suit'] ?? ''] : undefined);
@@ -100,7 +105,7 @@ export function withRunes(c: Choices, item: ItemDef): ItemDef {
 
 /** An item the character has, with its runes counted in. Undefined if it isn't in the inventory. */
 export function gearItem(c: Choices, id: string | null | undefined): ItemDef | undefined {
-  const item = id && have(c, id) > 0 ? getItem(id) : undefined;
+  const own = bodyArmor(c), item = id && own?.id === id ? own : id && have(c, id) > 0 ? getItem(id) : undefined;
   return item && withRunes(c, item);
 }
 /** The armor a character wears, with its runes. Body armor can't be taken off, and no other armor fits over it. */
