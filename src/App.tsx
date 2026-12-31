@@ -62,6 +62,7 @@ import { toLines, type BreakdownLine } from './engine/dice';
 import { archetypeAlchemy, bestVariant, bombAttack, bombAttackParts, itemDamageParts, itemDamageFor, dailyFormulas, dailyItems, formulaBook, formulaProblems, formulaSlots, formulasForSlot, getFormula, hasAlchemy, isAlchemist, isApprenticeAlchemist, itemHealing, preparedCount, preparedItems, vialMax } from './engine/alchemy';
 import type { Formula, FormulaSlot } from './engine/alchemy';
 import { DcHelp, DcTag } from './CheckDcs';
+import { RulesButton } from './RulesPanel';
 import { checkDc } from './engine/checkdcs';
 import { DiceProvider, RollCheck, RollDamage } from './Dice';
 import { SourcePicker, sourceNames } from './Sources';
@@ -2190,6 +2191,7 @@ export function SheetStep({ c, set, problems, goTo, startTab = 'Combat' }: StepP
             {current === 'Notes' && <NotesTab c={c} set={set} />}
             {current === 'Simple' && <SimpleTab c={c} set={set} s={s} />}
           </div>
+          <RulesButton c={c} set={set} s={s} />
         </>
       )}
     </section>

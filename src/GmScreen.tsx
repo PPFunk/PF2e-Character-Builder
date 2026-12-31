@@ -77,7 +77,7 @@ export function GmScreen({ info, onBack, openCampaigns }: { info: HubInfo; onBac
 
 // ---------- Search, conditions, actions ----------
 
-const conditionRow = (x: LibraryEntry): Row => ({
+export const conditionRow = (x: LibraryEntry): Row => ({
   id: x.id, name: x.name, sub: x.text.split(/(?<=[.!?])\s/)[0], body: () => <><LibraryText text={x.text} /><Source url={x.url} source={x.source} /></>,
 });
 
@@ -140,12 +140,12 @@ function PanelGrid({ panels, render }: { panels: GmPanel[]; render: (p: GmPanel)
   return <div className="gm-grid" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>{columns.map((c, i) => <div key={i} className="gm-col">{c.panels.map(render)}</div>)}</div>;
 }
 
-function Panel({ p, system, party, pinned, onPin }: { p: GmPanel; system: SystemId; party: Party; pinned: boolean; onPin: () => void }) {
+export function Panel({ p, system, party, pinned, onPin }: { p: GmPanel; system: SystemId; party: Party; pinned?: boolean; /** Without it there is no star. */ onPin?: () => void }) {
   return (
     <article className="gm-panel">
       <header>
         <h2>{p.title}</h2>
-        <button className="gm-pin" aria-pressed={pinned} aria-label={pinned ? `Take ${p.title} off My screen` : `Add ${p.title} to My screen`} title={pinned ? 'Take off My screen' : 'Add to My screen'} onClick={onPin}>{pinned ? '★' : '☆'}</button>
+        {onPin && <button className="gm-pin" aria-pressed={pinned} aria-label={pinned ? `Take ${p.title} off My screen` : `Add ${p.title} to My screen`} title={pinned ? 'Take off My screen' : 'Add to My screen'} onClick={onPin}>{pinned ? '★' : '☆'}</button>}
       </header>
       {p.parts.map((part, i) => <Part key={i} part={part} panel={p} system={system} party={party} />)}
       <p className="gm-source"><a href={aonUrl(p.url)} target="_blank" rel="noreferrer">Full rules</a></p>

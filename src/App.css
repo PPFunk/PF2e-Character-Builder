@@ -1983,3 +1983,35 @@ button.inv-money:hover:not(:disabled) { background: rgba(var(--gold-rgb), .12); 
 .dc-field { display: inline-flex; align-items: center; gap: .6rem; } .dc-field select.text { min-width: 0; }
 .dc-pick small { color: var(--muted); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; }
 .dc-pick .stepper button:disabled { opacity: .35; cursor: default; }
+
+/* ---------- Rules panel beside the sheet ---------- */
+.rules-fab { position: fixed; z-index: 79; right: 5.2rem; bottom: 1.2rem; width: 3.4rem; height: 3.4rem; display: grid; place-items: center; border-radius: 50%;
+  border: 1.5px solid var(--gold); color: var(--gold-bright); background: radial-gradient(circle at 35% 30%, #2a2114, #0b0a09 75%); box-shadow: 0 6px 18px rgba(0, 0, 0, .65), 0 0 14px rgba(var(--gold-rgb), .25); }
+.rules-fab.on { background: linear-gradient(var(--btn-a), var(--btn-b)); color: #1a140b; }
+body:has(.modal-back) .rules-fab, body:has(.dice-tray) .rules-fab { z-index: 19; }
+.rules-drawer { --drawer: min(430px, 100vw); position: fixed; z-index: 18; top: 0; right: 0; bottom: 0; width: var(--drawer); box-sizing: border-box; display: flex; flex-direction: column; background: var(--panel); background-color: #100e0b;
+  border-left: 1px solid var(--gold-dim); box-shadow: -14px 0 34px rgba(0, 0, 0, .6); outline: none; animation: rules-in .2s ease-out; }
+body.sys-sf2e .rules-drawer { background-color: #0a101b; }
+@keyframes rules-in { from { transform: translateX(30px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rules-drawer { animation: none; } }
+.rules-drawer > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem .6rem; padding: .8rem 1rem .2rem; }
+.rules-drawer > header h2 { margin: 0; font-weight: 400; font-size: 1.25rem; letter-spacing: .06em; color: var(--gold-bright); }
+.rules-drawer > header .x { width: 2.6rem; height: 2.6rem; font-size: 1.6rem; line-height: 1; color: var(--muted); }
+.rules-drawer > header .lib-search { flex: 1 1 100%; width: 100%; margin: 0; box-sizing: border-box; }
+body .rules-drawer > nav.gm-tabs:nth-child(n) { position: static; flex: none; margin: 0; padding: .6rem 1rem; background: none; backdrop-filter: none; border-bottom: 1px solid var(--line); }
+.rules-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .6rem 1rem 6rem; }
+.rules-body h3 { margin: 1rem 0 .3rem; } .rules-body > h3:first-child, .rules-body > section:first-child h3 { margin-top: .2rem; }
+.rules-body .feat-detail { max-height: none; }
+/* On a wide screen the sheet moves over, so both stay readable. In between, the panel lies over its right side. */
+@media (min-width: 1360px) { body:has(.rules-drawer) #root { padding-right: 430px; } }
+body:has(.rules-drawer) .fullscreen-btn { z-index: 17; }
+/* The round buttons and dice results step aside instead of covering the rules. */
+@media (min-width: 761px) {
+  body:has(.rules-drawer) .dice-fab, body:has(.rules-drawer) .dice-stack { right: calc(430px + 1.2rem); }
+  body:has(.rules-drawer) .rules-fab { right: calc(430px + 5.2rem); }
+}
+@media (max-width: 760px) {
+  .rules-fab { right: 4.6rem; bottom: .8rem; width: 3.1rem; height: 3.1rem; }
+  .rules-drawer { --drawer: 100vw; border-left: 0; }
+  .rules-fab.on { opacity: 0; pointer-events: none; }
+}
