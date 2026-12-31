@@ -2624,7 +2624,7 @@ export interface ActionEntry { key: string; a: ActionDef; sub?: ReactNode; right
 interface ActionSection { id: string; title: string; note?: string; rows: ActionEntry[] }
 
 /** Class actions that are a skill check. */
-const CLASS_CHECK: Record<string, string> = { Overdrive: 'Crafting', 'Exploit Vulnerability': 'Esoteric Lore' };
+const CLASS_CHECK: Record<string, string> = { Overdrive: 'Crafting' };
 
 /** Basic, specialty, class, ancestry, feat, skill, exploration and downtime actions, grouped for the Actions tab. */
 export function actionSections(c: Choices, s: SheetData): ActionSection[] {

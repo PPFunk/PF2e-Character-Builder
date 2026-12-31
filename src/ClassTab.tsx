@@ -4,14 +4,13 @@
 import { useState, type FC, type ReactNode } from 'react';
 import { actionGlyph } from './ActionChoices';
 import { ActionRow, CastRow, ColHead, Pips, Popover, RulesText, SpellDetail, Stat, StrikeRows, togglePin, TraitTag, WeaponStats, type ActionEntry, type SheetData } from './App';
-import { DcPicker } from './CheckDcs';
 import { useReadOnly } from './Common';
 import { toggle } from './Effects';
 import { RollCheck, RollDamage } from './Dice';
 import { attunedApparitions } from './engine/apparitions';
 import { featsAt, freshUse, effectInfo, type Choices } from './engine/character';
 import { ampText, bloodMagic, canRefocus, classNeedsRest, CURSE_CONDITION, curseParts, fullRest, refocus, setCurse, withEffect, familiarPicks, IMPLEMENT_PARTS, ikonParts, labeled, maxCurse, overdriveDamage, section, tacticsPrepared, vitality, WAY_PARTS } from './engine/classtab';
-import { checkDc, levelDc } from './engine/checkdcs';
+import { levelDc } from './engine/checkdcs';
 import { getDeity } from './engine/deity';
 import { toLines } from './engine/dice';
 import { availableEffects, rageText } from './engine/effects';
@@ -388,17 +387,15 @@ const Thaumaturge: FC<P> = (props) => {
   const mine = implementsOf({ value, subclass: c.subclass ?? {} }, c.level), held = p.list('held').filter((x) => mine.includes(x));
   // The second implement becomes adept at 11th level, whichever of the first two was picked at 7th.
   const adept = [c.level >= 7 ? value('adept') : undefined, ...(c.level >= 11 ? mine.slice(0, 2) : [])], paragon = c.level >= 17 ? value('paragon') : undefined;
-  const exploit = checkDc({ name: 'Exploit Vulnerability', text: '' }, c), at = p.get('targetLevel') ? Number(p.get('targetLevel')) - 1 : c.level;
   const mode = p.get('exploit'), weak = 2 + Math.floor(c.level / 2);
   return (
     <>
       <State icon="thirdEye" on={Boolean(mode)} title={mode ? <>Exploiting {p.get('target') || 'your target'}: {mode}</> : 'No vulnerability exploited'}
         buttons={mode ? <Act onClick={() => p.put({ exploit: '', target: '' })}>End</Act> : <><Act main onClick={() => p.put({ exploit: 'mortal weakness' })}>Mortal weakness</Act><Act main onClick={() => p.put({ exploit: 'personal antithesis' })}>Personal antithesis</Act></>}>
         {mode === 'mortal weakness' ? "Your Strikes against it, and others of its exact kind, trigger its highest weakness."
-          : mode ? `This creature alone has weakness ${weak} to your Strikes.` : `Roll Esoteric Lore against DC ${levelDc(c, 'level', at)} for a level ${at} creature. A failure still gives you personal antithesis.`}
+          : mode ? `This creature alone has weakness ${weak} to your Strikes.` : 'Roll Esoteric Lore against the DC for its level. A failure still gives you personal antithesis.'}
       </State>
       <div className="stats">{s.skills.some((x) => x.name === 'Esoteric Lore') && <Stat label="Esoteric Lore" value={skillRoll(s, 'Esoteric Lore')} note="to Exploit Vulnerability" />}<Stat label="Personal antithesis" value={weak} note="weakness" /><Stat label="Empowerment" value={held.length ? '+2' : '—'} note={held.length ? 'per weapon die' : 'hold an implement'} /><Stat label="Class DC" value={s.classDC} /></div>
-      {exploit?.kind === 'pick' && <DcPicker c={c} d={exploit} value={at} onChange={(n) => p.put({ targetLevel: n + 1 })} />}
       <Field label="Target" value={p.get('target')} placeholder="Which creature?" onChange={(target) => p.put({ target })} />
       <Head note="a power counts while you hold its implement">Implements</Head>
       {!mine.length && <NoPick>Pick your first implement on the Subclass step.</NoPick>}

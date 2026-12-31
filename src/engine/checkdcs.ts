@@ -24,7 +24,6 @@ const OWN_LEVEL: Record<string, string> = {
 };
 /** The DC for the level of something else. */
 const OTHER_LEVEL: Record<string, { what: string; difficulty?: string; rarity?: boolean; of?: 'rank'; note?: string }> = {
-  'Exploit Vulnerability': { what: 'creature' },
   'Recall Knowledge': { what: 'creature', rarity: true, note: 'For other topics the GM sets the DC.' },
   'Predictable!': { what: 'creature', difficulty: 'Hard', note: "Use its Deception DC instead if that's higher." },
   'Consult the Spirits': { what: 'creature', difficulty: 'Very hard', note: 'The highest-level creature you might meet in the area.' },
