@@ -1998,7 +1998,7 @@ body.sys-sf2e .rules-drawer { background-color: #0a101b; }
 .rules-drawer > header h2 { margin: 0; font-weight: 400; font-size: 1.25rem; letter-spacing: .06em; color: var(--gold-bright); }
 .rules-drawer > header .x { width: 2.6rem; height: 2.6rem; font-size: 1.6rem; line-height: 1; color: var(--muted); }
 .rules-drawer > header .lib-search { flex: 1 1 100%; width: 100%; margin: 0; box-sizing: border-box; }
-.rules-drawer .gm-tabs { position: static; flex: none; margin: 0; padding: .6rem 1rem; background: none; backdrop-filter: none; border-bottom: 1px solid var(--line); }
+body .rules-drawer > nav.gm-tabs:nth-child(n) { position: static; flex: none; margin: 0; padding: .6rem 1rem; background: none; backdrop-filter: none; border-bottom: 1px solid var(--line); }
 .rules-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .6rem 1rem 6rem; }
 .rules-body h3 { margin: 1rem 0 .3rem; } .rules-body > h3:first-child, .rules-body > section:first-child h3 { margin-top: .2rem; }
 .rules-body .feat-detail { max-height: none; }
