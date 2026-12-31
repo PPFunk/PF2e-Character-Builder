@@ -84,6 +84,15 @@ export function hitOptions(ctx: BonusContext, w: AttackWeapon): HitOption[] {
   if (has("Hunter's Aim") && ranged && !unarmed) add("Hunter's Aim", 'circumstance', 2, 'two actions, against your prey');
   if (has('Incredible Aim') && ranged && !unarmed) add('Incredible Aim', 'circumstance', 2, 'two actions');
   if (has("Archer's Aim") && ranged && /^(Bow|Crossbow)$/i.test(w.group ?? '')) add("Archer's Aim", 'circumstance', 2, 'two actions');
+  if (has("Sniper's Aim") && ranged && !unarmed) add("Sniper's Aim", 'circumstance', 2, 'on that Strike');
+  if (has("Duo's Aim") && ranged && !unarmed) add("Duo's Aim", 'circumstance', 2, 'on that Strike');
+  if (has('Forge-Blessed Shot') && ranged && !unarmed) add('Forge-Blessed Shot', 'circumstance', 2, 'next Strike after you use it');
+  if (has('Cover Fire') && ranged && !unarmed) add('Cover Fire', 'circumstance', 1, "if the target doesn't duck");
+  if (has('Retaliating Rescue') && melee) add('Retaliating Rescue', 'circumstance', 2, 'if you pushed an ally out of reach');
+  if (has('Grudge Strike') && melee) add('Grudge Strike', 'circumstance', 2, 'on that Strike');
+  if (has('Scour the Library')) add('Scour the Library', 'circumstance', 1, 'next attack against that foe (+2 on a critical success)');
+  if (has('Surgical Shock')) add('Surgical Shock', 'circumstance', 1, 'next attack against that foe, after you fail the check');
+  if (has("Phenom's Verve") && (melee || ranged) && !unarmed) add("Phenom's Verve", 'status', 1, 'after critically succeeding at Performance, with one-handed weapons');
   if (has('Bullseye') && thrown) add('Bullseye', 'circumstance', 1, 'next thrown Strike after you use it');
   if (has("Cavalier's Charge")) add("Cavalier's Charge", 'circumstance', 1, 'while riding your mount');
   if (has('Opening Volley') && melee) add('Opening Volley', 'circumstance', 2, 'after your gun Strike hits the same target');

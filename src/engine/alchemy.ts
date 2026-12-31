@@ -2,10 +2,10 @@
 // Rules from Player Core 2 (Alchemy class feature, research fields, Quick Alchemy).
 import { items as ALL_ITEMS } from '../rules/all';
 import { bookOn } from '../rules/sources';
-import type { ItemDef } from '../rules/types';
-import { WEAPON_TRAINING, getItem } from '../rules/equipment';
+import type { ItemDef, Rank } from '../rules/types';
+import { getItem } from '../rules/equipment';
 import { itemBonuses, type Bonused } from './bonuses';
-import { attributesAt, bonusContext, effectInfo, featsAt, getClass, getSubclasses, profPart, profsAt } from './character';
+import { attributesAt, bonusContext, effectInfo, featsAt, getClass, getSubclasses, profPart, weaponRanks } from './character';
 import { activeMods, modsFor } from './effects';
 import { apprenticeKind, autoBonuses, profLevel } from './optional';
 import type { Part } from './character';
@@ -124,9 +124,8 @@ export function bombAttackParts(c: Choices, item: Pick<ItemDef, 'name'>): Part[]
   // Automatic bonus progression replaces the item bonus. The bomb's own damage dice stay as they are.
   const auto = autoBonuses(c);
   const bonus = auto.on ? 0 : ITEM_BONUS[grade] ?? 0;
-  // Alchemists are trained in bombs; anyone else needs martial weapon training (bombs are martial thrown weapons).
-  const trained = isAlchemist(c) || (WEAPON_TRAINING[c.classId ?? ''] ?? []).includes('Martial');
-  const rank = trained ? profsAt(c, c.level).weapons : archetypeAlchemy(c).book ? 1 : 0;
+  // Alchemists are trained in bombs; for anyone else they are martial thrown weapons.
+  const rank = Math.max(weaponRanks(c)({ name: 'Alchemical Bomb', category: 'Martial', group: 'Bomb', ranged: true }), archetypeAlchemy(c).book ? 1 : 0) as Rank;
   const fx = modsFor(activeMods(effectInfo(c), c.effects), ['check', 'attack', 'strike', 'ranged', 'dex']);
   return [{ label: 'Dexterity', value: a.dex }, profPart(rank, profLevel(c), 'bombs'), ...(auto.attack ? [{ label: 'Potency (automatic bonus)', value: auto.attack }] : []), ...(bonus ? [{ label: `Item bonus (${grade.toLowerCase()} bomb)`, value: bonus }] : []), ...fx.parts];
 }

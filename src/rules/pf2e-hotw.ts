@@ -58,4 +58,11 @@ const bodyArmor = (heritage: keyof typeof T.heritages, name: string, traits: str
 export const BODY_ARMOR: Record<string, ItemDef> = {
   'coral-athamaru': bodyArmor('coral-athamaru', 'Coral plates', ['Aquadynamic', 'Comfort']),
   'hardshell-surki': bodyArmor('hardshell-surki', 'Carapace', ['Comfort']),
+  'sf-plated-vesk': { id: 'body-sf-plated-vesk', name: 'Plated scales', kind: 'armor', category: 'Medium', group: 'Plate', price: 0, bulk: 0, level: 0, rarity: 'common', traits: ['Comfort', 'Exposed'],
+    ac: 3, dexCap: 1, checkPenalty: -2, strength: 3, summary: 'Part of your body (Plated Vesk).', text: 'Your scales count as medium armor in the plate armor group: a +3 item bonus to AC (+4 from 5th level). You can wear a flight suit, but no other armor. You can etch armor runes onto your scales.',
+    url: 'https://2e.aonsrd.com/ancestries/15-vesk/heritages/66-plated-vesk', source: 'sf-player-core' },
+  /** From a feat, not a heritage (engine/runes.ts). */
+  'reinforced-chassis': { id: 'body-reinforced-chassis', name: 'Reinforced chassis', kind: 'armor', category: 'Medium', group: 'Plate', price: 0, bulk: 0, level: 0, rarity: 'common', traits: [],
+    ac: 3, dexCap: 1, summary: 'Part of your body (Reinforced Chassis).', text: 'Your chassis is medium armor in the plate group: a +3 item bonus to AC (+4 from 5th level, +5 from 10th). You can never wear other armor or remove it, but you can etch armor runes onto it.',
+    url: 'https://2e.aonprd.com/Feats.aspx?ID=3187', source: 'guns-and-gears' },
 };

@@ -57,6 +57,7 @@ export type PickKind =
   | { kind: 'list'; options: PickOption[]; distinct?: string }
   /** A weapon group (fighter weapon mastery, Advanced Weapon Training). */
   | { kind: 'group' }
+  | WeaponPick
   /** An ancestry (Adopted Ancestry): its ancestry feats open up. */
   | { kind: 'ancestry' }
   | SpellPick
@@ -70,6 +71,18 @@ export type PickKind =
   | { kind: 'deity'; what: 'domain' | 'advanced' | 'devotion' }
   /** Anything else: the player writes it down. */
   | { kind: 'text'; placeholder: string };
+
+/** A type of weapon, from a drop-down (engine/weaponpicks.ts). Without `categories` any level 0 weapon fits. */
+export interface WeaponPick {
+  kind: 'weapon';
+  categories?: string[]; groups?: string[]; notGroups?: string[]; common?: boolean; melee?: boolean;
+  /** Only simple weapons unless you are trained in martial ones. */ known?: boolean;
+  /** Uncommon weapons, or ones from an ancestry (Unconventional Weaponry). */ cultural?: boolean;
+  /** Advanced weapons as well, once you are trained in all martial ones. */ advancedIfMartial?: boolean;
+  /** An inventor's weapon: no bombs or shield bashes. */ build?: boolean; /** Advanced weapons instead, with the Advanced Design modification. */ advancedDesign?: boolean;
+  /** 'trained' in it (expert at 11th level), 'familiar' with it (counts one category easier), or it counts as 'simple'. */
+  effect?: 'trained' | 'familiar' | 'simple';
+}
 
 /** Focus spells and gifts that depend on the character or on subclass text; engine/picks.ts works out the names. */
 export type SpellSource = 'order' | 'mystery' | 'mystery-domain' | 'mystery-domain-advanced' | 'paradox' | 'connection' | 'connection-advanced' | 'crossblood';
@@ -181,6 +194,18 @@ export const SOLAR_TRAITS: PickOption[] = [
   { id: 'Reach', name: 'Reach', note: 'counts as both' }, { id: 'Two-Hand d10', name: 'Two-Hand 1d10', note: 'counts as both' },
 ];
 
+/** With Twin Weapons, both solar weapons can also be agile or twin. */
+export const TWIN_SOLAR_TRAITS: PickOption[] = [{ id: 'Agile', name: 'Agile' }, ...SOLAR_TRAITS, { id: 'Twin', name: 'Twin' }];
+/** The choices that shape a solar weapon. */
+export const solarPicks = (name: string, traits: PickOption[]): PickDef[] => [
+  { key: 'solar-damage', label: `${name} damage`, pick: { kind: 'list', options: [
+    { id: 'B', name: 'Bludgeoning' }, { id: 'P', name: 'Piercing' }, { id: 'S', name: 'Slashing' }] } },
+  { key: 'solar-trait-1', label: `${name} trait`, optional: true, pick: { kind: 'list', options: traits, distinct: 'solar-trait' } },
+  { key: 'solar-trait-2', label: 'Second trait', optional: true, pick: { kind: 'list', options: traits, distinct: 'solar-trait' } },
+  { key: 'solar-group', label: `${name} group`, optional: true, pick: { kind: 'list', options:
+    ['Axe', 'Brawling', 'Club', 'Flail', 'Hammer', 'Knife', 'Pick', 'Polearm', 'Spear', 'Sword'].map((g) => ({ id: g, name: g })) } },
+];
+
 /** Solar weapon traits that count as one: all an apprentice solarian can pick from. */
 export const APPRENTICE_SOLAR_TRAITS = SOLAR_TRAITS.filter((t) => !t.note);
 
@@ -283,14 +308,7 @@ export const CLASS_PICKS: Record<string, PickDef[]> = {
     { key: 'path3', label: 'Third Path to Perfection: one of those saves (legendary)', level: 15, pick: { kind: 'save', rank: 4, from: ['path1', 'path2'] } },
   ],
   // Starfinder solarian: the solar weapon's damage type, up to two traits (reach or two-hand count as both) and group.
-  solarian: [
-    { key: 'solar-damage', label: 'Solar weapon damage', pick: { kind: 'list', options: [
-      { id: 'B', name: 'Bludgeoning' }, { id: 'P', name: 'Piercing' }, { id: 'S', name: 'Slashing' }] } },
-    { key: 'solar-trait-1', label: 'Solar weapon trait', optional: true, pick: { kind: 'list', options: SOLAR_TRAITS, distinct: 'solar-trait' } },
-    { key: 'solar-trait-2', label: 'Second trait', optional: true, pick: { kind: 'list', options: SOLAR_TRAITS, distinct: 'solar-trait' } },
-    { key: 'solar-group', label: 'Solar weapon group', optional: true, pick: { kind: 'list', options:
-      ['Axe', 'Brawling', 'Club', 'Flail', 'Hammer', 'Knife', 'Pick', 'Polearm', 'Spear', 'Sword'].map((g) => ({ id: g, name: g })) } },
-  ],
+  solarian: solarPicks('Solar weapon', SOLAR_TRAITS),
   champion: [{ key: 'devotion', label: 'Devotion spell', pick: { kind: 'deity', what: 'devotion' } },
     { key: 'blessing', label: 'Blessing of the Devoted', level: 3, pick: { kind: 'list', options: [
     { id: 'armament', name: 'Blessed Armament', note: 'a weapon gets a property rune and its critical specialization' },
@@ -317,7 +335,8 @@ export const FEAT_PICKS: Record<string, PickDef[]> = {
     ...['Bludgeoning', 'Piercing', 'Slashing'].map((t) => ({ id: t.toLowerCase(), name: t, note: 'if your element offered it' }))] } }],
   // Dark Archive
   'Progenitor Lore': [{ key: 'lore', label: 'Lore of the ancestry', pick: { kind: 'lore', example: 'e.g. Elf Lore, if your progenitor is an elf' } }],
-  'Echo of the Fallen': [{ key: 'text', label: 'Weapon and skill', pick: { kind: 'text', placeholder: 'chosen with your GM' } }],
+  'Echo of the Fallen': [{ key: 'text', label: 'Weapon (chosen with your GM)', pick: { kind: 'weapon', categories: ['Martial'], advancedIfMartial: true } },
+    { key: 'skill', label: 'Skill (chosen with your GM)', pick: { kind: 'skill' } }],
   "Thaumaturge's Demesne": [{ key: 'text', label: 'Demesne', optional: true, pick: { kind: 'text', placeholder: 'up to 2,000 square feet' } }],
   'Dream Magic': [dailyFrom('spell', 'Spell', 'Occult', ['Dream Message', 'Sleep'], 4)],
   // Guns & Gears
@@ -330,7 +349,7 @@ export const FEAT_PICKS: Record<string, PickDef[]> = {
   'Core Attunement': [dailySpell('spell-1', '1st-rank spell', ['Arcane'], 1), { key: 'spell-2', label: '1st- or 2nd-rank spell', pick: { kind: 'spell', traditions: ['Arcane'], ranks: [1, 2], perDay: 1, innate: true } }],
   'Boost Modulation': [1, 2].map((n) => ({ key: `boost-${n}`, label: `${n === 1 ? 'First' : 'Second'} extra offensive boost`,
     pick: { kind: 'list', distinct: 'boost', options: BOOST_TYPES.map((t) => ({ id: t.toLowerCase(), name: t })) } })),
-  'Dual-Form Weapon': [{ key: 'text', label: 'Second form', pick: { kind: 'text', placeholder: 'a level 0 weapon' } }],
+  'Dual-Form Weapon': [{ key: 'text', label: 'Second form', pick: { kind: 'weapon', build: true } }],
   "Shooter's Camouflage": [{ key: 'terrain', label: 'Terrain', pick: { kind: 'list', options: [{ id: 'natural', name: 'Natural' }, { id: 'urban', name: 'Urban' }] } }],
   'Multitalented': [{ key: 'feat', label: 'Multiclass dedication feat', pick: { kind: 'feat', type: 'class', level: 2, dedication: 'multiclass' } }],
   'Nephilim Resistance': [resistPick(['Acid', 'Cold', 'Electricity', 'Fire', 'Sonic'])],
@@ -363,7 +382,10 @@ export const FEAT_PICKS: Record<string, PickDef[]> = {
   'Ancestral Paragon': [{ key: 'feat', label: '1st-level ancestry feat', pick: { kind: 'feat', type: 'ancestry', level: 1 } }],
   'Adopted Ancestry': [{ key: 'ancestry', label: 'Ancestry', pick: { kind: 'ancestry' } }],
   'Advanced Weapon Training': [{ key: 'group', label: 'Weapon group', pick: { kind: 'group' } }],
-  'Weapon Proficiency': [{ key: 'weapon', label: 'Advanced weapon (if already trained in martial)', pick: { kind: 'text', placeholder: 'e.g. Bastard sword' } }],
+  'Surki Weapon Familiarity': [{ key: 'weapon', label: 'Axe or hammer you also know', pick: { kind: 'weapon', groups: ['Axe', 'Hammer'], common: true, effect: 'familiar' } }],
+  'Tengu Weapon Familiarity': [{ key: 'weapon', label: "Today's sword (one you own)", optional: true, pick: { kind: 'weapon', groups: ['Sword'], effect: 'familiar' } }],
+  'Gird Champion': [{ key: 'weapon', label: 'Your favored weapon', pick: { kind: 'weapon', effect: 'simple' } }],
+  'Verdant Weapon': [{ key: 'weapon', label: "Your seed's weapon (no metal or moving parts)", optional: true, pick: { kind: 'weapon', categories: ['Simple', 'Martial'], known: true, build: true, notGroups: ['Firearm', 'Crossbow'] } }],
   'Terrain Expertise': [{ key: 'terrain', label: 'Terrain', pick: { kind: 'list', options: ['Aquatic', 'Arctic', 'Desert', 'Forest', 'Mountain', 'Plains', 'Sky', 'Space', 'Swamp', 'Underground'].map((t) => ({ id: t.toLowerCase(), name: t, note: '+1 circumstance to Survival there' })) } }],
   'Favored Prey': [{ key: 'prey', label: 'Favored prey', pick: { kind: 'list', options: [
     { id: 'animals', name: 'Animals' }, { id: 'beasts', name: 'Beasts' }, { id: 'dragons', name: 'Dragons' }, { id: 'fungi-plants', name: 'Fungi and plants' }] } }],
@@ -384,7 +406,7 @@ export const FEAT_PICKS: Record<string, PickDef[]> = {
     { id: 'claw', name: 'Claw', note: '1d6 slashing, agile, finesse', strikes: [{ name: 'Claw', damage: '1d6 S', traits: ['Agile', 'Finesse', 'Pahtra', 'Unarmed'] }] },
     { id: 'jaws', name: 'Jaws', note: '1d6 piercing, finesse, grapple', strikes: [{ name: 'Jaws', damage: '1d6 P', traits: ['Finesse', 'Grapple', 'Pahtra', 'Unarmed'] }] }] } }],
   'Linguistic Prodigy': [{ key: 'languages', label: 'Two languages', pick: { kind: 'text', placeholder: 'e.g. Vesk, Ysoki' } }],
-  'Twin Weapons': [{ key: 'weapon', label: 'Second solar weapon', pick: { kind: 'text', placeholder: 'damage type, traits and weapon group' } }],
+  'Twin Weapons': solarPicks('Second solar weapon', TWIN_SOLAR_TRAITS),
   'Fuse Stance': [{ key: 'stances', label: 'Two stances and the new name', pick: { kind: 'text', placeholder: 'e.g. Mountain + Crane = Crane on the Peak' } }],
   // Innate spells from ancestry feats.
   'First World Magic': cantrip(['Primal']),
@@ -482,7 +504,7 @@ Object.assign(FEAT_PICKS, {
   'Specialty Crafting': specialty(['Alchemy', 'Artistry', 'Blacksmithing', 'Bookmaking', 'Glassmaking', 'Leatherworking', 'Pottery', 'Shipbuilding', 'Stonemasonry', 'Tailoring', 'Weaving', 'Woodworking'], '+1 to Craft these'),
   'Virtuosic Performer': specialty(['Acting', 'Comedy', 'Dance', 'Keyboards', 'Oratory', 'Percussion', 'Singing', 'Strings', 'Winds'], '+1 to Perform'),
   'Terrain Stalker': terrainStalker,
-  'Unconventional Weaponry': [{ key: 'weapon', label: 'Weapon', pick: { kind: 'text', placeholder: 'e.g. a weapon from another ancestry' } }],
+  'Unconventional Weaponry': [{ key: 'weapon', label: 'Weapon', pick: { kind: 'weapon', categories: ['Simple', 'Martial'], cultural: true, advancedIfMartial: true, effect: 'familiar' } }],
 } satisfies Record<string, PickDef[]>);
 
 /** Starfinder feats whose choices differ from a Pathfinder feat of the same name, or that only Starfinder has. */

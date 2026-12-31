@@ -7,17 +7,18 @@ import {
 import { CHAMPION_REACTIONS } from '../rules/actions';
 import type { ActionDef } from '../rules/pf2e-actions';
 import type { Archetype } from '../rules/library';
-import { getItem, WEAPON_TRAINING } from '../rules/equipment';
+import { getItem } from '../rules/equipment';
 import { SUBCLASS_PICKS, picksForFeat, type PickDef } from '../rules/picks';
 import { bookOn } from '../rules/sources';
 import { psiCantrips, subclassGroups, type SubclassOption } from '../rules/subclasses';
 import { type Attribute, type FeatDef, type Rank, type Skill, type SpellDef } from '../rules/types';
-import { armorCategories, attributesAt, featSlots, getAncestry, getClass, getFeat, profsAt, skillRanksAt } from './character';
+import { armorCategories, attributesAt, featSlots, getAncestry, getClass, getFeat, profsAt, skillRanksAt, weaponCategories } from './character';
 import type { Choices, FeatSlot, PrereqStatus } from './character';
 import { apparitionSlots, apparitionSpells } from './apparitions';
 import { deityFocusSpells } from './deity';
 import { apprenticeKey, apprenticeKind, apprenticeOf, hasRule, trainingOptions } from './optional';
 import { activePicks, pickFocusSpells, pickValue } from './picks';
+import { featWeaponTraining } from './weaponpicks';
 import { casterOf, spellByName } from './spells';
 import { featTraining } from './training';
 
@@ -90,7 +91,7 @@ export function archetypePrereq(c: Choices, text: string, level: number, f: Feat
   if (save) return yes(profsAt(c, level)[save] >= 2);
   if (t === 'expert in at least one saving throw') { const p = profsAt(c, level); return yes(Math.max(p.fortitude, p.reflex, p.will) >= 2); }
   if (/^expert in (any kind of weapon|at least one weapon)/.test(t)) return yes(profsAt(c, level).weapons >= 2 || hasFeat(c, 'Diverse Weapon Expert', level));
-  if (t === 'trained in martial weapons') return yes((WEAPON_TRAINING[c.classId ?? ''] ?? []).includes('Martial') || hasFeat(c, 'Fighter Dedication', level) || hasFeat(c, 'Exemplar Dedication', level));
+  if (t === 'trained in martial weapons') return yes(weaponCategories(c).includes('Martial') || hasFeat(c, 'Fighter Dedication', level) || hasFeat(c, 'Exemplar Dedication', level) || hasFeat(c, 'Weapon Proficiency', level));
   if (t === 'trained in light armor and simple weapons') return yes(armorCategories(c).includes('Light'));
   if (t.startsWith('trained in at least one skill and expert')) {
     const r = Object.values(skillRanksAt(c, level));
@@ -188,7 +189,7 @@ export function resiliency(c: Choices): { label: string; value: number; note: st
   });
 }
 
-/** Armor an archetype trains you in, and its rank. Champion, Sentinel and Soldier armor goes up with your class's armor. */
+/** Armor that archetypes and Armor Proficiency train you in, and its rank. Champion, Sentinel and Soldier armor goes up with your class's armor. */
 export function archetypeArmor(c: Choices, own: string[], unarmored: Rank): Record<string, Rank> {
   const out: Record<string, Rank> = {};
   const names = new Set(taken(c).map((x) => x.feat.name));
@@ -198,12 +199,26 @@ export function archetypeArmor(c: Choices, own: string[], unarmored: Rank): Reco
     const rank: Rank = own.length ? unarmored : c.level >= 13 && unarmored >= 2 ? 2 : 1;
     for (const cat of own.includes('Light') && own.includes('Medium') ? ['Heavy'] : ['Light', 'Medium']) if (!own.includes(cat)) out[cat] = rank;
   }
+  // Armor Proficiency: each time, the next kind of armor you aren't trained in.
+  for (let n = taken(c).filter((x) => x.feat.name === 'Armor Proficiency').length; n > 0; n--) {
+    const next = ['Light', 'Medium', 'Heavy'].find((cat) => !own.includes(cat) && !out[cat]);
+    if (next) out[next] = c.level >= 13 ? 2 : 1;
+  }
   return out;
 }
 
 type Weapon = { name?: string; base?: string; category?: string; ranged?: boolean; group?: string; hands?: string; traits?: string[] };
-/** How archetypes change weapon training: familiarity moves a weapon down a category, and some feats set a lowest rank. */
-export function weaponTraining(c: Choices): { category: (w: Weapon) => string | undefined; least: (w: Weapon) => Rank } {
+/** How feats and archetypes change weapon training: familiarity moves a weapon down a category, and some feats set a lowest rank. `ranks` are the class's own. */
+export function weaponTraining(c: Choices, ranks: { unarmed: Rank; weapons: Rank }): { category: (w: Weapon) => string | undefined; least: (w: Weapon) => Rank } {
+  const feats = featWeaponTraining(c), archetype = archetypeWeaponTraining(c);
+  const order = ['Simple', 'Martial', 'Advanced'];
+  return {
+    // The easier category counts; they don't add up.
+    category: (w) => { const a = feats.category(w), b = archetype.category(w); return a && b && order.indexOf(a) < order.indexOf(b) ? a : b; },
+    least: (w) => Math.max(feats.least(w, ranks), archetype.least(w)) as Rank,
+  };
+}
+function archetypeWeaponTraining(c: Choices): { category: (w: Weapon) => string | undefined; least: (w: Weapon) => Rank } {
   const names = new Set(taken(c).map((x) => x.feat.name));
   const familiar = new Set(Object.entries(FAMILIAR_WEAPONS).filter(([n]) => names.has(n)).flatMap(([, w]) => w));
   const groups = new Set(Object.entries(FAMILIAR_GROUPS).filter(([n]) => names.has(n)).flatMap(([, g]) => g));

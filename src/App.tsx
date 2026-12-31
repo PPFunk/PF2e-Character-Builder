@@ -12,7 +12,7 @@ import {
 } from './engine/character';
 import type { FeatSlot, SpellUse } from './engine/character';
 import { skillAttackPenalties, type AttackPenalty } from './engine/attacks';
-import { armorCategories, bonusContext, heritageFeats, freshUse, handOptions, handsUsed, prof, profPart, wieldedWeapons } from './engine/character';
+import { armorCategories, bonusContext, heritageFeats, freshUse, grantsExperience, handOptions, handsUsed, prof, profPart, weaponRanks, wieldedWeapons } from './engine/character';
 import { archetypeCastingRanks, archetypeSpellSlots, slotsFromFeat, spellRoll, casterOf, castingRanks, focusPool, fontPool, getSpell, spellByName, grantedSpells, RANK_LABEL, spellProblems, spellSlots, spellsForSlot, canRepeat, nextSlot, slotGroup } from './engine/spells';
 import type { GrantedSpell, SpellSlot } from './engine/spells';
 import type { SpellDef } from './rules/types';
@@ -31,11 +31,10 @@ import { canRefocus, classNeedsRest, fullRest, refocus } from './engine/classtab
 import { traitText as pfTraitText } from './rules/pf2e-traits';
 import { traitText as sfTraitText } from './rules/sf2e-traits';
 import { senseText } from './rules/pf2e-senses';
-import { items as ALL_ITEMS } from './rules/all';
 import { SECTIONS, equipmentOf, typeOfSection, versionsOf, type LibraryItem } from './rules/library';
 import { versionLine } from './engine/itemnotes';
 import { LibraryText } from './PlayerTools';
-import { CLASS_KITS, findItem, PACK_CONTENTS, WEAPON_TRAINING, bulkText, coins, itemByName, linesPrice, startingWealth } from './rules/equipment';
+import { CLASS_KITS, findItem, PACK_CONTENTS, bulkText, coins, itemByName, linesPrice, startingWealth } from './rules/equipment';
 import type { KitLine } from './rules/equipment';
 import { affixesOnto, looseQty, upgradeSlots } from './engine/upgrades';
 import { bodyArmor, etchesOnto, runeProblem } from './engine/runes';
@@ -52,7 +51,8 @@ import { InventoryTab } from './Inventory';
 import { PutOn, UpgradeLine, UpgradeSheet } from './Upgrades';
 import { ActiveEffects, EffectsPanel, fxClass } from './Effects';
 import { featTraining, trainingNote } from './engine/training';
-import { clearOwner, PickControls } from './Picks';
+import { clearOwner, PickControls, PickOptions } from './Picks';
+import { weaponOptions } from './engine/weaponpicks';
 import { layOutTables } from './rules/tables';
 import { heritageActions, heritageText } from './rules/heritageactions';
 import { ANCESTRY_PICKS, APPRENTICE_SOLAR_PICKS, HERITAGE_PICKS, SUBCLASS_PICKS } from './rules/picks';
@@ -76,7 +76,7 @@ import { rulesOn } from './rules/optional';
 import { useCampaignRules } from './partyCloud';
 import { useCloud } from './cloud';
 import {
-  LEVEL_0_CLASS, SOLAR_MANIFESTATIONS, apprenticeBenefit, apprenticeKind, apprenticeOf, hasRule, inPlay, levelZeroTrained, trainingGroups, trainingOptions,
+  LEVEL_0_CLASS, SOLAR_MANIFESTATIONS, apprenticeBenefit, apprenticeKind, apprenticeOf, hasRule, inPlay, trainingGroups, trainingOptions,
 } from './engine/optional';
 import { AreaList, AreaMark, AreaText, AreaZone } from './AreaShapes';
 import { areasIn, itemAreas, spellAreas, weaponAreas } from './engine/areas';
@@ -609,13 +609,12 @@ function LevelZeroStep({ c, set }: StepProps) {
   const later = cls && (trainingGroups(c).length > 0 || needsDeity(c));
   const skillText = cls && [...fixedSkills, ...(choice ? [choice.join(' or ')] : []), ...(later ? [needsDeity(c) ? "your deity's skill (next step)" : `from your ${trainingGroups(c)[0].label.toLowerCase()} (next step)`] : [])].join(', ');
   const weaponRow = (category: string, label: string, value: string | null | undefined, put: (name: string | null) => void) => {
-    const names = ALL_ITEMS.filter((i) => i.kind === 'weapon' && i.category === category && i.level === 0 && bookOn(c.sources, i.source)).map((i) => i.name).sort();
     return (
       <div className="boost-row">
         <span>{label}</span>
         <select className="text" aria-label={label} value={value ?? ''} onChange={(e) => put(e.target.value || null)}>
           <option value="">Choose a weapon…</option>
-          {[...new Set(names)].map((n) => <option key={n}>{n}</option>)}
+          <PickOptions options={weaponOptions(c, (w) => w.category === category, value)} />
         </select>
       </div>
     );
@@ -1640,8 +1639,33 @@ export function GearControls({ c, set, item }: StepProps & { item: ItemDef }) {
 
 type Part = SheetData['acParts'][number];
 
+/** Under a number's parts: bonuses that only count for some rolls, each with what the number becomes (tap to roll it). */
+function Sometimes({ list, total, parts, roll, plain }: { list: SheetData['sometimes'][string]; total: number; parts: Part[]; roll?: string; plain?: boolean }) {
+  if (!list.length) return null;
+  return (
+    <span className="sometimes">
+      <b className="pop-sub">Only sometimes</b>
+      {list.map((n, i) => (
+        <span key={n.from + i} className="sometimes-row">
+          <span className="sometimes-head"><b>{n.from}</b>
+            {n.add !== undefined && (roll && !plain
+              ? <RollCheck label={`${roll}: ${n.from}`} bonus={total + n.add} className="dmg-chip hit-chip" parts={[...toLines(parts), { label: n.from, value: fmt(n.add) }]}>{fmt(n.add)}, roll {fmt(total + n.add)}</RollCheck>
+              : <span className="sometimes-num">{fmt(n.add)}, for {total + n.add}</span>)}</span>
+          <span className="sometimes-text">{n.text.replace(/\*\*/g, '')}{n.covered && <small>A bonus you already have is as good, so this adds nothing right now.</small>}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+/** A small mark next to a number that is sometimes higher or lower. */
+function SometimesFlag({ list }: { list?: SheetData['sometimes'][string] }) {
+  if (!list?.length) return null;
+  const adds = list.map((n) => n.add ?? 0), best = Math.max(...adds), worst = Math.min(...adds);
+  return <span className="flag some-flag">{best > 0 ? `${fmt(best)} sometimes` : worst < 0 ? `${fmt(worst)} sometimes` : 'see note'}</span>;
+}
+
 /** A number with a pop-up that shows the parts it adds up to. */
-function Breakdown({ label, title, parts, total, totalLabel, plain, children, roll }: { label: ReactNode; title: string; parts: Part[]; total: number; totalLabel: string; plain?: boolean; children?: ReactNode; roll?: string }) {
+function Breakdown({ label, title, parts, total, totalLabel, plain, children, roll, notes, notesRoll }: { label: ReactNode; title: string; parts: Part[]; total: number; totalLabel: string; plain?: boolean; children?: ReactNode; roll?: string; notes?: SheetData['sometimes'][string]; notesRoll?: string }) {
   return (
     <Popover label={label} buttonClass="ac-btn" title={title}>
       <span className="ac-parts">
@@ -1651,6 +1675,7 @@ function Breakdown({ label, title, parts, total, totalLabel, plain, children, ro
         <span className="ac-part total"><span>{totalLabel}</span><b>{plain ? total : fmt(total)}</b></span>
       </span>
       {children}
+      {notes && <Sometimes list={notes} total={total} parts={parts} roll={notesRoll ?? roll} plain={plain} />}
       {roll && <RollCheck label={roll} bonus={total} className="pop-roll" parts={toLines(parts)}>Roll d20 {fmt(total)}</RollCheck>}
     </Popover>
   );
@@ -1659,7 +1684,7 @@ function Breakdown({ label, title, parts, total, totalLabel, plain, children, ro
 /** AC with a pop-up that shows how it adds up. */
 function ACBreakdown({ s, label }: { s: SheetData; label: ReactNode }) {
   return (
-    <Breakdown label={label} title="How your AC adds up" parts={s.acParts} total={s.ac} totalLabel="Armor Class" plain>
+    <Breakdown label={label} title="How your AC adds up" parts={s.acParts} total={s.ac} totalLabel="Armor Class" plain notes={s.sometimes.ac}>
       {s.shield && !s.effects.some((e) => e.def.id === 'shield-raised') && <span className="trait-pop-line">Raise a Shield ({s.shield.name}): +{s.shield.ac} more until your next turn, for {s.ac + (s.shield.ac ?? 0)}. Turn on "Shield raised" under Effects on the Combat tab to count it.</span>}
     </Breakdown>
   );
@@ -1753,7 +1778,7 @@ function SpeedBreakdown({ s }: { s: SheetData }) {
 
 function PerceptionBreakdown({ s, label }: { s: SheetData; label?: ReactNode }) {
   return (
-    <Breakdown label={label ?? fmt(s.perception)} title="How your Perception adds up" parts={s.perceptionParts} total={s.perception} totalLabel="Perception" roll="Perception check">
+    <Breakdown label={label ?? fmt(s.perception)} title="How your Perception adds up" parts={s.perceptionParts} total={s.perception} totalLabel="Perception" roll="Perception check" notes={s.sometimes.perception}>
       <span className="trait-pop-line"><b className="pop-sub">Senses</b> <span className="traits">{s.senseList.map((m) => <SenseTag key={m} name={m} />)}</span></span>
     </Breakdown>
   );
@@ -1815,8 +1840,7 @@ function EquipmentStep({ c, set }: StepProps) {
   const kitPrice = linesPrice(kitLines);
   const kitOwned = kitLines.every((l) => (c.inventory[itemByName(l.name).id] ?? 0) >= l.qty);
   const trainedArmor = ['Unarmored', ...armorCategories(c)];
-  const trainedWeapons = WEAPON_TRAINING[cls.id] ?? [];
-  const knows = (i: ItemDef) => (cls.id === LEVEL_0_CLASS ? levelZeroTrained(c, i) : trainedWeapons.includes(i.category ?? ''));
+  const rankWith = weaponRanks(c), knows = (i: ItemDef) => rankWith(i) > 0;
   const maxLevel = Math.max(0, c.level - 1);
   // A search looks through the whole shop, not just the open tab.
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -1902,7 +1926,7 @@ function EquipmentStep({ c, set }: StepProps) {
                   <LibraryText text={e.text} />
                   {grouped && <div className="lib-versions">{versions.map((v) => <ShopVersion key={v.id} v={v} max={maxLevel}><Quantity c={c} set={set} item={v} left={left} /></ShopVersion>)}</div>}
                   {PACK_CONTENTS[i.name] && <><b>Contains</b><ul className="pack-contents">{PACK_CONTENTS[i.name].map((p) => <li key={p.label}>{p.item && findItem(p.item) ? <ItemName item={findItem(p.item)} label={p.label} /> : p.label}</li>)}</ul></>}
-                  {untrained(i) && <p className="warn-text">Your class isn't trained with this, so you won't add your proficiency bonus.</p>}
+                  {untrained(i) && <p className="warn-text">You aren't trained with this, so you {i.kind === 'weapon' && grantsExperience(c) ? 'only add your level' : "won't add your proficiency bonus"}.</p>}
                   <p className="small"><a href={aonUrl(e.url)} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>
                 </div>
               )}
@@ -2250,6 +2274,19 @@ export function StrikeRows({ s, strikes }: { s: SheetData; strikes: SheetData['s
   );
 }
 
+/** What a save's results are always bumped to, in a word or two. */
+const betterText = (s: SheetData, save: string) => { const b = s.better[save.toLowerCase()]; return !b ? '' : b.success && b.failure ? 'better results' : b.success ? 'success is critical' : 'no critical failures'; };
+/** A save's name: opens how it adds up, and what changes it only sometimes. */
+function SaveBreakdown({ s, x }: { s: SheetData; x: SheetData['saves'][number] }) {
+  const b = s.better[x.name.toLowerCase()];
+  return (
+    <Breakdown label={x.name} title={`How ${x.name} adds up`} parts={x.parts} total={x.total} totalLabel={x.name} roll={`${x.name} save`} notes={s.sometimes[x.name.toLowerCase()]}>
+      {b?.success && <span className="trait-pop-line">When you roll a success on a {x.name} save, you get a critical success instead.</span>}
+      {b?.failure && <span className="trait-pop-line">When you roll a critical failure on a {x.name} save, you get a failure instead.</span>}
+    </Breakdown>
+  );
+}
+
 function CombatTab({ c, set, s }: StepProps & { s: SheetData }) {
   return (
     <>
@@ -2257,11 +2294,14 @@ function CombatTab({ c, set, s }: StepProps & { s: SheetData }) {
       <h3>Strikes</h3>
       <StrikeRows s={s} strikes={s.strikes} />
       <PinnedActions c={c} set={set} s={s} />
-      <h3>Saving throws</h3>
-      <div className="stats">{s.saves.map((x) => <Stat key={x.name} label={x.name} value={<RollCheck label={`${x.name} save`} bonus={x.total} className={`roll-stat ${fxClass(x.fx)}`} parts={toLines(x.parts)} />} note={RANK_NAMES[x.rank]} />)}</div>
+      <h3>Saving throws and initiative</h3>
+      <div className="stats rolls-four">{s.saves.map((x) => <Stat key={x.name} label={<SaveBreakdown s={s} x={x} />} value={<RollCheck label={`${x.name} save`} bonus={x.total} className={`roll-stat ${fxClass(x.fx)}`} parts={toLines(x.parts)} />} note={<>{RANK_NAMES[x.rank]}<SometimesFlag list={s.sometimes[x.name.toLowerCase()]} />{betterText(s, x.name) && <span className="flag some-flag">{betterText(s, x.name)}</span>}</>} />)}
+        <Stat label={<Breakdown label="Initiative" title="How your initiative adds up" parts={s.initiativeParts} total={s.initiative} totalLabel="Initiative" roll="Initiative" notes={s.sometimes.initiative}>
+          <span className="trait-pop-line">You usually roll Perception for initiative. If your GM asks for a skill instead, such as Stealth when you were sneaking, roll that skill.</span></Breakdown>}
+          value={<RollCheck label="Initiative" bonus={s.initiative} className="roll-stat" parts={toLines(s.initiativeParts)} />} note={<>Perception<SometimesFlag list={s.sometimes.initiative} /></>} /></div>
       <h3>Defenses and DCs</h3>
       <div className="stats">
-        <Stat label="Armor Class" value={<span className={fxClass(s.fx.ac)}><ACBreakdown s={s} label={s.ac} /></span>} note={s.armorNote} />
+        <Stat label="Armor Class" value={<span className={fxClass(s.fx.ac)}><ACBreakdown s={s} label={s.ac} /></span>} note={<>{s.armorNote}<SometimesFlag list={s.sometimes.ac} /></>} />
         {s.shield && <Stat label="Raise shield" value={`+${s.shield.ac}`} note={`${s.shield.name} · Hardness ${s.shield.hardness}, HP ${s.shield.hp}`} />}
         {s.level > 0 && <Stat label="Class DC" value={<span className={fxClass(s.fx.classDC)}>{s.classDC}</span>} note={RANK_NAMES[s.classDCRank]} />}
         {s.otherDCs.map((x) => <Stat key={x.name} label={`${x.name} DC`} value={x.dc} note={`${RANK_NAMES[x.rank]}, archetype`} />)}
@@ -2278,11 +2318,11 @@ function CombatTab({ c, set, s }: StepProps & { s: SheetData }) {
 function SkillsTab({ s }: { s: SheetData }) {
   return (
     <div className="rows">
-      <div className="row trained"><span className="rank" title={RANK_NAMES[s.perceptionRank]}>{RANK_LETTER[s.perceptionRank]}</span><span className="row-name skill-name"><PerceptionBreakdown s={s} label="Perception" /></span><span className="row-sub">WIS</span><RollCheck className={`pill ${fxClass(s.fx.perception)}`} label="Perception check" bonus={s.perception} parts={toLines(s.perceptionParts)} /></div>
+      <div className="row trained"><span className="rank" title={RANK_NAMES[s.perceptionRank]}>{RANK_LETTER[s.perceptionRank]}</span><span className="row-name skill-name"><PerceptionBreakdown s={s} label={<>Perception<SometimesFlag list={s.sometimes.perception} /></>} /></span><span className="row-sub">WIS</span><RollCheck className={`pill ${fxClass(s.fx.perception)}`} label="Perception check" bonus={s.perception} parts={toLines(s.perceptionParts)} /></div>
       {s.skills.map((x) => (
         <div key={x.name} className={`row ${x.rank ? 'trained' : ''}`}>
           <span className="rank" title={RANK_NAMES[x.rank]}>{RANK_LETTER[x.rank]}</span>
-          <span className="row-name skill-name"><Breakdown label={x.name} title={`How ${x.name} adds up`} parts={x.parts} total={x.total} totalLabel={x.name} roll={`${x.name} check`} />
+          <span className="row-name skill-name"><Breakdown label={<>{x.name}<SometimesFlag list={s.sometimes[x.name]} /></>} title={`How ${x.name} adds up`} parts={x.parts} total={x.total} totalLabel={x.name} roll={`${x.name} check`} notes={s.sometimes[x.name]} />
             {x.assurance !== undefined && <span className="flag warn-flag assurance" title="Assurance: you can take this result instead of rolling (10 + proficiency, no other modifiers)">Assurance {x.assurance}</span>}</span>
           <span className="row-sub">{x.name in SKILL_ATTRIBUTE ? short(SKILL_ATTRIBUTE[x.name as Skill]) : 'INT'}</span>
           <RollCheck className={`pill ${fxClass(x.fx)}`} label={`${x.name} check`} bonus={x.total} parts={toLines(x.parts)} />
@@ -2764,8 +2804,8 @@ function CharacterTab({ c, s }: { c: Choices; s: SheetData }) {
   );
 }
 
-export function Stat({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
-  return <div className="stat"><small>{label}</small><strong>{value}</strong>{note && <em>{note}</em>}</div>;
+export function Stat({ label, value, note }: { label: ReactNode; value: ReactNode; note?: ReactNode }) {
+  return <div className="stat">{typeof label === 'string' ? <small>{label}</small> : <div className="stat-label">{label}</div>}<strong>{value}</strong>{note && <em>{note}</em>}</div>;
 }
 
 // ---------- Alchemist ----------

@@ -14,6 +14,7 @@ import { getDeity } from './engine/deity';
 import { toLines } from './engine/dice';
 import { availableEffects, rageText } from './engine/effects';
 import { featAsAction } from './engine/featactions';
+import { owned } from './engine/equipment';
 import { heal } from './engine/hp';
 import { activePicks, classPicks, listOption, pickedActions, pickKey, pickValue, pruneClassPicks } from './engine/picks';
 import { resistances } from './engine/resistances';
@@ -469,6 +470,9 @@ const Champion: FC<P> = (props) => {
   const p = play(props), cause = s.subclasses[0], deity = getDeity(c), react = cause && actionOf(c, CHAMPION_REACTIONS[cause.id] ?? '');
   const bless = listOption(classPicks(c).find((d) => d.key === 'blessing')!, pickValue(c, 'class', 'blessing'));
   const heads = ["Champion's Reaction", 'Relentless Reaction', 'Exalted Reaction'];
+  // Weapons they own, and one that was typed in or sold since.
+  const mine = owned(c).filter((x) => x.item.kind === 'weapon' || x.item.name.startsWith('Handwraps of Mighty Blows')).map((x) => x.item.name);
+  const blessable = [...new Set([...mine, ...(p.get('bless-on') ? [p.get('bless-on')] : [])])];
   const RUNES = ['Fearsome', 'Ghost touch', 'Returning', 'Shifting', 'Vitalizing'];
   const ro = useReadOnly();
   return (
@@ -482,7 +486,7 @@ const Champion: FC<P> = (props) => {
         {c.level >= 11 && <Part name="Exalted Reaction" lit><RulesText text={section(cause.text, heads[2], heads)} /></Part>}</Card></>}
       {c.level >= 3 && <><Head note={bless?.id === 'armament' ? 'choose again each day' : undefined}>Blessing of the Devoted</Head>
         <Card icon="sparkle" title={bless?.name ?? 'Not picked yet'} note={bless?.note}>
-          {bless?.id === 'armament' && <div className="ct-two"><Field label="Weapon" value={p.get('bless-on')} placeholder="Which weapon today?" onChange={(v) => p.put({ 'bless-on': v })} />
+          {bless?.id === 'armament' && <div className="ct-two"><label className="ct-field"><span>Weapon</span><select className="text" disabled={ro} value={p.get('bless-on')} onChange={(e) => p.put({ 'bless-on': e.target.value })}><option value="">{blessable.length ? 'Which weapon today?' : 'No weapons in your inventory'}</option>{blessable.map((n) => <option key={n}>{n}</option>)}</select></label>
             <label className="ct-field"><span>Rune</span><select className="text" disabled={ro} value={p.get('bless-rune')} onChange={(e) => p.put({ 'bless-rune': e.target.value })}><option value="">Choose…</option>{RUNES.map((r) => <option key={r}>{r}</option>)}</select></label></div>}</Card></>}
       <Head>Devotion spells</Head>
       <Focus c={c} set={set} />

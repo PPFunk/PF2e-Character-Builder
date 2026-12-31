@@ -5,6 +5,7 @@ import { classes } from '../rules/pf2e';
 import { subclassGroups, type SubclassGroup, type SubclassOption } from '../rules/subclasses';
 import type { Attribute, ClassDef, ItemDef } from '../rules/types';
 import type { Choices } from './character';
+import { isWeaponType } from './weaponpicks';
 
 /** Is this optional rule on for the character? (Copied from its campaign, see campaignStore.ts.) */
 export const hasRule = (c: Pick<Choices, 'rules'>, id: RuleId) => Boolean(c.rules?.includes(id));
@@ -116,9 +117,9 @@ export const trainingOptions = (c: Choices): SubclassOption[] =>
   trainingGroups(c).map((g) => g.options.find((o) => o.id === c.subclass?.[g.id])).filter((o): o is SubclassOption => Boolean(o));
 
 /** Is a level 0 character trained with this weapon? */
-export function levelZeroTrained(c: Choices, w: { name?: string; category?: string; traits?: string[] }): boolean {
+export function levelZeroTrained(c: Choices, w: { name?: string; base?: string; category?: string; traits?: string[] }): boolean {
   const kind = apprenticeKind(c);
   if (w.category === 'Unarmed' || (kind === 'solarian' && w.traits?.includes('Solarian'))) return true;
-  if (w.category === 'Simple') return kind === 'martial' || w.name === c.simpleWeapon;
-  return kind === 'martial' && w.category === 'Martial' && w.name === c.apprenticeWeapon;
+  if (w.category === 'Simple') return kind === 'martial' || isWeaponType(w, c.simpleWeapon);
+  return kind === 'martial' && w.category === 'Martial' && isWeaponType(w, c.apprenticeWeapon);
 }

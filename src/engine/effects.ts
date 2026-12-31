@@ -1,3 +1,5 @@
+import { alwaysMods, lastingEffects } from './abilityeffects';
+
 // Toggles for things that change your numbers for a while: class abilities (Rage, panache, Hunt Prey...),
 // help from allies (Courageous Anthem, Bless, Heroism), your position (shield raised, cover) and conditions
 // (frightened, clumsy...). Turned-on effects are saved per character in Choices.effects (id -> value).
@@ -37,6 +39,10 @@ export interface EffectInfo {
   masterSkills?: Set<string>;
   /** No armor worn (Monk Moves). */
   unarmored?: boolean;
+  /** Names of everything the character has by now: feats (picked or granted), class features, the heritage. */
+  has?: Set<string>;
+  /** An oracle's cursebound value. */
+  curse?: number;
 }
 
 export const GROUP_NAMES: Record<EffectGroup, string> = {
@@ -115,6 +121,7 @@ export function availableEffects(info: EffectInfo): EffectDef[] {
   if (has1('Multishot Stance')) out.push({ id: 'multishot-stance', name: 'Multishot Stance', group: 'class', text: 'Double Shot takes only a -1 penalty, or -2 when you make three Strikes with Triple Shot. Ends if you move.', mods: () => [] });
   if (has1('Desperate Wrath')) out.push({ id: 'desperate-wrath', name: 'Desperate Wrath', group: 'class', text: '+2 circumstance bonus to attack rolls, -1 to AC and -1 to saves, until your Rage ends or you are above half your Hit Points.',
     mods: () => [{ label: 'Desperate Wrath', type: 'circumstance', value: 2, when: all('attack', 'check') }, { label: 'Desperate Wrath', type: 'untyped', value: -1, when: has('ac', 'save') }] });
+  out.push(...lastingEffects(info));
   const knows = (spell: string) => Boolean(info.spells?.has(spell));
   const attackOrSkill = (t: Set<string>) => t.has('check') && (t.has('attack') || t.has('skill'));
   if (knows('Competitive Edge')) out.push({ id: 'competitive-edge', name: 'Competitive Edge', group: 'class', max: 2, valueName: (n) => (n === 2 ? 'Competitive Edge (raised)' : 'Competitive Edge'),
@@ -155,8 +162,9 @@ export function availableEffects(info: EffectInfo): EffectDef[] {
     text: 'Your unarmed attacks get a +1 item bonus to attack rolls and two damage dice; +2 and three dice when cast at 6th rank, +3 and four dice at 9th. Use + and − to change it.', mods: () => [] });
 
   // Position.
-  if (info.shieldAc) out.push({ id: 'shield-raised', name: 'Shield raised', group: 'position', text: `+${info.shieldAc} circumstance bonus to AC from your ${info.shieldName ?? 'shield'} until your next turn.`,
-    mods: () => [{ label: `Shield raised (${info.shieldName ?? 'shield'})`, type: 'circumstance', value: info.shieldAc!, when: has('ac') }] });
+  const shieldSave = [...(has1('Reflexive Shield') ? ['Reflex'] : []), ...(has1('Mindward Shield') && info.shieldName === 'solar shield' ? ['Will'] : [])];
+  if (info.shieldAc) out.push({ id: 'shield-raised', name: 'Shield raised', group: 'position', text: `+${info.shieldAc} circumstance bonus to AC${shieldSave.length ? ` and ${shieldSave.join(' and ')} saves` : ''} from your ${info.shieldName ?? 'shield'} until your next turn.`,
+    mods: () => [{ label: `Shield raised (${info.shieldName ?? 'shield'})`, type: 'circumstance', value: info.shieldAc!, when: has('ac', ...shieldSave.map((x) => x.toLowerCase())) }] });
   out.push({ id: 'cover', name: 'Cover', group: 'position', max: 3, valueName: (n) => ['', 'Lesser cover', 'Cover', 'Greater cover'][n],
     text: 'Lesser cover: +1 AC. Standard cover: +2 to AC, Reflex saves against area effects and Stealth. Greater cover (Take Cover): +4. Use + and − to change it.',
     mods: (n) => {
@@ -231,7 +239,7 @@ export function availableEffects(info: EffectInfo): EffectDef[] {
 function passiveMods(info: EffectInfo): Mod[] {
   const speed = (label: string, value: number): Mod => ({ label, type: 'status', value, when: has('speed') });
   const f = info.feats;
-  const out: Mod[] = [];
+  const out: Mod[] = alwaysMods(info);
   if (f?.has('Monk Moves') && info.unarmored) out.push(speed('Monk Moves (no armor)', 10));
   if (f?.has("Scout's Speed")) out.push(speed("Scout's Speed", 10));
   if (f?.has("Swashbuckler's Speed")) out.push(speed("Swashbuckler's Speed", 5));
