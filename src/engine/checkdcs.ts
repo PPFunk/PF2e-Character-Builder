@@ -1,5 +1,5 @@
 // The DC an action rolls against, so nobody has to look it up: "a standard DC for your level" as a number, the DC table for
-// a creature's or item's level, Treat Wounds' DCs by rank, or whose DC it is ("Will DC").
+// an item's or ally's level, Treat Wounds' DCs by rank, or whose DC it is ("Will DC").
 import type { ActionDef } from '../rules/pf2e-actions';
 import { isSf } from '../rules/sources';
 import { skillRanksAt, type Choices } from './character';
@@ -22,15 +22,11 @@ const OWN_LEVEL: Record<string, string> = {
   Overdrive: '', 'Improvise Admixture': '', 'Play to the Crowd': '', 'Helpful Tinkering': 'Hard', Reconfigure: 'Hard',
   "Orator's Fillibuster": 'Hard', 'Trick Shot': 'Easy', 'Dread Marshal Stance': 'Easy', 'Inspiring Marshal Stance': 'Easy', 'Rally Support': 'Easy',
 };
-/** The DC for the level of something else. */
-const OTHER_LEVEL: Record<string, { what: string; difficulty?: string; rarity?: boolean; of?: 'rank'; note?: string }> = {
-  'Recall Knowledge': { what: 'creature', rarity: true, note: 'For other topics the GM sets the DC.' },
-  'Predictable!': { what: 'creature', difficulty: 'Hard', note: "Use its Deception DC instead if that's higher." },
-  'Consult the Spirits': { what: 'creature', difficulty: 'Very hard', note: 'The highest-level creature you might meet in the area.' },
+/** The DC for the level of something the player knows: an ally, or an item or spell they are working with. Never add one that
+ *  gives away what only the GM knows (a creature's level, an unidentified item, a task's secret DC): Will's rule. */
+const OTHER_LEVEL: Record<string, { what: 'ally' | 'item' | 'spell'; difficulty?: string; rarity?: boolean; of?: 'rank'; note?: string }> = {
   Accompany: { what: 'ally', difficulty: 'Very hard' }, 'Invincible Army': { what: 'ally', difficulty: 'Hard', note: 'For two damage types the DC is 3 higher.' },
-  'Trick Magic Item': { what: 'item', rarity: true }, 'Identify Magic': { what: 'item', rarity: true, note: 'For a spell, use twice its rank minus 1 as the level.' },
-  'Identify Alchemy': { what: 'item', rarity: true }, Craft: { what: 'item', rarity: true }, Repair: { what: 'item', rarity: true },
-  'Earn Income': { what: 'task' }, 'Battlefront Sabotage': { what: 'target', note: "This is for a siege weapon or vehicle. Against a creature's weapon, it's their Reflex DC." },
+  Craft: { what: 'item', rarity: true }, Repair: { what: 'item', rarity: true },
   'Learn a Spell': { what: 'spell', of: 'rank', rarity: true }, 'Borrow an Arcane Spell': { what: 'spell', of: 'rank', difficulty: 'Easy', rarity: true },
 };
 /** Numbers printed in the rules, usual unless the GM says otherwise. */

@@ -14,9 +14,9 @@ describe('the DC an action rolls against', () => {
   it('is the standard DC for your level for Overdrive', () => {
     expect([1, 5, 10, 20].map((n) => tag('Overdrive', at(n)))).toEqual(['DC 15', 'DC 20', 'DC 27', 'DC 40']);
   });
-  it("goes by the creature's level for Recall Knowledge, starting at yours", () => {
+  it("goes by the item's level for Craft, starting at yours", () => {
     const c = at(5);
-    expect(tag('Recall Knowledge', c)).toBe('DC 20 for level 5');
+    expect(tag('Craft', c)).toBe('DC 20 for level 5');
     expect([0, 7, 25].map((n) => levelDc(c, 'level', n))).toEqual([14, 23, 50]);
     expect(levelDc(c, 'level', 5, '', 'Rare')).toBe(25);
   });
@@ -38,16 +38,17 @@ describe('the DC an action rolls against', () => {
   });
   it('says it in a sentence for the Simple tab', () => {
     expect(dcSentence(byName.get('Overdrive')!, at(5))).toBe('Roll 20 or higher.');
-    expect(dcSentence(byName.get('Recall Knowledge')!, at(5))).toBe('Roll 20 or higher for a creature of level 5.');
+    expect(dcSentence(byName.get('Craft')!, at(5))).toBe('Roll 20 or higher for an item of level 5.');
   });
-  it('leaves Exploit Vulnerability without a number, as Will asked', () => {
-    expect(tag('Exploit Vulnerability', at(5))).toBeUndefined();
+  it('never gives a number that depends on what only the GM knows', () => {
+    const secret = ['Exploit Vulnerability', 'Recall Knowledge', 'Identify Magic', 'Identify Alchemy', 'Earn Income', 'Trick Magic Item', 'Consult the Spirits', 'Predictable!', 'Battlefront Sabotage'];
+    expect(secret.filter((n) => /\d/.test(tag(n, at(5)) ?? ''))).toEqual([]);
   });
   // Whatever new book is loaded: rules that name a level-based DC for an action must have a number.
-  it('has a number for every action whose rules mention a DC by level', () => {
-    const re = /\b(standard|standard-difficulty|easy|hard|high|moderate) DC (for|of) (your|its|the|that)[^.]*level/i;
+  it('has a number for every action whose rules mention a DC for your own level', () => {
+    const re = /\b(standard|standard-difficulty|easy|hard|high|moderate) DC (for|of) your level/i;
     const all = [...allFeatPrintings.filter((f) => f.actions).map(featAsAction), ...[...Object.values(CLASS_ACTIONS).flat(), ...SKILL_ACTIONS].flatMap((x) => byName.get(x.name) ?? [])];
-    const missing = [...new Set(all.filter((a) => re.test(a.text) && !['Extract Vow of Nonviolence', 'Exploit Vulnerability'].includes(a.name) && !['set', 'pick'].includes(checkDc(a, at(5))?.kind ?? '')).map((a) => a.name))];
+    const missing = [...new Set(all.filter((a) => re.test(a.text) && checkDc(a, at(5))?.kind !== 'set').map((a) => a.name))];
     expect(missing).toEqual([]);
   });
 });
