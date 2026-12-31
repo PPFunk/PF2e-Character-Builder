@@ -12,7 +12,7 @@ import {
 } from './engine/character';
 import type { FeatSlot, SpellUse } from './engine/character';
 import { skillAttackPenalties, type AttackPenalty } from './engine/attacks';
-import { armorCategories, bonusContext, heritageFeats, freshUse, handOptions, handsUsed, prof, profPart, weaponCategories, wieldedWeapons } from './engine/character';
+import { armorCategories, bonusContext, heritageFeats, freshUse, grantsExperience, handOptions, handsUsed, prof, profPart, weaponRanks, wieldedWeapons } from './engine/character';
 import { archetypeCastingRanks, archetypeSpellSlots, slotsFromFeat, spellRoll, casterOf, castingRanks, focusPool, fontPool, getSpell, spellByName, grantedSpells, RANK_LABEL, spellProblems, spellSlots, spellsForSlot, canRepeat, nextSlot, slotGroup } from './engine/spells';
 import type { GrantedSpell, SpellSlot } from './engine/spells';
 import type { SpellDef } from './rules/types';
@@ -67,7 +67,7 @@ import { DeityCard, DeityPicker } from './Deity';
 import { deityBackground, getDeity, needsDeity, sanctificationOf } from './engine/deity';
 import { ACTION_GLYPH, ActionText, actionGlyph, costLabel } from './ActionChoices';
 import { featActions, featAsAction, type FeatActionGroup } from './engine/featactions';
-import { archetypeActions, archetypeFocusSpells, castings, archetypeNames, archetypeOffers, weaponTraining, type Casting } from './engine/archetypes';
+import { archetypeActions, archetypeFocusSpells, castings, archetypeNames, archetypeOffers, type Casting } from './engine/archetypes';
 import { GRANTED_FEATURES, isArchetypeFeat } from './rules/archetypes';
 import { classFeatures } from './rules/all';
 import { AutoBonusPanel, CampaignPicker, CharacterRules, RuleTags } from './OptionalRules';
@@ -76,7 +76,7 @@ import { rulesOn } from './rules/optional';
 import { useCampaignRules } from './partyCloud';
 import { useCloud } from './cloud';
 import {
-  LEVEL_0_CLASS, SOLAR_MANIFESTATIONS, apprenticeBenefit, apprenticeKind, apprenticeOf, hasRule, inPlay, levelZeroTrained, trainingGroups, trainingOptions,
+  LEVEL_0_CLASS, SOLAR_MANIFESTATIONS, apprenticeBenefit, apprenticeKind, apprenticeOf, hasRule, inPlay, trainingGroups, trainingOptions,
 } from './engine/optional';
 import { AreaList, AreaMark, AreaText, AreaZone } from './AreaShapes';
 import { areasIn, itemAreas, spellAreas, weaponAreas } from './engine/areas';
@@ -1814,8 +1814,7 @@ function EquipmentStep({ c, set }: StepProps) {
   const kitPrice = linesPrice(kitLines);
   const kitOwned = kitLines.every((l) => (c.inventory[itemByName(l.name).id] ?? 0) >= l.qty);
   const trainedArmor = ['Unarmored', ...armorCategories(c)];
-  const trainedWeapons = weaponCategories(c), training = weaponTraining(c);
-  const knows = (i: ItemDef) => (cls.id === LEVEL_0_CLASS ? levelZeroTrained(c, i) : trainedWeapons.includes(training.category(i) ?? '') || training.least({ ...i, category: training.category(i) }) > 0);
+  const rankWith = weaponRanks(c), knows = (i: ItemDef) => rankWith(i) > 0;
   const maxLevel = Math.max(0, c.level - 1);
   // A search looks through the whole shop, not just the open tab.
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -1901,7 +1900,7 @@ function EquipmentStep({ c, set }: StepProps) {
                   <LibraryText text={e.text} />
                   {grouped && <div className="lib-versions">{versions.map((v) => <ShopVersion key={v.id} v={v} max={maxLevel}><Quantity c={c} set={set} item={v} left={left} /></ShopVersion>)}</div>}
                   {PACK_CONTENTS[i.name] && <><b>Contains</b><ul className="pack-contents">{PACK_CONTENTS[i.name].map((p) => <li key={p.label}>{p.item && findItem(p.item) ? <ItemName item={findItem(p.item)} label={p.label} /> : p.label}</li>)}</ul></>}
-                  {untrained(i) && <p className="warn-text">Your class isn't trained with this, so you won't add your proficiency bonus.</p>}
+                  {untrained(i) && <p className="warn-text">You aren't trained with this, so you {i.kind === 'weapon' && grantsExperience(c) ? 'only add your level' : "won't add your proficiency bonus"}.</p>}
                   <p className="small"><a href={aonUrl(e.url)} target="_blank" rel="noreferrer">Full rules on Archives of Nethys</a></p>
                 </div>
               )}

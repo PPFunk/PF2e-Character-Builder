@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { FEAT_PICKS, SF_FEAT_PICKS, SUBCLASS_PICKS, type PickDef } from '../rules/picks';
-import { items } from '../rules/all';
-import { buildSheet, emptyChoices, featSlots, getFeatByName, subclassProblems, type Choices } from './character';
+import { allFeatPrintings, items } from '../rules/all';
+import { bombAttackParts } from './alchemy';
+import { DEITIES } from '../rules/deities';
+import { armorCategories, armorRank, buildSheet, emptyChoices, featSlots, getFeatByName, subclassProblems, weaponRanks, type Choices } from './character';
 import { featPicks, pickOptions } from './picks';
-import { isWeaponType, weaponOptions, weaponType } from './weaponpicks';
+import { FAMILIAR_GROUPS, FAMILIAR_WEAPONS } from '../rules/archetypes';
+import { EXPERIENCE, FAMILIARITY, isWeaponType, LIKE_UNARMED, weaponOptions, weaponType } from './weaponpicks';
 
 const PC = ['player-core', 'player-core-2'], ALL = [...PC, 'guns-and-gears', 'treasure-vault', 'howl-of-the-wild', 'dark-archive', 'war-of-immortals'];
 const hero = (x: Partial<Choices> = {}): Choices => ({ ...emptyChoices(), sources: ALL, ancestryId: 'human', heritageId: 'skilled-human', ancestryFree: ['str', 'con'],
@@ -99,5 +102,82 @@ describe('weapon choices', () => {
   it('warpriests are trained in martial weapons from 3rd level', () => {
     const c = hero({ classId: 'cleric', keyAttribute: 'wis', subclass: { doctrine: 'doctrine-warpriest' } });
     expect([trained(c, 'Greataxe'), trained({ ...c, level: 3 }, 'Greataxe')]).toEqual([false, true]);
+  });
+});
+
+const rank = (c: Choices, name: string) => weaponRanks(c)(items.find((i) => i.kind === 'weapon' && i.name === name)!);
+const withFeat = (name: string, x: Partial<Choices> = {}) => hero({ sources: undefined, feats: { '1-ancestry': getFeatByName(name)!.id }, ...x });
+
+describe('weapon and armor training from feats', () => {
+  it('every familiarity feat is in a table, with weapons that exist and that its text names', () => {
+    // Told apart by hand in engine/archetypes.ts, or not about weapon training.
+    const elsewhere = ['Archer Dedication', 'Mauler Dedication', 'Advanced Firearm Familiarity', 'Unconventional Weaponry'];
+    const feats = allFeatPrintings.filter((f) => /have familiarity with|granted familiarity|trained with all doshkos/.test(f.text) && !/you have familiarity with from this archetype/.test(f.text));
+    expect(feats.length).toBeGreaterThan(25);
+    expect([...new Set(feats.map((f) => f.name))].filter((n) => !(n in FAMILIARITY || n in LIKE_UNARMED || n in FAMILIAR_WEAPONS || n in FAMILIAR_GROUPS || elsewhere.includes(n)))).toEqual([]);
+    for (const [name, f] of Object.entries(FAMILIARITY)) {
+      const text = getFeatByName(name)!.text.toLowerCase().replace('khakkara', 'khakkhara');
+      for (const n of f.names ?? []) {
+        expect(items.some((i) => i.kind === 'weapon' && i.name === n), n).toBe(true);
+        expect(text, `${name}: ${n}`).toContain(n.toLowerCase().replace(/s$/, ''));
+      }
+      if (f.trait) expect(text, name).toContain(f.trait.toLowerCase());
+    }
+    for (const n of [...Object.keys(LIKE_UNARMED), ...EXPERIENCE]) expect(getFeatByName(n), n).toBeTruthy();
+  });
+  it('every familiarity feat trains a wizard with its martial weapons', () => {
+    for (const [name, f] of Object.entries(FAMILIARITY)) if (f.category !== 'Advanced') {
+      const c = withFeat(name);
+      const fits = items.filter((i) => i.kind === 'weapon' && i.category === 'Martial' && ((f.trait && i.traits.includes(f.trait)) || f.names?.includes(i.name) || f.groups?.includes(i.group!)));
+      expect(fits.length, name).toBeGreaterThan(0);
+      expect(fits.filter((i) => rank(c, i.name) !== 1 || rank(hero(), i.name) !== 0).map((i) => `${name}: ${i.name}`)).toEqual([]);
+    }
+  });
+  it('advanced weapons count as martial, and better versions keep it', () => {
+    expect(rank(withFeat('Dwarven Weapon Familiarity'), 'Dwarven Waraxe')).toBe(0);
+    const ranger = withFeat('Dwarven Weapon Familiarity', { classId: 'ranger', level: 5 });
+    expect([rank(ranger, 'Dwarven Waraxe'), rank(ranger, 'Orc Necksplitter')]).toEqual([2, 0]);
+    expect(rank(withFeat('Vesk Weapon Familiarity', { classId: 'mystic' }), 'Tactical Doshko')).toBe(1);
+    expect(rank(withFeat('Goblin Weapon Familiarity'), 'Four-Ways Dogslicer')).toBe(1);
+  });
+  it('monk weapons follow unarmed attacks', () => {
+    const c = withFeat('Monastic Weaponry', { classId: 'monk', level: 5 });
+    expect([rank(c, 'Kama'), rank(c, 'Longsword'), rank(c, 'Butterfly Sword')]).toEqual([2, 0, 0]);
+    expect(rank({ ...c, feats: { ...c.feats, '6-class': getFeatByName('Advanced Monastic Weaponry')!.id }, level: 6 }, 'Butterfly Sword')).toBe(2);
+    expect(rank(withFeat('Monastic Archer Stance', { classId: 'monk' }), 'Longbow')).toBe(1);
+  });
+  it('Martial Experience: your level with weapons you do not know, trained at 11th', () => {
+    const hit = (c: Choices) => Object.values(buildSheet({ ...c, inventory: { [weapon('Longsword')]: 1 } })!.gearStrikes)[0].attack;
+    const c = hero({ level: 5, feats: { '5-ancestry': getFeatByName('Martial Experience')!.id } });
+    expect(hit(c) - hit({ ...c, feats: {} })).toBe(5);
+    expect(rank({ ...c, level: 11 }, 'Dwarven Waraxe')).toBe(1);
+  });
+  it('class features: fighter 19, gunslinger combination weapons, strikers, solarian 19, champion deity, bombs', () => {
+    expect([rank(hero({ classId: 'fighter', level: 19 }), 'Longsword'), rank(hero({ classId: 'fighter', level: 19 }), 'Dwarven Waraxe')]).toEqual([4, 3]);
+    expect([5, 13].map((level) => rank(hero({ classId: 'fighter', level, picks: { 'class/mastery': 'Axe', 'class/legend': 'Axe' } }), 'Battle Axe'))).toEqual([3, 4]);
+    expect(rank(hero({ classId: 'gunslinger' }), 'Rapier Pistol (Melee)')).toBe(2);
+    const striker = hero({ classId: 'operative', level: 5, subclass: { specialization: 'specialization-striker' } });
+    expect([rank(striker, 'Battleglove'), rank(striker, 'Laser Pistol'), rank(striker, 'Machine Gun')]).toEqual([3, 3, 1]);
+    expect(rank(hero({ classId: 'operative', level: 5 }), 'Machine Gun')).toBe(3);
+    expect(weaponRanks(hero({ classId: 'solarian', level: 19 }))({ category: 'Martial', traits: ['Solarian'] })).toBe(4);
+    const d = DEITIES.find((x) => x.weapons.some((n) => items.some((i) => i.name === n && i.category === 'Advanced')))!;
+    const adv = d.weapons.find((n) => items.some((i) => i.name === n && i.category === 'Advanced'))!;
+    expect([rank(hero({ classId: 'champion', deityId: d.id, sources: ['sf-player-core'] }), adv), rank(hero({ classId: 'champion' }), adv)]).toEqual([1, 0]);
+    expect(rank(hero({ classId: 'alchemist' }), 'Alchemical Bomb')).toBe(1);
+    expect(bombAttackParts(withFeat('Explosive Savant'), { name: 'Bomb' })[1].value).toBe(3);
+  });
+  it('Armor Proficiency trains the next armor, and heavy armor feats follow medium armor', () => {
+    const f = getFeatByName('Armor Proficiency')!.id;
+    expect(armorCategories(hero({ level: 3, feats: { '3-general': f } }))).toEqual(['Light']);
+    const c = hero({ level: 7, feats: { '3-general': f, '7-general': f } });
+    expect(armorCategories(c)).toEqual(['Light', 'Medium']);
+    expect([armorRank(c, 'Medium', 1), armorRank({ ...c, level: 13 }, 'Medium', 2), armorRank(c, 'Heavy', 1)]).toEqual([1, 2, 0]);
+    expect(buildSheet(c)!.armor).toContain('From your feats: light and medium armor.');
+    const b = hero({ classId: 'barbarian', keyAttribute: 'str', level: 13, feats: { '8-class': getFeatByName('Invulnerable Rager')!.id } });
+    expect(armorRank(b, 'Heavy', 2)).toBe(2);
+    expect(armorRank({ ...b, feats: {} }, 'Heavy', 2)).toBe(0);
+  });
+  it('every weapon has a category', () => {
+    expect(items.filter((i) => i.kind === 'weapon' && !['Simple', 'Martial', 'Advanced'].includes(i.category ?? '')).map((i) => i.name)).toEqual([]);
   });
 });

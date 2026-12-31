@@ -12,7 +12,8 @@ import {
 import type { DoctrineId, ProfStat } from '../rules/progression';
 import { subclassGroups } from '../rules/subclasses';
 import { bookOn, isSf } from '../rules/sources';
-import { ARMOR_TRAINING, WEAPON_TRAINING } from '../rules/equipment';
+import { ARMOR_TRAINING, findItem, WEAPON_TRAINING } from '../rules/equipment';
+import { EXPERIENCE, weaponFeats } from './weaponpicks';
 import { armorWorn, gearItem, handwraps } from './runes';
 import { reloadHint, weaponFacts, type WeaponFact } from './weaponstats';
 import { giftSenses, giftStrikes, landSpeed, noFist, otherSpeeds, pickedBody } from './gifts';
@@ -941,6 +942,61 @@ export function wieldedWeapons(c: Choices): { item: ItemDef; hands: 1 | 2 }[] {
 /** Weapon categories the class trains. Warpriests add martial weapons at 3rd level. */
 export const weaponCategories = (c: Choices): string[] => [...(WEAPON_TRAINING[c.classId ?? ''] ?? ['Simple']), ...(doctrineOf(c) === 'warpriest' && c.level >= 3 ? ['Martial'] : [])];
 
+/** The character's proficiency rank with a weapon: class, archetypes and feats together. */
+export function weaponRanks(c: Choices): (w: ArmedWith) => Rank {
+  const id = c.classId ?? '', L = c.level, pr = profsAt(c, L), cats = weaponCategories(c), groups = pickedGroups(c);
+  const gunslinging = (w: ArmedWith) => {
+    const isGun = (group?: string) => group === 'Firearm' || group === 'Crossbow';
+    // The melee half of a combination weapon counts as the gun it is part of.
+    return isGun(w.group) || (/ \(Melee\)$/.test(w.base ?? w.name ?? '') && isGun(findItem((w.base ?? w.name)!.replace('(Melee)', '(Ranged)'))?.group));
+  };
+  const byClass = (w: ArmedWith): Rank => {
+    if (id === LEVEL_0_CLASS) return levelZeroTrained(c, w) ? 1 : 0;
+    const light = !w.ranged && (w.category === 'Unarmed' || w.hands?.[0] === '1') && Boolean(w.traits?.some((t) => t === 'Agile' || t === 'Finesse'));
+    // Fighter weapon mastery and weapon legend: better ranks in the picked weapon groups, until all are legendary at 19th level.
+    if (id === 'fighter') {
+      const adv = w.category === 'Advanced';
+      // Until a group is picked, show the rank it will get.
+      let r = L >= 19 ? 4 : !groups.mastery ? pr.weapons : L >= 13 ? 3 : 2;
+      if (L >= 5 && w.group && w.group === groups.mastery) r = Math.max(r, 3) as Rank;
+      if (L >= 13 && w.group && w.group === groups.legend) r = 4;
+      return (adv ? r - 1 : r) as Rank;
+    }
+    // Advanced Weapon Training: advanced weapons of the group count as martial.
+    if (w.category === 'Advanced' && w.group && groups.advanced.includes(w.group)) w = { ...w, category: 'Martial' };
+    // Alchemists train with bombs like simple weapons.
+    if (id === 'alchemist' && w.group === 'Bomb') return pr.weapons;
+    // Operatives: 'weapons' is their gun rank (a step lower for advanced guns); other weapons stay trained until 13th level.
+    if (id === 'operative') {
+      const other = w.category === 'Advanced' ? 0 : L >= 13 ? 2 : 1;
+      if (light && c.subclass?.specialization === 'specialization-striker') return w.category === 'Advanced' ? other : pr.weapons;
+      if (!w.ranged || w.category === 'Unarmed') return other;
+      // Strikers are as good up close as others are with martial guns, which they only know like any other weapon.
+      if (w.category === 'Martial' && c.subclass?.specialization === 'specialization-striker') return other;
+      return w.category === 'Advanced' ? (Math.max(1, pr.weapons - 1) as Rank) : pr.weapons;
+    }
+    // Gunslingers: 'weapons' is their rank with simple and martial guns and crossbows; everything else is a step lower.
+    if (id === 'gunslinger') {
+      const gun = gunslinging(w);
+      if (gun && w.category !== 'Advanced') return pr.weapons;
+      return w.category === 'Advanced' && !gun ? 0 : (Math.max(1, pr.weapons - 1) as Rank);
+    }
+    // Stellar Paragon: solarians become legendary with their solar weapon and flare.
+    if (id === 'solarian' && L >= 19 && w.traits?.includes('Solarian')) return 4;
+    if (w.category === 'Unarmed') return pr.weapons;
+    const favored = Boolean(w.name) && isFavoredWeapon(c, w.base ?? w.name!);
+    // Avengers use their deity's favored weapon like a martial one, and champions an advanced one.
+    if (favored && (isAvenger(c) || id === 'champion')) return pr.weapons;
+    // Clerics: trained in their deity's favored weapon; warpriests go up with it (expert at 7th, master at 19th).
+    if (id === 'cleric' && favored) return Math.max(pr.weapons, doctrineOf(c) === 'warpriest' && L >= 19 ? 3 : 0, 1) as Rank;
+    return cats.includes(w.category ?? '') ? pr.weapons : 0;
+  };
+  const training = weaponTraining(c, { unarmed: byClass({ category: 'Unarmed' }), weapons: pr.weapons });
+  return (weapon) => { const w = { ...weapon, category: training.category(weapon) }; return Math.max(w.rank ?? 0, byClass(w), training.least(w)) as Rank; };
+}
+/** Martial Experience: with a weapon you aren't trained in, your level counts as your proficiency bonus. */
+export const grantsExperience = (c: Choices) => weaponFeats(c).some((n) => EXPERIENCE.includes(n));
+
 /** Hands in use by held weapons and a carried shield. */
 export function handsUsed(c: Choices): number {
   return wieldedWeapons(c).reduce((t, x) => t + x.hands, 0) + (c.shieldId && c.inventory?.[c.shieldId] ? 1 : 0);
@@ -951,6 +1007,7 @@ export function armorCategories(c: Choices): string[] {
   const own = armorCategoriesOf(c);
   return [...new Set([...own, ...Object.keys(archetypeArmor(c, own, 1))])];
 }
+const HEAVY_FEATS = ['Warpriest’s Armor', 'Invulnerable Rager', 'Solar Rampart'];
 function armorCategoriesOf(c: Choices): string[] {
   const cls = getClass(c);
   if (!cls) return [];
@@ -960,27 +1017,34 @@ function armorCategoriesOf(c: Choices): string[] {
   if (ids.includes('racket-ruffian') || ids.includes('racket-avenger')) out.push('Medium');
   if (ids.includes('doctrine-warpriest')) out.push('Light', 'Medium');
   if (ids.includes('leadership-style-from-the-front')) out.push('Medium');
+  // Heavy armor that goes up with the class's medium armor.
+  if (featsAt(c, c.level).some((f) => HEAVY_FEATS.includes(f.name))) out.push('Heavy');
   return [...new Set(out)];
 }
 /** Proficiency rank in a category of armor (or none), given the rank in the class's own armor. */
 export function armorRank(c: Choices, category: string | undefined, own: Rank): Rank {
   // Guardians get better with medium and heavy armor first.
   if (c.classId === 'guardian' && !['Medium', 'Heavy'].includes(category ?? '')) return c.level >= 15 ? 3 : c.level >= 11 ? 2 : 1;
-  if (!category || category === 'Unarmored') return own;
+  if (!category || category === 'Unarmored') return Math.max(own, featsAt(c, c.level).some((f) => f.name === 'Animal Skin') ? 2 : 0) as Rank;
   const byClass = armorCategoriesOf(c);
   return byClass.includes(category) ? own : archetypeArmor(c, byClass, own)[category] ?? 0;
 }
 
+/** The class's armor training in words, with what the subclass and feats add. */
 function armorText(c: Choices, cls: ClassDef): string {
   const ids = getSubclasses(c).map((o) => o.id);
-  if (ids.includes('racket-ruffian')) return 'Trained: light armor, medium armor (Ruffian) and unarmored.';
-  if (ids.includes('racket-avenger')) return 'Trained: light armor, medium armor (Avenger) and unarmored.';
-  if (ids.includes('doctrine-warpriest')) return 'Trained: light armor, medium armor (Warpriest) and unarmored.';
-  if (ids.includes('leadership-style-from-the-front')) return 'Trained: light armor, medium armor (From the Front) and unarmored.';
-  if (cls.id === 'cleric') return 'Untrained in armor. Trained: unarmored.';
-  const extra = Object.keys(archetypeArmor(c, armorCategoriesOf(c), 1)).map((x) => x.toLowerCase());
-  return cls.armor + (extra.length ? ` From your archetype: ${extra.join(' and ')} armor.` : '');
+  const base = ids.includes('racket-ruffian') ? 'Trained: light armor, medium armor (Ruffian) and unarmored.'
+    : ids.includes('racket-avenger') ? 'Trained: light armor, medium armor (Avenger) and unarmored.'
+    : ids.includes('doctrine-warpriest') ? 'Trained: light armor, medium armor (Warpriest) and unarmored.'
+    : ids.includes('leadership-style-from-the-front') ? 'Trained: light armor, medium armor (From the Front) and unarmored.'
+    : cls.id === 'cleric' ? 'Untrained in armor. Trained: unarmored.' : cls.armor;
+  const extra = armorCategories(c).map((x) => x.toLowerCase()).filter((x) => !base.includes(`${x} armor`) && !base.includes('all armor'));
+  return base + (extra.length ? ` From your feats: ${extra.join(' and ')} armor.` : '');
 }
+const weaponText = (c: Choices, cls: ClassDef): string => {
+  const feats = weaponFeats(c);
+  return cls.weapons + (doctrineOf(c) === 'warpriest' && c.level >= 3 ? ' Also martial weapons (Warpriest).' : '') + (feats.length ? ` More from your feats: ${feats.join(', ')}.` : '');
+};
 
 /** A kineticist's Elemental Blasts as attacks, melee and ranged. One more die at 5th level and every four levels after. */
 function elementalBlasts(c: Choices, a: Record<Attribute, number>, attack: number, fmt: (n: number) => string): Sheet['strikes'] {
@@ -1064,42 +1128,7 @@ export function buildSheet(c: Choices): Sheet | null {
     ? `${worn.name}${trainedArmor.includes(worn.category ?? '') ? '' : ' (untrained: no proficiency bonus)'}${!strongEnough ? `, needs Strength +${worn.strength}` : ''}`
     : 'no armor worn';
   // Strikes: fist plus every weapon bought.
-  const weaponCats = weaponCategories(c);
-  const groups = pickedGroups(c);
-  // Archetypes can make weapons count as an easier category (Archer, Mauler) or set a lowest rank (Fighter Dedication).
-  const training = weaponTraining(c);
-  const weaponRank = (w: ArmedWith): Rank => Math.max(w.rank ?? 0, classWeaponRank({ ...w, category: training.category(w) }), training.least({ ...w, category: training.category(w) })) as Rank;
-  const classWeaponRank = (w: ArmedWith): Rank => {
-    if (cls.id === LEVEL_0_CLASS) return levelZeroTrained(c, w) ? 1 : 0;
-    // Fighter weapon mastery and weapon legend: better ranks in the picked weapon groups.
-    if (cls.id === 'fighter' && L >= 5 && groups.mastery) {
-      const adv = w.category === 'Advanced';
-      let r = adv ? (L >= 13 ? 2 : 1) : L >= 13 ? 3 : 2;
-      if (w.group === groups.mastery) r = Math.max(r, adv ? 2 : 3);
-      if (L >= 13 && groups.legend && w.group === groups.legend) r = Math.max(r, adv ? 3 : 4);
-      return r as Rank;
-    }
-    // Advanced Weapon Training: advanced weapons of the group count as martial.
-    if (w.category === 'Advanced' && w.group && groups.advanced.includes(w.group)) w = { ...w, category: 'Martial' };
-    // Operatives: 'weapons' is their gun rank (a step lower for advanced guns); other weapons stay trained until 13th level.
-    if (cls.id === 'operative') {
-      if (w.ranged && w.category !== 'Unarmed') return w.category === 'Advanced' ? (Math.max(1, pr.weapons - 1) as Rank) : pr.weapons;
-      return w.category === 'Advanced' ? 0 : L >= 13 ? 2 : 1;
-    }
-    // Gunslingers: 'weapons' is their rank with simple and martial guns and crossbows; everything else is a step lower.
-    if (cls.id === 'gunslinger') {
-      const gun = w.group === 'Firearm' || w.group === 'Crossbow';
-      if (gun && w.category !== 'Advanced') return pr.weapons;
-      return w.category === 'Advanced' && !gun ? 0 : (Math.max(1, pr.weapons - 1) as Rank);
-    }
-    if (w.category === 'Unarmed') return pr.weapons;
-    // Avengers use their deity's favored weapon like a martial one.
-    if (isAvenger(c) && w.name && isFavoredWeapon(c, w.base ?? w.name)) return pr.weapons;
-    // Clerics: trained in their deity's favored weapon; warpriests go up with it (expert at 7th, master at 19th).
-    if (cls.id === 'cleric' && w.name && isFavoredWeapon(c, w.base ?? w.name)) return Math.max(pr.weapons, doctrineOf(c) === 'warpriest' && L >= 19 ? 3 : 0, 1) as Rank;
-    if (!weaponCats.includes(w.category ?? '')) return 0;
-    return cls.id === 'fighter' && w.category === 'Advanced' ? (Math.max(1, pr.weapons - 1) as Rank) : pr.weapons;
-  };
+  const weaponRank = weaponRanks(c), experience = grantsExperience(c);
   const DMG: Record<string, string> = { B: 'bludgeoning', P: 'piercing', S: 'slashing', F: 'fire', E: 'electricity', C: 'cold', A: 'acid', So: 'sonic', M: 'mental',
     Modular: 'bludgeoning, piercing or slashing (modular)', modular: 'bludgeoning, piercing or slashing (modular)' };
   const bctx = bonusContext(c);
@@ -1143,7 +1172,8 @@ export function buildSheet(c: Choices): Sheet | null {
     const hitTags = ['check', 'attack', 'strike', ...kind, usesDex ? 'dex' : 'str'];
     const hitFx = modsFor(mods, hitTags);
     const dmgFx = modsFor(mods, ['damage', 'strike', ...kind, ...(w.category === 'Unarmed' ? [] : ['weapon']), ...(base.includes('Volley') ? ['volley'] : []), ...(strDmg ? ['str'] : [])]);
-    const attackBase = attr + P(rank) + itemBonus + auto.attack;
+    const rough = experience && rank === 0 ? { label: 'Proficiency (untrained)', value: PL ?? 0, note: 'your level, from your experience with all kinds of weapons' } : undefined;
+    const attackBase = attr + (rough?.value ?? P(rank)) + itemBonus + auto.attack;
     const attack = attackBase + hitFx.total;
     const runeDmg = w.extraDamage ?? [];
     const dmgText = [addFlat(`${die}${bonus ? fmt(bonus) : ''} ${DMG[type] ?? type}`, dmgFx.total), ...runeDmg.map((x) => x.value)].join(' + ');
@@ -1155,7 +1185,7 @@ export function buildSheet(c: Choices): Sheet | null {
     ];
     const attrName = w.ranged ? 'Dexterity' : base.includes('Finesse') && a.dex > a.str ? 'Dexterity (finesse)' : 'Strength';
     const itemPart = spellGrade > tracking ? spellName : w.potency ? 'magic weapon' : 'tracking';
-    const baseParts: Part[] = [{ label: attrName, value: attr }, profPart(rank, PL), ...(itemBonus ? [{ label: `Item bonus (${itemPart})`, value: itemBonus }] : []), ...potency(auto.attack)];
+    const baseParts: Part[] = [{ label: attrName, value: attr }, rough ?? profPart(rank, PL), ...(itemBonus ? [{ label: `Item bonus (${itemPart})`, value: itemBonus }] : []), ...potency(auto.attack)];
     const attackParts: Part[] = [...baseParts, ...hitFx.parts];
     const damageParts = [{ label: `${w.name} damage die`, value: `${die} ${DMG[type] ?? type}` },
       ...(simplicity ? [{ label: "Deadly Simplicity (deity's favored weapon)", value: `${baseDie} → ${dieBefore}` }] : []),
@@ -1258,7 +1288,7 @@ export function buildSheet(c: Choices): Sheet | null {
     feats: grantedFeatNames(c),
     chosenFeats: chosen,
     classFeatures: features, upcomingFeatures: upcoming,
-    weapons: cls.weapons, armor: armorText(c, cls),
+    weapons: weaponText(c, cls), armor: armorText(c, cls),
     subclasses: getSubclasses(c),
   };
   applyEffects(sheet, mods, c.keyAttribute ?? 'str', cls.spellcasting?.attribute ?? c.keyAttribute ?? 'str');

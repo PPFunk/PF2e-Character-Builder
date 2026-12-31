@@ -383,6 +383,7 @@ export const FEAT_PICKS: Record<string, PickDef[]> = {
   'Adopted Ancestry': [{ key: 'ancestry', label: 'Ancestry', pick: { kind: 'ancestry' } }],
   'Advanced Weapon Training': [{ key: 'group', label: 'Weapon group', pick: { kind: 'group' } }],
   'Surki Weapon Familiarity': [{ key: 'weapon', label: 'Axe or hammer you also know', pick: { kind: 'weapon', groups: ['Axe', 'Hammer'], common: true, effect: 'familiar' } }],
+  'Tengu Weapon Familiarity': [{ key: 'weapon', label: "Today's sword (one you own)", optional: true, pick: { kind: 'weapon', groups: ['Sword'], effect: 'familiar' } }],
   'Gird Champion': [{ key: 'weapon', label: 'Your favored weapon', pick: { kind: 'weapon', effect: 'simple' } }],
   'Verdant Weapon': [{ key: 'weapon', label: "Your seed's weapon (no metal or moving parts)", optional: true, pick: { kind: 'weapon', categories: ['Simple', 'Martial'], known: true, build: true, notGroups: ['Firearm', 'Crossbow'] } }],
   'Terrain Expertise': [{ key: 'terrain', label: 'Terrain', pick: { kind: 'list', options: ['Aquatic', 'Arctic', 'Desert', 'Forest', 'Mountain', 'Plains', 'Sky', 'Space', 'Swamp', 'Underground'].map((t) => ({ id: t.toLowerCase(), name: t, note: '+1 circumstance to Survival there' })) } }],
